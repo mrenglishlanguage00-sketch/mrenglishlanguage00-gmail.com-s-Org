@@ -1,0 +1,3393 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  CheckSquare,
+  ClipboardPaste,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Palette,
+  Plus,
+  Save,
+  Sparkles,
+  Table2,
+  Trash2,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { AlgebraSvgRenderer } from '../../components/AlgebraSvgRenderer';
+import { ChemistrySvgRenderer } from '../../components/ChemistrySvgRenderer';
+import { GeometrySvgRenderer } from '../../components/GeometrySvgRenderer';
+import { PhysicsSvgRenderer } from '../../components/PhysicsSvgRenderer';
+import { RichTextEditor } from '../../components/RichTextEditor';
+import { SafeRichContent } from '../../components/SafeRichContent';
+import { useApp } from '../../context/AppContext';
+import {
+  IMAGE_SIZE_SPECS,
+  getOptionLabel,
+  isSideMediaPlacement,
+  resolveMediaScalePct,
+  resolveQuestionImageSize,
+} from '../../lib/examEngine';
+import { BLOOM_LABELS, DIFFICULTY_LABELS, QUESTION_TYPES } from '../../i18n/translations';
+import type {
+  BloomLevel,
+  ClassificationItem,
+  DifficultyLevel,
+  ExamFolder,
+  GeometryPlacement,
+  MatchingPair,
+  Question,
+  QuestionBank,
+  QuestionImageSize,
+  QuestionMediaPlacement,
+  QuestionOption,
+  QuestionType,
+  SubQuestion,
+} from '../../types/exam';
+
+interface QuestionEditorPageProps {
+  exam?: ExamFolder | null;
+  banks?: QuestionBank[];
+  initialBankId?: string | null;
+  initialQuestion?: Question | null;
+  initialType?: QuestionType;
+  onCancel: () => void;
+  onSaved: (q: Question) => void;
+  onSavedAndAddAnother?: (q: Question) => void;
+}
+
+function makeId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+interface ParsedMcqResult {
+  stem: string;
+  options: { text: string; isCorrect: boolean }[];
+}
+
+function parseRawMcqText(raw: string): ParsedMcqResult | null {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return null;
+
+  let explicitAnswerToken = '';
+  const bodyLines: string[] = [];
+  for (const line of lines) {
+    const ansMatch = line.match(/^(?:الإجابة(?:\s+الصحيحة)?|الجواب|Answer|Key)\s*[:：\-]?\s*([أبجدهـوa-fA-F1-6])\b/i);
+    if (ansMatch) {
+      explicitAnswerToken = ansMatch[1].toUpperCase();
+    } else {
+      bodyLines.push(line);
+    }
+  }
+
+  const optRegex = /^(?:[([]?([أبجدهـوa-fA-F]|[1-6])[)\].,:\-–])\s+(.+)$/;
+  const stemLines: string[] = [];
+  const extractedOpts: { token: string; text: string; isCorrect: boolean }[] = [];
+
+  for (const line of bodyLines) {
+    const m = line.match(optRegex);
+    if (m) {
+      const token = m[1].toUpperCase();
+      let text = m[2].trim();
+      let isCorrect = false;
+      if (/[*✓✔]/.test(text) || /\((?:صح|صحيح|correct)\)|\[(?:صح|صحيح|correct)\]/i.test(text)) {
+        isCorrect = true;
+        text = text
+          .replace(/[*✓✔]/g, '')
+          .replace(/\((?:صح|صحيح|correct)\)|\[(?:صح|صحيح|correct)\]/gi, '')
+          .trim();
+      }
+      extractedOpts.push({ token, text, isCorrect });
+    } else if (extractedOpts.length === 0) {
+      stemLines.push(line);
+    } else {
+      extractedOpts[extractedOpts.length - 1].text += ` ${line}`;
+    }
+  }
+
+  if (extractedOpts.length < 2) return null;
+
+  if (explicitAnswerToken && !extractedOpts.some((o) => o.isCorrect)) {
+    const tokenMap: Record<string, number> = {
+      أ: 0, ا: 0, A: 0, '1': 0,
+      ب: 1, B: 1, '2': 1,
+      ج: 2, C: 2, '3': 2,
+      د: 3, D: 3, '4': 3,
+      ه: 4, 'هـ': 4, E: 4, '5': 4,
+      و: 5, F: 5, '6': 5,
+    };
+    const idxMatch = extractedOpts.findIndex((o) => o.token === explicitAnswerToken);
+    const mappedIdx = idxMatch >= 0 ? idxMatch : tokenMap[explicitAnswerToken] ?? -1;
+    if (mappedIdx >= 0 && mappedIdx < extractedOpts.length) {
+      extractedOpts[mappedIdx].isCorrect = true;
+    }
+  }
+
+  if (!extractedOpts.some((o) => o.isCorrect)) {
+    extractedOpts[0].isCorrect = true;
+  }
+
+  return {
+    stem: stemLines.join(' ').trim() || bodyLines[0],
+    options: extractedOpts.map((o) => ({ text: o.text, isCorrect: o.isCorrect })),
+  };
+}
+
+export function QuestionEditorPage({
+  exam,
+  banks,
+  initialBankId,
+  initialQuestion,
+  initialType,
+  onCancel,
+  onSaved,
+  onSavedAndAddAnother,
+}: QuestionEditorPageProps) {
+  const { language, apiFetch, uploadImage, notify, user } = useApp();
+  const isAr = language === 'ar';
+  const BackIcon = isAr ? ArrowRight : ArrowLeft;
+  const prefs = user?.preferences;
+  const activeBankObj = useMemo(
+    () => (banks || []).find((b) => b.id === (initialQuestion?.bankId || initialBankId || '')),
+    [banks, initialQuestion?.bankId, initialBankId]
+  );
+
+  const [type, setType] = useState<QuestionType>(
+    initialQuestion?.type || initialType || prefs?.defaultQuestionType || 'mcq_single'
+  );
+  const [bankId, setBankId] = useState<string>(
+    initialQuestion?.bankId || initialBankId || ''
+  );
+  const [sectionId, setSectionId] = useState<string>(
+    initialQuestion?.sectionId || exam?.sections[0]?.id || 'default'
+  );
+  const [stemHtml, setStemHtml] = useState(initialQuestion?.stemHtml || '<p></p>');
+  const [imageUrl, setImageUrl] = useState(initialQuestion?.imageUrl || '');
+  const [stemImageSize, setStemImageSize] = useState<QuestionImageSize>(
+    resolveQuestionImageSize(
+      initialQuestion?.imageSize,
+      exam?.template.defaultQuestionImageSize || prefs?.defaultQuestionImageSize
+    )
+  );
+  const [imageScalePct, setImageScalePct] = useState<number>(
+    resolveMediaScalePct(
+      initialQuestion?.imageScalePct,
+      initialQuestion?.imageSize,
+      exam?.template.defaultQuestionImageSize || prefs?.defaultQuestionImageSize
+    )
+  );
+  const [imagePlacement, setImagePlacement] = useState<QuestionMediaPlacement>(
+    initialQuestion?.imagePlacement || 'below'
+  );
+  const [attachedShapeId, setAttachedShapeId] = useState<string | undefined>(initialQuestion?.geometryShapeId);
+  const [geometryPlacement, setGeometryPlacement] = useState<GeometryPlacement>(
+    initialQuestion?.geometryPlacement || 'below'
+  );
+  const [geometryScalePct, setGeometryScalePct] = useState<number>(
+    initialQuestion?.geometryScalePct ?? 55
+  );
+  const [attachedGeometryScene, setAttachedGeometryScene] = useState(initialQuestion?.geometryScene);
+  const [attachedPhysicsShapeId, setAttachedPhysicsShapeId] = useState<string | undefined>(
+    initialQuestion?.physicsShapeId
+  );
+  const [physicsPlacement, setPhysicsPlacement] = useState<GeometryPlacement>(
+    initialQuestion?.physicsPlacement || 'below'
+  );
+  const [physicsScalePct, setPhysicsScalePct] = useState<number>(
+    initialQuestion?.physicsScalePct ?? 55
+  );
+  const [attachedPhysicsScene, setAttachedPhysicsScene] = useState(initialQuestion?.physicsScene);
+  const [attachedChemistryShapeId, setAttachedChemistryShapeId] = useState<string | undefined>(
+    initialQuestion?.chemistryShapeId
+  );
+  const [chemistryPlacement, setChemistryPlacement] = useState<GeometryPlacement>(
+    initialQuestion?.chemistryPlacement || 'below'
+  );
+  const [chemistryScalePct, setChemistryScalePct] = useState<number>(
+    initialQuestion?.chemistryScalePct ?? 55
+  );
+  const [attachedChemistryScene, setAttachedChemistryScene] = useState(initialQuestion?.chemistryScene);
+  const [attachedAlgebraShapeId, setAttachedAlgebraShapeId] = useState<string | undefined>(
+    initialQuestion?.algebraShapeId
+  );
+  const [algebraPlacement, setAlgebraPlacement] = useState<GeometryPlacement>(
+    initialQuestion?.algebraPlacement || 'below'
+  );
+  const [algebraScalePct, setAlgebraScalePct] = useState<number>(
+    initialQuestion?.algebraScalePct ?? 55
+  );
+  const [attachedAlgebraScene, setAttachedAlgebraScene] = useState(initialQuestion?.algebraScene);
+  const [marks, setMarks] = useState<number>(initialQuestion?.marks || 2);
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(
+    initialQuestion?.difficulty || prefs?.defaultDifficulty || 'medium'
+  );
+  const [bloomLevel, setBloomLevel] = useState<BloomLevel>(
+    initialQuestion?.bloomLevel || prefs?.defaultBloomLevel || 'understand'
+  );
+  const [subject, setSubject] = useState(
+    initialQuestion?.subject || exam?.subject || activeBankObj?.subject || ''
+  );
+  const [gradeLevel, setGradeLevel] = useState(
+    initialQuestion?.gradeLevel || exam?.gradeLevel || activeBankObj?.gradeLevel || ''
+  );
+  const [qLang, setQLang] = useState<'ar' | 'en'>(
+    initialQuestion?.language || exam?.language || activeBankObj?.language || prefs?.defaultExamLanguage || 'ar'
+  );
+  const [tagsText, setTagsText] = useState((initialQuestion?.tags || []).join('، '));
+  const [learningObjective, setLearningObjective] = useState(initialQuestion?.learningObjective || '');
+
+  const [options, setOptions] = useState<QuestionOption[]>(
+    initialQuestion?.options || [
+      { id: makeId('opt'), textHtml: '', isCorrect: true },
+      { id: makeId('opt'), textHtml: '', isCorrect: false },
+      { id: makeId('opt'), textHtml: '', isCorrect: false },
+      { id: makeId('opt'), textHtml: '', isCorrect: false },
+    ]
+  );
+
+  const [correctBoolean, setCorrectBoolean] = useState<boolean>(
+    initialQuestion?.correctBoolean !== undefined ? initialQuestion.correctBoolean : true
+  );
+
+  const [matchingPairs, setMatchingPairs] = useState<MatchingPair[]>(
+    initialQuestion?.matchingPairs || [
+      { id: makeId('mp'), promptHtml: '', matchHtml: '' },
+      { id: makeId('mp'), promptHtml: '', matchHtml: '' },
+    ]
+  );
+
+  const [orderingItems, setOrderingItems] = useState<string[]>(
+    initialQuestion?.orderingItems || ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة']
+  );
+
+  const [classificationItems, setClassificationItems] = useState<ClassificationItem[]>(
+    initialQuestion?.classificationItems || [
+      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة أ' : 'Group A' },
+      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة ب' : 'Group B' },
+    ]
+  );
+
+  const [subQuestions, setSubQuestions] = useState<SubQuestion[]>(
+    initialQuestion?.subQuestions || [
+      {
+        id: makeId('sq'),
+        type: 'mcq_single',
+        stemHtml: '',
+        marks: 2,
+        options: [
+          { id: makeId('sqo'), textHtml: '', isCorrect: true },
+          { id: makeId('sqo'), textHtml: '', isCorrect: false },
+        ],
+        modelAnswerHtml: '',
+      },
+    ]
+  );
+
+  const [modelAnswerHtml, setModelAnswerHtml] = useState(initialQuestion?.modelAnswerHtml || '<p></p>');
+  const [rubricHtml, setRubricHtml] = useState(initialQuestion?.rubricHtml || '');
+  const [answerSpaceLines, setAnswerSpaceLines] = useState<number>(initialQuestion?.answerSpaceLines || 0);
+  const [drawingBoxHeightMm, setDrawingBoxHeightMm] = useState<number>(initialQuestion?.drawingBoxHeightMm || 0);
+  const [wordBankWords, setWordBankWords] = useState<string[]>(
+    initialQuestion?.wordBankWords && initialQuestion.wordBankWords.length > 0
+      ? initialQuestion.wordBankWords
+      : ['', '', '', '']
+  );
+  const [calloutCount, setCalloutCount] = useState<number>(initialQuestion?.calloutCount || 0);
+  const [typeCategoryFilter, setTypeCategoryFilter] = useState<
+    'all' | 'objective' | 'structured' | 'subjective' | 'bloom'
+  >('all');
+  const [forceNewPageBefore, setForceNewPageBefore] = useState(Boolean(initialQuestion?.forceNewPageBefore));
+  const [isolateOnOwnPage, setIsolateOnOwnPage] = useState(Boolean(initialQuestion?.isolateOnOwnPage));
+  const [accentColor, setAccentColor] = useState<string>(initialQuestion?.accentColor || '');
+  const [stemBgColor, setStemBgColor] = useState<string>(initialQuestion?.stemBgColor || '');
+  const [stemTextColor, setStemTextColor] = useState<string>(initialQuestion?.stemTextColor || '');
+  const [saving, setSaving] = useState(false);
+  const [sessionSavedCount, setSessionSavedCount] = useState(0);
+  const [showLivePreview, setShowLivePreview] = useState(false);
+  const [pasteModalOpen, setPasteModalOpen] = useState(false);
+  const [rawPasteText, setRawPasteText] = useState('');
+
+  // Dedicated Interactive Table Question Builder State (for table_completion, data_table, comparison)
+  type BuilderCell = { text: string; isBlank: boolean; answerText: string; bg: string; fg: string };
+  type TableBorderPreset = 'full_grid' | 'outer_only' | 'dashed' | 'horizontal_minimal' | 'striped';
+  const [tablePrompt, setTablePrompt] = useState<string>(
+    qLang === 'en' ? 'Complete the missing cells in the table below:' : 'أكمل الخانات الناقصة في الجدول التالي:'
+  );
+  const [tblRows, setTblRows] = useState<number>(4);
+  const [tblCols, setTblCols] = useState<number>(3);
+  const [tblHasHeader, setTblHasHeader] = useState<boolean>(true);
+  const [tblBorderPreset, setTblBorderPreset] = useState<TableBorderPreset>('full_grid');
+  const [tblBorderColor, setTblBorderColor] = useState<string>('#334155');
+  const [tblHeaderBg, setTblHeaderBg] = useState<string>('#e2e8f0');
+  const [tblHeaderFg, setTblHeaderFg] = useState<string>('#0f172a');
+  const [tblSelectedCell, setTblSelectedCell] = useState<{ r: number; c: number } | null>({ r: 1, c: 1 });
+  const [tblCells, setTblCells] = useState<BuilderCell[][]>(() => {
+    const en = qLang === 'en';
+    return [
+      [
+        { text: en ? 'Concept / Item' : 'المفهوم / العنصر', isBlank: false, answerText: '', bg: '', fg: '' },
+        { text: en ? 'Symbol / Formula' : 'الرمز / الصيغة', isBlank: false, answerText: '', bg: '', fg: '' },
+        { text: en ? 'Unit / Property' : 'الوحدة / الخاصية', isBlank: false, answerText: '', bg: '', fg: '' },
+      ],
+      [
+        { text: en ? 'Electric Current' : 'شدة التيار الكهربي', isBlank: false, answerText: '', bg: '', fg: '' },
+        { text: '', isBlank: true, answerText: en ? 'I' : 'ت', bg: '', fg: '' },
+        { text: en ? 'Ampere (A)' : 'أمبير (A)', isBlank: false, answerText: '', bg: '', fg: '' },
+      ],
+      [
+        { text: en ? 'Potential Difference' : 'فرق الجهد الكهربي', isBlank: false, answerText: '', bg: '', fg: '' },
+        { text: en ? 'V' : 'جـ', isBlank: false, answerText: '', bg: '', fg: '' },
+        { text: '', isBlank: true, answerText: en ? 'Volt (V)' : 'فولت (V)', bg: '', fg: '' },
+      ],
+      [
+        { text: '', isBlank: true, answerText: en ? 'Electrical Resistance' : 'المقاومة الكهربية', bg: '', fg: '' },
+        { text: en ? 'R' : 'م', isBlank: false, answerText: '', bg: '', fg: '' },
+        { text: en ? 'Ohm (Ω)' : 'أوم (Ω)', isBlank: false, answerText: '', bg: '', fg: '' },
+      ],
+    ];
+  });
+
+  const isMcq = type === 'mcq_single' || type === 'mcq_multi';
+  const isParentPassage = type === 'reading_passage' || type === 'case_study';
+  const isTableQuestion =
+    type === 'regular_table' ||
+    type === 'table_completion' ||
+    type === 'data_table' ||
+    type === 'comparison';
+
+  const resizeTblGrid = (nextR: number, nextC: number) => {
+    const rClamped = Math.max(2, Math.min(8, nextR));
+    const cClamped = Math.max(2, Math.min(6, nextC));
+    setTblRows(rClamped);
+    setTblCols(cClamped);
+    setTblCells((prev) =>
+      Array.from({ length: rClamped }, (_, rIdx) =>
+        Array.from({ length: cClamped }, (__, cIdx) => {
+          const existing = prev[rIdx]?.[cIdx];
+          if (existing) return existing;
+          return {
+            text: rIdx === 0 ? `${qLang === 'en' ? 'Col' : 'عمود'} ${cIdx + 1}` : '',
+            isBlank: false,
+            answerText: '',
+            bg: '',
+            fg: '',
+          };
+        })
+      )
+    );
+  };
+
+  const escapeHtmlInline = (txt: string) =>
+    txt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const buildInteractiveTableHtml = (mode: 'stem' | 'answer'): string => {
+    const bCol = /^#[0-9a-fA-F]{3,8}$/.test(tblBorderColor) ? tblBorderColor : '#334155';
+    const outerBorder =
+      tblBorderPreset === 'dashed'
+        ? `1.5px dashed ${bCol}`
+        : tblBorderPreset === 'horizontal_minimal'
+        ? 'none'
+        : `1.5px solid ${bCol}`;
+    const tblStyle = `width:100%;border-collapse:collapse;margin:0.5rem 0;${
+      tblBorderPreset === 'horizontal_minimal'
+        ? `border-top:2px solid ${bCol};border-bottom:2px solid ${bCol};`
+        : `border:${outerBorder};`
+    }`;
+
+    let html = `<table data-custom-table="true" data-border-style="${tblBorderPreset}" data-border-color="${bCol}" style="${tblStyle}"><tbody>`;
+    for (let i = 0; i < tblRows; i++) {
+      html += '<tr>';
+      for (let j = 0; j < tblCols; j++) {
+        const cell = tblCells[i]?.[j] || { text: '', isBlank: false, answerText: '', bg: '', fg: '' };
+        const isHdr = tblHasHeader && i === 0;
+        const tag = isHdr ? 'th' : 'td';
+        const defaultStripedBg = tblBorderPreset === 'striped' && !isHdr && i % 2 === 1 ? '#f8fafc' : '';
+        let bg = cell.bg || (isHdr ? tblHeaderBg : defaultStripedBg);
+        let fg = cell.fg || (isHdr ? tblHeaderFg : '#0f172a');
+        if (mode === 'answer' && cell.isBlank && !isHdr) {
+          bg = bg || '#ecfdf5';
+          fg = cell.fg || '#065f46';
+        }
+        const cellBorderCss =
+          tblBorderPreset === 'outer_only'
+            ? isHdr
+              ? `border-bottom:1.5px solid ${bCol}`
+              : 'border:none'
+            : tblBorderPreset === 'horizontal_minimal'
+            ? `border:none;border-bottom:${isHdr ? `1.5px solid ${bCol}` : `1px solid ${bCol}`}`
+            : tblBorderPreset === 'dashed'
+            ? `border:1px dashed ${bCol}`
+            : `border:1px solid ${bCol}`;
+        const styleParts = [
+          cellBorderCss,
+          'padding:6px 8px',
+          'text-align:center',
+          bg ? `background-color:${bg}` : '',
+          fg ? `color:${fg}` : '',
+          isHdr || (mode === 'answer' && cell.isBlank) ? 'font-weight:700' : '',
+        ]
+          .filter(Boolean)
+          .join(';');
+
+        let cellDisplay = '';
+        if (cell.isBlank && !isHdr) {
+          cellDisplay =
+            mode === 'stem'
+              ? cell.text.trim() || '................'
+              : cell.answerText.trim() || cell.text.trim() || '—';
+        } else {
+          cellDisplay = cell.text.trim();
+        }
+        const content = cellDisplay ? escapeHtmlInline(cellDisplay) : '&nbsp;';
+        html += `<${tag} style="${styleParts}">${content}</${tag}>`;
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+    return html;
+  };
+
+  const applyTableToStem = () => {
+    const promptPart = tablePrompt.trim() ? `<p>${escapeHtmlInline(tablePrompt.trim())}</p>` : '';
+    setStemHtml(`${promptPart}${buildInteractiveTableHtml('stem')}`);
+    notify(isAr ? 'تم إدراج الجدول في رأس السؤال' : 'Table inserted into question stem', 'success');
+  };
+
+  const applyTableToAnswer = () => {
+    setModelAnswerHtml(buildInteractiveTableHtml('answer'));
+    notify(isAr ? 'تم توليد جدول الإجابة النموذجية المعبّأ' : 'Filled model answer table generated', 'success');
+  };
+
+  const applyBlueprint = (
+    blueprint:
+      | 'mcq4'
+      | 'tf_justify'
+      | 'blank'
+      | 'proof_lines'
+      | 'passage2'
+      | 'compare_table'
+      | 'table_fill'
+      | 'word_bank'
+      | 'error_correct'
+      | 'sci_term'
+      | 'formal_proof'
+  ) => {
+    const isEnQ = qLang === 'en';
+    if (blueprint === 'mcq4') {
+      setType('mcq_single');
+      setMarks(2);
+      setBloomLevel('understand');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(isEnQ ? '<p>Choose the correct answer for the following:</p>' : '<p>اختر الإجابة الصحيحة مما يلي:</p>');
+      setOptions([
+        { id: makeId('opt'), textHtml: isEnQ ? '<p>Option A</p>' : '<p>الاختيار الأول</p>', isCorrect: true },
+        { id: makeId('opt'), textHtml: isEnQ ? '<p>Option B</p>' : '<p>الاختيار الثاني</p>', isCorrect: false },
+        { id: makeId('opt'), textHtml: isEnQ ? '<p>Option C</p>' : '<p>الاختيار الثالث</p>', isCorrect: false },
+        { id: makeId('opt'), textHtml: isEnQ ? '<p>Option D</p>' : '<p>الاختيار الرابع</p>', isCorrect: false },
+      ]);
+      setModelAnswerHtml(isEnQ ? '<p>Option A</p>' : '<p>الاختيار الأول</p>');
+    } else if (blueprint === 'tf_justify') {
+      setType('true_false_justify');
+      setMarks(2);
+      setBloomLevel('analyze');
+      setCorrectBoolean(true);
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(
+        isEnQ
+          ? '<p>State whether the following statement is True or False, and justify or correct if false:</p>'
+          : '<p>ضع علامة (✓) أو (✗) أمام العبارة التالية مع التعليل أو تصويب الخطأ:</p>'
+      );
+      setModelAnswerHtml(isEnQ ? '<p>True — because ...</p>' : '<p>العبارة صحيحة — والتعليل: ...</p>');
+    } else if (blueprint === 'blank') {
+      setType('fill_blank');
+      setMarks(2);
+      setBloomLevel('remember');
+      setAnswerSpaceLines(1);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(
+        isEnQ
+          ? '<p>Complete the missing term: The primary unit of measurement is ......................</p>'
+          : '<p>أكمل الفراغ بالكلمة المناسبة: تُقاس هذه الكمية بوحدة ......................</p>'
+      );
+      setModelAnswerHtml(isEnQ ? '<p>Standard SI Unit</p>' : '<p>الوحدة القياسية المعتمدة</p>');
+    } else if (blueprint === 'proof_lines') {
+      setType('mathematics');
+      setMarks(5);
+      setBloomLevel('apply');
+      setAnswerSpaceLines(5);
+      setDrawingBoxHeightMm(35);
+      setStemHtml(
+        isEnQ
+          ? '<p>Prove step by step and calculate the required value showing all formulas:</p>'
+          : '<p>برهن بالخطوات الرياضية الكاملة وأوجد القيمة المطلوبة مع كتابة القوانين المستخدمة:</p>'
+      );
+      setModelAnswerHtml(
+        isEnQ
+          ? '<p>Step 1: State the theorem. Step 2: Substitute values and compute final answer.</p>'
+          : '<p>الخطوة ١: كتابة القانون. الخطوة ٢: التعويض المباشر وإيجاد الناتج النهائي مع الوحدة.</p>'
+      );
+    } else if (blueprint === 'passage2') {
+      setType('reading_passage');
+      setMarks(6);
+      setBloomLevel('analyze');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(
+        isEnQ
+          ? '<p>Read the following passage carefully, then answer the sub-questions below:</p><p><em>[Write the passage text here...]</em></p>'
+          : '<p>اقرأ الفقرة التالية بعناية، ثم أجب عن الأسئلة الفرعية التي تليها:</p><p><em>[اكتب نص القطعة أو دراسة الحالة هنا...]</em></p>'
+      );
+      setSubQuestions([
+        {
+          id: makeId('sq'),
+          type: 'mcq_single',
+          stemHtml: isEnQ ? 'What is the main idea of the passage?' : 'ما الفكرة الرئيسة في القطعة السابقة؟',
+          marks: 3,
+          options: [
+            { id: makeId('sqo'), textHtml: isEnQ ? 'Main concept A' : 'الفكرة الأولى', isCorrect: true },
+            { id: makeId('sqo'), textHtml: isEnQ ? 'Concept B' : 'الفكرة الثانية', isCorrect: false },
+            { id: makeId('sqo'), textHtml: isEnQ ? 'Concept C' : 'الفكرة الثالثة', isCorrect: false },
+          ],
+          modelAnswerHtml: isEnQ ? 'Main concept A' : 'الفكرة الأولى',
+        },
+        {
+          id: makeId('sq'),
+          type: 'short_essay',
+          stemHtml: isEnQ ? 'Explain one conclusion derived from the text.' : 'استنتج سبباً أو دلالة واحدة وردت في النص.',
+          marks: 3,
+          modelAnswerHtml: isEnQ ? 'Expected concise explanation from passage.' : 'تُقبل الإجابة الصحيحة المستندة إلى معطيات النص.',
+        },
+      ]);
+      setModelAnswerHtml(isEnQ ? '<p>Refer to the nested sub-question keys above.</p>' : '<p>راجع إجابات الأسئلة الفرعية المرفقة.</p>');
+    } else if (blueprint === 'compare_table') {
+      setType('comparison');
+      setMarks(4);
+      setBloomLevel('analyze');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      const tableHtml = isEnQ
+        ? '<p>Compare between the following concepts in the table below:</p><table><tbody><tr><th>Criterion</th><th>Concept A</th><th>Concept B</th></tr><tr><td>Definition</td><td></td><td></td></tr><tr><td>Example</td><td></td><td></td></tr></tbody></table>'
+        : '<p>قارن في الجدول التالي بين المفهومين من حيث التعريف والمثال:</p><table><tbody><tr><th>وجه المقارنة</th><th>المفهوم الأول</th><th>المفهوم الثاني</th></tr><tr><td>التعريف</td><td></td><td></td></tr><tr><td>مثال تطبيقي</td><td></td><td></td></tr></tbody></table>';
+      setStemHtml(tableHtml);
+      setModelAnswerHtml(isEnQ ? '<p>Complete accurate comparison points for both columns.</p>' : '<p>نقاط مقارنة علمية صحيحة لكل من التعريف والمثال.</p>');
+    } else if (blueprint === 'word_bank') {
+      setType('word_bank_fill');
+      setMarks(3);
+      setBloomLevel('understand');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setWordBankWords(
+        isEnQ
+          ? ['Velocity', 'Acceleration', 'Mass', 'Momentum']
+          : ['السرعة', 'العجلة', 'الكتلة', 'كمية التحرك']
+      );
+      setStemHtml(
+        isEnQ
+          ? '<p>Complete the sentences using words from the box above: The rate of change of velocity is called ......................</p>'
+          : '<p>أكمل العبارات التالية مما بين القوسين: معدل التغير في السرعة بالنسبة للزمن يُسمى ......................</p>'
+      );
+      setModelAnswerHtml(isEnQ ? '<p>Acceleration</p>' : '<p>العجلة</p>');
+    } else if (blueprint === 'error_correct') {
+      setType('error_correction');
+      setMarks(2);
+      setBloomLevel('evaluate');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(
+        isEnQ
+          ? '<p>Correct the underlined part in the sentence: The unit of electrical resistance is the <u>Volt</u>.</p>'
+          : '<p>صوّب ما تحته خط في العبارة التالية: وحدة قياس المقاومة الكهربائية هي <u>الفولت</u>.</p>'
+      );
+      setModelAnswerHtml(isEnQ ? '<p>Ohm</p>' : '<p>الأوم</p>');
+    } else if (blueprint === 'sci_term') {
+      setType('scientific_term');
+      setMarks(2);
+      setBloomLevel('remember');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(
+        isEnQ
+          ? '<p>Write the scientific term: The amount of work done to transfer a unit charge between two points.</p>'
+          : '<p>اكتب المصطلح العلمي الدال على العبارة: مقدار الشغل المبذول لنقل وحدة الشحنات الكهربائية بين نقطتين.</p>'
+      );
+      setModelAnswerHtml(isEnQ ? '<p>Electric Potential Difference</p>' : '<p>فرق الجهد الكهربائي</p>');
+    } else if (blueprint === 'formal_proof') {
+      setType('proof_geometry');
+      setMarks(5);
+      setBloomLevel('analyze');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      setStemHtml(
+        isEnQ
+          ? '<p>In the given figure, prove step by step that the two triangles are congruent.</p>'
+          : '<p>في الشكل المقابل، برهن بالخطوات الهندسية أن المثلثين متطابقان.</p>'
+      );
+      setModelAnswerHtml(
+        isEnQ
+          ? '<p>Given: ... To Prove: ... Proof: By SAS congruence...</p>'
+          : '<p>المعطيات: ... المطلوب: ... البرهان: بتطبيق حالة التطابق (ضلع - زاوية - ضلع)...</p>'
+      );
+    } else if (blueprint === 'table_fill') {
+      setType('table_completion');
+      setMarks(4);
+      setBloomLevel('apply');
+      setAnswerSpaceLines(0);
+      setDrawingBoxHeightMm(0);
+      const promptTxt = isEnQ
+        ? 'Complete the missing cells in the table below:'
+        : 'أكمل الخانات الناقصة في الجدول التالي:';
+      setTablePrompt(promptTxt);
+      setStemHtml(`<p>${promptTxt}</p>${buildInteractiveTableHtml('stem')}`);
+      setModelAnswerHtml(buildInteractiveTableHtml('answer'));
+    }
+    notify(isAr ? 'تم تطبيق القالب السريع على المحرر' : 'Question blueprint applied', 'success');
+  };
+
+  const handleApplySmartPaste = () => {
+    const parsed = parseRawMcqText(rawPasteText);
+    if (!parsed) {
+      notify(
+        isAr
+          ? 'تعذر فصل الاختيارات تلقائياً. تأكد من بدء كل اختيار برمز مثل: أ) أو A) أو 1)'
+          : 'Could not detect options. Prefix options with A), B), 1), or أ), ب)',
+        'error'
+      );
+      return;
+    }
+    setType('mcq_single');
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    setStemHtml(`<p>${esc(parsed.stem)}</p>`);
+    const nextOpts: QuestionOption[] = parsed.options.map((o) => ({
+      id: makeId('opt'),
+      textHtml: `<p>${esc(o.text)}</p>`,
+      isCorrect: o.isCorrect,
+    }));
+    setOptions(nextOpts);
+    const correctOpt = parsed.options.find((o) => o.isCorrect) || parsed.options[0];
+    setModelAnswerHtml(`<p>${esc(correctOpt.text)}</p>`);
+    setPasteModalOpen(false);
+    setRawPasteText('');
+    notify(
+      isAr ? `تم استخلاص رأس السؤال و${nextOpts.length} اختيارات بنجاح` : `Extracted stem and ${nextOpts.length} options`,
+      'success'
+    );
+  };
+
+  const previewQuestionObj = useMemo<Question>(
+    () => ({
+      id: initialQuestion?.id || 'preview_q',
+      examId: exam?.id,
+      bankId: bankId || undefined,
+      sectionId,
+      orderIndex: 0,
+      teacherId: initialQuestion?.teacherId || '',
+      type,
+      stemHtml,
+      imageUrl: imageUrl || undefined,
+      imageSize: imageUrl ? stemImageSize : undefined,
+      imageScalePct: imageUrl ? imageScalePct : undefined,
+      imagePlacement: imageUrl ? imagePlacement : undefined,
+      geometryShapeId: attachedShapeId,
+      geometryPlacement: attachedGeometryScene ? geometryPlacement : undefined,
+      geometryScalePct: attachedGeometryScene ? geometryScalePct : undefined,
+      geometryScene: attachedGeometryScene,
+      physicsShapeId: attachedPhysicsShapeId,
+      physicsPlacement: attachedPhysicsScene ? physicsPlacement : undefined,
+      physicsScalePct: attachedPhysicsScene ? physicsScalePct : undefined,
+      physicsScene: attachedPhysicsScene,
+      chemistryShapeId: attachedChemistryShapeId,
+      chemistryPlacement: attachedChemistryScene ? chemistryPlacement : undefined,
+      chemistryScalePct: attachedChemistryScene ? chemistryScalePct : undefined,
+      chemistryScene: attachedChemistryScene,
+      algebraShapeId: attachedAlgebraShapeId,
+      algebraPlacement: attachedAlgebraScene ? algebraPlacement : undefined,
+      algebraScalePct: attachedAlgebraScene ? algebraScalePct : undefined,
+      algebraScene: attachedAlgebraScene,
+      marks: Number(marks) || 1,
+      difficulty,
+      bloomLevel,
+      subject,
+      gradeLevel,
+      language: qLang,
+      tags: [],
+      options: isMcq ? options : undefined,
+      correctBoolean: type === 'true_false' || type === 'true_false_justify' ? correctBoolean : undefined,
+      matchingPairs: type === 'matching' ? matchingPairs : undefined,
+      orderingItems: type === 'ordering' ? orderingItems : undefined,
+      classificationItems: type === 'classification' ? classificationItems : undefined,
+      subQuestions: isParentPassage ? subQuestions : undefined,
+      wordBankWords:
+        type === 'word_bank_fill' || type === 'cloze_passage'
+          ? wordBankWords.map((w) => w.trim()).filter(Boolean)
+          : undefined,
+      calloutCount:
+        (type === 'map_chart_label' || type === 'diagram_label') && calloutCount > 0 ? calloutCount : undefined,
+      modelAnswerHtml,
+      answerSpaceLines,
+      drawingBoxHeightMm,
+      accentColor: accentColor || undefined,
+      stemBgColor: stemBgColor || undefined,
+      stemTextColor: stemTextColor || undefined,
+      createdAt: '',
+      updatedAt: '',
+    }),
+    [
+      initialQuestion?.id,
+      initialQuestion?.teacherId,
+      attachedShapeId,
+      geometryPlacement,
+      geometryScalePct,
+      attachedGeometryScene,
+      attachedPhysicsShapeId,
+      physicsPlacement,
+      physicsScalePct,
+      attachedPhysicsScene,
+      attachedChemistryShapeId,
+      chemistryPlacement,
+      chemistryScalePct,
+      attachedChemistryScene,
+      attachedAlgebraShapeId,
+      algebraPlacement,
+      algebraScalePct,
+      attachedAlgebraScene,
+      exam?.id,
+      bankId,
+      sectionId,
+      type,
+      stemHtml,
+      imageUrl,
+      stemImageSize,
+      imageScalePct,
+      imagePlacement,
+      marks,
+      difficulty,
+      bloomLevel,
+      subject,
+      gradeLevel,
+      qLang,
+      isMcq,
+      options,
+      correctBoolean,
+      matchingPairs,
+      orderingItems,
+      classificationItems,
+      isParentPassage,
+      subQuestions,
+      wordBankWords,
+      calloutCount,
+      modelAnswerHtml,
+      answerSpaceLines,
+      drawingBoxHeightMm,
+      accentColor,
+      stemBgColor,
+      stemTextColor,
+    ]
+  );
+
+  const handleStemImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const url = await uploadImage(file, 'question');
+      const nextSize = resolveQuestionImageSize(
+        undefined,
+        exam?.template.defaultQuestionImageSize || prefs?.defaultQuestionImageSize
+      );
+      setImageUrl(url);
+      setStemImageSize(nextSize);
+      setImageScalePct(resolveMediaScalePct(undefined, nextSize));
+      notify(isAr ? 'تم رفع صورة السؤال من جهازك' : 'Question image uploaded', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'error');
+    }
+  };
+
+  const handleOptionImageUpload = async (optId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const url = await uploadImage(file, 'question');
+      const defaultOptSize = resolveQuestionImageSize(
+        undefined,
+        exam?.template.defaultOptionImageSize || prefs?.defaultOptionImageSize
+      );
+      setOptions((prev) =>
+        prev.map((o) =>
+          o.id === optId
+            ? {
+                ...o,
+                imageUrl: url,
+                imageSize: o.imageSize || defaultOptSize,
+                imageScalePct: o.imageScalePct ?? resolveMediaScalePct(undefined, o.imageSize || defaultOptSize),
+                imagePlacement: o.imagePlacement || 'below',
+              }
+            : o
+        )
+      );
+      notify(isAr ? 'تم إرفاق صورة للاختيار بنجاح' : 'Option image uploaded', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'error');
+    }
+  };
+
+  const handleSyncModelAnswerFromObjective = () => {
+    if (isMcq) {
+      const correctOpts = options
+        .map((opt, idx) => ({ opt, idx }))
+        .filter(({ opt }) => opt.isCorrect);
+      if (correctOpts.length === 0) {
+        notify(isAr ? 'حدّد خياراً صحيحاً واحداً على الأقل أولاً.' : 'Mark at least one correct option first.', 'error');
+        return;
+      }
+      const parts = correctOpts.map(({ opt, idx }) => {
+        const letter = getOptionLabel(idx, qLang);
+        const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
+        return plain ? `${letter}) ${plain}` : letter;
+      });
+      const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      setModelAnswerHtml(`<p>${parts.map(esc).join(' — ')}</p>`);
+      notify(isAr ? 'تم استخراج نموذج الإجابة من الاختيار الصحيح' : 'Model answer synced from marked choice(s)', 'success');
+    } else if (type === 'true_false' || type === 'true_false_justify') {
+      const ans = correctBoolean
+        ? qLang === 'en'
+          ? 'True (✓)'
+          : 'صح (✓)'
+        : qLang === 'en'
+        ? 'False (✗)'
+        : 'خطأ (✗)';
+      setModelAnswerHtml(`<p>${ans}</p>`);
+      notify(isAr ? 'تم تحديث نموذج الإجابة تلقائياً' : 'Model answer synced', 'success');
+    }
+  };
+
+  const resetForNextQuestion = () => {
+    const defSize = resolveQuestionImageSize(
+      undefined,
+      exam?.template.defaultQuestionImageSize || prefs?.defaultQuestionImageSize
+    );
+    setStemHtml('<p></p>');
+    setImageUrl('');
+    setStemImageSize(defSize);
+    setImageScalePct(resolveMediaScalePct(undefined, defSize));
+    setImagePlacement('below');
+    setAttachedShapeId(undefined);
+    setAttachedGeometryScene(undefined);
+    setGeometryScalePct(55);
+    setAttachedPhysicsShapeId(undefined);
+    setAttachedPhysicsScene(undefined);
+    setPhysicsScalePct(55);
+    setAttachedChemistryShapeId(undefined);
+    setAttachedChemistryScene(undefined);
+    setChemistryScalePct(55);
+    setAttachedAlgebraShapeId(undefined);
+    setAttachedAlgebraScene(undefined);
+    setAlgebraScalePct(55);
+    setOptions([
+      { id: makeId('opt'), textHtml: '', isCorrect: true },
+      { id: makeId('opt'), textHtml: '', isCorrect: false },
+      { id: makeId('opt'), textHtml: '', isCorrect: false },
+      { id: makeId('opt'), textHtml: '', isCorrect: false },
+    ]);
+    setCorrectBoolean(true);
+    setMatchingPairs([
+      { id: makeId('mp'), promptHtml: '', matchHtml: '' },
+      { id: makeId('mp'), promptHtml: '', matchHtml: '' },
+    ]);
+    setOrderingItems(['', '', '']);
+    setClassificationItems([
+      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة أ' : 'Group A' },
+      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة ب' : 'Group B' },
+    ]);
+    setWordBankWords(['', '', '', '']);
+    setModelAnswerHtml('<p></p>');
+    setRubricHtml('');
+    setForceNewPageBefore(false);
+    setIsolateOnOwnPage(false);
+    setAccentColor('');
+    setStemBgColor('');
+    setStemTextColor('');
+  };
+
+  const submitQuestion = async (stayAndAddAnother: boolean) => {
+    const plainStem = stemHtml.replace(/<[^>]+>/g, '').trim();
+    const plainAnswer = modelAnswerHtml.replace(/<[^>]+>/g, '').trim();
+    if (!plainStem && !imageUrl && !attachedGeometryScene && !attachedPhysicsScene && !attachedChemistryScene && !attachedAlgebraScene) {
+      notify(isAr ? 'يرجى كتابة نص السؤال أو إرفاق صورة.' : 'Question stem text or image is required.', 'error');
+      return;
+    }
+    if (!plainAnswer) {
+      notify(
+        isAr
+          ? 'نموذج الإجابة إلزامي لكل سؤال حتى يتم توليد كتيب الإجابة تلقائياً.'
+          : 'Model answer is required for automatic Answer Key generation.',
+        'error'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const tags = tagsText
+        .split(/[,،]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const payload: Partial<Question> = {
+        examId: exam?.id || initialQuestion?.examId,
+        bankId: bankId || undefined,
+        sectionId: exam ? sectionId : initialQuestion?.sectionId,
+        type,
+        stemHtml,
+        imageUrl: imageUrl || undefined,
+        imageSize: imageUrl ? stemImageSize : undefined,
+        imageScalePct: imageUrl ? imageScalePct : undefined,
+        imagePlacement: imageUrl ? imagePlacement : undefined,
+        geometryShapeId: attachedShapeId,
+        geometryPlacement: attachedGeometryScene ? geometryPlacement : undefined,
+        geometryScalePct: attachedGeometryScene ? geometryScalePct : undefined,
+        geometryScene: attachedGeometryScene,
+        physicsShapeId: attachedPhysicsShapeId,
+        physicsPlacement: attachedPhysicsScene ? physicsPlacement : undefined,
+        physicsScalePct: attachedPhysicsScene ? physicsScalePct : undefined,
+        physicsScene: attachedPhysicsScene,
+        chemistryShapeId: attachedChemistryShapeId,
+        chemistryPlacement: attachedChemistryScene ? chemistryPlacement : undefined,
+        chemistryScalePct: attachedChemistryScene ? chemistryScalePct : undefined,
+        chemistryScene: attachedChemistryScene,
+        algebraShapeId: attachedAlgebraShapeId,
+        algebraPlacement: attachedAlgebraScene ? algebraPlacement : undefined,
+        algebraScalePct: attachedAlgebraScene ? algebraScalePct : undefined,
+        algebraScene: attachedAlgebraScene,
+        marks: Number(marks) || 1,
+        difficulty,
+        bloomLevel,
+        subject,
+        gradeLevel,
+        language: qLang,
+        tags,
+        learningObjective: learningObjective.trim() || undefined,
+        options: isMcq ? options : undefined,
+        correctBoolean: type === 'true_false' || type === 'true_false_justify' ? correctBoolean : undefined,
+        matchingPairs: type === 'matching' ? matchingPairs : undefined,
+        orderingItems: type === 'ordering' ? orderingItems : undefined,
+        classificationItems: type === 'classification' ? classificationItems : undefined,
+        subQuestions: isParentPassage ? subQuestions : undefined,
+        wordBankWords:
+          type === 'word_bank_fill' || type === 'cloze_passage'
+            ? wordBankWords.map((w) => w.trim()).filter(Boolean)
+            : undefined,
+        calloutCount:
+          type === 'map_chart_label' || type === 'diagram_label' ? Math.max(0, Number(calloutCount) || 0) : undefined,
+        modelAnswerHtml,
+        rubricHtml: rubricHtml.replace(/<[^>]+>/g, '').trim() ? rubricHtml : undefined,
+        answerSpaceLines: Number(answerSpaceLines) || 0,
+        drawingBoxHeightMm: Number(drawingBoxHeightMm) || 0,
+        forceNewPageBefore,
+        isolateOnOwnPage,
+        accentColor: accentColor || undefined,
+        stemBgColor: stemBgColor || undefined,
+        stemTextColor: stemTextColor || undefined,
+      };
+
+      const res = initialQuestion
+        ? await apiFetch<{ question: Question }>(`/api/questions/${initialQuestion.id}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          })
+        : await apiFetch<{ question: Question }>('/api/questions', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+
+      if (stayAndAddAnother && !initialQuestion && onSavedAndAddAnother) {
+        onSavedAndAddAnother(res.question);
+        resetForNextQuestion();
+        setSessionSavedCount((c) => c + 1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        notify(
+          isAr ? 'تم حفظ السؤال — يمكنك الآن كتابة السؤال التالي مباشرة' : 'Question saved — ready for next question',
+          'success'
+        );
+      } else {
+        notify(isAr ? 'تم حفظ السؤال بنجاح' : 'Question saved successfully', 'success');
+        onSaved(res.question);
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Save failed', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitQuestion(false);
+  };
+
+  const hasStemContent = Boolean(
+    stemHtml.replace(/<[^>]+>/g, '').trim() ||
+      imageUrl ||
+      attachedGeometryScene ||
+      attachedPhysicsScene ||
+      attachedChemistryScene ||
+      attachedAlgebraScene
+  );
+  const hasModelAnsContent = Boolean(modelAnswerHtml.replace(/<[^>]+>/g, '').trim());
+  const hasMcqChoiceMarked = !isMcq || options.some((o) => o.isCorrect);
+
+  return (
+    <form onSubmit={handleSave} className="space-y-6 pb-16">
+      {/* Full-page sticky header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+          >
+            <BackIcon className="w-4 h-4" />
+            <span>{isAr ? 'رجوع' : 'Back'}</span>
+          </button>
+          <div>
+            <h1 className="text-xl font-bold text-slate-950 dark:text-white">
+              {initialQuestion
+                ? isAr ? 'تحرير السؤال الأكاديمي' : 'Edit Academic Question'
+                : isAr ? 'إنشاء سؤال جديد في المنصة' : 'Create New Question'}
+            </h1>
+            <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 tabular-nums">
+              {exam && (
+                <span>
+                  {isAr ? 'مجلد الامتحان:' : 'Exam Folder:'} {exam.title}
+                </span>
+              )}
+              {sessionSavedCount > 0 && (
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                  {isAr ? `· تم حفظ ${sessionSavedCount} أسئلة في هذه الجلسة` : `· ${sessionSavedCount} saved this session`}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPasteModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+          >
+            <ClipboardPaste className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+            <span>{isAr ? 'لصق ذكي لسؤال اختياري' : 'Smart Paste MCQ'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowLivePreview((p) => !p)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 ${
+              showLivePreview
+                ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            {showLivePreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            <span>{isAr ? 'معاينة A4 حية' : 'Live A4 Preview'}</span>
+          </button>
+          {!initialQuestion && onSavedAndAddAnother && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => submitQuestion(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 disabled:opacity-60 whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{saving ? '...' : isAr ? 'حفظ وإضافة سؤال آخر' : 'Save & Add Another'}</span>
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap shrink-0"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? '...' : isAr ? 'حفظ السؤال ونموذج الإجابة' : 'Save Question & Key'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Inline Pre-Save Readiness Strip */}
+      <div className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-4 text-xs">
+        <span className="font-bold text-slate-700 dark:text-slate-200">
+          {isAr ? 'تحقق الجاهزية:' : 'Readiness:'}
+        </span>
+        <span className={`inline-flex items-center gap-1 font-medium ${hasStemContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+          {hasStemContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+          <span>{isAr ? 'رأس السؤال' : 'Question Stem'}</span>
+        </span>
+        {isMcq && (
+          <span className={`inline-flex items-center gap-1 font-medium ${hasMcqChoiceMarked ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+            {hasMcqChoiceMarked ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+            <span>{isAr ? 'تحديد الاختيار الصحيح' : 'Correct Option Marked'}</span>
+          </span>
+        )}
+        <span className={`inline-flex items-center gap-1 font-medium ${hasModelAnsContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+          {hasModelAnsContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+          <span>{isAr ? 'نموذج الإجابة (إلزامي)' : 'Model Answer (Required)'}</span>
+        </span>
+      </div>
+
+      {/* 1-Click Question Blueprints Bar */}
+      <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 me-1">
+          <Sparkles className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+          <span>{isAr ? 'قوالب تأليف بنقرة:' : '1-Click Blueprints:'}</span>
+        </span>
+        {[
+          { key: 'mcq4' as const, ar: 'اختيار من متعدد (4)', en: '4-Option MCQ' },
+          { key: 'tf_justify' as const, ar: 'صح/خطأ مع التعليل', en: 'T/F + Justification' },
+          { key: 'word_bank' as const, ar: 'أكمل من بنك الكلمات', en: 'Word Bank Fill' },
+          { key: 'sci_term' as const, ar: 'المصطلح العلمي', en: 'Scientific Term' },
+          { key: 'error_correct' as const, ar: 'صوّب ما تحته خط', en: 'Error Correction' },
+          { key: 'blank' as const, ar: 'أكمل الفراغ', en: 'Fill-in-Blank' },
+          { key: 'formal_proof' as const, ar: 'برهان هندسي رسمي', en: 'Formal Proof' },
+          { key: 'proof_lines' as const, ar: 'مسألة + أسطر ورسم', en: 'Problem + Lines' },
+          { key: 'passage2' as const, ar: 'قطعة فهم + فرعيان', en: 'Passage + 2 Sub' },
+          { key: 'table_fill' as const, ar: 'جدول إكمال تفاعلي', en: 'Interactive Table' },
+          { key: 'compare_table' as const, ar: 'جدول مقارنة', en: 'Comparison Table' },
+        ].map((bp) => (
+          <button
+            key={bp.key}
+            type="button"
+            onClick={() => applyBlueprint(bp.key)}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-600 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 transition-colors whitespace-nowrap shrink-0"
+          >
+            {isAr ? bp.ar : bp.en}
+          </button>
+        ))}
+      </div>
+
+      {/* Live A4 Paper Question Preview */}
+      {showLivePreview && (
+        <div className="p-5 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
+            <span>
+              {isAr ? 'معاينة شكل السؤال داخل الورقة الرسمية A4' : 'Live A4 Exam Paper Appearance'}
+              {' · '}
+              {qLang === 'ar' ? 'RTL (عربي)' : 'LTR (English)'}
+            </span>
+            <span className="tabular-nums">
+              {previewQuestionObj.marks} {qLang === 'ar' ? 'درجة' : 'pts'}
+            </span>
+          </div>
+          <div
+            dir={qLang === 'ar' ? 'rtl' : 'ltr'}
+            style={{
+              ...(previewQuestionObj.accentColor
+                ? { borderInlineStart: `4px solid ${previewQuestionObj.accentColor}` }
+                : {}),
+              ...(previewQuestionObj.stemBgColor
+                ? { backgroundColor: previewQuestionObj.stemBgColor }
+                : {}),
+              ...(previewQuestionObj.stemTextColor
+                ? { color: previewQuestionObj.stemTextColor }
+                : {}),
+            }}
+            className="bg-white text-slate-900 border border-slate-300 rounded-md p-6 max-w-[780px] mx-auto shadow-sm font-exam-serif space-y-3"
+          >
+            {(() => {
+              const hasGeo = Boolean(previewQuestionObj.geometryScene);
+              const hasPhy = !hasGeo && Boolean(previewQuestionObj.physicsScene);
+              const hasChem = !hasGeo && !hasPhy && Boolean(previewQuestionObj.chemistryScene);
+              const hasAlg = !hasGeo && !hasPhy && !hasChem && Boolean(previewQuestionObj.algebraScene);
+              const hasImg = !hasGeo && !hasPhy && !hasChem && !hasAlg && Boolean(imageUrl);
+              const activePlacement = hasGeo
+                ? geometryPlacement
+                : hasPhy
+                ? physicsPlacement
+                : hasChem
+                ? chemistryPlacement
+                : hasAlg
+                ? algebraPlacement
+                : imagePlacement;
+              const activeScale = hasGeo
+                ? geometryScalePct
+                : hasPhy
+                ? physicsScalePct
+                : hasChem
+                ? chemistryScalePct
+                : hasAlg
+                ? algebraScalePct
+                : imageScalePct;
+              const isSide = isSideMediaPlacement(activePlacement);
+              const qRtl = qLang === 'ar';
+              const sideRowCls =
+                activePlacement === 'right'
+                  ? qRtl
+                    ? 'flex-row-reverse'
+                    : 'flex-row'
+                  : activePlacement === 'left'
+                  ? qRtl
+                    ? 'flex-row'
+                    : 'flex-row-reverse'
+                  : activePlacement === 'side_start'
+                  ? 'flex-row-reverse'
+                  : 'flex-row';
+
+              const stemRow = (
+                <div className="flex items-start justify-between gap-4 flex-1 min-w-0">
+                  <div className="flex items-start gap-2 flex-1 min-w-0">
+                    <span className="font-bold shrink-0">{qRtl ? 'س١:' : 'Q1.'}</span>
+                    <div className="flex-1 min-w-0 text-[13.5px] leading-relaxed">
+                      <SafeRichContent html={stemHtml} />
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold border border-slate-400 px-2 py-0.5 rounded shrink-0 tabular-nums">
+                    {previewQuestionObj.marks} {qRtl ? 'درجة' : 'pts'}
+                  </span>
+                </div>
+              );
+
+              if (isSide && (hasGeo || hasPhy || hasChem || hasAlg || hasImg)) {
+                const sideWidthPct = Math.max(18, Math.min(54, Math.round(activeScale * 0.55)));
+                return (
+                  <div className={`flex items-start justify-between gap-4 ${sideRowCls}`}>
+                    {stemRow}
+                    <div className="shrink-0" style={{ width: `${sideWidthPct}%` }}>
+                      {hasGeo && previewQuestionObj.geometryScene ? (
+                        <GeometrySvgRenderer
+                          scene={previewQuestionObj.geometryScene}
+                          className="w-full border border-slate-200 rounded bg-white"
+                        />
+                      ) : hasPhy && previewQuestionObj.physicsScene ? (
+                        <PhysicsSvgRenderer
+                          scene={previewQuestionObj.physicsScene}
+                          className="w-full border border-slate-200 rounded bg-white"
+                        />
+                      ) : hasChem && previewQuestionObj.chemistryScene ? (
+                        <ChemistrySvgRenderer
+                          scene={previewQuestionObj.chemistryScene}
+                          className="w-full border border-slate-200 rounded bg-white"
+                        />
+                      ) : hasAlg && previewQuestionObj.algebraScene ? (
+                        <AlgebraSvgRenderer
+                          scene={previewQuestionObj.algebraScene}
+                          className="w-full border border-slate-200 rounded bg-white"
+                        />
+                      ) : hasImg ? (
+                        <img
+                          src={imageUrl}
+                          alt="Question visual"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-auto max-h-60 object-contain rounded border border-slate-200 bg-white"
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              }
+
+              const belowWidthPct = `${Math.max(15, Math.min(100, activeScale))}%`;
+              const belowWrapperCls =
+                activePlacement === 'center' ? 'flex justify-center pt-1' : 'pt-1 ps-6';
+              return (
+                <>
+                  {stemRow}
+                  {hasGeo && previewQuestionObj.geometryScene ? (
+                    <div className={belowWrapperCls}>
+                      <div style={{ width: belowWidthPct, maxWidth: '100%' }}>
+                        <GeometrySvgRenderer scene={previewQuestionObj.geometryScene} className="w-full" />
+                      </div>
+                    </div>
+                  ) : hasPhy && previewQuestionObj.physicsScene ? (
+                    <div className={belowWrapperCls}>
+                      <div style={{ width: belowWidthPct, maxWidth: '100%' }}>
+                        <PhysicsSvgRenderer scene={previewQuestionObj.physicsScene} className="w-full" />
+                      </div>
+                    </div>
+                  ) : hasChem && previewQuestionObj.chemistryScene ? (
+                    <div className={belowWrapperCls}>
+                      <div style={{ width: belowWidthPct, maxWidth: '100%' }}>
+                        <ChemistrySvgRenderer scene={previewQuestionObj.chemistryScene} className="w-full" />
+                      </div>
+                    </div>
+                  ) : hasAlg && previewQuestionObj.algebraScene ? (
+                    <div className={belowWrapperCls}>
+                      <div style={{ width: belowWidthPct, maxWidth: '100%' }}>
+                        <AlgebraSvgRenderer scene={previewQuestionObj.algebraScene} className="w-full" />
+                      </div>
+                    </div>
+                  ) : hasImg ? (
+                    <div className={belowWrapperCls}>
+                      <img
+                        src={imageUrl}
+                        alt="Question visual"
+                        referrerPolicy="no-referrer"
+                        style={{ width: belowWidthPct, maxWidth: '100%', height: 'auto' }}
+                        className="max-h-[120mm] object-contain rounded border border-slate-200"
+                      />
+                    </div>
+                  ) : null}
+                </>
+              );
+            })()}
+
+            {isMcq && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 ps-6 text-[13px]">
+                {options.map((opt, oIdx) => {
+                  const optPlacement = opt.imagePlacement || 'below';
+                  const optSide = optPlacement === 'right' || optPlacement === 'left';
+                  const optPct = resolveMediaScalePct(
+                    opt.imageScalePct,
+                    opt.imageSize,
+                    exam?.template.defaultOptionImageSize || prefs?.defaultOptionImageSize
+                  );
+                  const qRtl = qLang === 'ar';
+                  const optRowCls =
+                    optPlacement === 'right'
+                      ? qRtl
+                        ? 'flex-row-reverse'
+                        : 'flex-row'
+                      : qRtl
+                      ? 'flex-row'
+                      : 'flex-row-reverse';
+                  return (
+                    <div key={opt.id} className="flex items-start gap-2 min-w-0">
+                      <span className="font-bold shrink-0">{getOptionLabel(oIdx, qLang)})</span>
+                      <div
+                        className={`flex-1 min-w-0 ${
+                          opt.imageUrl && optSide ? `flex items-center justify-between gap-2 ${optRowCls}` : 'space-y-1'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <SafeRichContent html={opt.textHtml} />
+                        </div>
+                        {opt.imageUrl && (
+                          <div
+                            className={
+                              optSide
+                                ? 'shrink-0'
+                                : optPlacement === 'center'
+                                ? 'flex justify-center'
+                                : ''
+                            }
+                            style={
+                              optSide
+                                ? { width: `${Math.max(20, Math.min(60, Math.round(optPct * 0.6)))}%` }
+                                : undefined
+                            }
+                          >
+                            <img
+                              src={opt.imageUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              style={
+                                !optSide
+                                  ? { width: `${optPct}%`, maxWidth: '100%', height: 'auto' }
+                                  : undefined
+                              }
+                              className={`${
+                                optSide ? 'w-full h-auto max-h-28' : 'max-h-48'
+                              } object-contain rounded border border-slate-200`}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {(type === 'word_bank_fill' || type === 'cloze_passage') &&
+              wordBankWords.some((w) => w.trim()) && (
+                <div className="ms-6 border border-slate-700 rounded px-3 py-1.5 bg-slate-50 text-center text-[13px] font-semibold">
+                  ( {wordBankWords.map((w) => w.trim()).filter(Boolean).join('   |   ')} )
+                </div>
+              )}
+
+            {(type === 'true_false' || type === 'true_false_justify') && (
+              <div className="ps-6 space-y-2 text-[13px]">
+                <div className="flex items-center gap-6">
+                  <span>{qLang === 'ar' ? '(   ) صح' : '(   ) True'}</span>
+                  <span>{qLang === 'ar' ? '(   ) خطأ' : '(   ) False'}</span>
+                </div>
+                {type === 'true_false_justify' && (
+                  <div className="text-xs text-slate-600 border-b border-dotted border-slate-400 pb-1">
+                    {qLang === 'ar' ? 'التعليل / التصويب:' : 'Justification / Correction:'}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {type === 'scientific_term' && (
+              <div className="ps-6 text-[13px] font-semibold text-slate-700">
+                [ ........................................................................ ]
+              </div>
+            )}
+
+            {(type === 'error_correction' || type === 'find_mistake') && (
+              <div className="ps-6 text-[13px] font-semibold text-slate-700">
+                {qLang === 'ar'
+                  ? 'التصويب الصحيح: ................................................................'
+                  : 'Correction: ................................................................'}
+              </div>
+            )}
+
+            {type === 'proof_geometry' && answerSpaceLines === 0 && (
+              <div className="ps-6 space-y-2 text-xs text-slate-700">
+                <div className="border-b border-dotted border-slate-400 pb-1">
+                  {qLang === 'ar' ? 'المعطيات:' : 'Given:'}
+                </div>
+                <div className="border-b border-dotted border-slate-400 pb-1">
+                  {qLang === 'ar' ? 'المطلوب إثباته:' : 'To Prove:'}
+                </div>
+                <div className="border-b border-dotted border-slate-400 pb-1">
+                  {qLang === 'ar' ? 'البرهان:' : 'Proof:'}
+                </div>
+                <div className="border-b border-dotted border-slate-400 h-3" />
+              </div>
+            )}
+
+            {(type === 'map_chart_label' || type === 'diagram_label') && calloutCount > 0 && (
+              <div className="ps-6 grid grid-cols-2 gap-x-6 gap-y-2 text-xs text-slate-800">
+                {Array.from({ length: calloutCount }).map((_, idx) => (
+                  <div key={idx} className="flex items-end gap-1.5">
+                    <span className="font-bold tabular-nums">({idx + 1})</span>
+                    <span className="flex-1 border-b border-dotted border-slate-500 h-3" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {isParentPassage && subQuestions.length > 0 && (
+              <div className="space-y-2.5 ps-6 pt-1 border-t border-slate-200">
+                {subQuestions.map((sq, sIdx) => (
+                  <div key={sq.id} className="space-y-1 text-[13px]">
+                    <div className="flex justify-between gap-2">
+                      <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                        <strong className="shrink-0">{sIdx + 1}.</strong>
+                        <SafeRichContent html={sq.stemHtml} className="min-w-0 flex-1" />
+                      </div>
+                      <span className="text-xs text-slate-600 tabular-nums shrink-0">[{sq.marks}]</span>
+                    </div>
+                    {sq.type === 'mcq_single' && sq.options && (
+                      <div className="grid grid-cols-2 gap-1.5 ps-4 text-xs">
+                        {sq.options.map((so, soIdx) => (
+                          <div key={so.id} className="flex items-start gap-1">
+                            <strong className="shrink-0">{getOptionLabel(soIdx, qLang)})</strong>
+                            <SafeRichContent html={so.textHtml} className="min-w-0" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {answerSpaceLines > 0 && (
+              <div className="space-y-4 pt-2 ps-6">
+                {Array.from({ length: answerSpaceLines }).map((_, lineIdx) => (
+                  <div key={lineIdx} className="border-b border-dashed border-slate-400 h-3" />
+                ))}
+              </div>
+            )}
+
+            {drawingBoxHeightMm > 0 ? (
+              <div
+                style={{ height: `${Math.min(180, drawingBoxHeightMm * 2.2)}px` }}
+                className="border border-dashed border-slate-400 rounded flex items-center justify-center text-[11px] text-slate-400 ms-6"
+              >
+                {qLang === 'ar' ? `مساحة الرسم / البرهان (${drawingBoxHeightMm} مم)` : `Diagram / Proof Box (${drawingBoxHeightMm} mm)`}
+              </div>
+            ) : type === 'graph_plot' ? (
+              <div
+                className="ms-6 border border-slate-500 h-24 relative rounded-xs"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(148,163,184,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.28) 1px, transparent 1px)',
+                  backgroundSize: '18px 18px',
+                }}
+              >
+                <span className="absolute top-1 end-2 text-[10px] text-slate-500 bg-white/85 px-1.5 rounded">
+                  {qLang === 'ar' ? 'شبكة الرسم البياني' : 'Graph Plot Grid'}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {/* Smart Paste Modal */}
+      {pasteModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">
+                {isAr ? 'استخلاص سؤال اختيار من متعدد باللصق الذكي' : 'Smart Paste-to-MCQ Splitter'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPasteModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {isAr
+                ? 'الصق نص السؤال واختياراته من Word أو أي ملف؛ ضع نجمة (*) بجانب الاختيار الصحيح أو اكتب في آخر سطر (الإجابة: ب) وسيتم تفكيكه فوراً.'
+                : 'Paste raw stem + options prefixed with A), B), 1), or أ), ب). Add * next to the right choice or end with "Answer: B".'}
+            </p>
+            <textarea
+              rows={7}
+              value={rawPasteText}
+              onChange={(e) => setRawPasteText(e.target.value)}
+              placeholder={
+                isAr
+                  ? 'مجموع قياسات الزوايا المتجمعة حول نقطة واحدة يساوي:\nأ) 180 درجة\nب) 360 درجة *\nج) 90 درجة\nد) 270 درجة'
+                  : 'What is the sum of angles around a point?\nA) 180°\nB) 360° *\nC) 90°\nD) 270°'
+              }
+              className="w-full p-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPasteModalOpen(false)}
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700"
+              >
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={handleApplySmartPaste}
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white"
+              >
+                {isAr ? 'تفكيك وإدراج في المحرر' : 'Extract into Editor'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Accessible Paper Question Type Strip */}
+      <div className="p-4 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+            {isAr ? 'اختر نوع السؤال الورقي بسرعة (بضغطة واحدة):' : 'Quick Paper Question Types (1-Click):'}
+          </span>
+          <span className="text-[11px] text-slate-500">
+            {isAr ? 'جميع الأسئلة مهيأة للطباعة A4 وتعدد النماذج تلقائياً' : 'Optimized for A4 printing & multi-version mixing'}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { val: 'mcq_single' as const, ar: 'اختر من متعدد', en: 'Multiple Choice' },
+              { val: 'true_false' as const, ar: 'صح وخطأ', en: 'True / False' },
+              { val: 'fill_blank' as const, ar: 'أكمل الفراغ', en: 'Fill in Blank' },
+              { val: 'regular_table' as const, ar: 'جدول بيانات عادي', en: 'Regular Table' },
+              { val: 'table_completion' as const, ar: 'جدول بيانات تفاعلي', en: 'Table Completion' },
+              { val: 'data_table' as const, ar: 'تحليل جدول بيانات', en: 'Data Table Analysis' },
+              { val: 'comparison' as const, ar: 'مقارنة في جدول', en: 'Table Comparison' },
+              { val: 'short_essay' as const, ar: 'مقالي قصير', en: 'Short Essay' },
+              { val: 'long_essay' as const, ar: 'مقالي مطوّل', en: 'Long Essay' },
+              { val: 'cause_effect' as const, ar: 'علل / بم تفسر', en: 'Cause & Effect' },
+              { val: 'matching' as const, ar: 'توصيل عمودين', en: 'Matching' },
+              { val: 'reading_passage' as const, ar: 'قطعة فهم بأسئلة فرعية', en: 'Passage + Sub-Q' },
+              { val: 'mathematics' as const, ar: 'مسألة رياضية / فيزيائية', en: 'Math / Physics Problem' },
+              { val: 'image_based' as const, ar: 'سؤال مصوّر', en: 'Image-Based Question' },
+            ]
+          ).map((qt) => (
+            <button
+              key={qt.val}
+              type="button"
+              onClick={() => setType(qt.val)}
+              className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition-all whitespace-nowrap shrink-0 ${
+                type === qt.val
+                  ? 'bg-blue-700 border-blue-700 text-white shadow-sm'
+                  : 'bg-slate-50/80 dark:bg-slate-950/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500'
+              }`}
+            >
+              {isAr ? qt.ar : qt.en}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Classification & Type Bar */}
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 p-5 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800">
+        <div className="lg:col-span-2 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <label className="block text-xs font-semibold">{isAr ? 'نوع السؤال (القائمة الكاملة)' : 'Question Type'}</label>
+            <div className="flex flex-wrap gap-1">
+              {[
+                { id: 'all' as const, ar: `الكل (${QUESTION_TYPES.length})`, en: `All (${QUESTION_TYPES.length})` },
+                { id: 'objective' as const, ar: 'موضوعي', en: 'Objective' },
+                { id: 'structured' as const, ar: 'مركّب', en: 'Structured' },
+                { id: 'subjective' as const, ar: 'مقالي وعلمي', en: 'Subjective' },
+                { id: 'bloom' as const, ar: 'بلوم', en: 'Bloom' },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setTypeCategoryFilter(cat.id)}
+                  className={`px-2 py-0.5 text-[11px] font-semibold rounded border transition-colors whitespace-nowrap shrink-0 ${
+                    typeCategoryFilter === cat.id
+                      ? 'bg-blue-700 border-blue-700 text-white'
+                      : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {isAr ? cat.ar : cat.en}
+                </button>
+              ))}
+            </div>
+          </div>
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value as QuestionType)}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          >
+            {QUESTION_TYPES.filter(
+              (qt) => typeCategoryFilter === 'all' || qt.category === typeCategoryFilter || qt.value === type
+            ).map((qt) => (
+              <option key={qt.value} value={qt.value}>
+                {isAr ? qt.labelAr : qt.labelEn}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {exam && exam.sections.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">{isAr ? 'القسم' : 'Section'}</label>
+            <select
+              value={sectionId}
+              onChange={(e) => setSectionId(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+            >
+              {exam.sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {banks && banks.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">
+              {isAr ? 'حفظ في بنك الأسئلة' : 'Question Bank'}
+            </label>
+            <select
+              value={bankId}
+              onChange={(e) => setBankId(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+            >
+              <option value="">
+                {exam
+                  ? isAr ? 'داخل هذا الامتحان فقط' : 'This Exam Only'
+                  : isAr ? 'بنك عام غير مصنّف' : 'General Unassigned Pool'}
+              </option>
+              {banks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold">{isAr ? 'الدرجة' : 'Marks'}</label>
+          <input
+            type="number"
+            min={0.5}
+            step={0.5}
+            value={marks}
+            onChange={(e) => setMarks(Number(e.target.value))}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold">{isAr ? 'الصعوبة' : 'Difficulty'}</label>
+          <select
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          >
+            {(Object.keys(DIFFICULTY_LABELS) as DifficultyLevel[]).map((d) => (
+              <option key={d} value={d}>
+                {isAr ? DIFFICULTY_LABELS[d].ar : DIFFICULTY_LABELS[d].en}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold">{isAr ? 'مستوى بلوم' : 'Bloom Level'}</label>
+          <select
+            value={bloomLevel}
+            onChange={(e) => setBloomLevel(e.target.value as BloomLevel)}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          >
+            {(Object.keys(BLOOM_LABELS) as BloomLevel[]).map((b) => (
+              <option key={b} value={b}>
+                {isAr ? BLOOM_LABELS[b].ar : BLOOM_LABELS[b].en}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Rich Stem Editor + Stem Image */}
+      <div className="p-5 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-bold">
+            {isParentPassage
+              ? isAr ? 'نص القطعة / دراسة الحالة الأساسية' : 'Passage / Case Study Prompt'
+              : isAr ? 'رأس السؤال (اكتب نصك وأضف صورة من جهازك بسهولة)' : 'Question Stem (Text, Equations & Device Image)'}
+          </h2>
+          <label className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors">
+            <ImagePlus className="w-4 h-4" />
+            <span>{isAr ? 'رفع صورة للسؤال من الجهاز' : 'Upload Image from Device'}</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleStemImageUpload} />
+          </label>
+        </div>
+
+        <RichTextEditor
+          value={stemHtml}
+          onChange={setStemHtml}
+          placeholder={isAr ? 'اكتب رأس السؤال هنا مع التنسيق أو المعادلات الرياضية...' : 'Write question stem here...'}
+        />
+
+        {attachedGeometryScene && (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-3.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1 min-w-0">
+              <div className="bg-white rounded border border-slate-200 p-1.5 shrink-0">
+                <GeometrySvgRenderer scene={attachedGeometryScene} className="h-28 w-auto" />
+              </div>
+              <div className="space-y-2 text-xs flex-1 min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {isAr ? 'شكل هندسي مرفق من مكتبة الهندسة المستوية' : 'Attached Plane Geometry Figure'}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                    {isAr ? 'الموضع:' : 'Placement:'}
+                  </span>
+                  {(
+                    [
+                      { id: 'right', ar: 'يمين النص', en: 'Right' },
+                      { id: 'left', ar: 'يسار النص', en: 'Left' },
+                      { id: 'center', ar: 'توسيط', en: 'Center' },
+                      { id: 'below', ar: 'أسفل النص', en: 'Below' },
+                    ] as const
+                  ).map((pl) => (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => setGeometryPlacement(pl.id)}
+                      className={`px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap ${
+                        geometryPlacement === pl.id
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {isAr ? pl.ar : pl.en}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {isAr ? 'المقياس بالورقة:' : 'Scale:'}
+                  </span>
+                  <input
+                    type="range"
+                    min={15}
+                    max={100}
+                    step={5}
+                    value={geometryScalePct}
+                    onChange={(e) => setGeometryScalePct(Number(e.target.value))}
+                    className="w-32 accent-blue-700"
+                  />
+                  <span className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                    {geometryScalePct}%
+                  </span>
+                  {[30, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setGeometryScalePct(pct)}
+                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                        geometryScalePct === pct
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAttachedGeometryScene(undefined);
+                setAttachedShapeId(undefined);
+              }}
+              className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline whitespace-nowrap shrink-0 self-start lg:self-center"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'فصل الشكل الهندسي' : 'Detach Figure'}</span>
+            </button>
+          </div>
+        )}
+
+        {attachedPhysicsScene && (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-3.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1 min-w-0">
+              <div className="bg-white rounded border border-slate-200 p-1.5 shrink-0">
+                <PhysicsSvgRenderer scene={attachedPhysicsScene} className="h-28 w-auto" />
+              </div>
+              <div className="space-y-2 text-xs flex-1 min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {isAr ? 'مخطط فيزيائي/كهربائي مرفق من الاستوديو' : 'Attached Physics & Circuits Schematic'}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                    {isAr ? 'الموضع:' : 'Placement:'}
+                  </span>
+                  {(
+                    [
+                      { id: 'right', ar: 'يمين النص', en: 'Right' },
+                      { id: 'left', ar: 'يسار النص', en: 'Left' },
+                      { id: 'center', ar: 'توسيط', en: 'Center' },
+                      { id: 'below', ar: 'أسفل النص', en: 'Below' },
+                    ] as const
+                  ).map((pl) => (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => setPhysicsPlacement(pl.id)}
+                      className={`px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap ${
+                        physicsPlacement === pl.id
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {isAr ? pl.ar : pl.en}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {isAr ? 'المقياس بالورقة:' : 'Scale:'}
+                  </span>
+                  <input
+                    type="range"
+                    min={15}
+                    max={100}
+                    step={5}
+                    value={physicsScalePct}
+                    onChange={(e) => setPhysicsScalePct(Number(e.target.value))}
+                    className="w-32 accent-blue-700"
+                  />
+                  <span className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                    {physicsScalePct}%
+                  </span>
+                  {[30, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setPhysicsScalePct(pct)}
+                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                        physicsScalePct === pct
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAttachedPhysicsScene(undefined);
+                setAttachedPhysicsShapeId(undefined);
+              }}
+              className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline whitespace-nowrap shrink-0 self-start lg:self-center"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'فصل المخطط الفيزيائي' : 'Detach Schematic'}</span>
+            </button>
+          </div>
+        )}
+
+        {attachedChemistryScene && (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1 min-w-0">
+              <div className="bg-white rounded border border-slate-200 p-1.5 shrink-0">
+                <ChemistrySvgRenderer scene={attachedChemistryScene} className="h-28 w-auto" />
+              </div>
+              <div className="space-y-2 text-xs flex-1 min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {isAr ? 'بنية كيميائية / مخطط تفاعل مرفق من الاستوديو' : 'Attached Chemistry Structure / Reaction'}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                    {isAr ? 'الموضع:' : 'Placement:'}
+                  </span>
+                  {(
+                    [
+                      { id: 'right', ar: 'يمين النص', en: 'Right' },
+                      { id: 'left', ar: 'يسار النص', en: 'Left' },
+                      { id: 'center', ar: 'توسيط', en: 'Center' },
+                      { id: 'below', ar: 'أسفل النص', en: 'Below' },
+                    ] as const
+                  ).map((pl) => (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => setChemistryPlacement(pl.id)}
+                      className={`px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap ${
+                        chemistryPlacement === pl.id
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {isAr ? pl.ar : pl.en}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {isAr ? 'المقياس بالورقة:' : 'Scale:'}
+                  </span>
+                  <input
+                    type="range"
+                    min={15}
+                    max={100}
+                    step={5}
+                    value={chemistryScalePct}
+                    onChange={(e) => setChemistryScalePct(Number(e.target.value))}
+                    className="w-32 accent-blue-700"
+                  />
+                  <span className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                    {chemistryScalePct}%
+                  </span>
+                  {[30, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setChemistryScalePct(pct)}
+                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                        chemistryScalePct === pct
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAttachedChemistryScene(undefined);
+                setAttachedChemistryShapeId(undefined);
+              }}
+              className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline whitespace-nowrap shrink-0 self-start lg:self-center"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'فصل البنية الكيميائية' : 'Detach Structure'}</span>
+            </button>
+          </div>
+        )}
+
+        {attachedAlgebraScene && (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/20">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1 min-w-0">
+              <div className="bg-white rounded border border-slate-200 p-1.5 shrink-0">
+                <AlgebraSvgRenderer scene={attachedAlgebraScene} className="h-28 w-auto" />
+              </div>
+              <div className="space-y-2 text-xs flex-1 min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {isAr ? 'رسم بياني / مخطط جبر وتفاضل مرفق من الاستوديو' : 'Attached Algebra / Calculus Diagram'}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                    {isAr ? 'الموضع:' : 'Placement:'}
+                  </span>
+                  {(
+                    [
+                      { id: 'right', ar: 'يمين النص', en: 'Right' },
+                      { id: 'left', ar: 'يسار النص', en: 'Left' },
+                      { id: 'center', ar: 'توسيط', en: 'Center' },
+                      { id: 'below', ar: 'أسفل النص', en: 'Below' },
+                    ] as const
+                  ).map((pl) => (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => setAlgebraPlacement(pl.id)}
+                      className={`px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap ${
+                        algebraPlacement === pl.id
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {isAr ? pl.ar : pl.en}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {isAr ? 'المقياس بالورقة:' : 'Scale:'}
+                  </span>
+                  <input
+                    type="range"
+                    min={15}
+                    max={100}
+                    step={5}
+                    value={algebraScalePct}
+                    onChange={(e) => setAlgebraScalePct(Number(e.target.value))}
+                    className="w-32 accent-blue-700"
+                  />
+                  <span className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                    {algebraScalePct}%
+                  </span>
+                  {[30, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setAlgebraScalePct(pct)}
+                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                        algebraScalePct === pct
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAttachedAlgebraScene(undefined);
+                setAttachedAlgebraShapeId(undefined);
+              }}
+              className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline whitespace-nowrap shrink-0 self-start lg:self-center"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'فصل الرسم الرياضي' : 'Detach Graph'}</span>
+            </button>
+          </div>
+        )}
+
+        {imageUrl && (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/70">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1 min-w-0">
+              <div className="bg-white rounded-lg border border-slate-200 p-1.5 shrink-0 max-w-[200px]">
+                <img
+                  src={imageUrl}
+                  alt="Stem visual"
+                  referrerPolicy="no-referrer"
+                  style={{ width: `${Math.max(40, Math.round(imageScalePct * 1.8))}px`, maxWidth: '100%', height: 'auto' }}
+                  className="max-h-36 rounded object-contain"
+                />
+              </div>
+              <div className="space-y-2.5 flex-1 min-w-0 text-xs">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {isAr ? 'تخصيص موضع ومقياس صورة السؤال (A4 و Word):' : 'Image Placement & Scale (A4 & Word):'}
+                </div>
+
+                {/* Placement selector */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                    {isAr ? 'الموضع:' : 'Placement:'}
+                  </span>
+                  {(
+                    [
+                      { id: 'right', ar: 'يمين النص', en: 'Right' },
+                      { id: 'left', ar: 'يسار النص', en: 'Left' },
+                      { id: 'center', ar: 'توسيط', en: 'Center' },
+                      { id: 'below', ar: 'أسفل النص', en: 'Below' },
+                    ] as const
+                  ).map((pl) => (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => setImagePlacement(pl.id)}
+                      className={`px-2.5 py-1 rounded-md border font-semibold whitespace-nowrap ${
+                        imagePlacement === pl.id
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500'
+                      }`}
+                    >
+                      {isAr ? pl.ar : pl.en}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Fine scale slider + percentage presets */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {isAr ? 'الحجم المرن:' : 'Scale:'}
+                  </span>
+                  <input
+                    type="range"
+                    min={15}
+                    max={100}
+                    step={5}
+                    value={imageScalePct}
+                    onChange={(e) => setImageScalePct(Number(e.target.value))}
+                    className="w-36 accent-blue-700"
+                  />
+                  <span className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                    {imageScalePct}%
+                  </span>
+                  {[25, 45, 60, 85, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setImageScalePct(pct)}
+                      className={`px-2 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                        imageScalePct === pct
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+
+                {/* Preset labels */}
+                <div className="flex flex-wrap gap-1.5">
+                  {(['large', 'medium', 'compact', 'tiny'] as QuestionImageSize[]).map((sz) => {
+                    const spec = IMAGE_SIZE_SPECS[sz];
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => {
+                          setStemImageSize(sz);
+                          setImageScalePct(resolveMediaScalePct(undefined, sz));
+                        }}
+                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                          stemImageSize === sz
+                            ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-600 text-blue-700 dark:text-blue-300'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500'
+                        }`}
+                      >
+                        {isAr ? spec.labelAr : spec.labelEn}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImageUrl('')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg self-start lg:self-center whitespace-nowrap shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'حذف الصورة' : 'Remove Image'}</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Type-Specific Interactive Builders */}
+      {isTableQuestion && (
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-200 dark:border-blue-900/70 space-y-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
+                <Table2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-950 dark:text-white">
+                  {isAr ? 'مصمم أسئلة الجداول التفاعلي (السؤال + نموذج الإجابة)' : 'Interactive Table Question Builder (Stem & Model Key)'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {isAr
+                    ? 'اختر عدد الصفوف والأعمدة، الإطار واللون، وحدد أي خانة كفراغ للطالب ليتم توليد ورقة الأسئلة وكتيب الإجابة المعبّأ تلقائياً.'
+                    : 'Configure rows, columns, frame style, colors, and mark student blank cells to generate both question and model answer tables.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTblCells((prev) =>
+                    prev.map((row) =>
+                      row.map((cell) => ({
+                        ...cell,
+                        isBlank: false,
+                        text: cell.text || cell.answerText || '',
+                      }))
+                    )
+                  );
+                  notify(isAr ? 'تم تحويل الجدول إلى جدول بيانات ممتلئ (عادي)' : 'All cells converted to filled data cells', 'success');
+                }}
+                className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+              >
+                {isAr ? 'إلغاء كل الفراغات (جدول عادي)' : 'Fill All Cells (Regular)'}
+              </button>
+              <button
+                type="button"
+                onClick={applyTableToStem}
+                className="px-3.5 py-2 text-xs font-bold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap"
+              >
+                {isAr ? 'إدراج الجدول في رأس السؤال' : 'Insert Table into Stem'}
+              </button>
+              <button
+                type="button"
+                onClick={applyTableToAnswer}
+                className="px-3.5 py-2 text-xs font-bold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+              >
+                {isAr ? 'توليد جدول الإجابة النموذجية المعبّأ' : 'Generate Filled Model Answer Table'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="md:col-span-5 space-y-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">
+                {isAr ? 'عنوان / نص رأس الجدول:' : 'Table Question Prompt:'}
+              </label>
+              <input
+                type="text"
+                value={tablePrompt}
+                onChange={(e) => setTablePrompt(e.target.value)}
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                placeholder={isAr ? 'أكمل الجدول التالي بما يناسبه:' : 'Complete the table below:'}
+              />
+            </div>
+            <div className="md:col-span-2 space-y-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">{isAr ? 'الصفوف' : 'Rows'}</label>
+              <input
+                type="number"
+                min={2}
+                max={8}
+                value={tblRows}
+                onChange={(e) => resizeTblGrid(Number(e.target.value) || 2, tblCols)}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 tabular-nums"
+              />
+            </div>
+            <div className="md:col-span-2 space-y-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">{isAr ? 'الأعمدة' : 'Cols'}</label>
+              <input
+                type="number"
+                min={2}
+                max={6}
+                value={tblCols}
+                onChange={(e) => resizeTblGrid(tblRows, Number(e.target.value) || 2)}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 tabular-nums"
+              />
+            </div>
+            <div className="md:col-span-3 space-y-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">{isAr ? 'نمط إطار الجدول' : 'Frame Style'}</label>
+              <select
+                value={tblBorderPreset}
+                onChange={(e) => setTblBorderPreset(e.target.value as typeof tblBorderPreset)}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                <option value="full_grid">{isAr ? 'شبكة كاملة (كلاسيكي)' : 'Full Grid'}</option>
+                <option value="outer_only">{isAr ? 'إطار خارجي فقط' : 'Outer Frame Only'}</option>
+                <option value="dashed">{isAr ? 'إطار وحدود متقطعة' : 'Dashed Grid'}</option>
+                <option value="horizontal_minimal">{isAr ? 'خطوط أفقية أكاديمية' : 'Horizontal Minimal'}</option>
+                <option value="striped">{isAr ? 'صفوف متبادلة التظليل' : 'Zebra Striped'}</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-12 flex flex-wrap items-center gap-4 pt-1 border-t border-slate-200 dark:border-slate-800">
+              <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={tblHasHeader}
+                  onChange={(e) => setTblHasHeader(e.target.checked)}
+                  className="w-4 h-4 accent-blue-700"
+                />
+                <span>{isAr ? 'صف ترويسة أول مميز' : 'Styled Header Row'}</span>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 font-semibold">
+                <span>{isAr ? 'لون الإطار:' : 'Border:'}</span>
+                <input
+                  type="color"
+                  value={tblBorderColor}
+                  onChange={(e) => setTblBorderColor(e.target.value)}
+                  className="w-7 h-6 rounded border border-slate-300 cursor-pointer"
+                />
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 font-semibold">
+                <span>{isAr ? 'تظليل الرأس:' : 'Header Bg:'}</span>
+                <input
+                  type="color"
+                  value={tblHeaderBg}
+                  onChange={(e) => setTblHeaderBg(e.target.value)}
+                  className="w-7 h-6 rounded border border-slate-300 cursor-pointer"
+                />
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 font-semibold">
+                <span>{isAr ? 'خط الرأس:' : 'Header Text:'}</span>
+                <input
+                  type="color"
+                  value={tblHeaderFg}
+                  onChange={(e) => setTblHeaderFg(e.target.value)}
+                  className="w-7 h-6 rounded border border-slate-300 cursor-pointer"
+                />
+              </label>
+
+              {tblSelectedCell && tblCells[tblSelectedCell.r]?.[tblSelectedCell.c] && (
+                <div className="flex flex-wrap items-center gap-2 ms-auto bg-white dark:bg-slate-900 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                  <span className="font-bold text-blue-700 dark:text-blue-400 tabular-nums">
+                    {isAr
+                      ? `الخلية (${tblSelectedCell.r + 1},${tblSelectedCell.c + 1}):`
+                      : `Cell (${tblSelectedCell.r + 1},${tblSelectedCell.c + 1}):`}
+                  </span>
+                  {['', '#fef3c7', '#dbeafe', '#dcfce7', '#fce7f3', '#f1f5f9'].map((sw) => (
+                    <button
+                      key={sw || 'none'}
+                      type="button"
+                      onClick={() =>
+                        setTblCells((prev) =>
+                          prev.map((row, rI) =>
+                            rI === tblSelectedCell.r
+                              ? row.map((c, cI) => (cI === tblSelectedCell.c ? { ...c, bg: sw } : c))
+                              : row
+                          )
+                        )
+                      }
+                      title={sw ? sw : isAr ? 'بدون خلفية' : 'No fill'}
+                      className={`w-4 h-4 rounded-xs border ${
+                        tblCells[tblSelectedCell.r][tblSelectedCell.c].bg === sw
+                          ? 'ring-2 ring-blue-600 border-slate-900'
+                          : 'border-slate-300'
+                      }`}
+                      style={{ backgroundColor: sw || '#ffffff' }}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    title={isAr ? 'لون خط الخلية' : 'Cell Text Color'}
+                    value={tblCells[tblSelectedCell.r][tblSelectedCell.c].fg || '#0f172a'}
+                    onChange={(e) =>
+                      setTblCells((prev) =>
+                        prev.map((row, rI) =>
+                          rI === tblSelectedCell.r
+                            ? row.map((c, cI) => (cI === tblSelectedCell.c ? { ...c, fg: e.target.value } : c))
+                            : row
+                        )
+                      )
+                    }
+                    className="w-6 h-5 rounded border border-slate-300 cursor-pointer"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Interactive Cell Editor Grid */}
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-white dark:bg-slate-950">
+            <table
+              className="w-full border-collapse text-xs"
+              style={{
+                border:
+                  tblBorderPreset === 'dashed'
+                    ? `1.5px dashed ${tblBorderColor}`
+                    : tblBorderPreset === 'horizontal_minimal'
+                    ? 'none'
+                    : `1.5px solid ${tblBorderColor}`,
+                borderTop: tblBorderPreset === 'horizontal_minimal' ? `2px solid ${tblBorderColor}` : undefined,
+                borderBottom: tblBorderPreset === 'horizontal_minimal' ? `2px solid ${tblBorderColor}` : undefined,
+              }}
+            >
+              <tbody>
+                {tblCells.slice(0, tblRows).map((row, rIdx) => {
+                  const isHdr = tblHasHeader && rIdx === 0;
+                  return (
+                    <tr key={rIdx}>
+                      {row.slice(0, tblCols).map((cell, cIdx) => {
+                        const isSelected = tblSelectedCell?.r === rIdx && tblSelectedCell?.c === cIdx;
+                        const defaultStriped =
+                          tblBorderPreset === 'striped' && !isHdr && rIdx % 2 === 1 ? '#f8fafc' : '';
+                        const bg = cell.bg || (isHdr ? tblHeaderBg : defaultStriped || '#ffffff');
+                        const fg = cell.fg || (isHdr ? tblHeaderFg : '#0f172a');
+                        const cellBorder =
+                          tblBorderPreset === 'outer_only'
+                            ? isHdr
+                              ? `1.5px solid ${tblBorderColor}`
+                              : 'none'
+                            : tblBorderPreset === 'horizontal_minimal'
+                            ? 'none'
+                            : tblBorderPreset === 'dashed'
+                            ? `1px dashed ${tblBorderColor}`
+                            : `1px solid ${tblBorderColor}`;
+                        return (
+                          <td
+                            key={cIdx}
+                            onClick={() => setTblSelectedCell({ r: rIdx, c: cIdx })}
+                            style={{
+                              backgroundColor: bg,
+                              color: fg,
+                              border: tblBorderPreset === 'outer_only' || tblBorderPreset === 'horizontal_minimal' ? 'none' : cellBorder,
+                              borderBottom:
+                                tblBorderPreset === 'outer_only' && isHdr
+                                  ? `1.5px solid ${tblBorderColor}`
+                                  : tblBorderPreset === 'horizontal_minimal'
+                                  ? `${isHdr ? '1.5px' : '1px'} solid ${tblBorderColor}`
+                                  : undefined,
+                            }}
+                            className={`p-2 align-top transition-shadow ${
+                              isSelected ? 'ring-2 ring-inset ring-blue-600' : ''
+                            }`}
+                          >
+                            <div className="space-y-1.5">
+                              {!isHdr && (
+                                <label className="inline-flex items-center gap-1 text-[10px] font-bold cursor-pointer select-none px-1.5 py-0.5 rounded bg-white/80 text-slate-700 border border-slate-300">
+                                  <CheckSquare
+                                    className={`w-3 h-3 ${cell.isBlank ? 'text-amber-600' : 'text-slate-400'}`}
+                                  />
+                                  <input
+                                    type="checkbox"
+                                    checked={cell.isBlank}
+                                    onChange={(e) =>
+                                      setTblCells((prev) =>
+                                        prev.map((rw, rI) =>
+                                          rI === rIdx
+                                            ? rw.map((cl, cI) =>
+                                                cI === cIdx ? { ...cl, isBlank: e.target.checked } : cl
+                                              )
+                                            : rw
+                                        )
+                                      )
+                                    }
+                                    className="hidden"
+                                  />
+                                  <span>{isAr ? (cell.isBlank ? 'فراغ للطالب' : 'تحديد كفراغ') : cell.isBlank ? 'Student Blank' : 'Mark Blank'}</span>
+                                </label>
+                              )}
+
+                              {cell.isBlank && !isHdr ? (
+                                <div className="space-y-1">
+                                  <div className="px-2 py-1 rounded bg-amber-50 border border-amber-300 text-amber-900 font-mono text-center text-[11px]">
+                                    {cell.text.trim() || '................'}
+                                  </div>
+                                  <input
+                                    type="text"
+                                    value={cell.answerText}
+                                    onChange={(e) =>
+                                      setTblCells((prev) =>
+                                        prev.map((rw, rI) =>
+                                          rI === rIdx
+                                            ? rw.map((cl, cI) =>
+                                                cI === cIdx ? { ...cl, answerText: e.target.value } : cl
+                                              )
+                                            : rw
+                                        )
+                                      )
+                                    }
+                                    placeholder={isAr ? 'الإجابة النموذجية للخانة...' : 'Model answer for cell...'}
+                                    className="w-full px-2 py-1 text-[11px] rounded border border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold placeholder:text-emerald-600/60"
+                                  />
+                                </div>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={cell.text}
+                                  onChange={(e) =>
+                                    setTblCells((prev) =>
+                                      prev.map((rw, rI) =>
+                                        rI === rIdx
+                                          ? rw.map((cl, cI) =>
+                                              cI === cIdx ? { ...cl, text: e.target.value } : cl
+                                            )
+                                          : rw
+                                      )
+                                    )
+                                  }
+                                  placeholder={
+                                    isHdr
+                                      ? isAr ? `عنوان ${cIdx + 1}` : `Header ${cIdx + 1}`
+                                      : isAr ? 'محتوى الخلية...' : 'Cell value...'
+                                  }
+                                  style={{ color: fg }}
+                                  className={`w-full px-2 py-1 text-xs rounded border border-slate-300/80 bg-white/75 text-center ${
+                                    isHdr ? 'font-bold' : ''
+                                  }`}
+                                />
+                              )}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {isMcq && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold">
+              {isAr ? 'الاختيارات (مع دعم إضافة صورة داخل كل اختيار)' : 'Answer Options (with Per-Option Image Support)'}
+            </h2>
+            <button
+              type="button"
+              onClick={() =>
+                setOptions((prev) => [...prev, { id: makeId('opt'), textHtml: '', isCorrect: false }])
+              }
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{isAr ? 'إضافة اختيار' : 'Add Option'}</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {options.map((opt, idx) => (
+              <div
+                key={opt.id}
+                className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                    <input
+                      type={type === 'mcq_single' ? 'radio' : 'checkbox'}
+                      name="correctOption"
+                      checked={opt.isCorrect}
+                      onChange={() => {
+                        if (type === 'mcq_single') {
+                          setOptions((prev) =>
+                            prev.map((o) => ({ ...o, isCorrect: o.id === opt.id }))
+                          );
+                        } else {
+                          setOptions((prev) =>
+                            prev.map((o) => (o.id === opt.id ? { ...o, isCorrect: !o.isCorrect } : o))
+                          );
+                        }
+                      }}
+                      className="w-4 h-4 accent-blue-700"
+                    />
+                    <span>
+                      {isAr ? `الاختيار ${idx + 1} (إجابة صحيحة)` : `Option ${idx + 1} (Correct)`}
+                    </span>
+                  </label>
+
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'صورة للاختيار' : 'Option Image'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => handleOptionImageUpload(opt.id, e)}
+                      />
+                    </label>
+                    {options.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => setOptions((prev) => prev.filter((o) => o.id !== opt.id))}
+                        className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <RichTextEditor
+                  compact
+                  minHeightClass="min-h-[70px]"
+                  value={opt.textHtml}
+                  onChange={(html) =>
+                    setOptions((prev) => prev.map((o) => (o.id === opt.id ? { ...o, textHtml: html } : o)))
+                  }
+                  placeholder={isAr ? `نص الاختيار ${idx + 1}...` : `Option ${idx + 1} text...`}
+                />
+
+                {opt.imageUrl && (() => {
+                  const optSize = resolveQuestionImageSize(
+                    opt.imageSize,
+                    exam?.template.defaultOptionImageSize || prefs?.defaultOptionImageSize
+                  );
+                  const optPct = resolveMediaScalePct(opt.imageScalePct, opt.imageSize, optSize);
+                  const optPlacement = opt.imagePlacement || 'below';
+                  return (
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
+                        <img
+                          src={opt.imageUrl}
+                          alt="Option visual"
+                          referrerPolicy="no-referrer"
+                          style={{ width: `${Math.max(36, Math.round(optPct * 1.15))}px`, maxWidth: '100%', height: 'auto' }}
+                          className="max-h-24 rounded border border-slate-200 object-contain shrink-0"
+                        />
+                        <div className="space-y-2 flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 me-1">
+                              {isAr ? 'الموضع:' : 'Place:'}
+                            </span>
+                            {(
+                              [
+                                { id: 'right', ar: 'يمين', en: 'Right' },
+                                { id: 'left', ar: 'يسار', en: 'Left' },
+                                { id: 'center', ar: 'وسط', en: 'Center' },
+                                { id: 'below', ar: 'أسفل', en: 'Below' },
+                              ] as const
+                            ).map((pl) => (
+                              <button
+                                key={pl.id}
+                                type="button"
+                                onClick={() =>
+                                  setOptions((prev) =>
+                                    prev.map((o) => (o.id === opt.id ? { ...o, imagePlacement: pl.id } : o))
+                                  )
+                                }
+                                className={`px-2 py-0.5 text-[11px] font-bold rounded border whitespace-nowrap ${
+                                  optPlacement === pl.id
+                                    ? 'bg-blue-700 border-blue-700 text-white'
+                                    : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                                }`}
+                              >
+                                {isAr ? pl.ar : pl.en}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                              {isAr ? 'الحجم:' : 'Size:'}
+                            </span>
+                            <input
+                              type="range"
+                              min={15}
+                              max={100}
+                              step={5}
+                              value={optPct}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setOptions((prev) =>
+                                  prev.map((o) => (o.id === opt.id ? { ...o, imageScalePct: val } : o))
+                                );
+                              }}
+                              className="w-28 accent-blue-700"
+                            />
+                            <span className="font-mono font-bold tabular-nums text-blue-700 dark:text-blue-300">
+                              {optPct}%
+                            </span>
+                            {[25, 45, 70, 100].map((pct) => (
+                              <button
+                                key={pct}
+                                type="button"
+                                onClick={() =>
+                                  setOptions((prev) =>
+                                    prev.map((o) => (o.id === opt.id ? { ...o, imageScalePct: pct } : o))
+                                  )
+                                }
+                                className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                                  optPct === pct
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700'
+                                }`}
+                              >
+                                {pct}%
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOptions((prev) =>
+                            prev.map((o) =>
+                              o.id === opt.id
+                                ? { ...o, imageUrl: undefined, imageSize: undefined, imageScalePct: undefined, imagePlacement: undefined }
+                                : o
+                            )
+                          )
+                        }
+                        className="text-xs font-semibold text-red-600 hover:underline self-start lg:self-center shrink-0"
+                      >
+                        {isAr ? 'إزالة الصورة' : 'Remove'}
+                      </button>
+                    </div>
+                  );
+                })()}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(type === 'true_false' || type === 'true_false_justify') && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 className="text-base font-bold">{isAr ? 'الإجابة الصحيحة' : 'Correct Answer'}</h2>
+          <div className="flex items-center gap-6">
+            <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input
+                type="radio"
+                checked={correctBoolean === true}
+                onChange={() => setCorrectBoolean(true)}
+                className="w-4 h-4 accent-blue-700"
+              />
+              <span>{isAr ? 'صح (True)' : 'True'}</span>
+            </label>
+            <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input
+                type="radio"
+                checked={correctBoolean === false}
+                onChange={() => setCorrectBoolean(false)}
+                className="w-4 h-4 accent-blue-700"
+              />
+              <span>{isAr ? 'خطأ (False)' : 'False'}</span>
+            </label>
+          </div>
+          {type === 'true_false_justify' && (
+            <p className="text-xs text-slate-500">
+              {isAr
+                ? 'سيتم طباعة سطر مخصص للتعليل / تصويب الخطأ تلقائياً أسفل الاختيارين في ورقة الامتحان A4.'
+                : 'A dedicated justification / correction line will print automatically below True/False on the A4 sheet.'}
+            </p>
+          )}
+        </div>
+      )}
+
+      {(type === 'word_bank_fill' || type === 'cloze_passage') && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold">
+                {isAr ? 'كلمات بنك الكلمات المعطاة للطالب' : 'Student Word Bank List'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isAr
+                  ? 'تُطبع هذه الكلمات داخل إطار أفقي أنيق أعلى أو أسفل نص السؤال ليختار الطالب منها.'
+                  : 'Printed inside a clean horizontal box so students can pick terms into the blanks.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setWordBankWords((prev) => [...prev, ''])}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 whitespace-nowrap shrink-0"
+            >
+              + {isAr ? 'إضافة كلمة' : 'Add Word'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+            {wordBankWords.map((word, idx) => (
+              <div key={idx} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={word}
+                  onChange={(e) =>
+                    setWordBankWords((prev) => prev.map((w, i) => (i === idx ? e.target.value : w)))
+                  }
+                  placeholder={`${isAr ? 'كلمة' : 'Word'} ${idx + 1}`}
+                  className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+                {wordBankWords.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setWordBankWords((prev) => prev.filter((_, i) => i !== idx))}
+                    className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(type === 'map_chart_label' || type === 'diagram_label') && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold">
+                {isAr ? 'خانات مدلولات الأرقام على الخريطة / المخطط' : 'Numbered Map / Diagram Callouts'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isAr
+                  ? 'حدد عدد الأرقام المراد كتابة مدلولاتها أسفل الرسم أو الخريطة (مثال: (1) ...... (2) ......).'
+                  : 'Specify how many numbered blanks (1).... (2).... should print beneath the figure.'}
+              </p>
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              value={calloutCount}
+              onChange={(e) => setCalloutCount(Math.min(20, Math.max(0, Number(e.target.value) || 0)))}
+              className="w-24 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+            />
+          </div>
+          {calloutCount > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-500 pt-1">
+              {Array.from({ length: calloutCount }).map((_, idx) => (
+                <div key={idx} className="border-b border-dotted border-slate-300 dark:border-slate-700 pb-1">
+                  ({idx + 1}) ..........................
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {type === 'matching' && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold">{isAr ? 'أزواج التوصيل (العمود أ ↔ العمود ب)' : 'Matching Pairs'}</h2>
+            <button
+              type="button"
+              onClick={() => setMatchingPairs((p) => [...p, { id: makeId('mp'), promptHtml: '', matchHtml: '' }])}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800"
+            >
+              + {isAr ? 'إضافة صف' : 'Add Pair'}
+            </button>
+          </div>
+          {matchingPairs.map((pair, idx) => (
+            <div key={pair.id} className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <input
+                type="text"
+                value={pair.promptHtml}
+                onChange={(e) =>
+                  setMatchingPairs((prev) =>
+                    prev.map((p) => (p.id === pair.id ? { ...p, promptHtml: e.target.value } : p))
+                  )
+                }
+                placeholder={`${isAr ? 'عنصر العمود أ' : 'Column A'} #${idx + 1}`}
+                className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={pair.matchHtml}
+                  onChange={(e) =>
+                    setMatchingPairs((prev) =>
+                      prev.map((p) => (p.id === pair.id ? { ...p, matchHtml: e.target.value } : p))
+                    )
+                  }
+                  placeholder={`${isAr ? 'المطابق في العمود ب' : 'Column B match'} #${idx + 1}`}
+                  className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+                {matchingPairs.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setMatchingPairs((prev) => prev.filter((p) => p.id !== pair.id))}
+                    className="p-2 text-red-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {type === 'ordering' && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold">{isAr ? 'عناصر الترتيب الصحيح' : 'Sequence Items'}</h2>
+            <button
+              type="button"
+              onClick={() => setOrderingItems((p) => [...p, ''])}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800"
+            >
+              + {isAr ? 'إضافة عنصر' : 'Add Step'}
+            </button>
+          </div>
+          {orderingItems.map((item, idx) => (
+            <div key={idx} className="flex gap-2 items-center">
+              <span className="text-xs font-bold tabular-nums w-6">{idx + 1}.</span>
+              <input
+                type="text"
+                value={item}
+                onChange={(e) =>
+                  setOrderingItems((prev) => prev.map((it, i) => (i === idx ? e.target.value : it)))
+                }
+                className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {type === 'classification' && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold">{isAr ? 'عناصر التصنيف والفئات' : 'Classification Items'}</h2>
+            <button
+              type="button"
+              onClick={() => setClassificationItems((p) => [...p, { id: makeId('ci'), itemHtml: '', category: '' }])}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800"
+            >
+              + {isAr ? 'إضافة عنصر' : 'Add Item'}
+            </button>
+          </div>
+          {classificationItems.map((ci) => (
+            <div key={ci.id} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={ci.itemHtml}
+                onChange={(e) =>
+                  setClassificationItems((prev) =>
+                    prev.map((x) => (x.id === ci.id ? { ...x, itemHtml: e.target.value } : x))
+                  )
+                }
+                placeholder={isAr ? 'العنصر المطلوب تصنيفه' : 'Item'}
+                className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <input
+                type="text"
+                value={ci.category}
+                onChange={(e) =>
+                  setClassificationItems((prev) =>
+                    prev.map((x) => (x.id === ci.id ? { ...x, category: e.target.value } : x))
+                  )
+                }
+                placeholder={isAr ? 'اسم المجموعة / الفئة' : 'Category Name'}
+                className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {isParentPassage && (
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold">
+                {isAr ? 'الأسئلة الفرعية التابعة للقطعة' : 'Nested Sub-Questions Linked to Passage'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isAr
+                  ? 'تُكتب القطعة مرة واحدة بالأعلى وتبقى كل الأسئلة الفرعية مرتبطة بها عند توليد النماذج.'
+                  : 'Passage stays anchored above its sub-questions during version generation.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setSubQuestions((prev) => [
+                  ...prev,
+                  {
+                    id: makeId('sq'),
+                    type: 'short_essay',
+                    stemHtml: '',
+                    marks: 2,
+                    modelAnswerHtml: '',
+                  },
+                ])
+              }
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white"
+            >
+              + {isAr ? 'إضافة سؤال فرعي' : 'Add Sub-Question'}
+            </button>
+          </div>
+
+          {subQuestions.map((sq, sIdx) => (
+            <div key={sq.id} className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold">
+                  {isAr ? `السؤال الفرعي ${sIdx + 1}` : `Sub-Question ${sIdx + 1}`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={sq.type}
+                    onChange={(e) => {
+                      const nextType = e.target.value as SubQuestion['type'];
+                      setSubQuestions((prev) =>
+                        prev.map((x) =>
+                          x.id === sq.id
+                            ? {
+                                ...x,
+                                type: nextType,
+                                options:
+                                  nextType === 'mcq_single' && !x.options
+                                    ? [
+                                        { id: makeId('sqo'), textHtml: '', isCorrect: true },
+                                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                                      ]
+                                    : x.options,
+                              }
+                            : x
+                        )
+                      );
+                    }}
+                    className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  >
+                    <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'MCQ'}</option>
+                    <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Essay'}</option>
+                    <option value="true_false">{isAr ? 'صح أم خطأ' : 'True/False'}</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={0.5}
+                    step={0.5}
+                    value={sq.marks}
+                    onChange={(e) =>
+                      setSubQuestions((prev) =>
+                        prev.map((x) => (x.id === sq.id ? { ...x, marks: Number(e.target.value) } : x))
+                      )
+                    }
+                    className="w-16 px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                  />
+                  {subQuestions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setSubQuestions((prev) => prev.filter((x) => x.id !== sq.id))}
+                      className="text-red-600 p-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={sq.stemHtml}
+                onChange={(e) =>
+                  setSubQuestions((prev) =>
+                    prev.map((x) => (x.id === sq.id ? { ...x, stemHtml: e.target.value } : x))
+                  )
+                }
+                placeholder={isAr ? 'نص السؤال الفرعي...' : 'Sub-question prompt...'}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+
+              {sq.type === 'mcq_single' && sq.options && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {sq.options.map((opt, oIdx) => (
+                    <div key={opt.id} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`sq_corr_${sq.id}`}
+                        checked={opt.isCorrect}
+                        onChange={() =>
+                          setSubQuestions((prev) =>
+                            prev.map((x) =>
+                              x.id === sq.id
+                                ? {
+                                    ...x,
+                                    options: x.options?.map((o) => ({ ...o, isCorrect: o.id === opt.id })),
+                                  }
+                                : x
+                            )
+                          )
+                        }
+                      />
+                      <input
+                        type="text"
+                        value={opt.textHtml}
+                        onChange={(e) =>
+                          setSubQuestions((prev) =>
+                            prev.map((x) =>
+                              x.id === sq.id
+                                ? {
+                                    ...x,
+                                    options: x.options?.map((o) =>
+                                      o.id === opt.id ? { ...o, textHtml: e.target.value } : o
+                                    ),
+                                  }
+                                : x
+                            )
+                          )
+                        }
+                        placeholder={`${isAr ? 'اختيار' : 'Option'} ${oIdx + 1}`}
+                        className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={sq.modelAnswerHtml}
+                onChange={(e) =>
+                  setSubQuestions((prev) =>
+                    prev.map((x) => (x.id === sq.id ? { ...x, modelAnswerHtml: e.target.value } : x))
+                  )
+                }
+                placeholder={isAr ? 'الإجابة النموذجية للسؤال الفرعي...' : 'Model answer for sub-question...'}
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Mandatory Model Answer & Grading Rubric */}
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold">
+              {isAr ? 'نموذج الإجابة ومعايير التصحيح (إلزامي للطباعة الآلية)' : 'Model Answer & Grading Rubric (Required)'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {isAr
+                ? 'يُدرج تلقائياً في كتيب نموذج الإجابة المنفصل لكل نموذج يتم توليده.'
+                : 'Automatically compiled into the separate Answer Key booklet for each generated form.'}
+            </p>
+          </div>
+          {(isMcq || type === 'true_false' || type === 'true_false_justify') && (
+            <button
+              type="button"
+              onClick={handleSyncModelAnswerFromObjective}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 whitespace-nowrap shrink-0"
+            >
+              <Wand2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'استخراج من الإجابة المحددة' : 'Sync from Marked Choice'}</span>
+            </button>
+          )}
+        </div>
+
+        <RichTextEditor
+          compact
+          minHeightClass="min-h-[100px]"
+          value={modelAnswerHtml}
+          onChange={setModelAnswerHtml}
+          placeholder={isAr ? 'اكتب الإجابة النموذجية الدقيقة هنا...' : 'Write the exact model answer...'}
+        />
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-semibold">
+            {isAr ? 'معايير توزيع الدرجات (Rubric - اختياري)' : 'Grading Rubric (Optional)'}
+          </label>
+          <RichTextEditor
+            compact
+            minHeightClass="min-h-[80px]"
+            value={rubricHtml}
+            onChange={setRubricHtml}
+            placeholder={isAr ? 'مثال: درجة للقانون، درجتان للتعويض، درجة للوحدة...' : 'e.g. 1 pt formula, 2 pts substitution...'}
+          />
+        </div>
+      </div>
+
+      {/* Print Layout & Metadata Options */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="space-y-3">
+          <h3 className="text-sm font-bold">{isAr ? 'الوسوم والهدف التعليمي' : 'Tags & Curriculum Alignment'}</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder={isAr ? 'المادة' : 'Subject'}
+              className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+            <input
+              type="text"
+              value={gradeLevel}
+              onChange={(e) => setGradeLevel(e.target.value)}
+              placeholder={isAr ? 'الصف / الفرقة' : 'Grade / Level'}
+              className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+            />
+          </div>
+          <input
+            type="text"
+            value={tagsText}
+            onChange={(e) => setTagsText(e.target.value)}
+            placeholder={isAr ? 'الوسوم مفصولة بفاصلة (مثال: الميكانيكا، الفصل الأول)' : 'Tags (comma separated)'}
+            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          />
+          <input
+            type="text"
+            value={learningObjective}
+            onChange={(e) => setLearningObjective(e.target.value)}
+            placeholder={isAr ? 'الهدف التعليمي المرتبط بالسؤال' : 'Learning objective'}
+            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          />
+          <select
+            value={qLang}
+            onChange={(e) => setQLang(e.target.value === 'en' ? 'en' : 'ar')}
+            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          >
+            <option value="ar">{isAr ? 'لغة السؤال: العربية' : 'Language: Arabic'}</option>
+            <option value="en">{isAr ? 'لغة السؤال: الإنجليزية' : 'Language: English'}</option>
+          </select>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-bold">{isAr ? 'توزيع الصفحة الورقية A4' : 'A4 Paper Layout Overrides'}</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs">
+              <span>{isAr ? 'سطور فارغة لإجابة الطالب' : 'Ruled Answer Lines'}</span>
+              <input
+                type="number"
+                min={0}
+                max={20}
+                value={answerSpaceLines}
+                onChange={(e) => setAnswerSpaceLines(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span>{isAr ? 'صندوق رسم / برهان (مم)' : 'Drawing Box Height (mm)'}</span>
+              <input
+                type="number"
+                min={0}
+                max={150}
+                step={5}
+                value={drawingBoxHeightMm}
+                onChange={(e) => setDrawingBoxHeightMm(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+              />
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-xs cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={forceNewPageBefore}
+              onChange={(e) => setForceNewPageBefore(e.target.checked)}
+              className="w-4 h-4 accent-blue-700"
+            />
+            <span>{isAr ? 'بدء صفحة جديدة قبل هذا السؤال' : 'Start a new A4 page before this question'}</span>
+          </label>
+          <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isolateOnOwnPage}
+              onChange={(e) => setIsolateOnOwnPage(e.target.checked)}
+              className="w-4 h-4 accent-blue-700"
+            />
+            <span>{isAr ? 'وضع هذا السؤال بمفرده في صفحة مستقلة' : 'Isolate this question on its own A4 page'}</span>
+          </label>
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <Palette className="w-3.5 h-3.5 text-blue-600" />
+              <span>{isAr ? 'شريط تمييز لوني للسؤال في الورقة (اختياري):' : 'Optional Question Accent Stripe:'}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { val: '', label: isAr ? 'بدون' : 'None' },
+                { val: '#1d4ed8', label: isAr ? 'أزرق' : 'Blue' },
+                { val: '#059669', label: isAr ? 'أخضر' : 'Emerald' },
+                { val: '#7c3aed', label: isAr ? 'بنفسجي' : 'Violet' },
+                { val: '#b91c1c', label: isAr ? 'أحمر' : 'Crimson' },
+                { val: '#d97706', label: isAr ? 'عنبر' : 'Amber' },
+              ].map((sw) => (
+                <button
+                  key={sw.val || 'none'}
+                  type="button"
+                  onClick={() => setAccentColor(sw.val)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                    accentColor === sw.val
+                      ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-900 dark:ring-white'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                  }`}
+                >
+                  {sw.val ? (
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: sw.val }} />
+                  ) : null}
+                  <span>{sw.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="pt-2 space-y-1.5">
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {isAr ? 'لون خلفية كتلة السؤال (اختياري):' : 'Optional Question Background Tint:'}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { val: '', label: isAr ? 'شفاف' : 'None' },
+                  { val: '#f8fafc', label: isAr ? 'رمادي ناعم' : 'Soft Slate' },
+                  { val: '#eff6ff', label: isAr ? 'سماوي' : 'Soft Blue' },
+                  { val: '#ecfdf5', label: isAr ? 'زمردي' : 'Soft Mint' },
+                  { val: '#fffbeb', label: isAr ? 'كريمي' : 'Soft Cream' },
+                  { val: '#fef2f2', label: isAr ? 'وردي' : 'Soft Rose' },
+                ].map((bg) => (
+                  <button
+                    key={bg.val || 'none-bg'}
+                    type="button"
+                    onClick={() => setStemBgColor(bg.val)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                      stemBgColor === bg.val
+                        ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-900 dark:ring-white'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    {bg.val ? (
+                      <span
+                        className="w-3 h-3 rounded-full border border-slate-300 shrink-0"
+                        style={{ backgroundColor: bg.val }}
+                      />
+                    ) : null}
+                    <span>{bg.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-2 space-y-1.5">
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {isAr ? 'لون خط نص السؤال الأساسي:' : 'Question Stem Text Color:'}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { val: '', label: isAr ? 'افتراضي' : 'Default' },
+                  { val: '#0f172a', label: isAr ? 'حبر داكن' : 'Ink' },
+                  { val: '#1e3a8a', label: isAr ? 'كحلي' : 'Navy' },
+                  { val: '#065f46', label: isAr ? 'أخضر داكن' : 'Forest' },
+                  { val: '#991b1b', label: isAr ? 'عنابي' : 'Crimson' },
+                  { val: '#5b21b6', label: isAr ? 'بنفسجي' : 'Royal' },
+                ].map((tc) => (
+                  <button
+                    key={tc.val || 'default-tc'}
+                    type="button"
+                    onClick={() => setStemTextColor(tc.val)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                      stemTextColor === tc.val
+                        ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-900 dark:ring-white'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    {tc.val ? (
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: tc.val }} />
+                    ) : null}
+                    <span>{tc.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

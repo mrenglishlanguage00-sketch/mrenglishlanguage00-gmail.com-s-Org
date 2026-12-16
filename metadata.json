@@ -1,0 +1,6 @@
+{
+  "name": "Exam Store",
+  "description": "منصة أكاديمية متكاملة لإنشاء الامتحانات الورقية الرسمية بدقة A4، وبناء بنوك الأسئلة، وتوليد عدة نماذج متكافئة مع مفاتيح إجابة تلقائية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

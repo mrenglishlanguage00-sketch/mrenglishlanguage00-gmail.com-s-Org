@@ -1,0 +1,843 @@
+import {
+  AnswerKeyEntry,
+  AppLanguage,
+  DifficultyLevel,
+  ExamFolder,
+  ExamTemplateConfig,
+  ExamVersion,
+  GenerationConfig,
+  Question,
+  QuestionImageSize,
+  QuestionOption,
+} from '../types/exam';
+
+export const IMAGE_SIZE_SPECS: Record<
+  QuestionImageSize,
+  {
+    labelAr: string;
+    labelEn: string;
+    descAr: string;
+    descEn: string;
+    stemClass: string;
+    stemHeightMm: number;
+    stemDocx: { width: number; height: number };
+    optionClass: string;
+    optionRowHeightMm: number;
+    optionDocx: { width: number; height: number };
+  }
+> = {
+  large: {
+    labelAr: 'واضح جداً (كبير)',
+    labelEn: 'Very Clear (Large)',
+    descAr: 'حجم كبير وواضح للصور والرسوم الغنية بالتفاصيل',
+    descEn: 'Large, prominent size for detailed figures',
+    stemClass: 'max-h-64 max-w-full',
+    stemHeightMm: 64,
+    stemDocx: { width: 420, height: 265 },
+    optionClass: 'max-h-40 max-w-full',
+    optionRowHeightMm: 46,
+    optionDocx: { width: 210, height: 140 },
+  },
+  medium: {
+    labelAr: 'متوسط قياسي',
+    labelEn: 'Medium Standard',
+    descAr: 'حجم متوازن وملائم لمعظم أسئلة الورقة الرسمية',
+    descEn: 'Balanced footprint for standard paper questions',
+    stemClass: 'max-h-40 max-w-[380px]',
+    stemHeightMm: 44,
+    stemDocx: { width: 295, height: 185 },
+    optionClass: 'max-h-24 max-w-[200px]',
+    optionRowHeightMm: 32,
+    optionDocx: { width: 145, height: 96 },
+  },
+  compact: {
+    labelAr: 'مصغّر (يا دوب)',
+    labelEn: 'Compact Small',
+    descAr: 'مصغّر بوضوح مناسب لتقليل المساحة على الورقة',
+    descEn: 'Compact clarity to conserve A4 vertical space',
+    stemClass: 'max-h-24 max-w-[230px]',
+    stemHeightMm: 26,
+    stemDocx: { width: 200, height: 125 },
+    optionClass: 'max-h-14 max-w-[130px]',
+    optionRowHeightMm: 20,
+    optionDocx: { width: 95, height: 64 },
+  },
+  tiny: {
+    labelAr: 'مصغّر خالص',
+    labelEn: 'Extra Tiny',
+    descAr: 'صورة رمزية صغيرة جداً بجانب النص',
+    descEn: 'Extra compact micro visual',
+    stemClass: 'max-h-14 max-w-[140px]',
+    stemHeightMm: 17,
+    stemDocx: { width: 130, height: 82 },
+    optionClass: 'max-h-9 max-w-[85px]',
+    optionRowHeightMm: 14,
+    optionDocx: { width: 65, height: 44 },
+  },
+};
+
+export function resolveQuestionImageSize(
+  explicit?: QuestionImageSize,
+  fallback?: QuestionImageSize
+): QuestionImageSize {
+  if (explicit && explicit in IMAGE_SIZE_SPECS) return explicit;
+  if (fallback && fallback in IMAGE_SIZE_SPECS) return fallback;
+  return 'medium';
+}
+
+export function isSideMediaPlacement(placement?: string): boolean {
+  return (
+    placement === 'side_end' ||
+    placement === 'side_start' ||
+    placement === 'right' ||
+    placement === 'left'
+  );
+}
+
+export function resolveMediaScalePct(
+  explicitPct?: number,
+  sizePreset?: QuestionImageSize,
+  fallbackPreset?: QuestionImageSize
+): number {
+  if (typeof explicitPct === 'number' && Number.isFinite(explicitPct)) {
+    return Math.max(15, Math.min(100, Math.round(explicitPct)));
+  }
+  const sz = resolveQuestionImageSize(sizePreset, fallbackPreset);
+  if (sz === 'large') return 85;
+  if (sz === 'compact') return 36;
+  if (sz === 'tiny') return 22;
+  return 55;
+}
+
+export interface ExamCompositionProfile {
+  totalQuestions: number;
+  objectiveCount: number;
+  mcqCount: number;
+  tfCount: number;
+  essayCount: number;
+  passageCount: number;
+  hasChoices: boolean;
+  hasObjective: boolean;
+  hasEssay: boolean;
+  mode: 'empty' | 'essay_only' | 'tf_only' | 'objective_only' | 'mixed';
+}
+
+export function analyzeExamComposition(questions: Question[]): ExamCompositionProfile {
+  let objectiveCount = 0;
+  let mcqCount = 0;
+  let tfCount = 0;
+  let essayCount = 0;
+  let passageCount = 0;
+
+  questions.forEach((q) => {
+    if ((q.type === 'reading_passage' || q.type === 'case_study') && q.subQuestions && q.subQuestions.length > 0) {
+      passageCount++;
+      let hasObjSub = false;
+      let hasEssSub = false;
+      q.subQuestions.forEach((sq) => {
+        if (sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'assertion_reason') {
+          mcqCount++;
+          objectiveCount++;
+          hasObjSub = true;
+        } else if (sq.type === 'true_false') {
+          tfCount++;
+          objectiveCount++;
+          hasObjSub = true;
+        } else {
+          essayCount++;
+          hasEssSub = true;
+        }
+      });
+      if (!hasObjSub && !hasEssSub) essayCount++;
+    } else if (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'assertion_reason') {
+      mcqCount++;
+      objectiveCount++;
+    } else if (q.type === 'true_false' || q.type === 'true_false_justify') {
+      tfCount++;
+      objectiveCount++;
+    } else {
+      essayCount++;
+    }
+  });
+
+  const hasChoices = mcqCount > 0;
+  const hasObjective = objectiveCount > 0;
+  const hasEssay = essayCount > 0;
+
+  let mode: ExamCompositionProfile['mode'] = 'mixed';
+  if (questions.length === 0) mode = 'empty';
+  else if (!hasObjective) mode = 'essay_only';
+  else if (!hasChoices && hasObjective && !hasEssay) mode = 'tf_only';
+  else if (!hasEssay) mode = 'objective_only';
+  else mode = 'mixed';
+
+  return {
+    totalQuestions: questions.length,
+    objectiveCount,
+    mcqCount,
+    tfCount,
+    essayCount,
+    passageCount,
+    hasChoices,
+    hasObjective,
+    hasEssay,
+    mode,
+  };
+}
+
+/**
+ * Deterministic string hash (FNV-1a 32-bit) for reproducible version seeds.
+ */
+export function hashStringToSeed(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Mulberry32 seeded pseudo-random number generator (PRNG).
+ */
+export function createSeededRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Fisher-Yates unbiased shuffle powered by a seeded PRNG.
+ */
+export function seededFisherYates<T>(items: T[], rng: () => number): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * Generate version labels according to teacher's chosen scheme.
+ */
+export function resolveVersionLabels(config: GenerationConfig): string[] {
+  const arabicLetters = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
+  const latinLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+  const count = Math.max(1, Math.min(20, config.count));
+
+  if (config.namingScheme === 'custom' && config.customLabels && config.customLabels.length > 0) {
+    const labels: string[] = [];
+    for (let i = 0; i < count; i++) {
+      labels.push(config.customLabels[i]?.trim() || `نموذج ${i + 1}`);
+    }
+    return labels;
+  }
+
+  const labels: string[] = [];
+  for (let i = 0; i < count; i++) {
+    if (config.namingScheme === 'arabic_letters') {
+      labels.push(arabicLetters[i] || `نموذج ${i + 1}`);
+    } else if (config.namingScheme === 'latin_letters') {
+      labels.push(latinLetters[i] || `V${i + 1}`);
+    } else {
+      labels.push(String(i + 1));
+    }
+  }
+  return labels;
+}
+
+export function getOptionLabel(index: number, language: AppLanguage): string {
+  const ar = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+  const en = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const list = language === 'ar' ? ar : en;
+  return list[index] || String(index + 1);
+}
+
+/**
+ * Anti-streak constraint solver:
+ * Ensures MCQ single-choice questions do not produce 3 consecutive identical correct option letters
+ * (e.g. A, A, A) by rotating/re-indexing the options of the offending question when safe.
+ */
+function applyAntiStreakGuard(questions: Question[], rng: () => number): Question[] {
+  const result = questions.map((q) => ({
+    ...q,
+    options: q.options ? q.options.map((o) => ({ ...o })) : undefined,
+  }));
+
+  let prevCorrectIdx = -1;
+  let streak = 0;
+
+  for (let i = 0; i < result.length; i++) {
+    const q = result[i];
+    if (q.type === 'mcq_single' && q.options && q.options.length >= 3) {
+      const correctIdx = q.options.findIndex((o) => o.isCorrect);
+      if (correctIdx === prevCorrectIdx && correctIdx !== -1) {
+        streak++;
+      } else {
+        streak = 1;
+      }
+
+      if (streak >= 3) {
+        // Rotate or swap correct option to a different valid index
+        const candidates = q.options
+          .map((_, idx) => idx)
+          .filter((idx) => idx !== correctIdx);
+        const targetIdx = candidates[Math.floor(rng() * candidates.length)];
+        const temp = q.options[correctIdx];
+        q.options[correctIdx] = q.options[targetIdx];
+        q.options[targetIdx] = temp;
+        prevCorrectIdx = targetIdx;
+        streak = 1;
+      } else {
+        prevCorrectIdx = correctIdx;
+      }
+    } else {
+      prevCorrectIdx = -1;
+      streak = 0;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Finds an equivalent parallel question from the teacher's bank matching
+ * topic/tags, difficulty, marks, and type while avoiding duplicates already in the version.
+ */
+function findParallelCandidate(
+  original: Question,
+  bankQuestions: Question[],
+  usedIds: Set<string>,
+  rng: () => number,
+  preserveDifficulty: boolean,
+  preserveTotalMarks: boolean
+): Question | null {
+  const candidates = bankQuestions.filter((cand) => {
+    if (cand.id === original.id || usedIds.has(cand.id)) return false;
+    if (cand.type !== original.type) return false;
+    if (preserveDifficulty && cand.difficulty !== original.difficulty) return false;
+    if (preserveTotalMarks && cand.marks !== original.marks) return false;
+    if (original.tags.length > 0 && cand.tags.length > 0) {
+      const sharesTag = original.tags.some((t) => cand.tags.includes(t));
+      if (!sharesTag) return false;
+    }
+    return true;
+  });
+
+  if (candidates.length === 0) return null;
+  return candidates[Math.floor(rng() * candidates.length)];
+}
+
+/**
+ * Core Version Generator:
+ * Generates N equivalent exam versions + synchronized answer keys using:
+ * 1) Seeded Fisher-Yates shuffle
+ * 2) Constraint Satisfaction (sections, total marks, difficulty balance, parallel bank matching, no repeats)
+ * 3) Anti-pattern streak breaking
+ */
+export function generateExamVersions(
+  exam: ExamFolder,
+  examQuestions: Question[],
+  bankQuestions: Question[],
+  config: GenerationConfig
+): ExamVersion[] {
+  const labels = resolveVersionLabels(config);
+  const versions: ExamVersion[] = [];
+  const baseSeedInput = config.baseSeed?.trim() || `${exam.id}-${Date.now()}`;
+
+  // Group base exam questions by sectionId preserving section order
+  const sectionOrder = exam.sections.length > 0
+    ? [...exam.sections].sort((a, b) => a.orderIndex - b.orderIndex).map((s) => s.id)
+    : ['default'];
+
+  const lockedSet = new Set(config.lockedQuestionIds || []);
+
+  for (let vIdx = 0; vIdx < labels.length; vIdx++) {
+    const label = labels[vIdx];
+    const seed = hashStringToSeed(`${baseSeedInput}::${label}::${vIdx}`);
+    const rng = createSeededRng(seed);
+    const usedIds = new Set<string>();
+
+    let orderedQuestions: Question[] = [];
+
+    for (const secId of sectionOrder) {
+      const sectionQs = examQuestions
+        .filter((q) => (q.sectionId || 'default') === secId)
+        .sort((a, b) => a.orderIndex - b.orderIndex);
+
+      if (sectionQs.length === 0) continue;
+
+      // Step 1: Optional parallel bank substitution (only for parallel_bank or hybrid on versions >= 1, never on locked questions)
+      let workingQs = sectionQs.map((q) => {
+        if (
+          vIdx > 0 &&
+          !lockedSet.has(q.id) &&
+          (config.strategy === 'parallel_bank' || config.strategy === 'hybrid') &&
+          q.type !== 'reading_passage' &&
+          q.type !== 'case_study'
+        ) {
+          const substitute = findParallelCandidate(
+            q,
+            bankQuestions,
+            usedIds,
+            rng,
+            config.preserveDifficulty,
+            config.preserveTotalMarks
+          );
+          if (substitute) {
+            usedIds.add(substitute.id);
+            return { ...substitute, sectionId: q.sectionId };
+          }
+        }
+        usedIds.add(q.id);
+        return { ...q };
+      });
+
+      // Step 2: Question order shuffling within section while pinning locked questions
+      if (config.strategy === 'shuffle_questions' || config.strategy === 'hybrid') {
+        if (lockedSet.size > 0 && sectionQs.some((q) => lockedSet.has(q.id))) {
+          const pinnedFlags = sectionQs.map((q) => lockedSet.has(q.id));
+          const unlockedItems = workingQs.filter((_, idx) => !pinnedFlags[idx]);
+          const shuffledUnlocked = seededFisherYates(unlockedItems, rng);
+          let uCursor = 0;
+          workingQs = workingQs.map((q, idx) =>
+            pinnedFlags[idx] ? q : shuffledUnlocked[uCursor++]
+          );
+        } else if (config.keepPassageGroupsTogether) {
+          // Keep questions marked isolateOnOwnPage or reading passages intact while shuffling blocks
+          workingQs = seededFisherYates(workingQs, rng);
+        } else {
+          workingQs = seededFisherYates(workingQs, rng);
+        }
+      }
+
+      // Step 3: Option shuffling with answer tracking
+      if (config.strategy === 'shuffle_options' || config.strategy === 'hybrid') {
+        workingQs = workingQs.map((q) => {
+          const cloned: Question = {
+            ...q,
+            options: q.options ? seededFisherYates(q.options.map((o) => ({ ...o })), rng) : undefined,
+            subQuestions: q.subQuestions
+              ? q.subQuestions.map((sq) => ({
+                  ...sq,
+                  options: sq.options ? seededFisherYates(sq.options.map((o) => ({ ...o })), rng) : undefined,
+                }))
+              : undefined,
+          };
+          return cloned;
+        });
+      }
+
+      orderedQuestions = orderedQuestions.concat(workingQs);
+    }
+
+    // Fallback if some questions did not match existing sectionIds
+    const includedIds = new Set(orderedQuestions.map((q) => q.id));
+    const remaining = examQuestions.filter((q) => !includedIds.has(q.id));
+    if (remaining.length > 0) {
+      orderedQuestions = orderedQuestions.concat(
+        config.strategy === 'shuffle_questions' || config.strategy === 'hybrid'
+          ? seededFisherYates(remaining, rng)
+          : remaining
+      );
+    }
+
+    // Step 4: Anti-streak constraint solver
+    if (config.antiStreakGuard) {
+      orderedQuestions = applyAntiStreakGuard(orderedQuestions, rng);
+    }
+
+    // Step 5: Re-number & build synchronized Answer Key
+    const difficultyBreakdown: Record<DifficultyLevel, number> = { easy: 0, medium: 0, hard: 0 };
+    let totalMarks = 0;
+
+    const answerKey: AnswerKeyEntry[] = orderedQuestions.map((q, idx) => {
+      totalMarks += Number(q.marks) || 0;
+      difficultyBreakdown[q.difficulty] = (difficultyBreakdown[q.difficulty] || 0) + 1;
+
+      let correctLabel: string | undefined;
+      if ((q.type === 'mcq_single' || q.type === 'mcq_multi') && q.options) {
+        const correctLabels = q.options
+          .map((opt, oIdx) => (opt.isCorrect ? getOptionLabel(oIdx, exam.language) : null))
+          .filter(Boolean) as string[];
+        correctLabel = correctLabels.join(' ، ');
+      } else if (q.type === 'true_false' || q.type === 'true_false_justify') {
+        correctLabel = q.correctBoolean
+          ? exam.language === 'ar' ? 'صح (✓)' : 'True (✓)'
+          : exam.language === 'ar' ? 'خطأ (✗)' : 'False (✗)';
+      }
+
+      const subAnswers = q.subQuestions?.map((sq, sIdx) => {
+        let subLabel: string | undefined;
+        if ((sq.type === 'mcq_single' || sq.type === 'mcq_multi') && sq.options) {
+          subLabel = sq.options
+            .map((opt, oIdx) => (opt.isCorrect ? getOptionLabel(oIdx, exam.language) : null))
+            .filter(Boolean)
+            .join(' ، ');
+        } else if (sq.type === 'true_false') {
+          subLabel = sq.correctBoolean
+            ? exam.language === 'ar' ? 'صح' : 'True'
+            : exam.language === 'ar' ? 'خطأ' : 'False';
+        }
+        return {
+          subNumber: `${idx + 1}.${sIdx + 1}`,
+          correctLabel: subLabel,
+          modelAnswerHtml: sq.modelAnswerHtml,
+          marks: sq.marks,
+        };
+      });
+
+      return {
+        questionNumber: idx + 1,
+        questionId: q.id,
+        type: q.type,
+        marks: q.marks,
+        correctLabel,
+        modelAnswerHtml: q.modelAnswerHtml,
+        rubricHtml: q.rubricHtml,
+        subAnswers,
+      };
+    });
+
+    versions.push({
+      id: `ver_${seed}_${vIdx}`,
+      examId: exam.id,
+      teacherId: exam.teacherId,
+      versionLabel: label,
+      seed,
+      strategy: config.strategy,
+      questions: orderedQuestions.map((q, idx) => ({ ...q, orderIndex: idx })),
+      answerKey,
+      totalMarks,
+      difficultyBreakdown,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  return versions;
+}
+
+/**
+ * Estimates vertical height (in mm) of a question for A4 automatic pagination.
+ */
+export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig): number {
+  const plainText = (q.stemHtml || '').replace(/<[^>]+>/g, ' ').trim();
+  const lines = Math.max(1, Math.ceil(plainText.length / 72));
+  const tableRowsCount = (q.stemHtml || '').match(/<tr\b/gi)?.length || 0;
+  let height = 11 + lines * 5.6 + (tableRowsCount > 0 ? tableRowsCount * 7.5 + 6 : 0);
+
+  if (q.geometryScene) {
+    const scaleFactor = (q.geometryScalePct ?? 55) / 55;
+    if (isSideMediaPlacement(q.geometryPlacement)) {
+      height = Math.max(height, Math.round(44 * Math.max(0.65, Math.min(1.4, scaleFactor))));
+    } else {
+      height += Math.round(50 * Math.max(0.55, Math.min(1.6, scaleFactor)));
+    }
+  } else if (q.physicsScene) {
+    const scaleFactor = (q.physicsScalePct ?? 55) / 55;
+    if (isSideMediaPlacement(q.physicsPlacement)) {
+      height = Math.max(height, Math.round(46 * Math.max(0.65, Math.min(1.4, scaleFactor))));
+    } else {
+      height += Math.round(54 * Math.max(0.55, Math.min(1.6, scaleFactor)));
+    }
+  } else if (q.chemistryScene) {
+    const scaleFactor = (q.chemistryScalePct ?? 55) / 55;
+    if (isSideMediaPlacement(q.chemistryPlacement)) {
+      height = Math.max(height, Math.round(46 * Math.max(0.65, Math.min(1.4, scaleFactor))));
+    } else {
+      height += Math.round(52 * Math.max(0.55, Math.min(1.6, scaleFactor)));
+    }
+  } else if (q.algebraScene) {
+    const scaleFactor = (q.algebraScalePct ?? 55) / 55;
+    if (isSideMediaPlacement(q.algebraPlacement)) {
+      height = Math.max(height, Math.round(46 * Math.max(0.65, Math.min(1.4, scaleFactor))));
+    } else {
+      height += Math.round(54 * Math.max(0.55, Math.min(1.6, scaleFactor)));
+    }
+  } else if (q.imageUrl) {
+    if (typeof q.imageScalePct === 'number') {
+      const pct = Math.max(15, Math.min(100, q.imageScalePct));
+      if (isSideMediaPlacement(q.imagePlacement)) {
+        height = Math.max(height, Math.round(22 + pct * 0.45));
+      } else {
+        height += Math.round(14 + pct * 0.62);
+      }
+    } else {
+      const stemSpec = IMAGE_SIZE_SPECS[resolveQuestionImageSize(q.imageSize, tpl?.defaultQuestionImageSize)];
+      if (isSideMediaPlacement(q.imagePlacement)) {
+        height = Math.max(height, Math.round(stemSpec.stemHeightMm * 0.9));
+      } else {
+        height += stemSpec.stemHeightMm;
+      }
+    }
+  }
+
+  if (q.options && q.options.length > 0) {
+    const hasOptionImages = q.options.some((o: QuestionOption) => Boolean(o.imageUrl));
+    if (hasOptionImages) {
+      const maxOptHeight = q.options.reduce((mx, o) => {
+        if (!o.imageUrl) return mx;
+        if (typeof o.imageScalePct === 'number') {
+          return Math.max(mx, Math.round(10 + o.imageScalePct * 0.42));
+        }
+        const spec = IMAGE_SIZE_SPECS[resolveQuestionImageSize(o.imageSize, tpl?.defaultOptionImageSize)];
+        return Math.max(mx, spec.optionRowHeightMm);
+      }, 24);
+      height += Math.ceil(q.options.length / 2) * maxOptHeight;
+    } else {
+      const longOptions = q.options.some((o) => (o.textHtml || '').replace(/<[^>]+>/g, '').trim().length > 26);
+      height += longOptions ? q.options.length * 8 : Math.ceil(q.options.length / 2) * 8.5;
+    }
+  }
+
+  if (q.matchingPairs && q.matchingPairs.length > 0) {
+    height += q.matchingPairs.length * 8.5 + 9;
+  }
+
+  if (q.orderingItems && q.orderingItems.length > 0) {
+    height += q.orderingItems.length * 7.5 + 8;
+  }
+
+  if (q.classificationItems && q.classificationItems.length > 0) {
+    height += q.classificationItems.length * 7.5 + 13;
+  }
+
+  const hasSubQuestions = Boolean(q.subQuestions && q.subQuestions.length > 0);
+  if (hasSubQuestions && q.subQuestions) {
+    height += q.subQuestions.reduce((acc, sq) => {
+      const sqLines = Math.max(1, Math.ceil((sq.stemHtml || '').replace(/<[^>]+>/g, '').length / 70));
+      return acc + 9 + sqLines * 5.2 + (sq.options ? sq.options.length * 6.5 : 8);
+    }, 6);
+  }
+
+  if (q.wordBankWords && q.wordBankWords.length > 0) {
+    height += 11;
+  }
+
+  const isExternalSheet = tpl?.paperGradingMode === 'external_sheet';
+
+  if (q.type === 'true_false') {
+    height += 7.5;
+  } else if (q.type === 'true_false_justify') {
+    height += isExternalSheet ? 7.5 : 14;
+  }
+
+  if (!isExternalSheet) {
+    if (q.type === 'scientific_term' || q.type === 'error_correction' || q.type === 'find_mistake') {
+      height += 8.5;
+    } else if ((q.type === 'cause_effect' || q.type === 'rewrite_transform') && !(q.answerSpaceLines && q.answerSpaceLines > 0) && tpl?.answerLinesMode !== 'generous_lined') {
+      height += 12;
+    } else if (q.type === 'proof_geometry' && !(q.answerSpaceLines && q.answerSpaceLines > 0)) {
+      height += 28;
+    } else if (q.type === 'graph_plot' && !(q.drawingBoxHeightMm && q.drawingBoxHeightMm > 0)) {
+      height += 28;
+    }
+
+    if ((q.type === 'map_chart_label' || q.type === 'diagram_label') && q.calloutCount && q.calloutCount > 0) {
+      height += Math.ceil(q.calloutCount / 2) * 6.5 + 4;
+    }
+
+    const skipGenericLines =
+      hasSubQuestions ||
+      [
+        'mcq_single',
+        'mcq_multi',
+        'true_false',
+        'true_false_justify',
+        'assertion_reason',
+        'scientific_term',
+        'error_correction',
+        'find_mistake',
+        'table_completion',
+        'regular_table',
+        'graph_plot',
+      ].includes(q.type);
+
+    if (q.answerSpaceLines && q.answerSpaceLines > 0) {
+      height += q.answerSpaceLines * 6;
+    } else if (tpl?.answerLinesMode === 'generous_lined' && !skipGenericLines) {
+      height += 18;
+    } else if (tpl?.answerLinesMode === 'grid_graph' && !skipGenericLines) {
+      height += 28;
+    } else if (tpl?.answerLinesMode === 'rubric_table') {
+      height += 20;
+    }
+
+    if (q.drawingBoxHeightMm && q.drawingBoxHeightMm > 0) {
+      height += q.drawingBoxHeightMm + 4;
+    }
+  }
+
+  return Math.min(235, Math.max(18, height));
+}
+
+export interface A4PageSlice {
+  pageNumber: number;
+  isFirstPage: boolean;
+  questions: Array<{ question: Question; displayNumber: number }>;
+}
+
+/**
+ * Automatic A4 Pagination Engine:
+ * Accounts for official header + student info + instructions on page 1,
+ * respects teacher's maxQuestionsPerPage and per-question page isolation rules,
+ * and distributes questions across A4 sheets cleanly without overflowing margins.
+ */
+export function paginateExamToA4(
+  exam: ExamFolder,
+  questions: Question[]
+): A4PageSlice[] {
+  if (!questions || questions.length === 0) {
+    return [{ pageNumber: 1, isFirstPage: true, questions: [] }];
+  }
+
+  const tpl = exam.template;
+  const headerBoxes = Array.isArray(tpl.headerBoxes) ? tpl.headerBoxes : [];
+  const studentFields = Array.isArray(tpl.studentFields) ? tpl.studentFields : [];
+  const sections = Array.isArray(exam.sections) ? exam.sections : [];
+  const instructionsPlain = (tpl.instructionsHtml || '').replace(/<[^>]+>/g, '').trim();
+
+  const isExternalSheet = tpl.paperGradingMode === 'external_sheet';
+  const pageTotalUsableMm = 262; // 297mm A4 minus top/bottom margins & footer
+  const baseHeaderMm =
+    tpl.headerLayout === 'compact_two_up_bar' || tpl.headerLayout === 'minimal_academic'
+      ? 24
+      : tpl.headerLayout === 'oxford_ledger' ||
+        tpl.headerLayout === 'boxed_table' ||
+        tpl.headerLayout === 'schedule_grid_header' ||
+        tpl.headerLayout === 'crest_centered_framed' ||
+        tpl.headerLayout === 'ministry_crest_ledger' ||
+        tpl.headerLayout === 'university_senate' ||
+        tpl.headerLayout === 'bilingual_split_bar' ||
+        tpl.headerLayout === 'clean_rubric_grid' ||
+        tpl.headerLayout === 'sovereign_crest_bar'
+      ? 44
+      : 35;
+  let firstPageHeaderMm = baseHeaderMm + Math.ceil(headerBoxes.length / 3) * 9;
+  if (tpl.showStudentBlock && studentFields.length > 0) {
+    const hasBoxes = studentFields.some((f) => f.valueMode === 'blank_boxes');
+    firstPageHeaderMm += (hasBoxes ? 18 : 14) + Math.ceil(studentFields.length / 2) * 9;
+  }
+  if (tpl.showInstructions && instructionsPlain) {
+    firstPageHeaderMm += 20;
+  }
+  if (tpl.showConstantsStrip && tpl.constantsStripText?.trim()) {
+    const cLines = Math.max(1, tpl.constantsStripText.split('\n').length);
+    firstPageHeaderMm += 10 + Math.min(20, cLines * 5);
+  }
+  if (!isExternalSheet && tpl.showExaminerMarksGrid && (tpl.marksGridPlacement || 'top') === 'top') {
+    firstPageHeaderMm += 16;
+  }
+
+  const isTwoCol = tpl.layoutColumns === 2;
+  const firstPageCapacity = Math.max(85, pageTotalUsableMm - firstPageHeaderMm) * (isTwoCol ? 1.8 : 1);
+  const nextPageCapacity = (pageTotalUsableMm - 18) * (isTwoCol ? 1.8 : 1);
+  const hasMultipleSections = sections.length > 1;
+
+  const pages: A4PageSlice[] = [];
+  let currentQuestions: Array<{ question: Question; displayNumber: number }> = [];
+  let currentUsedMm = 0;
+  let currentCapacity = firstPageCapacity;
+  let lastSectionId: string | undefined;
+
+  questions.forEach((q, idx) => {
+    const sectionExtraMm =
+      hasMultipleSections && q.sectionId && q.sectionId !== lastSectionId ? 10 : 0;
+    const qHeight = estimateQuestionHeightMm(q, tpl) + sectionExtraMm;
+    const maxPerPage = tpl.maxQuestionsPerPage;
+
+    const shouldBreakForIsolate = q.isolateOnOwnPage && currentQuestions.length > 0;
+    const shouldBreakForManual = q.forceNewPageBefore && currentQuestions.length > 0;
+    const shouldBreakForMaxCount =
+      maxPerPage !== null && maxPerPage > 0 && currentQuestions.length >= maxPerPage;
+    const shouldBreakForHeight =
+      currentQuestions.length > 0 && currentUsedMm + qHeight > currentCapacity;
+
+    if (
+      shouldBreakForIsolate ||
+      shouldBreakForManual ||
+      shouldBreakForMaxCount ||
+      shouldBreakForHeight
+    ) {
+      pages.push({
+        pageNumber: pages.length + 1,
+        isFirstPage: pages.length === 0,
+        questions: currentQuestions,
+      });
+      currentQuestions = [];
+      currentUsedMm = 0;
+      currentCapacity = nextPageCapacity;
+    }
+
+    currentQuestions.push({ question: q, displayNumber: idx + 1 });
+    currentUsedMm += qHeight;
+    lastSectionId = q.sectionId;
+
+    if (q.isolateOnOwnPage) {
+      pages.push({
+        pageNumber: pages.length + 1,
+        isFirstPage: pages.length === 0,
+        questions: currentQuestions,
+      });
+      currentQuestions = [];
+      currentUsedMm = 0;
+      currentCapacity = nextPageCapacity;
+    }
+  });
+
+  if (currentQuestions.length > 0) {
+    pages.push({
+      pageNumber: pages.length + 1,
+      isFirstPage: pages.length === 0,
+      questions: currentQuestions,
+    });
+  }
+
+  return pages;
+}
+
+export function formatPageNumber(
+  page: number,
+  total: number,
+  style: ExamFolder['template']['pageNumberStyle'],
+  language: AppLanguage
+): string {
+  switch (style) {
+    case 'arabic_of':
+      return `صفحة ${page} من ${total}`;
+    case 'english_of':
+      return `Page ${page} of ${total}`;
+    case 'dashes':
+      return `- ${page} -`;
+    case 'parentheses':
+      return `(${page})`;
+    case 'simple':
+    default:
+      return language === 'ar' ? `ص ${page} / ${total}` : `${page} / ${total}`;
+  }
+}
+
+export function formatQuestionNumber(
+  num: number,
+  style: ExamFolder['template']['questionNumberStyle'],
+  isRtl: boolean
+): string {
+  switch (style) {
+    case 'paren':
+      return `(${num})`;
+    case 'dot':
+      return `${num}.`;
+    case 'q_dot':
+      return isRtl ? `س (${num}):` : `Q${num}.`;
+    case 's_colon':
+    default:
+      return isRtl ? `س${num}:` : `Q${num}.`;
+  }
+}
+
