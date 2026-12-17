@@ -8,6 +8,7 @@ interface Env {
   SUPABASE_ANON_KEY?: string;
   VITE_SUPABASE_ANON_KEY?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   SUPABASE_SECRET_KEY?: string;
@@ -106,25 +107,31 @@ function isValidSupabaseOrigin(raw: string): boolean {
   }
 }
 
+function cleanEnvValue(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^["']|["']$/g, '').trim();
+}
+
 function resolveSupabaseConfig(env: Env) {
-  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '')
-    .trim()
+  const url = cleanEnvValue(env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL)
     .replace(/\/+$/, '');
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY || '').trim();
-  const anonKey = (
-    env.SUPABASE_ANON_KEY ||
-    env.SUPABASE_PUBLISHABLE_KEY ||
-    env.VITE_SUPABASE_ANON_KEY ||
-    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    serviceKey
-  ).trim();
-  const jwksUrl = (env.SUPABASE_JWKS_URL || (url ? `${url}/auth/v1/.well-known/jwks.json` : '')).trim();
-  const secret = (env.SESSION_SECRET || serviceKey || '').trim();
+  const serviceKey = cleanEnvValue(env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY);
+  const anonKey =
+    cleanEnvValue(
+      env.SUPABASE_ANON_KEY ||
+        env.SUPABASE_PUBLISHABLE_KEY ||
+        env.VITE_SUPABASE_ANON_KEY ||
+        env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+        env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    ) || serviceKey;
+  const jwksUrl = cleanEnvValue(env.SUPABASE_JWKS_URL) || (url ? `${url}/auth/v1/.well-known/jwks.json` : '');
+  const secret = cleanEnvValue(env.SESSION_SECRET) || serviceKey;
   const keyFormat: 'modern_secret' | 'legacy_service_role' | 'none' = !serviceKey
     ? 'none'
     : serviceKey.startsWith('sb_secret_')
     ? 'modern_secret'
     : 'legacy_service_role';
+  const urlValid = isValidSupabaseOrigin(url);
   return {
     url,
     serviceKey,
@@ -132,7 +139,12 @@ function resolveSupabaseConfig(env: Env) {
     jwksUrl,
     keyFormat,
     secret,
-    configured: Boolean(url && serviceKey && isValidSupabaseOrigin(url)),
+    hasUrl: Boolean(url),
+    urlValid,
+    hasServiceKey: Boolean(serviceKey),
+    hasAnonKey: Boolean(anonKey),
+    hasSessionSecret: Boolean(secret),
+    configured: Boolean(url && serviceKey && urlValid),
   };
 }
 
@@ -452,13 +464,12 @@ async function verifyJwtLocallyWithJwks(
   }
 }
 
-async function verifySupabaseJwt(
-  request: Request,
+async function verifySingleSupabaseJwt(
+  jwt: string,
   supaUrl: string,
   anonKey: string,
   jwksUrl?: string
 ): Promise<SupabaseAuthUser | null> {
-  const jwt = extractJwt(request);
   if (!jwt) return null;
 
   if (jwksUrl) {
@@ -476,6 +487,24 @@ async function verifySupabaseJwt(
   if (!res.ok) return null;
   const user = (await res.json()) as SupabaseAuthUser;
   return user?.id ? user : null;
+}
+
+async function verifySupabaseJwt(
+  request: Request,
+  supaUrl: string,
+  anonKey: string,
+  jwksUrl?: string
+): Promise<SupabaseAuthUser | null> {
+  const auth = request.headers.get('Authorization') || '';
+  const bearerMatch = auth.match(/^Bearer\s+(.+)$/i);
+  const bearerToken = bearerMatch?.[1]?.trim() || '';
+  const cookieToken = extractCookie(request, 'examstore_session') || '';
+  const candidates = Array.from(new Set([bearerToken, cookieToken].filter(Boolean)));
+  for (const jwt of candidates) {
+    const user = await verifySingleSupabaseJwt(jwt, supaUrl, anonKey, jwksUrl);
+    if (user?.id) return user;
+  }
+  return null;
 }
 
 async function verifyOrRefreshEdgeSession(
@@ -1097,8 +1126,13 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
   if (path === '/api/health') {
     return jsonResponse({
       ok: true,
-      runtime: 'cloudflare-pages',
+      runtime: 'cloudflare-workers',
       supabaseConfigured: cfg.configured,
+      hasUrl: cfg.hasUrl,
+      urlValid: cfg.urlValid,
+      hasServiceKey: cfg.hasServiceKey,
+      hasAnonKey: cfg.hasAnonKey,
+      hasSessionSecret: cfg.hasSessionSecret,
     });
   }
 
@@ -1115,12 +1149,18 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
   }
 
   if (!cfg.configured) {
+    const missing: string[] = [];
+    if (!cfg.hasUrl || !cfg.urlValid) missing.push('SUPABASE_URL');
+    if (!cfg.hasServiceKey) missing.push('SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)');
     return jsonResponse(
       {
-        error:
-          'Cloudflare Pages Edge API requires valid SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) environment variables.',
-        runtime: 'cloudflare-pages',
+        error: `Cloudflare Worker Runtime is missing: ${missing.join(' & ')}. Add them under Worker Settings → Variables and Secrets (Runtime), not only Build Variables.`,
+        runtime: 'cloudflare-workers',
         configured: false,
+        missing,
+        hasUrl: cfg.hasUrl,
+        urlValid: cfg.urlValid,
+        hasServiceKey: cfg.hasServiceKey,
       },
       503
     );
@@ -1409,7 +1449,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
   if (path === '/api/uploads' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as { dataUrl?: string; purpose?: string };
     const purpose = body.purpose === 'id' || body.purpose === 'logo' || body.purpose === 'question' ? body.purpose : 'question';
-    const authUser = await verifySupabaseJwt(request, cfg.url, cfg.anonKey, cfg.jwksUrl);
+    const uploadSession = await verifyOrRefreshEdgeSession(request, cfg);
+    const authUser = uploadSession.authUser;
 
     if (purpose !== 'id') {
       if (!authUser) return jsonResponse({ error: 'Authentication required to upload assets.' }, 401);
@@ -1460,13 +1501,19 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (!uploadRes.ok) {
       return jsonResponse({ error: 'Failed to store uploaded file in cloud storage.' }, 502);
     }
-    return jsonResponse({ url: `/api/uploads/${filename}` });
+    return jsonResponse(
+      { url: `/api/uploads/${filename}` },
+      200,
+      uploadSession.refreshedToken ? { 'X-Refreshed-Token': uploadSession.refreshedToken } : undefined,
+      uploadSession.refreshedCookies
+    );
   }
 
   const uploadGetMatch = path.match(/^\/api\/uploads\/([a-zA-Z0-9._-]+)$/);
   if (uploadGetMatch && method === 'GET') {
     const filename = uploadGetMatch[1];
-    const authUser = await verifySupabaseJwt(request, cfg.url, cfg.anonKey, cfg.jwksUrl);
+    const uploadSession = await verifyOrRefreshEdgeSession(request, cfg);
+    const authUser = uploadSession.authUser;
     if (!authUser) {
       return jsonResponse({ error: 'Authentication required.' }, 401);
     }
@@ -1506,14 +1553,23 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
       });
       if (objRes.ok) {
+        const imgHeaders = new Headers({
+          'Content-Type': objRes.headers.get('content-type') || 'image/png',
+          'Cache-Control': 'private, no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; sandbox",
+        });
+        if (uploadSession.refreshedToken) {
+          imgHeaders.set('X-Refreshed-Token', uploadSession.refreshedToken);
+        }
+        if (uploadSession.refreshedCookies?.length) {
+          for (const c of uploadSession.refreshedCookies) {
+            imgHeaders.append('Set-Cookie', c);
+          }
+        }
         return new Response(objRes.body, {
           status: 200,
-          headers: {
-            'Content-Type': objRes.headers.get('content-type') || 'image/png',
-            'Cache-Control': 'private, no-store',
-            'X-Content-Type-Options': 'nosniff',
-            'Content-Security-Policy': "default-src 'none'; sandbox",
-          },
+          headers: imgHeaders,
         });
       }
     }
@@ -1676,6 +1732,9 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
   }
 
   const withRefreshedSession = (res: Response): Response => {
+    if (sessionResult.refreshedToken) {
+      res.headers.set('X-Refreshed-Token', sessionResult.refreshedToken);
+    }
     if (sessionResult.refreshedCookies?.length) {
       for (const c of sessionResult.refreshedCookies) {
         res.headers.append('Set-Cookie', c);

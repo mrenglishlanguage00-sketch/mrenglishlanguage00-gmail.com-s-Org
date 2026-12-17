@@ -173,6 +173,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         headers,
         credentials: 'include',
       });
+      const refreshedHeaderToken = res.headers.get('X-Refreshed-Token');
+      if (refreshedHeaderToken && authTokenRef.current !== refreshedHeaderToken) {
+        setAuthToken(refreshedHeaderToken);
+      }
       const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (res.status === 403 && handleBanResponse(data)) {
         throw new Error(typeof data.error === 'string' ? data.error : 'Device access blocked.');
@@ -200,6 +204,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               headers.delete('Authorization');
             }
             const retryRes = await fetch(url, { ...options, headers, credentials: 'include' });
+            const retryRefreshedToken = retryRes.headers.get('X-Refreshed-Token');
+            if (retryRefreshedToken && authTokenRef.current !== retryRefreshedToken) {
+              setAuthToken(retryRefreshedToken);
+            }
             const retryData = (await retryRes.json().catch(() => ({}))) as Record<string, unknown>;
             if (retryRes.ok) {
               return retryData as T;
