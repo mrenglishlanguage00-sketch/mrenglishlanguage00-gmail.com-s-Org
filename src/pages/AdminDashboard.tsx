@@ -6,10 +6,13 @@ import {
   Boxes,
   CheckCircle2,
   Cloud,
+  Copy,
   CreditCard,
   Database,
   Download,
   Eye,
+  EyeOff,
+  FlaskConical,
   HardDrive,
   KeyRound,
   LayoutDashboard,
@@ -28,7 +31,9 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   StickyNote,
+  Trash2,
   Upload,
   UserCheck,
   Users,
@@ -158,7 +163,7 @@ interface AdminStats {
 }
 
 export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => void }) {
-  const { user, authToken, language, apiFetch, logout, notify } = useApp();
+  const { user, setUser, authToken, setAuthToken, language, apiFetch, logout, notify } = useApp();
   const isAr = language === 'ar';
 
   const [view, setView] = useState<AdminView>('overview');
@@ -269,6 +274,25 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
     fileName: string;
   } | null>(null);
   const [encryptedRestorePassphrase, setEncryptedRestorePassphrase] = useState('');
+
+  // Temporary Sandbox Teacher Accounts & Admin Self-Service Credentials
+  const [sandboxCustomEmail, setSandboxCustomEmail] = useState('');
+  const [sandboxCustomName, setSandboxCustomName] = useState('');
+  const [sandboxBusy, setSandboxBusy] = useState(false);
+  const [sandboxDeleteConfirmId, setSandboxDeleteConfirmId] = useState<string | null>(null);
+  const [latestSandboxCreds, setLatestSandboxCreds] = useState<{ email: string; password: string } | null>(null);
+
+  const [adminCredEmail, setAdminCredEmail] = useState(user?.email || '');
+  const [adminCredName, setAdminCredName] = useState(user?.fullName || '');
+  const [adminCurrentPwd, setAdminCurrentPwd] = useState('');
+  const [adminNewPwd, setAdminNewPwd] = useState('');
+  const [adminShowPwds, setAdminShowPwds] = useState(false);
+  const [adminCredBusy, setAdminCredBusy] = useState(false);
+
+  useEffect(() => {
+    if (user?.email) setAdminCredEmail(user.email);
+    if (user?.fullName) setAdminCredName(user.fullName);
+  }, [user?.email, user?.fullName]);
 
   // New Plan & New Library forms
   const [newPlanOpen, setNewPlanOpen] = useState(false);
@@ -1072,6 +1096,161 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
     }
   };
 
+  const sandboxTeachers = teachers.filter((t) => Boolean(t.preferences?.isSandbox));
+
+  const handleCreateSandbox = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmedEmail = sandboxCustomEmail.trim().toLowerCase();
+    if (trimmedEmail && trimmedEmail.endsWith('.com')) {
+      notify(
+        isAr
+          ? 'حساب التجربة المؤقت لا يُسمح أن ينتهي بـ .com — استخدم .academy أو .org أو .net'
+          : 'Sandbox email cannot end with .com',
+        'error'
+      );
+      return;
+    }
+    setSandboxBusy(true);
+    try {
+      const res = await apiFetch<{ teacher: UserProfile; credentials: { email: string; password: string } }>(
+        '/api/admin/sandbox/create',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            email: trimmedEmail || undefined,
+            fullName: sandboxCustomName.trim() || undefined,
+          }),
+        }
+      );
+      setLatestSandboxCreds(res.credentials);
+      setSandboxCustomEmail('');
+      setSandboxCustomName('');
+      notify(isAr ? 'تم إنشاء حساب التجربة المؤقت بنجاح' : 'Temporary sandbox account created', 'success');
+      loadAdminData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to create sandbox account', 'error');
+    } finally {
+      setSandboxBusy(false);
+    }
+  };
+
+  const handleToggleSandbox = async (sandboxId: string, action: 'close' | 'open') => {
+    setSandboxBusy(true);
+    try {
+      await apiFetch(`/api/admin/sandbox/${encodeURIComponent(sandboxId)}/toggle`, {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      });
+      notify(
+        action === 'close'
+          ? isAr ? 'تم إغلاق الحساب المؤقت وإنهاء جلساته فوراً' : 'Sandbox account closed & sessions revoked'
+          : isAr ? 'تمت إعادة فتح الحساب المؤقت' : 'Sandbox account reopened',
+        'success'
+      );
+      loadAdminData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Sandbox toggle failed', 'error');
+    } finally {
+      setSandboxBusy(false);
+    }
+  };
+
+  const handleDeleteSandbox = async (sandboxId: string) => {
+    setSandboxBusy(true);
+    try {
+      await apiFetch(`/api/admin/sandbox/${encodeURIComponent(sandboxId)}`, {
+        method: 'DELETE',
+      });
+      setSandboxDeleteConfirmId(null);
+      notify(isAr ? 'تم حذف حساب التجربة المؤقت نهائياً' : 'Sandbox account permanently deleted', 'success');
+      loadAdminData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Delete sandbox failed', 'error');
+    } finally {
+      setSandboxBusy(false);
+    }
+  };
+
+  const handleGenerateStrongAdminPassword = () => {
+    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const lower = 'abcdefghijkmnopqrstuvwxyz';
+    const digits = '23456789';
+    const symbols = '!@#$%^&*-_=+?';
+    const all = upper + lower + digits + symbols;
+    const pick = (pool: string) => {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      return pool[buf[0] % pool.length];
+    };
+    const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+    while (chars.length < 20) chars.push(pick(all));
+    for (let i = chars.length - 1; i > 0; i--) {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      const j = buf[0] % (i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    setAdminNewPwd(chars.join(''));
+    setAdminShowPwds(true);
+    notify(isAr ? 'تم توليد كلمة مرور إدارية فائقة القوة (20 خانة)' : 'Generated 20-char admin password', 'info');
+  };
+
+  const handleAdminCredentialsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = adminCredEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.endsWith('.com')) {
+      notify(
+        isAr
+          ? 'بريد الإدارة يجب أن يكون صالحاً ولا ينتهي بـ .com (مثل .academy أو .org أو .net)'
+          : 'Admin email must be valid and cannot end in .com',
+        'error'
+      );
+      return;
+    }
+    if (!adminCurrentPwd) {
+      notify(isAr ? 'يرجى إدخال كلمة المرور الحالية للتحقق' : 'Current password is required', 'error');
+      return;
+    }
+    if (
+      adminNewPwd &&
+      (adminNewPwd.length < 12 ||
+        !/[A-Z]/.test(adminNewPwd) ||
+        !/[a-z]/.test(adminNewPwd) ||
+        !/[0-9]/.test(adminNewPwd) ||
+        !/[^A-Za-z0-9]/.test(adminNewPwd))
+    ) {
+      notify(
+        isAr
+          ? 'كلمة المرور الجديدة يجب أن تكون 12 حرفاً على الأقل وتجمع أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة'
+          : 'New password must be 12+ chars with upper, lower, digit, and symbol',
+        'error'
+      );
+      return;
+    }
+    setAdminCredBusy(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; user?: UserProfile; token?: string }>('/api/admin/account/update', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: cleanEmail,
+          fullName: adminCredName.trim(),
+          currentPassword: adminCurrentPwd,
+          newPassword: adminNewPwd || undefined,
+        }),
+      });
+      if (res.token) setAuthToken(res.token);
+      if (res.user) setUser(res.user);
+      setAdminCurrentPwd('');
+      setAdminNewPwd('');
+      notify(isAr ? 'تم تحديث بيانات حساب الإدارة وكلمة المرور بنجاح' : 'Administrator credentials updated', 'success');
+      loadAdminData();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to update admin account', 'error');
+    } finally {
+      setAdminCredBusy(false);
+    }
+  };
+
   const navItems: Array<{ id: AdminView; labelAr: string; labelEn: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'overview', labelAr: 'الإحصاءات العامة', labelEn: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'applications', labelAr: 'طلبات التسجيل', labelEn: 'Applications', icon: <UserCheck className="w-4 h-4" />, badge: pendingTeachers.length },
@@ -1206,9 +1385,20 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                 {securitySummary?.activeBanCount || 0} {isAr ? 'محظور' : 'banned'}
               </span>
             </div>
-            <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800">
+            <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
               <div className="font-bold text-slate-950 dark:text-white truncate">{user?.fullName}</div>
-              <div className="text-slate-500 dark:text-slate-400 truncate text-[11px]">{user?.email}</div>
+              <div className="text-slate-500 dark:text-slate-400 truncate text-[11px] font-mono">{user?.email}</div>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('settings');
+                  setSidebarOpen(false);
+                }}
+                className="w-full mt-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-800 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+              >
+                <KeyRound className="w-3 h-3" />
+                <span>{isAr ? 'تعديل حساب الإدارة وكلمة المرور' : 'Edit Admin Credentials'}</span>
+              </button>
             </div>
           </div>
           <button
@@ -1307,6 +1497,22 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                             {isAr ? 'الوضع الحالي: الإطلاق المجاني التأسيسي' : 'Mode: Free Launch Phase'}
                           </span>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setView('teachers')}
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors"
+                        >
+                          <FlaskConical className="w-4 h-4 text-teal-300" />
+                          <span>{isAr ? `حساب التجربة (${sandboxTeachers.length})` : `Sandbox (${sandboxTeachers.length})`}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setView('settings')}
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors"
+                        >
+                          <KeyRound className="w-4 h-4 text-blue-200" />
+                          <span>{isAr ? 'تعديل حساب الإدارة' : 'Admin Account'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => setView('audit')}
@@ -1617,6 +1823,171 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
               {/* TEACHERS DIRECTORY */}
               {view === 'teachers' && (
                 <div className="space-y-5">
+                  {/* TEMPORARY SANDBOX TEACHER ACCOUNT PANEL */}
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-blue-50/80 via-white to-teal-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/30 border border-blue-200 dark:border-blue-800/80 space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-2 text-xs font-bold text-blue-800 dark:text-blue-300">
+                          <FlaskConical className="w-4 h-4" />
+                          <span>{isAr ? 'حسابات التجربة المؤقتة للمنصة (Sandbox)' : 'Temporary Sandbox Test Accounts'}</span>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl">
+                          {isAr
+                            ? 'أنشئ حساب معلم مؤقتاً بنطاق غير .com (مثل .academy) وكلمة مرور عشوائية صعبة لاختبار المنصة بالكامل، مع إمكانية إغلاقه فوراً أو حذفه نهائياً في أي لحظة.'
+                            : 'Create a temporary non-.com test educator account (.academy) with a high-entropy password, and close or permanently delete it at any time.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleCreateSandbox} className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      <input
+                        type="text"
+                        value={sandboxCustomName}
+                        onChange={(e) => setSandboxCustomName(e.target.value)}
+                        placeholder={isAr ? 'اسم الحساب التجريبي (اختياري)...' : 'Sandbox display name (optional)...'}
+                        className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      />
+                      <input
+                        type="email"
+                        dir="ltr"
+                        value={sandboxCustomEmail}
+                        onChange={(e) => setSandboxCustomEmail(e.target.value)}
+                        placeholder={isAr ? 'بريد اختياري بدون .com (أو يُولّد تلقائياً)' : 'Optional non-.com email (auto-generated if blank)'}
+                        className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sandboxBusy}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold disabled:opacity-60"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        <span>{sandboxBusy ? '...' : isAr ? 'إنشاء حساب تجربة مؤقت الآن' : 'Create Sandbox Account'}</span>
+                      </button>
+                    </form>
+
+                    {latestSandboxCreds && (
+                      <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-emerald-900 dark:text-emerald-200">
+                            {isAr
+                              ? 'بيانات الدخول للحساب التجريبي الجديد (تُعرض مرة واحدة — انسخها الآن):'
+                              : 'New Sandbox Login Credentials (shown once — copy now):'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(
+                                  `Email: ${latestSandboxCreds.email}\nPassword: ${latestSandboxCreds.password}`
+                                );
+                                notify(isAr ? 'تم نسخ بيانات الحساب التجريبي' : 'Sandbox credentials copied', 'success');
+                              } catch {
+                                notify(isAr ? 'انسخ الحقول يدوياً' : 'Copy manually', 'error');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>{isAr ? 'نسخ الكل' : 'Copy All'}</span>
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono" dir="ltr">
+                          <div className="px-3 py-2 rounded bg-white dark:bg-slate-950 border border-emerald-200 dark:border-emerald-900 select-all">
+                            Email: {latestSandboxCreds.email}
+                          </div>
+                          <div className="px-3 py-2 rounded bg-white dark:bg-slate-950 border border-emerald-200 dark:border-emerald-900 select-all">
+                            Pass: {latestSandboxCreds.password}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {sandboxTeachers.length > 0 && (
+                      <div className="space-y-2 pt-1">
+                        {sandboxTeachers.map((sb) => (
+                          <div
+                            key={sb.id}
+                            className="p-3.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs"
+                          >
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-slate-950 dark:text-white">{sb.fullName}</span>
+                                <span
+                                  className={`px-2 py-0.5 rounded font-semibold text-[11px] ${
+                                    sb.status === 'approved'
+                                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                                      : 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300'
+                                  }`}
+                                >
+                                  {sb.status === 'approved'
+                                    ? isAr ? 'مفتوح للتجربة' : 'Active Sandbox'
+                                    : isAr ? 'مغلق / موقوف' : 'Closed / Banned'}
+                                </span>
+                              </div>
+                              <div className="font-mono text-[11px] text-slate-500 mt-0.5" dir="ltr">
+                                {sb.email}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              {sb.status === 'approved' ? (
+                                <button
+                                  type="button"
+                                  disabled={sandboxBusy}
+                                  onClick={() => handleToggleSandbox(sb.id, 'close')}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                                >
+                                  <Ban className="w-3.5 h-3.5" />
+                                  <span>{isAr ? 'إغلاق الحساب فوراً' : 'Close Now'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={sandboxBusy}
+                                  onClick={() => handleToggleSandbox(sb.id, 'open')}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>{isAr ? 'إعادة فتح' : 'Reopen'}</span>
+                                </button>
+                              )}
+
+                              {sandboxDeleteConfirmId === sb.id ? (
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={sandboxBusy}
+                                    onClick={() => handleDeleteSandbox(sb.id)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold"
+                                  >
+                                    {isAr ? 'تأكيد الحذف النهائي' : 'Confirm Delete'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSandboxDeleteConfirmId(null)}
+                                    className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700"
+                                  >
+                                    {isAr ? 'إلغاء' : 'Cancel'}
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={sandboxBusy}
+                                  onClick={() => setSandboxDeleteConfirmId(sb.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>{isAr ? 'حذف نهائي' : 'Delete'}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <h1 className="text-2xl font-bold">{isAr ? 'سجل المعلمين والصلاحيات' : 'Teachers Directory'}</h1>
@@ -3661,7 +4032,137 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
 
               {/* SETTINGS */}
               {view === 'settings' && settings && (
-                <form onSubmit={handleSaveSettings} className="max-w-2xl p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="space-y-6 max-w-3xl">
+                  {/* ADMIN PERSONAL ACCOUNT & PASSWORD SECURITY */}
+                  <form
+                    onSubmit={handleAdminCredentialsSubmit}
+                    className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900/70 space-y-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <KeyRound className="w-5 h-5 text-blue-700 dark:text-blue-400" />
+                        <div>
+                          <h2 className="text-lg font-bold text-slate-950 dark:text-white">
+                            {isAr ? 'حساب الإدارة وتغيير كلمة المرور الشخصية' : 'Administrator Account & Password Security'}
+                          </h2>
+                          <p className="text-xs text-slate-500">
+                            {isAr
+                              ? 'تعديل البريد الإداري (غير .com) أو الاسم أو كلمة المرور في أي وقت مع إنهاء الجلسات القديمة تلقائياً.'
+                              : 'Update your non-.com admin email, name, or password anytime with automatic session rotation.'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleGenerateStrongAdminPassword}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs font-bold text-blue-800 dark:text-blue-300 hover:bg-blue-100"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'توليد كلمة مرور صعبة' : 'Generate Strong Password'}</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <label className="space-y-1">
+                        <span className="font-semibold">{isAr ? 'اسم حساب الإدارة' : 'Admin Display Name'}</span>
+                        <input
+                          type="text"
+                          required
+                          value={adminCredName}
+                          onChange={(e) => setAdminCredName(e.target.value)}
+                          className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-semibold">
+                          {isAr ? 'بريد الإدارة (بدون .com)' : 'Admin Email (non-.com)'}
+                        </span>
+                        <input
+                          type="email"
+                          required
+                          dir="ltr"
+                          value={adminCredEmail}
+                          onChange={(e) => setAdminCredEmail(e.target.value)}
+                          className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <label className="space-y-1">
+                        <span className="font-semibold">
+                          {isAr ? 'كلمة المرور الحالية * (مطلوبة للتأكيد)' : 'Current Password * (Required)'}
+                        </span>
+                        <div className="relative">
+                          <input
+                            type={adminShowPwds ? 'text' : 'password'}
+                            required
+                            dir="ltr"
+                            value={adminCurrentPwd}
+                            onChange={(e) => setAdminCurrentPwd(e.target.value)}
+                            className="w-full ps-3 pe-9 py-2 text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setAdminShowPwds((s) => !s)}
+                            className="absolute inset-y-0 end-0 px-2.5 flex items-center text-slate-500"
+                            aria-label="Toggle password visibility"
+                          >
+                            {adminShowPwds ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-semibold">
+                          {isAr ? 'كلمة المرور الجديدة (12+ خانة مختلطة — اختياري)' : 'New Password (12+ mixed chars — optional)'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type={adminShowPwds ? 'text' : 'password'}
+                            dir="ltr"
+                            value={adminNewPwd}
+                            onChange={(e) => setAdminNewPwd(e.target.value)}
+                            placeholder={isAr ? 'اتركها فارغة لو لن تغيّر كلمة المرور' : 'Leave blank to keep current'}
+                            className="flex-1 px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                          />
+                          {adminNewPwd && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(adminNewPwd);
+                                  notify(isAr ? 'تم نسخ كلمة المرور الجديدة' : 'New password copied', 'success');
+                                } catch {
+                                  notify(isAr ? 'انسخها يدوياً' : 'Copy manually', 'error');
+                                }
+                              }}
+                              className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              title={isAr ? 'نسخ' : 'Copy'}
+                            >
+                              <Copy className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <span className="text-[11px] text-slate-500">
+                        {isAr
+                          ? 'تلميح أمني: بعد التحديث تبقى جلستك الحالية مفتوحة وتُغلق أي جلسات قديمة تلقائياً.'
+                          : 'Your current session stays active while all older tokens are invalidated.'}
+                      </span>
+                      <button
+                        type="submit"
+                        disabled={adminCredBusy}
+                        className="px-5 py-2.5 text-xs font-bold rounded-lg bg-slate-900 dark:bg-blue-700 hover:bg-slate-800 dark:hover:bg-blue-800 text-white disabled:opacity-60"
+                      >
+                        {adminCredBusy ? '...' : isAr ? 'حفظ وتحديث بيانات الإدارة' : 'Update Admin Credentials'}
+                      </button>
+                    </div>
+                  </form>
+
+                <form onSubmit={handleSaveSettings} className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                   <h1 className="text-xl font-bold">{isAr ? 'إعدادات المنصة العامة' : 'Platform Settings'}</h1>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <label className="space-y-1">
@@ -3807,6 +4308,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                     {isAr ? 'حفظ الإعدادات' : 'Save Settings'}
                   </button>
                 </form>
+                </div>
               )}
             </>
           )}

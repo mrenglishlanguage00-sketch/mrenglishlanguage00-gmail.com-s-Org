@@ -234,6 +234,52 @@ function validateQuadrupleArabicName(name: string): boolean {
   return parts.every((part) => arabicWordRegex.test(part));
 }
 
+function isNonDotComEmail(email: string): boolean {
+  const clean = cleanText(email, 160).toLowerCase();
+  if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return false;
+  return !clean.endsWith('.com');
+}
+
+function isStrongAdminPassword(password: string): boolean {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 128) return false;
+  return (
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+function generateRandomHexEdge(byteLen = 4): string {
+  const bytes = new Uint8Array(byteLen);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function generateStrongPasswordEdge(length = 18): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%^&*-_=+?';
+  const all = upper + lower + digits + symbols;
+  const pick = (pool: string) => {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return pool[buf[0] % pool.length];
+  };
+  const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  while (chars.length < Math.max(14, length)) {
+    chars.push(pick(all));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const j = buf[0] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
 function detectImageTypeAndSafety(bytes: Uint8Array): { ext: 'png' | 'jpg' | 'webp'; mime: string } | null {
   const isPng = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
   const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -1053,8 +1099,20 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string; fullName?: string };
     const email = cleanText(body.email, 160).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
-      return jsonResponse({ error: 'Valid admin email and password (8–128 chars) are required.' }, 400);
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonResponse({ error: 'يرجى إدخال بريد إلكتروني صحيح للإدارة.' }, 400);
+    }
+    if (!isNonDotComEmail(email)) {
+      return jsonResponse(
+        { error: 'لأسباب أمنية، لا يُسمح بنهاية .com لحساب الإدارة. استخدم نطاقاً مثل .academy أو .org أو .net.' },
+        400
+      );
+    }
+    if (!isStrongAdminPassword(password)) {
+      return jsonResponse(
+        { error: 'كلمة مرور الإدارة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' },
+        400
+      );
     }
 
     const createAuthRes = await fetch(`${cfg.url}/auth/v1/admin/users`, {
@@ -1078,7 +1136,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
 
     const adminId = createdAuth.id;
     const fullName = cleanText(body.fullName, 140) || 'مدير النظام';
-    await supaRest(cfg.url, cfg.serviceKey, 'profiles', {
+    const profRes = await supaRest(cfg.url, cfg.serviceKey, 'profiles', {
       method: 'POST',
       body: JSON.stringify({
         id: adminId,
@@ -1088,7 +1146,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         preferred_language: 'ar',
       }),
     });
-    await supaRest(cfg.url, cfg.serviceKey, 'admin_users', {
+    const adminRowRes = await supaRest(cfg.url, cfg.serviceKey, 'admin_users', {
       method: 'POST',
       body: JSON.stringify({
         id: adminId,
@@ -1096,6 +1154,13 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         permissions: { all: true },
       }),
     });
+    if (!profRes.ok || !adminRowRes.ok) {
+      await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(adminId)}`, {
+        method: 'DELETE',
+        headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+      }).catch(() => null);
+      return jsonResponse({ error: 'تعذر حفظ سجل الإدارة في قاعدة البيانات.' }, 500);
+    }
 
     const signInRes = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
       method: 'POST',
@@ -1166,13 +1231,63 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     await fetch(`${cfg.url}/auth/v1/recover`, {
       method: 'POST',
       headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({
+        email,
+        ...(env.APP_URL ? { redirect_to: env.APP_URL.trim() } : {}),
+      }),
     }).catch(() => null);
     return jsonResponse({
       ok: true,
+      recoveryMode: 'email_link',
       emailDeliveryConfigured: true,
-      message: 'إذا كان البريد مسجلاً لدينا، فقد تم إرسال تعليمات استعادة كلمة المرور إلى بريدك الإلكتروني.',
+      message: 'إذا كان البريد مسجلاً لدينا، فقد تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.',
     });
+  }
+
+  if (path === '/api/auth/recover-link' && method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { accessToken?: string; newPassword?: string };
+    const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
+    const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+    if (!accessToken || accessToken.length < 20) {
+      return jsonResponse({ error: 'رابط الاستعادة غير صالح أو منتهي الصلاحية.' }, 400);
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return jsonResponse({ error: 'كلمة المرور الجديدة يجب أن تكون بين 8 و128 حرفاً.' }, 400);
+    }
+    const userInfoRes = await fetch(`${cfg.url}/auth/v1/user`, {
+      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${accessToken}` },
+    });
+    const authData = (await userInfoRes.json().catch(() => ({}))) as { id?: string; email?: string };
+    if (!userInfoRes.ok || !authData.id) {
+      return jsonResponse({ error: 'انتهت صلاحية رابط الاستعادة. يرجى طلب رابط جديد.' }, 401);
+    }
+    const { profile } = await fetchFullUserContext(cfg.url, cfg.serviceKey, authData.id);
+    if (profile?.role === 'admin' && !isStrongAdminPassword(newPassword)) {
+      return jsonResponse(
+        { error: 'كلمة مرور هذا الحساب يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' },
+        400
+      );
+    }
+    const updRes = await fetch(`${cfg.url}/auth/v1/user`, {
+      method: 'PUT',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ password: newPassword }),
+    });
+    if (!updRes.ok) {
+      return jsonResponse({ error: 'تعذر تحديث كلمة المرور. يرجى طلب رابط استعادة جديد.' }, 400);
+    }
+    if (profile) {
+      await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(authData.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ session_version: (profile.session_version || 1) + 1, updated_at: new Date().toISOString() }),
+      }).catch(() => null);
+      await writeAuditEdge(cfg, { id: authData.id, email: profile.email }, 'AUTH_PASSWORD_RESET', 'auth', authData.id, 'Password updated via recovery link.');
+    }
+    return jsonResponse({ ok: true, message: 'تم تعيين كلمة المرور الجديدة بنجاح. يمكنك تسجيل الدخول الآن.' });
   }
 
   if (path === '/api/auth/confirm-reset' && method === 'POST') {
@@ -1373,7 +1488,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     const institution = cleanText(body.institution, 200) || 'مؤسسة تعليمية';
     const specialization = cleanText(body.specialization, 160) || 'تخصص أكاديمي';
 
-    await supaRest(cfg.url, cfg.serviceKey, 'profiles', {
+    const profRes = await supaRest(cfg.url, cfg.serviceKey, 'profiles', {
       method: 'POST',
       body: JSON.stringify({
         id: userId,
@@ -1386,7 +1501,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       }),
     });
 
-    await supaRest(cfg.url, cfg.serviceKey, 'teachers', {
+    const tchRes = await supaRest(cfg.url, cfg.serviceKey, 'teachers', {
       method: 'POST',
       body: JSON.stringify({
         id: userId,
@@ -1399,6 +1514,14 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         installed_libraries: [],
       }),
     });
+
+    if (!profRes.ok || !tchRes.ok) {
+      await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+      }).catch(() => null);
+      return jsonResponse({ error: 'تعذر إكمال حفظ ملف المعلم في قاعدة البيانات. حاول مجدداً.' }, 500);
+    }
 
     await supaRest(cfg.url, cfg.serviceKey, 'teacher_applications', {
       method: 'POST',
@@ -1462,18 +1585,29 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
 
   if (path === '/api/auth/change-password' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
-    if (!body.newPassword || body.newPassword.length < 8 || body.newPassword.length > 128) {
-      return jsonResponse({ error: 'كلمة المرور الجديدة يجب أن تكون بين 8 و128 حرفاً.' }, 400);
+    if (
+      typeof body.currentPassword !== 'string' ||
+      !body.currentPassword ||
+      body.currentPassword.length > 128 ||
+      typeof body.newPassword !== 'string' ||
+      body.newPassword.length < 8 ||
+      body.newPassword.length > 128
+    ) {
+      return jsonResponse({ error: 'كلمة المرور الحالية والجديدة (8–128 حرفاً) مطلوبة.' }, 400);
     }
-    if (body.currentPassword) {
-      const checkLogin = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
-        method: 'POST',
-        headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: profile.email, password: body.currentPassword }),
-      });
-      if (!checkLogin.ok) {
-        return jsonResponse({ error: 'كلمة المرور الحالية غير صحيحة.' }, 401);
-      }
+    if (profile.role === 'admin' && !isStrongAdminPassword(body.newPassword)) {
+      return jsonResponse(
+        { error: 'كلمة مرور الإدارة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' },
+        400
+      );
+    }
+    const checkLogin = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: profile.email, password: body.currentPassword }),
+    });
+    if (!checkLogin.ok) {
+      return jsonResponse({ error: 'كلمة المرور الحالية غير صحيحة.' }, 401);
     }
     const updRes = await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(authUser.id)}`, {
       method: 'PUT',
@@ -1485,8 +1619,22 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       body: JSON.stringify({ password: body.newPassword }),
     });
     if (!updRes.ok) return jsonResponse({ error: 'تعذر تحديث كلمة المرور.' }, updRes.status);
+    await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(authUser.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ session_version: (profile.session_version || 1) + 1, updated_at: new Date().toISOString() }),
+    });
+    const refreshedSignIn = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: profile.email, password: body.newPassword }),
+    });
+    const refreshedData = (await refreshedSignIn.json().catch(() => ({}))) as { access_token?: string };
     await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'USER_CHANGED_PASSWORD', 'auth', authUser.id, 'Password changed.');
-    return jsonResponse({ ok: true });
+    return jsonResponse(
+      { ok: true, token: refreshedData.access_token || undefined },
+      200,
+      refreshedData.access_token ? { 'Set-Cookie': sessionCookieHeader(refreshedData.access_token) } : undefined
+    );
   }
 
   if (path === '/api/auth/send-verification' && method === 'POST') {
@@ -1766,6 +1914,304 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       });
       await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_BULK_TEACHER_STATUS', 'teacher', `${cleanIds.length}_teachers`, `Bulk status=${body.status}`);
       return jsonResponse({ ok: true, updatedCount: cleanIds.length });
+    }
+
+    if (path === '/api/admin/account/update' && method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as {
+        email?: string;
+        fullName?: string;
+        currentPassword?: string;
+        newPassword?: string;
+      };
+      const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+      if (!currentPassword || currentPassword.length > 128) {
+        return jsonResponse({ error: 'كلمة المرور الحالية مطلوبة للتحقق قبل تعديل بيانات الإدارة.' }, 400);
+      }
+      const verifyLogin = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: profile.email, password: currentPassword }),
+      });
+      if (!verifyLogin.ok) {
+        await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_CREDENTIAL_VERIFY_FAILED', 'admin', authUser.id, 'Wrong current password during admin update.');
+        return jsonResponse({ error: 'كلمة المرور الحالية غير صحيحة.' }, 401);
+      }
+
+      const nextEmail = body.email !== undefined ? cleanText(body.email, 160).toLowerCase() : profile.email.toLowerCase();
+      const emailChanged = Boolean(nextEmail && nextEmail !== profile.email.toLowerCase());
+      if (emailChanged) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+          return jsonResponse({ error: 'صيغة البريد الإلكتروني غير صالحة.' }, 400);
+        }
+        if (!isNonDotComEmail(nextEmail)) {
+          return jsonResponse(
+            { error: 'لا يُسمح بنهاية .com لحساب الإدارة. استخدم نطاقاً مثل .academy أو .org أو .net.' },
+            400
+          );
+        }
+        const dupCheck = await supaRest<Array<{ id: string }>>(
+          cfg.url,
+          cfg.serviceKey,
+          `profiles?email=eq.${encodeURIComponent(nextEmail)}&id=neq.${encodeURIComponent(authUser.id)}&select=id&limit=1`
+        );
+        if (Array.isArray(dupCheck.data) && dupCheck.data.length > 0) {
+          return jsonResponse({ error: 'هذا البريد الإلكتروني مستخدم بالفعل لحساب آخر.' }, 409);
+        }
+      }
+
+      const nextPassword = typeof body.newPassword === 'string' && body.newPassword.length > 0 ? body.newPassword : '';
+      if (nextPassword && !isStrongAdminPassword(nextPassword)) {
+        return jsonResponse(
+          { error: 'كلمة المرور الجديدة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' },
+          400
+        );
+      }
+
+      const nextFullName = body.fullName !== undefined ? cleanText(body.fullName, 140) : profile.full_name;
+      if (!nextFullName) {
+        return jsonResponse({ error: 'اسم حساب الإدارة مطلوب.' }, 400);
+      }
+
+      if (emailChanged || nextPassword || nextFullName !== profile.full_name) {
+        const authPayload: Record<string, unknown> = {
+          user_metadata: { full_name: nextFullName },
+        };
+        if (emailChanged) {
+          authPayload.email = nextEmail;
+          authPayload.email_confirm = true;
+        }
+        if (nextPassword) {
+          authPayload.password = nextPassword;
+        }
+        const updAuthRes = await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(authUser.id)}`, {
+          method: 'PUT',
+          headers: {
+            apikey: cfg.serviceKey,
+            Authorization: `Bearer ${cfg.serviceKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(authPayload),
+        });
+        if (!updAuthRes.ok) {
+          return jsonResponse({ error: 'تعذر تحديث بيانات اعتماد الإدارة في Supabase Auth.' }, updAuthRes.status);
+        }
+      }
+
+      await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          email: emailChanged ? nextEmail : profile.email,
+          full_name: nextFullName,
+          session_version: (profile.session_version || 1) + 1,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+
+      const finalEmail = emailChanged ? nextEmail : profile.email;
+      const finalPassword = nextPassword || currentPassword;
+      const refreshedSignIn = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: finalEmail, password: finalPassword }),
+      });
+      const refreshedData = (await refreshedSignIn.json().catch(() => ({}))) as {
+        access_token?: string;
+        user?: SupabaseAuthUser;
+      };
+      const refreshedCtx = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
+      await writeAuditEdge(
+        cfg,
+        { id: authUser.id, email: finalEmail },
+        'ADMIN_CREDENTIALS_UPDATED',
+        'admin',
+        authUser.id,
+        `Updated admin credentials (emailChanged=${emailChanged}, passwordChanged=${Boolean(nextPassword)}).`
+      );
+      return jsonResponse(
+        {
+          ok: true,
+          user: refreshedCtx.profile ? buildUserProfile(refreshedCtx.profile, refreshedCtx.teacher, refreshedData.user) : null,
+          token: refreshedData.access_token || undefined,
+        },
+        200,
+        refreshedData.access_token ? { 'Set-Cookie': sessionCookieHeader(refreshedData.access_token) } : undefined
+      );
+    }
+
+    if (path === '/api/admin/sandbox/create' && method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as {
+        email?: string;
+        fullName?: string;
+        planId?: string;
+      };
+      const requestedEmail = body.email ? cleanText(body.email, 160).toLowerCase() : '';
+      const email = requestedEmail || `trial.educator.${generateRandomHexEdge(4)}@examstore.academy`;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return jsonResponse({ error: 'صيغة البريد الإلكتروني غير صالحة.' }, 400);
+      }
+      if (!isNonDotComEmail(email)) {
+        return jsonResponse(
+          { error: 'حساب التجربة المؤقت لا يُسمح أن ينتهي بـ .com. استخدم نطاقاً مثل .academy أو .org أو .net.' },
+          400
+        );
+      }
+      const password = generateStrongPasswordEdge(18);
+      const fullName = cleanText(body.fullName, 140) || 'حساب تجربة مؤقت للاختبار';
+      const nowIso = new Date().toISOString();
+
+      const createAuthRes = await fetch(`${cfg.url}/auth/v1/admin/users`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.serviceKey,
+          Authorization: `Bearer ${cfg.serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { full_name: fullName, is_sandbox: true },
+        }),
+      });
+      const createdAuth = (await createAuthRes.json().catch(() => ({}))) as { id?: string; msg?: string };
+      if (!createAuthRes.ok || !createdAuth.id) {
+        return jsonResponse({ error: createdAuth.msg || 'تعذر إنشاء حساب التجربة المؤقت.' }, 409);
+      }
+
+      const sandboxId = createdAuth.id;
+      const profRes = await supaRest(cfg.url, cfg.serviceKey, 'profiles', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: sandboxId,
+          role: 'teacher',
+          full_name: fullName,
+          email,
+          phone: '01000000000',
+          preferred_language: 'ar',
+        }),
+      });
+      const tchRes = await supaRest(cfg.url, cfg.serviceKey, 'teachers', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: sandboxId,
+          institution: 'بيئة تجربة مؤقتة (Sandbox)',
+          specialization: 'اختبار المنصة وبنك الأسئلة',
+          status: 'approved',
+          id_image_url: 'sandbox://admin-issued',
+          plan_id: cleanText(body.planId, 60) || 'plan_free',
+          subscription_status: 'active',
+          exam_credits: 15,
+          installed_libraries: ['plane_geometry', 'physics_circuits', 'chemistry_organic', 'algebra_studio'],
+          preferences: {
+            isSandbox: true,
+            sandboxCreatedAt: nowIso,
+            sandboxCreatedBy: authUser.id,
+          },
+          email_verified: true,
+          email_verified_at: nowIso,
+          approved_by: authUser.id,
+          approved_at: nowIso,
+        }),
+      });
+      if (!profRes.ok || !tchRes.ok) {
+        await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(sandboxId)}`, {
+          method: 'DELETE',
+          headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+        }).catch(() => null);
+        return jsonResponse({ error: 'تعذر حفظ سجل حساب التجربة في قاعدة البيانات.' }, 500);
+      }
+
+      await writeAuditEdge(
+        cfg,
+        { id: authUser.id, email: profile.email },
+        'ADMIN_CREATE_SANDBOX_ACCOUNT',
+        'teacher',
+        sandboxId,
+        `Created temporary sandbox teacher account (${email}).`
+      );
+      const createdCtx = await fetchFullUserContext(cfg.url, cfg.serviceKey, sandboxId);
+      return jsonResponse(
+        {
+          teacher: createdCtx.profile ? buildUserProfile(createdCtx.profile, createdCtx.teacher) : null,
+          credentials: { email, password },
+        },
+        201
+      );
+    }
+
+    const sandboxToggleMatch = path.match(/^\/api\/admin\/sandbox\/([a-zA-Z0-9_-]+)\/toggle$/);
+    if (sandboxToggleMatch && method === 'POST') {
+      const targetId = sandboxToggleMatch[1];
+      const body = (await request.json().catch(() => ({}))) as { action?: 'close' | 'open'; reason?: string };
+      if (body.action !== 'close' && body.action !== 'open') {
+        return jsonResponse({ error: 'Invalid sandbox action.' }, 400);
+      }
+      const existing = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      if (!existing.profile || !existing.teacher || existing.profile.role !== 'teacher') {
+        return jsonResponse({ error: 'Sandbox account not found.' }, 404);
+      }
+      const isSandbox = Boolean((existing.teacher.preferences as { isSandbox?: boolean } | undefined)?.isSandbox);
+      if (!isSandbox) {
+        return jsonResponse({ error: 'Target account is not a temporary sandbox account.' }, 403);
+      }
+      const closing = body.action === 'close';
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: closing ? 'banned' : 'approved',
+          status_reason: closing ? cleanText(body.reason, 400) || 'تم إغلاق حساب التجربة المؤقت من قِبل الإدارة' : '',
+          approved_by: closing ? null : authUser.id,
+          approved_at: closing ? null : new Date().toISOString(),
+        }),
+      });
+      if (closing) {
+        await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(targetId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ session_version: (existing.profile.session_version || 1) + 1 }),
+        });
+        await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(targetId)}/logout`, {
+          method: 'POST',
+          headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+        }).catch(() => null);
+      }
+      await writeAuditEdge(
+        cfg,
+        { id: authUser.id, email: profile.email },
+        closing ? 'ADMIN_CLOSE_SANDBOX_ACCOUNT' : 'ADMIN_REOPEN_SANDBOX_ACCOUNT',
+        'teacher',
+        targetId,
+        closing ? 'Closed temporary sandbox account and revoked active sessions.' : 'Reopened temporary sandbox account.'
+      );
+      const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      return jsonResponse({ teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null });
+    }
+
+    const sandboxDelMatch = path.match(/^\/api\/admin\/sandbox\/([a-zA-Z0-9_-]+)$/);
+    if (sandboxDelMatch && method === 'DELETE') {
+      const targetId = sandboxDelMatch[1];
+      const existing = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      if (!existing.profile || !existing.teacher || existing.profile.role !== 'teacher') {
+        return jsonResponse({ error: 'Sandbox account not found.' }, 404);
+      }
+      const isSandbox = Boolean((existing.teacher.preferences as { isSandbox?: boolean } | undefined)?.isSandbox);
+      if (!isSandbox) {
+        return jsonResponse({ error: 'Only temporary sandbox accounts can be deleted from this control.' }, 403);
+      }
+      await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
+        method: 'DELETE',
+        headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+      }).catch(() => null);
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(targetId)}`, { method: 'DELETE' }).catch(() => null);
+      await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(targetId)}`, { method: 'DELETE' }).catch(() => null);
+      await writeAuditEdge(
+        cfg,
+        { id: authUser.id, email: profile.email },
+        'ADMIN_DELETE_SANDBOX_ACCOUNT',
+        'teacher',
+        targetId,
+        `Deleted temporary sandbox account (${existing.profile.email}) permanently.`
+      );
+      return jsonResponse({ ok: true });
     }
 
     if (path === '/api/admin/settings' && method === 'PUT') {

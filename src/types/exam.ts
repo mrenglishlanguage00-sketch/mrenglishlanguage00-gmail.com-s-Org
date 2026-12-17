@@ -1458,6 +1458,9 @@ export interface TeacherPreferences {
     chemistry_organic?: ChemistryLibrarySettings;
     algebra_studio?: AlgebraLibrarySettings;
   };
+  isSandbox?: boolean;
+  sandboxCreatedAt?: string;
+  sandboxCreatedBy?: string;
 }
 
 export interface UserProfile {

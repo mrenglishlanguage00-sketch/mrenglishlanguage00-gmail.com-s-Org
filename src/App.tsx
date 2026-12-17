@@ -83,7 +83,33 @@ function SecurityBlockedScreen() {
 
 function AppRouter() {
   const { user, authLoading, adminNeedsSetup, deviceBlocked } = useApp();
-  const [route, setRoute] = useState<AppRoute>('landing');
+  const [route, setRoute] = useState<AppRoute>(() => {
+    if (typeof window === 'undefined') return 'landing';
+    const hash = window.location.hash || '';
+    if (hash.includes('type=recovery') && hash.includes('access_token=')) {
+      return 'reset';
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('portal') === 'admin-init' || hash === '#admin-setup') {
+      return 'admin-setup';
+    }
+    return 'landing';
+  });
+  const [recoveryAccessToken, setRecoveryAccessToken] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    const hash = window.location.hash || '';
+    if (!hash.includes('type=recovery')) return '';
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+    return hashParams.get('access_token') || '';
+  });
+
+  // Clean recovery hash once captured into component state
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (recoveryAccessToken && window.location.hash.includes('access_token=')) {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    }
+  }, [recoveryAccessToken]);
 
   // Guard authenticated & role-restricted routes cleanly via SPA state
   useEffect(() => {
@@ -93,6 +119,9 @@ function AppRouter() {
     } else if (route === 'admin' && user && user.role !== 'admin') {
       setRoute('dashboard');
     } else if (route === 'admin-setup' && !adminNeedsSetup) {
+      if (typeof window !== 'undefined' && (window.location.search.includes('portal=admin-init') || window.location.hash === '#admin-setup')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
       setRoute('login');
     }
   }, [authLoading, route, user, adminNeedsSetup]);
@@ -112,7 +141,17 @@ function AppRouter() {
   if (route === 'landing') return <LandingPage onNavigate={setRoute} />;
   if (route === 'login') return <LoginPage onNavigate={setRoute} />;
   if (route === 'register') return <RegisterTeacherPage onNavigate={setRoute} />;
-  if (route === 'reset') return <ResetPasswordPage onNavigate={setRoute} />;
+  if (route === 'reset') {
+    return (
+      <ResetPasswordPage
+        onNavigate={(next) => {
+          setRecoveryAccessToken('');
+          setRoute(next);
+        }}
+        initialRecoveryToken={recoveryAccessToken}
+      />
+    );
+  }
   if (route === 'admin-setup') return <AdminBootstrapPage onNavigate={setRoute} />;
   if (route === 'guide') return <PlatformGuidePage onNavigate={setRoute} />;
 

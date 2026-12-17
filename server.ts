@@ -187,6 +187,40 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
+function isNonDotComEmail(email: string): boolean {
+  const clean = sanitizePlainString(email, 160).toLowerCase();
+  if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return false;
+  return !clean.endsWith('.com');
+}
+
+function isStrongAdminPassword(password: string): boolean {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 128) return false;
+  return (
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+function generateStrongPasswordNode(length = 18): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%^&*-_=+?';
+  const all = upper + lower + digits + symbols;
+  const pick = (pool: string) => pool[crypto.randomInt(0, pool.length)];
+  const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  while (chars.length < Math.max(14, length)) {
+    chars.push(pick(all));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
 // Serve uploaded images safely with path confinement, authenticated owner/admin enforcement & Supabase Storage fallback
 app.get('/api/uploads/:filename', async (req, res) => {
   const rawName = String(req.params.filename || '');
@@ -486,11 +520,19 @@ app.post('/api/auth/admin-setup', authLimiter, (req, res) => {
     return;
   }
   const { email, password, fullName } = req.body as { email?: string; password?: string; fullName?: string };
-  if (!email || typeof password !== 'string' || password.length < 8 || password.length > 128) {
-    res.status(400).json({ error: 'Valid admin email and password (8–128 chars) are required.' });
+  const normalizedEmail = sanitizePlainString(email, 160).toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    res.status(400).json({ error: 'يرجى إدخال بريد إلكتروني صحيح للإدارة.' });
     return;
   }
-  const normalizedEmail = sanitizePlainString(email, 160).toLowerCase();
+  if (!isNonDotComEmail(normalizedEmail)) {
+    res.status(400).json({ error: 'لأسباب أمنية، لا يُسمح بنهاية .com لحساب الإدارة. استخدم نطاقاً مثل .academy أو .org أو .net.' });
+    return;
+  }
+  if (typeof password !== 'string' || !isStrongAdminPassword(password)) {
+    res.status(400).json({ error: 'كلمة مرور الإدارة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' });
+    return;
+  }
   const adminUser: StoredUser = {
     id: `admin_${crypto.randomBytes(6).toString('hex')}`,
     role: 'admin',
@@ -841,6 +883,10 @@ app.post('/api/auth/change-password', authLimiter, (req, res) => {
     res.status(400).json({ error: 'كلمة المرور الحالية والجديدة (8–128 حرفاً) مطلوبة.' });
     return;
   }
+  if (user.role === 'admin' && !isStrongAdminPassword(newPassword)) {
+    res.status(400).json({ error: 'كلمة مرور الإدارة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' });
+    return;
+  }
   if (!user.passwordHash || !verifyPassword(currentPassword, user.passwordHash)) {
     res.status(401).json({ error: 'كلمة المرور الحالية غير صحيحة.' });
     return;
@@ -929,10 +975,11 @@ app.post('/api/auth/request-reset', authLimiter, async (req, res) => {
   // Never disclose whether account exists
   res.json({
     ok: true,
+    recoveryMode: 'otp',
     emailDeliveryConfigured: mailerDiag.configured,
     message: mailerDiag.configured
       ? 'إذا كان هذا البريد مسجلاً لدينا، فقد تم إرسال رمز تحقق مكون من 6 أرقام صالح لمدة 15 دقيقة.'
-      : 'تم تسجيل طلب الاستعادة. نظراً لعدم ربط مزود البريد (Resend/Brevo) في البيئة الحالية، يرجى التواصل مع الإدارة لتعيين كلمة مرور مؤقتة.',
+      : 'تم تسجيل طلب الاستعادة. نظراً لعدم ربط مزود البريد (Resend/Brevo) في البيئة الحالية، يرجى التواصل مع الدعم الفني لتعيين كلمة مرور مؤقتة.',
   });
 });
 
@@ -4708,6 +4755,198 @@ app.post('/api/admin/teachers/:id/libraries', requireAdmin, (req, res) => {
     `${action === 'grant' ? 'Granted' : 'Revoked'} library ${cleanSlug}`
   );
   res.json({ teacher: sanitizeUser(db.users[idx]) });
+});
+
+app.post('/api/admin/account/update', requireAdmin, (req, res) => {
+  const admin = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const { email, fullName, currentPassword, newPassword } = (req.body || {}) as {
+    email?: string;
+    fullName?: string;
+    currentPassword?: string;
+    newPassword?: string;
+  };
+  if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 128) {
+    res.status(400).json({ error: 'كلمة المرور الحالية مطلوبة للتحقق قبل تعديل بيانات الإدارة.' });
+    return;
+  }
+  const db = loadDb();
+  const idx = db.users.findIndex((u) => u.id === admin.id && u.role === 'admin');
+  if (idx === -1) {
+    res.status(404).json({ error: 'Admin user not found.' });
+    return;
+  }
+  const currentAdmin = db.users[idx];
+  const envPass = process.env.ADMIN_PASSCODE?.trim();
+  const validCurrent = currentAdmin.passwordHash
+    ? verifyPassword(currentPassword, currentAdmin.passwordHash)
+    : Boolean(envPass && currentPassword === envPass);
+  if (!validCurrent) {
+    appendAudit({ id: admin.id, email: admin.email }, 'ADMIN_CREDENTIAL_VERIFY_FAILED', 'admin', admin.id, 'Wrong current password during admin update.');
+    res.status(401).json({ error: 'كلمة المرور الحالية غير صحيحة.' });
+    return;
+  }
+
+  const nextEmail = email !== undefined ? sanitizePlainString(email, 160).toLowerCase() : currentAdmin.email.toLowerCase();
+  const emailChanged = Boolean(nextEmail && nextEmail !== currentAdmin.email.toLowerCase());
+  if (emailChanged) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+      res.status(400).json({ error: 'صيغة البريد الإلكتروني غير صالحة.' });
+      return;
+    }
+    if (!isNonDotComEmail(nextEmail)) {
+      res.status(400).json({ error: 'لا يُسمح بنهاية .com لحساب الإدارة. استخدم نطاقاً مثل .academy أو .org أو .net.' });
+      return;
+    }
+    if (db.users.some((u) => u.id !== currentAdmin.id && u.email.toLowerCase() === nextEmail)) {
+      res.status(409).json({ error: 'هذا البريد الإلكتروني مستخدم بالفعل لحساب آخر.' });
+      return;
+    }
+  }
+
+  const cleanNewPassword = typeof newPassword === 'string' && newPassword.length > 0 ? newPassword : '';
+  if (cleanNewPassword && !isStrongAdminPassword(cleanNewPassword)) {
+    res.status(400).json({ error: 'كلمة المرور الجديدة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.' });
+    return;
+  }
+
+  const nextFullName = fullName !== undefined ? sanitizePlainString(fullName, 140) : currentAdmin.fullName;
+  if (!nextFullName) {
+    res.status(400).json({ error: 'اسم حساب الإدارة مطلوب.' });
+    return;
+  }
+
+  if (emailChanged) currentAdmin.email = nextEmail;
+  currentAdmin.fullName = nextFullName;
+  if (cleanNewPassword) currentAdmin.passwordHash = hashPassword(cleanNewPassword);
+  currentAdmin.sessionVersion = (currentAdmin.sessionVersion ?? 1) + 1;
+  saveDb(db);
+
+  const newToken = signSessionToken({
+    userId: currentAdmin.id,
+    role: 'admin',
+    email: currentAdmin.email,
+    ver: currentAdmin.sessionVersion,
+    ...buildSessionContextBinding(req),
+  });
+  setSessionCookie(res, newToken);
+  appendAudit(
+    { id: currentAdmin.id, email: currentAdmin.email },
+    'ADMIN_CREDENTIALS_UPDATED',
+    'admin',
+    currentAdmin.id,
+    `Updated admin credentials (emailChanged=${emailChanged}, passwordChanged=${Boolean(cleanNewPassword)}).`
+  );
+  res.json({ ok: true, user: sanitizeUser(currentAdmin), token: newToken });
+});
+
+app.post('/api/admin/sandbox/create', requireAdmin, (req, res) => {
+  const admin = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const { email: reqEmail, fullName, planId } = (req.body || {}) as {
+    email?: string;
+    fullName?: string;
+    planId?: string;
+  };
+  const email = reqEmail
+    ? sanitizePlainString(reqEmail, 160).toLowerCase()
+    : `trial.educator.${crypto.randomBytes(4).toString('hex')}@examstore.academy`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400).json({ error: 'صيغة البريد الإلكتروني غير صالحة.' });
+    return;
+  }
+  if (!isNonDotComEmail(email)) {
+    res.status(400).json({ error: 'حساب التجربة المؤقت لا يُسمح أن ينتهي بـ .com. استخدم نطاقاً مثل .academy أو .org أو .net.' });
+    return;
+  }
+  const db = loadDb();
+  if (db.users.some((u) => u.email.toLowerCase() === email)) {
+    res.status(409).json({ error: 'هذا البريد الإلكتروني مستخدم بالفعل.' });
+    return;
+  }
+  const password = generateStrongPasswordNode(18);
+  const cleanName = sanitizePlainString(fullName, 140) || 'حساب تجربة مؤقت للاختبار';
+  const nowIso = new Date().toISOString();
+  const basePrefs = buildDefaultPreferencesForTeacher('ar', 'بيئة تجربة مؤقتة (Sandbox)', cleanName);
+  const sandboxUser: StoredUser = {
+    id: `tch_sbx_${crypto.randomBytes(6).toString('hex')}`,
+    role: 'teacher',
+    fullName: cleanName,
+    email,
+    phone: '01000000000',
+    institution: 'بيئة تجربة مؤقتة (Sandbox)',
+    specialization: 'اختبار المنصة وبنك الأسئلة',
+    preferredLanguage: 'ar',
+    status: 'approved',
+    idImageUrl: 'sandbox://admin-issued',
+    planId: sanitizePlainString(planId, 60) || 'plan_free',
+    subscriptionStatus: 'active',
+    examCredits: 15,
+    installedLibraries: ['plane_geometry', 'physics_circuits', 'chemistry_organic', 'algebra_studio'],
+    preferences: {
+      ...basePrefs,
+      isSandbox: true,
+      sandboxCreatedAt: nowIso,
+      sandboxCreatedBy: admin.id,
+    },
+    emailVerified: true,
+    emailVerifiedAt: nowIso,
+    passwordHash: hashPassword(password),
+    sessionVersion: 1,
+    createdAt: nowIso,
+  };
+  db.users.push(sandboxUser);
+  seedStarterExamForTeacher(db, sandboxUser);
+  saveDb(db);
+  appendAudit({ id: admin.id, email: admin.email }, 'ADMIN_CREATE_SANDBOX_ACCOUNT', 'teacher', sandboxUser.id, `Created temporary sandbox teacher (${email}).`);
+  res.status(201).json({ teacher: sanitizeUser(sandboxUser), credentials: { email, password } });
+});
+
+app.post('/api/admin/sandbox/:id/toggle', requireAdmin, (req, res) => {
+  const admin = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const { action, reason } = (req.body || {}) as { action?: 'close' | 'open'; reason?: string };
+  if (action !== 'close' && action !== 'open') {
+    res.status(400).json({ error: 'Invalid sandbox action.' });
+    return;
+  }
+  const db = loadDb();
+  const idx = db.users.findIndex((u) => u.id === req.params.id && u.role === 'teacher');
+  if (idx === -1 || !db.users[idx].preferences?.isSandbox) {
+    res.status(404).json({ error: 'Sandbox account not found.' });
+    return;
+  }
+  const closing = action === 'close';
+  db.users[idx].status = closing ? 'banned' : 'approved';
+  db.users[idx].statusReason = closing ? sanitizePlainString(reason, 400) || 'تم إغلاق حساب التجربة المؤقت من قِبل الإدارة' : '';
+  if (closing) {
+    db.users[idx].sessionVersion = (db.users[idx].sessionVersion ?? 1) + 1;
+  }
+  saveDb(db);
+  appendAudit(
+    { id: admin.id, email: admin.email },
+    closing ? 'ADMIN_CLOSE_SANDBOX_ACCOUNT' : 'ADMIN_REOPEN_SANDBOX_ACCOUNT',
+    'teacher',
+    db.users[idx].id,
+    closing ? 'Closed temporary sandbox account and revoked active sessions.' : 'Reopened temporary sandbox account.'
+  );
+  res.json({ teacher: sanitizeUser(db.users[idx]) });
+});
+
+app.delete('/api/admin/sandbox/:id', requireAdmin, (req, res) => {
+  const admin = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const idx = db.users.findIndex((u) => u.id === req.params.id && u.role === 'teacher');
+  if (idx === -1 || !db.users[idx].preferences?.isSandbox) {
+    res.status(404).json({ error: 'Sandbox account not found.' });
+    return;
+  }
+  const target = db.users[idx];
+  db.users.splice(idx, 1);
+  db.exams = db.exams.filter((e) => e.teacherId !== target.id);
+  db.questionBanks = db.questionBanks.filter((b) => b.teacherId !== target.id);
+  db.questions = db.questions.filter((q) => q.teacherId !== target.id);
+  db.versions = db.versions.filter((v) => v.teacherId !== target.id);
+  saveDb(db);
+  appendAudit({ id: admin.id, email: admin.email }, 'ADMIN_DELETE_SANDBOX_ACCOUNT', 'teacher', target.id, `Deleted temporary sandbox account (${target.email}) permanently.`);
+  res.json({ ok: true });
 });
 
 app.put('/api/admin/plans/:id', requireAdmin, (req, res) => {
