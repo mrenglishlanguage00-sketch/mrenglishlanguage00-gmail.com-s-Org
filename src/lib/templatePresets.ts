@@ -2870,6 +2870,12 @@ export function buildDefaultPreferencesForTeacher(
     defaultQuestionType: 'mcq_single',
     defaultBloomLevel: 'understand',
     defaultDifficulty: 'medium',
+    autoSyncMcqModelAnswer: true,
+    requireBankSelection: true,
+    defaultMcqOptionCount: 4,
+    defaultMarksPerQuestion: 2,
+    defaultAnswerSpaceLines: 0,
+    defaultNumeralStyle: preferredLanguage === 'en' ? 'western' : 'arabic_indic',
     defaultHeaderBoxes: built.template.headerBoxes,
     defaultStudentFields: built.template.studentFields,
   };

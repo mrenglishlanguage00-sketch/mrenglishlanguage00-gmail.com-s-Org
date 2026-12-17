@@ -2881,6 +2881,26 @@ export async function buildExamDocxDocument(
           }
         }
       }
+      if (q.type === 'mcq_justify' && !isExternalSheet) {
+        questionsChildren.push(
+          new Paragraph({
+            bidirectional: isRtl,
+            alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+            indent: { start: 320 },
+            spacing: { before: 20, after: 65 },
+            children: [
+              new TextRun({
+                text: isRtl
+                  ? 'التعليل / التفسير: ........................................................................'
+                  : 'Justification / Reason: ................................................................',
+                size: 19,
+                font: baseFont,
+                color: '475569',
+              }),
+            ],
+          })
+        );
+      }
     }
 
     // Word Bank Box (for Word Bank / Cloze Passage)
@@ -3326,7 +3346,28 @@ export async function buildExamDocxDocument(
           });
         }
 
-        if (sq.type === 'true_false') {
+        if (sq.type === 'mcq_justify' && !isExternalSheet) {
+          questionsChildren.push(
+            new Paragraph({
+              bidirectional: isRtl,
+              alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+              indent: { start: 500 },
+              spacing: { after: 25 },
+              children: [
+                new TextRun({
+                  text: isRtl
+                    ? 'التعليل / التفسير: ..................................................................'
+                    : 'Justification / Reason: ............................................................',
+                  size: 18,
+                  font: baseFont,
+                  color: '475569',
+                }),
+              ],
+            })
+          );
+        }
+
+        if (sq.type === 'true_false' || sq.type === 'true_false_justify') {
           questionsChildren.push(
             new Paragraph({
               bidirectional: isRtl,
@@ -3350,6 +3391,7 @@ export async function buildExamDocxDocument(
     const objectiveNoLines = [
       'mcq_single',
       'mcq_multi',
+      'mcq_justify',
       'true_false',
       'true_false_justify',
       'assertion_reason',
@@ -3397,6 +3439,7 @@ export async function buildExamDocxDocument(
     const noGraphGridForObjective = [
       'mcq_single',
       'mcq_multi',
+      'mcq_justify',
       'true_false',
       'true_false_justify',
       'assertion_reason',

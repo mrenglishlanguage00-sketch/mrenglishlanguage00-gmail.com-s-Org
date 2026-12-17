@@ -9,6 +9,7 @@ import type {
   AddonLibrary,
   AlgebraDiagramRecord,
   ChemistryDiagramRecord,
+  ExamExportRecord,
   ExamFolder,
   ExamTemplateConfig,
   ExamVersion,
@@ -67,6 +68,7 @@ import {
 } from './server/mailer.ts';
 import {
   downloadBinaryFromSupabaseStorage,
+  ensureSupabaseStorageBuckets,
   pullSnapshotFromSupabase,
   resolveSupabaseCredentials,
   syncSnapshotToSupabase,
@@ -152,10 +154,33 @@ app.use('/api', (_req, res, next) => {
 app.use(intrusionTrapMiddleware);
 app.use('/api', deviceBanGateMiddleware);
 
-app.use(['/api/auth', '/api/admin', '/api/security'], (_req, res, next) => {
-  res.setHeader('Cache-Control', 'private, no-store');
-  next();
-});
+app.use(
+  [
+    '/api/auth',
+    '/api/admin',
+    '/api/security',
+    '/api/exams',
+    '/api/question-banks',
+    '/api/questions',
+    '/api/versions',
+    '/api/exam-exports',
+    '/api/submissions',
+    '/api/profile',
+    '/api/teacher',
+    '/api/custom-templates',
+    '/api/geometry-shapes',
+    '/api/physics-shapes',
+    '/api/chemistry-shapes',
+    '/api/algebra-shapes',
+    '/api/billing',
+  ],
+  (_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  }
+);
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -1369,6 +1394,7 @@ app.delete('/api/exams/:id', requireApprovedTeacher, (req, res) => {
   db.exams = db.exams.filter((e) => e.id !== req.params.id);
   db.questions = db.questions.filter((q) => q.examId !== req.params.id);
   db.versions = db.versions.filter((v) => v.examId !== req.params.id);
+  db.examExports = (db.examExports || []).filter((ex) => ex.examId !== req.params.id);
   db.submissions = db.submissions.filter((s) => s.examId !== req.params.id);
   saveDb(db);
   res.json({ ok: true });
@@ -1790,6 +1816,13 @@ app.post('/api/questions', requireApprovedTeacher, (req, res) => {
     res.status(400).json({ error: 'Question text and Model Answer are required.' });
     return;
   }
+  const requireBank = user.preferences?.requireBankSelection !== false;
+  if (requireBank && !body.examId && !body.bankId) {
+    res.status(400).json({
+      error: 'يجب تحديد بنك أسئلة محدد (أو مجلد امتحان) لحفظ السؤال بداخله — لا يمكن ترك السؤال بدون بنك.',
+    });
+    return;
+  }
 
   let validatedSectionId: string | undefined = undefined;
   if (body.examId) {
@@ -1995,6 +2028,16 @@ app.post('/api/questions/bulk', requireApprovedTeacher, (req, res) => {
   if (bankId && !ownedBankIds.has(bankId)) {
     res.status(403).json({ error: 'بنك الأسئلة الهدف غير تابع لحسابك.' });
     return;
+  }
+  const requireBank = user.preferences?.requireBankSelection !== false;
+  if (requireBank && !examId && !bankId) {
+    const allHaveBank = incomingItems.every((item) => item?.bankId && ownedBankIds.has(String(item.bankId)));
+    if (!allHaveBank) {
+      res.status(400).json({
+        error: 'يجب تحديد بنك أسئلة محدد (أو مجلد امتحان) للاستيراد الجماعي للأسئلة.',
+      });
+      return;
+    }
   }
 
   const plan = db.plans.find((p) => p.id === user.planId);
@@ -2543,6 +2586,201 @@ app.post('/api/versions/batch', requireApprovedTeacher, (req, res) => {
   res.json({ versions: sanitizedVersions });
 });
 
+// Exported A4 Paper Archive inside Exam Folders (Read-only snapshot of exact exported template + paper)
+app.get('/api/exam-exports', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const examId = typeof req.query.examId === 'string' ? req.query.examId.trim() : undefined;
+  const db = loadDb();
+  let list = (db.examExports || []).filter((ex) => ex.teacherId === user.id);
+  if (examId) {
+    const ownsExam = db.exams.some((e) => e.id === examId && e.teacherId === user.id);
+    if (!ownsExam && db.exams.some((e) => e.id === examId)) {
+      recordSecurityIncident(req, {
+        category: 'IDOR_CROSS_TENANT_ATTEMPT',
+        severity: 'high',
+        points: 45,
+        actorUserId: user.id,
+        actorEmail: user.email,
+        actorRole: user.role,
+        details: `Attempted to read exported paper archive of another educator exam (${examId}).`,
+      });
+      res.status(403).json({ error: 'غير مصرح بالوصول إلى أرشيف هذا الامتحان.' });
+      return;
+    }
+    list = list.filter((ex) => ex.examId === examId);
+  }
+  list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json({ exports: list });
+});
+
+app.post('/api/exam-exports', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const body = (req.body || {}) as Partial<ExamExportRecord>;
+  const examId = sanitizePlainString(body.examId, 60);
+  if (!examId) {
+    res.status(400).json({ error: 'معرّف الامتحان مطلوب لحفظ النسخة في الأرشيف.' });
+    return;
+  }
+  const db = loadDb();
+  const targetExam = db.exams.find((e) => e.id === examId && e.teacherId === user.id);
+  if (!targetExam) {
+    if (db.exams.some((e) => e.id === examId)) {
+      recordSecurityIncident(req, {
+        category: 'IDOR_CROSS_TENANT_ATTEMPT',
+        severity: 'high',
+        points: 45,
+        actorUserId: user.id,
+        actorEmail: user.email,
+        actorRole: user.role,
+        details: `Attempted to archive export into another educator exam (${examId}).`,
+      });
+    }
+    res.status(403).json({ error: 'مجلد الامتحان غير موجود أو غير تابع لحسابك.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const cleanQuestions: Question[] = Array.isArray(body.questions)
+    ? body.questions.slice(0, 220).map((q, qIdx) => {
+        const clean = sanitizeQuestionUpdates(q || {});
+        return {
+          id: sanitizePlainString(q?.id, 60) || `q_exp_${qIdx}`,
+          teacherId: user.id,
+          examId,
+          sectionId: clean.sectionId,
+          orderIndex: clean.orderIndex ?? qIdx,
+          type: clean.type || 'mcq_single',
+          stemHtml: clean.stemHtml || '',
+          imageUrl: clean.imageUrl,
+          imageSize: clean.imageSize,
+          imageScalePct: clean.imageScalePct,
+          imagePlacement: clean.imagePlacement,
+          geometryShapeId: clean.geometryShapeId,
+          geometryPlacement: clean.geometryPlacement,
+          geometryScalePct: clean.geometryScalePct,
+          geometryScene: clean.geometryScene,
+          physicsShapeId: clean.physicsShapeId,
+          physicsPlacement: clean.physicsPlacement,
+          physicsScalePct: clean.physicsScalePct,
+          physicsScene: clean.physicsScene,
+          chemistryShapeId: clean.chemistryShapeId,
+          chemistryPlacement: clean.chemistryPlacement,
+          chemistryScalePct: clean.chemistryScalePct,
+          chemistryScene: clean.chemistryScene,
+          algebraShapeId: clean.algebraShapeId,
+          algebraPlacement: clean.algebraPlacement,
+          algebraScalePct: clean.algebraScalePct,
+          algebraScene: clean.algebraScene,
+          marks: clean.marks || 1,
+          difficulty: clean.difficulty || 'medium',
+          bloomLevel: clean.bloomLevel || 'understand',
+          subject: clean.subject || targetExam.subject,
+          gradeLevel: clean.gradeLevel || targetExam.gradeLevel,
+          language: clean.language || targetExam.language,
+          tags: clean.tags || [],
+          learningObjective: clean.learningObjective,
+          options: clean.options,
+          correctBoolean: clean.correctBoolean,
+          matchingPairs: clean.matchingPairs,
+          orderingItems: clean.orderingItems,
+          classificationItems: clean.classificationItems,
+          wordBankWords: clean.wordBankWords,
+          calloutCount: clean.calloutCount,
+          subQuestions: clean.subQuestions,
+          modelAnswerHtml: clean.modelAnswerHtml || '',
+          rubricHtml: clean.rubricHtml,
+          answerSpaceLines: clean.answerSpaceLines,
+          drawingBoxHeightMm: clean.drawingBoxHeightMm,
+          accentColor: clean.accentColor,
+          stemBgColor: clean.stemBgColor,
+          stemTextColor: clean.stemTextColor,
+          forceNewPageBefore: Boolean(clean.forceNewPageBefore),
+          isolateOnOwnPage: Boolean(clean.isolateOnOwnPage),
+          createdAt: sanitizePlainString(q?.createdAt, 40) || now,
+          updatedAt: now,
+        };
+      })
+    : db.questions.filter((q) => q.examId === examId && q.teacherId === user.id).sort((a, b) => a.orderIndex - b.orderIndex);
+
+  const cleanSections =
+    Array.isArray(body.sections) && body.sections.length > 0
+      ? body.sections.slice(0, 20).map((sec, sIdx) => ({
+          id: sanitizePlainString(sec?.id, 40) || `sec_${sIdx + 1}`,
+          title: sanitizePlainString(sec?.title, 160) || `Section ${sIdx + 1}`,
+          instructions: sec?.instructions ? sanitizePlainString(sec.instructions, 500) : undefined,
+          orderIndex: sIdx,
+        }))
+      : targetExam.sections;
+
+  const exportFormat: ExamExportRecord['exportFormat'] =
+    body.exportFormat === 'pdf' || body.exportFormat === 'docx' || body.exportFormat === 'print'
+      ? body.exportFormat
+      : 'snapshot';
+  const versionLabel = sanitizePlainString(body.versionLabel, 40) || (targetExam.language === 'en' ? 'Master' : 'الأساسية');
+  const seed = Number.isFinite(Number(body.seed)) ? Number(body.seed) : 0;
+  const computedTotalMarks = cleanQuestions.reduce((acc, q) => acc + (Number(q.marks) || 0), 0);
+
+  const record: ExamExportRecord = {
+    id: `exp_${crypto.randomBytes(6).toString('hex')}`,
+    examId,
+    teacherId: user.id,
+    title: sanitizePlainString(body.title, 200) || targetExam.title,
+    versionLabel,
+    exportFormat,
+    templateName: sanitizePlainString(body.templateName, 140) || targetExam.template.headerLayout || 'three_column',
+    templateSnapshot: sanitizeExamTemplateInput(body.templateSnapshot, targetExam.template),
+    examLanguage: body.examLanguage === 'en' || body.examLanguage === 'ar' ? body.examLanguage : targetExam.language,
+    durationMinutes: Number.isFinite(Number(body.durationMinutes))
+      ? Math.max(5, Math.min(600, Number(body.durationMinutes)))
+      : targetExam.durationMinutes,
+    totalMarks:
+      Number.isFinite(Number(body.totalMarks)) && Number(body.totalMarks) > 0
+        ? Number(body.totalMarks)
+        : computedTotalMarks || targetExam.totalMarks,
+    sections: cleanSections,
+    questions: cleanQuestions,
+    answerKey: Array.isArray(body.answerKey) ? sanitizeAnswerKeyEntries(body.answerKey) : undefined,
+    seed: seed > 0 ? seed : undefined,
+    integrityDigest: computeVersionIntegrityDigest(examId, versionLabel, seed),
+    createdAt: now,
+  };
+
+  if (!Array.isArray(db.examExports)) db.examExports = [];
+  db.examExports.unshift(record);
+  const perExam = db.examExports.filter((ex) => ex.examId === examId && ex.teacherId === user.id);
+  if (perExam.length > 40) {
+    const keepIds = new Set(perExam.slice(0, 40).map((ex) => ex.id));
+    db.examExports = db.examExports.filter((ex) => ex.examId !== examId || keepIds.has(ex.id));
+  }
+  saveDb(db);
+  appendAudit(
+    { id: user.id, email: user.email },
+    'EXAM_EXPORT_ARCHIVED',
+    'exam_export',
+    record.id,
+    `Archived ${record.exportFormat.toUpperCase()} snapshot (${record.versionLabel}) for "${targetExam.title}"`
+  );
+  res.status(201).json({ exportRecord: record });
+});
+
+app.delete('/api/exam-exports/:id', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const target = (db.examExports || []).find((ex) => ex.id === req.params.id && ex.teacherId === user.id);
+  if (!target) {
+    res.status(404).json({ error: 'سجل النسخة المصدّرة غير موجود.' });
+    return;
+  }
+  const parentExam = db.exams.find((e) => e.id === target.examId);
+  if (parentExam?.isLocked) {
+    res.status(423).json({ error: 'مجلد الامتحان مقفل حالياً لحمايته. قم بإلغاء القفل قبل حذف السجلات.' });
+    return;
+  }
+  db.examExports = (db.examExports || []).filter((ex) => ex.id !== target.id);
+  saveDb(db);
+  res.json({ ok: true });
+});
+
 // Teacher profile, smart presets & security activity log
 app.put('/api/profile', requireApprovedTeacher, (req, res) => {
   const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
@@ -2656,6 +2894,32 @@ app.put('/api/profile', requireApprovedTeacher, (req, res) => {
       defaultQuestionType: sanitizedQuestionType,
       defaultBloomLevel: sanitizedBloom,
       defaultDifficulty: sanitizedDifficulty,
+      autoSyncMcqModelAnswer:
+        preferences.autoSyncMcqModelAnswer !== undefined
+          ? Boolean(preferences.autoSyncMcqModelAnswer)
+          : prevPrefs.autoSyncMcqModelAnswer ?? true,
+      requireBankSelection:
+        preferences.requireBankSelection !== undefined
+          ? Boolean(preferences.requireBankSelection)
+          : prevPrefs.requireBankSelection ?? true,
+      defaultMcqOptionCount:
+        preferences.defaultMcqOptionCount === 3 ||
+        preferences.defaultMcqOptionCount === 4 ||
+        preferences.defaultMcqOptionCount === 5
+          ? preferences.defaultMcqOptionCount
+          : prevPrefs.defaultMcqOptionCount ?? 4,
+      defaultMarksPerQuestion:
+        preferences.defaultMarksPerQuestion !== undefined && Number.isFinite(Number(preferences.defaultMarksPerQuestion))
+          ? Math.max(0.25, Math.min(100, Number(preferences.defaultMarksPerQuestion)))
+          : prevPrefs.defaultMarksPerQuestion ?? 2,
+      defaultAnswerSpaceLines:
+        preferences.defaultAnswerSpaceLines !== undefined && Number.isFinite(Number(preferences.defaultAnswerSpaceLines))
+          ? Math.max(0, Math.min(20, Math.round(Number(preferences.defaultAnswerSpaceLines))))
+          : prevPrefs.defaultAnswerSpaceLines ?? 0,
+      defaultNumeralStyle:
+        preferences.defaultNumeralStyle === 'arabic_indic' || preferences.defaultNumeralStyle === 'western'
+          ? preferences.defaultNumeralStyle
+          : prevPrefs.defaultNumeralStyle ?? (db.users[idx].preferredLanguage === 'en' ? 'western' : 'arabic_indic'),
       defaultBorderStyle: cleanedTplFields.borderStyle,
       defaultPageNumberStyle: cleanedTplFields.pageNumberStyle,
       defaultFontFamily: cleanedTplFields.fontFamily,
@@ -5130,6 +5394,27 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Exam Store server listening on http://localhost:${PORT}`);
+    const supa = resolveSupabaseCredentials();
+    if (supa.configured) {
+      const localDbPath = path.resolve(process.cwd(), '.data', 'examstore.json');
+      const hadLocalDb = fs.existsSync(localDbPath);
+      void (async () => {
+        try {
+          const bucketsOk = await ensureSupabaseStorageBuckets();
+          console.log(`Supabase bridge connected (buckets=${bucketsOk ? 'ready' : 'pending'})`);
+          if (!hadLocalDb) {
+            const pulled = await pullSnapshotFromSupabase();
+            if (pulled.ok && pulled.snapshot) {
+              const db = loadDb();
+              restoreDatabaseFromSnapshot(db, pulled.snapshot, 'system_bootstrap');
+              console.log(`Restored initial state from Supabase cloud snapshot (${pulled.updatedAt || 'latest'})`);
+            }
+          }
+        } catch {
+          // Non-fatal: server remains operational offline
+        }
+      })();
+    }
   });
 }
 

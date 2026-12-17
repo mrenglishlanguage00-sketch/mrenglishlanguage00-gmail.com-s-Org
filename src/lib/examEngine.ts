@@ -135,11 +135,11 @@ export function analyzeExamComposition(questions: Question[]): ExamCompositionPr
       let hasObjSub = false;
       let hasEssSub = false;
       q.subQuestions.forEach((sq) => {
-        if (sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'assertion_reason') {
+        if (sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify' || sq.type === 'assertion_reason') {
           mcqCount++;
           objectiveCount++;
           hasObjSub = true;
-        } else if (sq.type === 'true_false') {
+        } else if (sq.type === 'true_false' || sq.type === 'true_false_justify') {
           tfCount++;
           objectiveCount++;
           hasObjSub = true;
@@ -149,7 +149,7 @@ export function analyzeExamComposition(questions: Question[]): ExamCompositionPr
         }
       });
       if (!hasObjSub && !hasEssSub) essayCount++;
-    } else if (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'assertion_reason') {
+    } else if (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify' || q.type === 'assertion_reason') {
       mcqCount++;
       objectiveCount++;
     } else if (q.type === 'true_false' || q.type === 'true_false_justify') {
@@ -275,7 +275,7 @@ function applyAntiStreakGuard(questions: Question[], rng: () => number): Questio
 
   for (let i = 0; i < result.length; i++) {
     const q = result[i];
-    if (q.type === 'mcq_single' && q.options && q.options.length >= 3) {
+    if ((q.type === 'mcq_single' || q.type === 'mcq_justify') && q.options && q.options.length >= 3) {
       const correctIdx = q.options.findIndex((o) => o.isCorrect);
       if (correctIdx === prevCorrectIdx && correctIdx !== -1) {
         streak++;
@@ -462,7 +462,7 @@ export function generateExamVersions(
       difficultyBreakdown[q.difficulty] = (difficultyBreakdown[q.difficulty] || 0) + 1;
 
       let correctLabel: string | undefined;
-      if ((q.type === 'mcq_single' || q.type === 'mcq_multi') && q.options) {
+      if ((q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify') && q.options) {
         const correctLabels = q.options
           .map((opt, oIdx) => (opt.isCorrect ? getOptionLabel(oIdx, exam.language) : null))
           .filter(Boolean) as string[];
@@ -475,12 +475,12 @@ export function generateExamVersions(
 
       const subAnswers = q.subQuestions?.map((sq, sIdx) => {
         let subLabel: string | undefined;
-        if ((sq.type === 'mcq_single' || sq.type === 'mcq_multi') && sq.options) {
+        if ((sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify') && sq.options) {
           subLabel = sq.options
             .map((opt, oIdx) => (opt.isCorrect ? getOptionLabel(oIdx, exam.language) : null))
             .filter(Boolean)
             .join(' ، ');
-        } else if (sq.type === 'true_false') {
+        } else if (sq.type === 'true_false' || sq.type === 'true_false_justify') {
           subLabel = sq.correctBoolean
             ? exam.language === 'ar' ? 'صح' : 'True'
             : exam.language === 'ar' ? 'خطأ' : 'False';
@@ -626,6 +626,8 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
     height += 7.5;
   } else if (q.type === 'true_false_justify') {
     height += isExternalSheet ? 7.5 : 14;
+  } else if (q.type === 'mcq_justify' && !isExternalSheet) {
+    height += 8.5;
   }
 
   if (!isExternalSheet) {
@@ -648,6 +650,7 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
       [
         'mcq_single',
         'mcq_multi',
+        'mcq_justify',
         'true_false',
         'true_false_justify',
         'assertion_reason',

@@ -27,6 +27,7 @@ import {
   Trash2,
   Type,
   Undo2,
+  X,
 } from 'lucide-react';
 import { ChemistrySvgRenderer } from '../../components/ChemistrySvgRenderer';
 import { RichTextEditor } from '../../components/RichTextEditor';
@@ -85,6 +86,7 @@ interface ChemistryStudioPageProps {
   initialShapeId?: string | null;
   defaultExamId?: string;
   defaultBankId?: string;
+  onBankCreated?: (bank: QuestionBank) => void;
   onBack?: () => void;
   onQuestionInserted: (examId: string, q: Question, isUpdate?: boolean) => void;
 }
@@ -177,6 +179,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   initialShapeId,
   defaultExamId,
   defaultBankId,
+  onBankCreated,
   onBack,
   onQuestionInserted,
 }) => {
@@ -187,6 +190,8 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
     const saved = user?.preferences?.librarySettings?.chemistry_organic;
     return saved || DEFAULT_CHEMISTRY_LIBRARY_SETTINGS;
   }, [user?.preferences?.librarySettings?.chemistry_organic]);
+  const requireBank = user?.preferences?.requireBankSelection !== false;
+  const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
 
   const initialPreset = useMemo(
     () => CHEMISTRY_PRESETS.find((p) => p.domain === libCfg.defaultDomain) || CHEMISTRY_PRESETS[0],
@@ -210,6 +215,8 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   const [showQuickInsertBar, setShowQuickInsertBar] = useState(false);
   const [domainFilter, setDomainFilter] = useState<ChemistryDomain | 'all'>('all');
   const [presetSearch, setPresetSearch] = useState('');
+  const [paletteSearch, setPaletteSearch] = useState('');
+  const [savedSearch, setSavedSearch] = useState('');
 
   const [tool, setTool] = useState<ChemTool>({ mode: 'select' });
   const [snapToGrid, setSnapToGrid] = useState<boolean>(libCfg.defaultSnapToGrid ?? true);
@@ -236,11 +243,24 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   const [formulaInput, setFormulaInput] = useState('H2SO4');
 
   // Exam Question Insertion Composer
+  const [localBanks, setLocalBanks] = useState<QuestionBank[]>(banks);
+  useEffect(() => {
+    setLocalBanks(banks);
+  }, [banks]);
+  const [quickBankOpen, setQuickBankOpen] = useState(false);
+  const [quickBankTitle, setQuickBankTitle] = useState('');
+  const [creatingBank, setCreatingBank] = useState(false);
+
   const [targetDestination, setTargetDestination] = useState<'exam' | 'bank'>(
     defaultBankId && !defaultExamId ? 'bank' : 'exam'
   );
   const [targetExamId, setTargetExamId] = useState<string>(defaultExamId || exams[0]?.id || '');
   const [targetBankId, setTargetBankId] = useState<string>(defaultBankId || banks[0]?.id || '');
+  useEffect(() => {
+    if (!targetBankId && localBanks.length > 0) {
+      setTargetBankId(localBanks[0].id);
+    }
+  }, [localBanks, targetBankId]);
   const [targetSectionId, setTargetSectionId] = useState<string>(exams[0]?.sections?.[0]?.id || '');
   const [questionType, setQuestionType] = useState<QuestionType>(libCfg.defaultQuestionType || 'equations');
   const [placement, setPlacement] = useState<GeometryPlacement>(libCfg.defaultChemistryPlacement || 'below');
@@ -255,10 +275,10 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   );
   const [rubricHtml, setRubricHtml] = useState<string>('');
   const [options, setOptions] = useState<QuestionOption[]>([
-    { id: 'copt_1', textHtml: '<p>أ</p>', isCorrect: true },
-    { id: 'copt_2', textHtml: '<p>ب</p>', isCorrect: false },
-    { id: 'copt_3', textHtml: '<p>ج</p>', isCorrect: false },
-    { id: 'copt_4', textHtml: '<p>د</p>', isCorrect: false },
+    { id: 'copt_1', textHtml: '<p></p>', isCorrect: false },
+    { id: 'copt_2', textHtml: '<p></p>', isCorrect: false },
+    { id: 'copt_3', textHtml: '<p></p>', isCorrect: false },
+    { id: 'copt_4', textHtml: '<p></p>', isCorrect: false },
   ]);
   const [insertingQuestion, setInsertingQuestion] = useState(false);
 
@@ -694,6 +714,52 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
     notify(isAr ? 'تم تنزيل صورة PNG عالية الدقة.' : 'High-res PNG downloaded.', 'success');
   };
 
+  const handleQuickCreateBank = async () => {
+    const title = quickBankTitle.trim();
+    if (!title) {
+      notify(isAr ? 'أدخل اسم بنك الأسئلة الجديد.' : 'Enter a bank name.', 'error');
+      return;
+    }
+    setCreatingBank(true);
+    try {
+      const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
+        method: 'POST',
+        body: JSON.stringify({ title, subject: scene.numeralMode === 'western' ? 'Chemistry' : 'الكيمياء' }),
+      });
+      setLocalBanks((prev) => [res.bank, ...prev]);
+      setTargetBankId(res.bank.id);
+      setQuickBankTitle('');
+      setQuickBankOpen(false);
+      onBankCreated?.(res.bank);
+      notify(isAr ? 'تم إنشاء بنك الأسئلة واختياره.' : 'Bank created and selected.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to create bank', 'error');
+    } finally {
+      setCreatingBank(false);
+    }
+  };
+
+  const syncChemMcqModelAnswer = (nextOpts: QuestionOption[], qTypeVal: QuestionType) => {
+    if (!autoSyncMcqAnswer) return;
+    if (!['mcq_single', 'mcq_multi', 'mcq_justify'].includes(qTypeVal)) return;
+    const isEnScene = scene.numeralMode === 'western';
+    const letters = isEnScene ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+    const picked = nextOpts
+      .map((o, idx) => ({ o, idx }))
+      .filter((x) => x.o.isCorrect)
+      .map((x) => {
+        const plain = stripChemHtmlPlain(x.o.textHtml);
+        return `(${letters[x.idx] || x.idx + 1})${plain ? ` ${plain}` : ''}`;
+      });
+    if (picked.length > 0) {
+      setModelAnswerHtml(
+        isEnScene
+          ? `<p>Correct answer: ${picked.join(', ')}</p>`
+          : `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
+      );
+    }
+  };
+
   const handleInsertQuestion = async () => {
     if (!stripChemHtmlPlain(stemHtml) || !stripChemHtmlPlain(modelAnswerHtml)) {
       notify(isAr ? 'نص السؤال ونموذج الإجابة مطلوبة.' : 'Question stem and model answer are required.', 'error');
@@ -703,8 +769,13 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
       notify(isAr ? 'اختر مجلد الامتحان الهدف أولاً.' : 'Select a target exam folder.', 'error');
       return;
     }
-    if (targetDestination === 'bank' && !targetBankId) {
-      notify(isAr ? 'اختر بنك الأسئلة الهدف أولاً.' : 'Select a target question bank.', 'error');
+    if (targetDestination === 'bank' && requireBank && !targetBankId) {
+      notify(isAr ? 'اختر بنك الأسئلة الهدف أو أنشئ بنكاً جديداً أولاً.' : 'Select or create a target question bank first.', 'error');
+      return;
+    }
+    const isMcq = questionType === 'mcq_single' || questionType === 'mcq_multi' || questionType === 'mcq_justify';
+    if (isMcq && !options.some((o) => o.isCorrect)) {
+      notify(isAr ? 'حدّد الاختيار الصحيح في سؤال الاختيار من متعدد.' : 'Mark at least one correct option.', 'error');
       return;
     }
     setInsertingQuestion(true);
@@ -714,15 +785,15 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
         const saved = await handleSaveToLibrary();
         if (saved) boundShapeId = saved.id;
       }
-      const isMcq = questionType === 'mcq_single' || questionType === 'mcq_multi';
+      const showRubric = !['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(questionType);
       const payload: Partial<Question> = {
         examId: targetDestination === 'exam' ? targetExamId : undefined,
-        bankId: targetDestination === 'bank' ? targetBankId : undefined,
+        bankId: targetDestination === 'bank' ? targetBankId || undefined : undefined,
         sectionId: targetDestination === 'exam' ? targetSectionId : undefined,
         type: questionType,
         stemHtml: ensureChemRichHtml(stemHtml),
         modelAnswerHtml: ensureChemRichHtml(modelAnswerHtml),
-        rubricHtml: stripChemHtmlPlain(rubricHtml) ? ensureChemRichHtml(rubricHtml) : undefined,
+        rubricHtml: showRubric && stripChemHtmlPlain(rubricHtml) ? ensureChemRichHtml(rubricHtml) : undefined,
         marks: Math.max(0.5, Number(marks) || 1),
         difficulty,
         bloomLevel,
@@ -920,8 +991,17 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   value={presetSearch}
                   onChange={(e) => setPresetSearch(e.target.value)}
                   placeholder={isAr ? 'ابحث: بنزين، فينول، دانيال، تحليل كهربي، تقطير...' : 'Search: benzene, phenol, electrolysis, distillation...'}
-                  className="ps-8 pe-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 w-72"
+                  className="ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 w-72"
                 />
+                {presetSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setPresetSearch('')}
+                    className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(
@@ -1050,6 +1130,26 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 </button>
               </div>
 
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={paletteSearch}
+                  onChange={(e) => setPaletteSearch(e.target.value)}
+                  placeholder={isAr ? 'ابحث في الأدوات (بنزين، رابطة، ذرة، سحاحة...)...' : 'Search stamps, bonds, atoms, apparatus...'}
+                  className="w-full ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+                {paletteSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setPaletteSearch('')}
+                    className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
               {/* Quick Ring & Chain Stamps */}
               <div>
                 <div className="text-[11px] font-bold text-slate-500 mb-1.5 flex items-center justify-between gap-1">
@@ -1059,20 +1159,26 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {CHEM_STAMPS_LIST.slice(0, 8).map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() =>
-                        commitScene(
-                          insertChemStamp(scene, st.id, scene.width / 2, scene.height / 2, activeColor)
-                        )
-                      }
-                      className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-start truncate"
-                    >
-                      + {isAr ? st.ar : st.en}
-                    </button>
-                  ))}
+                  {CHEM_STAMPS_LIST.filter((st) => {
+                    const q = paletteSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return st.ar.toLowerCase().includes(q) || st.en.toLowerCase().includes(q);
+                  })
+                    .slice(0, paletteSearch.trim() ? CHEM_STAMPS_LIST.length : 8)
+                    .map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() =>
+                          commitScene(
+                            insertChemStamp(scene, st.id, scene.width / 2, scene.height / 2, activeColor)
+                          )
+                        }
+                        className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-start truncate"
+                      >
+                        + {isAr ? st.ar : st.en}
+                      </button>
+                    ))}
                 </div>
               </div>
 
@@ -1082,7 +1188,11 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   {isAr ? 'رسم الروابط الكيميائية (انقر ذرتين للربط)' : 'Draw Chemical Bonds (Click 2 atoms)'}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {BOND_PALETTE.map((bp) => (
+                  {BOND_PALETTE.filter((bp) => {
+                    const q = paletteSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return bp.ar.toLowerCase().includes(q) || bp.en.toLowerCase().includes(q);
+                  }).map((bp) => (
                     <button
                       key={bp.order}
                       type="button"
@@ -1109,7 +1219,15 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   {isAr ? 'إدراج ذرات ومجموعات وظيفية (انقر باللوحة)' : 'Place Atoms & Groups (Click canvas)'}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {ATOM_PALETTE.map((at, idx) => (
+                  {ATOM_PALETTE.filter((at) => {
+                    const q = paletteSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      at.label.toLowerCase().includes(q) ||
+                      at.titleAr.toLowerCase().includes(q) ||
+                      at.titleEn.toLowerCase().includes(q)
+                    );
+                  }).map((at, idx) => (
                     <button
                       key={`${at.label}_${idx}`}
                       type="button"
@@ -1165,7 +1283,11 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   {isAr ? 'الزجاجيات والأدوات المخبرية' : 'Lab Apparatus & Diagrams'}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {APPARATUS_PALETTE.map((ap) => (
+                  {APPARATUS_PALETTE.filter((ap) => {
+                    const q = paletteSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return ap.ar.toLowerCase().includes(q) || ap.en.toLowerCase().includes(q);
+                  }).map((ap) => (
                     <button
                       key={ap.kind}
                       type="button"
@@ -1326,12 +1448,45 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
           {leftTab === 'saved' && (
             <div className="space-y-2 max-h-[480px] overflow-y-auto pe-1">
-              {savedShapes.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500">
-                  {isAr ? 'لا توجد أشكال كيميائية محفوظة بعد.' : 'No saved chemistry diagrams yet.'}
+              {savedShapes.length > 0 && (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={savedSearch}
+                    onChange={(e) => setSavedSearch(e.target.value)}
+                    placeholder={isAr ? 'بحث في المحفوظات الكيميائية...' : 'Search saved diagrams...'}
+                    className="w-full ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  />
+                  {savedSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setSavedSearch('')}
+                      className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-              ) : (
-                savedShapes.map((sh) => (
+              )}
+              {(() => {
+                const sq = savedSearch.trim().toLowerCase();
+                const visibleSaved = sq ? savedShapes.filter((s) => s.title.toLowerCase().includes(sq)) : savedShapes;
+                if (savedShapes.length === 0) {
+                  return (
+                    <div className="text-center py-8 text-xs text-slate-500">
+                      {isAr ? 'لا توجد أشكال كيميائية محفوظة بعد.' : 'No saved chemistry diagrams yet.'}
+                    </div>
+                  );
+                }
+                if (visibleSaved.length === 0) {
+                  return (
+                    <div className="text-center py-6 text-xs text-slate-500">
+                      {isAr ? 'لا توجد نتائج مطابقة للبحث.' : 'No matching saved diagrams.'}
+                    </div>
+                  );
+                }
+                return visibleSaved.map((sh) => (
                   <div
                     key={sh.id}
                     className={`p-2.5 rounded-xl border flex items-center gap-2.5 ${
@@ -1376,8 +1531,8 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                ))
-              )}
+                ));
+              })()}
             </div>
           )}
         </div>
@@ -1804,25 +1959,51 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   </div>
                 </>
               ) : (
-                <div className="sm:col-span-2">
-                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    {isAr ? 'بنك الأسئلة الهدف' : 'Target Question Bank'}
-                  </label>
+                <div className="sm:col-span-2 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block font-bold text-slate-600 dark:text-slate-300">
+                      {isAr ? 'بنك الأسئلة الهدف' : 'Target Question Bank'}
+                      {requireBank ? ' *' : ''}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setQuickBankOpen((v) => !v)}
+                      className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
+                    >
+                      {isAr ? '+ بنك جديد' : '+ New Bank'}
+                    </button>
+                  </div>
                   <select
                     value={targetBankId}
                     onChange={(e) => setTargetBankId(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
                   >
-                    {banks.length === 0 ? (
-                      <option value="">{isAr ? 'لا توجد بنوك أسئلة بعد' : 'No banks yet'}</option>
-                    ) : (
-                      banks.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.title}
-                        </option>
-                      ))
-                    )}
+                    <option value="">{isAr ? '-- اختر بنك الأسئلة --' : '-- Select Question Bank --'}</option>
+                    {localBanks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.title}
+                      </option>
+                    ))}
                   </select>
+                  {quickBankOpen && (
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        value={quickBankTitle}
+                        onChange={(e) => setQuickBankTitle(e.target.value)}
+                        placeholder={isAr ? 'اسم البنك الجديد...' : 'New bank name...'}
+                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={creatingBank}
+                        onClick={() => void handleQuickCreateBank()}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                      >
+                        {creatingBank ? '...' : isAr ? 'إنشاء' : 'Create'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1832,11 +2013,18 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 </label>
                 <select
                   value={questionType}
-                  onChange={(e) => setQuestionType(e.target.value as QuestionType)}
+                  onChange={(e) => {
+                    const nextType = e.target.value as QuestionType;
+                    setQuestionType(nextType);
+                    if (nextType === 'mcq_single' || nextType === 'mcq_multi' || nextType === 'mcq_justify') {
+                      syncChemMcqModelAnswer(options, nextType);
+                    }
+                  }}
                   className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
                 >
                   <option value="equations">{isAr ? 'معادلات وتفاعلات' : 'Chemical Equations'}</option>
                   <option value="mcq_single">{isAr ? 'اختيار من متعدد (إجابة واحدة)' : 'MCQ (Single)'}</option>
+                  <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ + Justify'}</option>
                   <option value="mcq_multi">{isAr ? 'اختيار من متعدد (أكثر من إجابة)' : 'MCQ (Multi)'}</option>
                   <option value="true_false">{isAr ? 'صح أم خطأ' : 'True / False'}</option>
                   <option value="diagram_label">{isAr ? 'بيانات رسم / شكل' : 'Diagram Labeling'}</option>
@@ -1902,27 +2090,35 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   </label>
                   <RichTextEditor value={modelAnswerHtml} onChange={setModelAnswerHtml} minHeightClass="min-h-[96px]" />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                    {isAr ? 'معيار توزيع الدرجات (اختياري)' : 'Grading Rubric (Optional)'}
-                  </label>
-                  <RichTextEditor compact value={rubricHtml} onChange={setRubricHtml} minHeightClass="min-h-[60px]" />
-                </div>
+                {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(questionType) && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      {isAr ? 'معيار توزيع الدرجات (اختياري)' : 'Grading Rubric (Optional)'}
+                    </label>
+                    <RichTextEditor compact value={rubricHtml} onChange={setRubricHtml} minHeightClass="min-h-[60px]" />
+                  </div>
+                )}
               </div>
             </div>
 
-            {(questionType === 'mcq_single' || questionType === 'mcq_multi') && (
+            {(questionType === 'mcq_single' || questionType === 'mcq_multi' || questionType === 'mcq_justify') && (
               <div className="space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                    {isAr ? 'اختيارات الإجابة (بتنسيق كامل وصيغ كيميائية)' : 'Answer Choices (Rich Formatting & Formulas)'}
+                    {questionType === 'mcq_justify'
+                      ? isAr
+                        ? 'اختيارات الإجابة (مع سطر تعليل أسفل الاختيارات في الورقة)'
+                        : 'Answer Choices (+ Student Justification Line on Paper)'
+                      : isAr
+                      ? 'اختيارات الإجابة (بتنسيق كامل وصيغ كيميائية)'
+                      : 'Answer Choices (Rich Formatting & Formulas)'}
                   </span>
                   <button
                     type="button"
                     onClick={() =>
                       setOptions((prev) => [
                         ...prev,
-                        { id: `copt_${Date.now().toString(36)}`, textHtml: '<p>اختيار</p>', isCorrect: false },
+                        { id: `copt_${Date.now().toString(36)}`, textHtml: '<p></p>', isCorrect: false },
                       ])
                     }
                     className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1"
@@ -1944,20 +2140,20 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
-                            type={questionType === 'mcq_single' ? 'radio' : 'checkbox'}
+                            type={questionType === 'mcq_multi' ? 'checkbox' : 'radio'}
                             name="chem_mcq_correct"
                             checked={opt.isCorrect}
                             onChange={(e) => {
                               const checked = e.target.checked;
-                              setOptions((prev) =>
-                                prev.map((o, i) =>
-                                  questionType === 'mcq_single'
-                                    ? { ...o, isCorrect: i === idx }
-                                    : i === idx
+                              const nextOpts = options.map((o, i) =>
+                                questionType === 'mcq_multi'
+                                  ? i === idx
                                     ? { ...o, isCorrect: checked }
                                     : o
-                                )
+                                  : { ...o, isCorrect: i === idx }
                               );
+                              setOptions(nextOpts);
+                              syncChemMcqModelAnswer(nextOpts, questionType);
                             }}
                           />
                           <span className={opt.isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
@@ -1967,7 +2163,11 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                         {options.length > 2 && (
                           <button
                             type="button"
-                            onClick={() => setOptions((prev) => prev.filter((_, i) => i !== idx))}
+                            onClick={() => {
+                              const nextOpts = options.filter((_, i) => i !== idx);
+                              setOptions(nextOpts);
+                              syncChemMcqModelAnswer(nextOpts, questionType);
+                            }}
                             className="p-1 text-rose-500 hover:bg-rose-50 rounded"
                             title={isAr ? 'حذف الاختيار' : 'Delete option'}
                           >
@@ -1978,9 +2178,11 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       <RichTextEditor
                         compact
                         value={opt.textHtml}
-                        onChange={(html) =>
-                          setOptions((prev) => prev.map((o, i) => (i === idx ? { ...o, textHtml: html } : o)))
-                        }
+                        onChange={(html) => {
+                          const nextOpts = options.map((o, i) => (i === idx ? { ...o, textHtml: html } : o));
+                          setOptions(nextOpts);
+                          if (opt.isCorrect) syncChemMcqModelAnswer(nextOpts, questionType);
+                        }}
                         minHeightClass="min-h-[54px]"
                       />
                     </div>
@@ -2007,16 +2209,24 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 >
                   <div className="flex-1 min-w-0 space-y-2">
                     <SafeRichContent html={ensureChemRichHtml(stemHtml)} className="leading-relaxed" />
-                    {(questionType === 'mcq_single' || questionType === 'mcq_multi') && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-xs">
-                        {options.map((o, i) => (
-                          <div key={o.id} className="flex items-start gap-1.5">
-                            <span className="font-bold text-slate-600 shrink-0">
-                              ({['أ', 'ب', 'ج', 'د', 'هـ', 'و'][i] || i + 1})
-                            </span>
-                            <SafeRichContent html={ensureChemRichHtml(o.textHtml)} />
+                    {(questionType === 'mcq_single' || questionType === 'mcq_multi' || questionType === 'mcq_justify') && (
+                      <div className="space-y-2 pt-1 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {options.map((o, i) => (
+                            <div key={o.id} className="flex items-start gap-1.5">
+                              <span className="font-bold text-slate-600 shrink-0">
+                                ({['أ', 'ب', 'ج', 'د', 'هـ', 'و'][i] || i + 1})
+                              </span>
+                              <SafeRichContent html={ensureChemRichHtml(o.textHtml)} />
+                            </div>
+                          ))}
+                        </div>
+                        {questionType === 'mcq_justify' && (
+                          <div className="text-slate-600 flex items-center gap-2 pt-1">
+                            <span className="font-bold whitespace-nowrap">{isAr ? 'التعليل / التفسير:' : 'Justification:'}</span>
+                            <span className="flex-1 border-b border-dotted border-slate-400 h-4" />
                           </div>
-                        ))}
+                        )}
                       </div>
                     )}
                   </div>

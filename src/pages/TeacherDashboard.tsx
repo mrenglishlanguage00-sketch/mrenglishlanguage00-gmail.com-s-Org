@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  BookmarkCheck,
   Calculator,
   CheckCircle2,
   CheckSquare,
@@ -26,6 +27,7 @@ import {
   FolderPlus,
   Globe,
   GripVertical,
+  History,
   Home,
   Layers,
   LayoutDashboard,
@@ -50,7 +52,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { A4ExamRenderer } from '../components/A4PaperRenderer';
+import { A4AnswerKeyRenderer, A4ExamRenderer } from '../components/A4PaperRenderer';
 import { AlgebraSvgRenderer } from '../components/AlgebraSvgRenderer';
 import { ChemistrySvgRenderer } from '../components/ChemistrySvgRenderer';
 import { DialectSwitcher } from '../components/DialectSwitcher';
@@ -91,6 +93,7 @@ import type {
   BloomLevel,
   ChemistryDiagramRecord,
   DifficultyLevel,
+  ExamExportRecord,
   ExamFolder,
   ExamVersion,
   PaperGradingMode,
@@ -262,8 +265,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   const [backupBusy, setBackupBusy] = useState(false);
   const [exportingMasterPdf, setExportingMasterPdf] = useState(false);
   const [exportingMasterDocx, setExportingMasterDocx] = useState(false);
+  const [examExports, setExamExports] = useState<ExamExportRecord[]>([]);
+  const [previewArchivedExport, setPreviewArchivedExport] = useState<ExamExportRecord | null>(null);
+  const [previewArchiveShowKey, setPreviewArchiveShowKey] = useState(false);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [exportingArchivePdf, setExportingArchivePdf] = useState(false);
+  const [folderViewTab, setFolderViewTab] = useState<'questions' | 'exports_archive'>('questions');
   const teacherBackupInputRef = React.useRef<HTMLInputElement | null>(null);
   const masterPreviewRef = React.useRef<HTMLDivElement | null>(null);
+  const archivedPreviewRef = React.useRef<HTMLDivElement | null>(null);
 
   // Folder Metadata & Sections Inline Editor + Audit + Multi-Select Bulk Actions
   const [folderEditOpen, setFolderEditOpen] = useState(false);
@@ -529,16 +539,87 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   const openExamFolder = async (examId: string) => {
     setActiveExamId(examId);
     setFolderSectionFilter('all');
+    setFolderViewTab('questions');
+    setPreviewArchivedExport(null);
     setQuickComposerOpen(false);
     setFolderEditOpen(false);
     setSelectedFolderQIds([]);
     setBulkDeleteConfirm(false);
     setView('folder_detail');
+    const [verRes, expRes] = await Promise.all([
+      apiFetch<{ versions: ExamVersion[] }>(`/api/versions?examId=${encodeURIComponent(examId)}`).catch(() => ({
+        versions: [],
+      })),
+      apiFetch<{ exports: ExamExportRecord[] }>(`/api/exam-exports?examId=${encodeURIComponent(examId)}`).catch(() => ({
+        exports: [],
+      })),
+    ]);
+    setExamVersions(verRes.versions || []);
+    setExamExports(expRes.exports || []);
+  };
+
+  const archiveExamExportSnapshot = async (
+    examObj: ExamFolder,
+    exportFormat: 'pdf' | 'docx' | 'print' | 'snapshot',
+    questionsList: Question[],
+    options?: {
+      versionLabel?: string;
+      seed?: number;
+      answerKey?: ExamVersion['answerKey'];
+      silent?: boolean;
+    }
+  ) => {
+    const silent = options?.silent !== false;
+    if (!silent) setArchiveBusy(true);
     try {
-      const res = await apiFetch<{ versions: ExamVersion[] }>(`/api/versions?examId=${encodeURIComponent(examId)}`);
-      setExamVersions(res.versions || []);
-    } catch {
-      setExamVersions([]);
+      const res = await apiFetch<{ exportRecord: ExamExportRecord }>('/api/exam-exports', {
+        method: 'POST',
+        body: JSON.stringify({
+          examId: examObj.id,
+          title: examObj.template.examTitle || examObj.title,
+          versionLabel: options?.versionLabel || (examObj.language === 'en' ? 'Master' : 'الأساسية'),
+          exportFormat,
+          templateName: examObj.template.headerLayout || 'three_column',
+          templateSnapshot: examObj.template,
+          examLanguage: examObj.language,
+          durationMinutes: examObj.durationMinutes,
+          totalMarks: questionsList.reduce((acc, q) => acc + (Number(q.marks) || 0), 0) || examObj.totalMarks,
+          sections: examObj.sections,
+          questions: questionsList,
+          answerKey: options?.answerKey,
+          seed: options?.seed,
+        }),
+      });
+      if (res.exportRecord) {
+        setExamExports((prev) => [res.exportRecord, ...prev.filter((x) => x.id !== res.exportRecord.id)]);
+      }
+      if (!silent) {
+        notify(
+          isAr
+            ? 'تم حفظ نسخة منسقة على هذا القالب في أرشيف المجلد بنجاح'
+            : 'Saved formatted paper snapshot to folder template archive',
+          'success'
+        );
+      }
+    } catch (err) {
+      if (!silent) {
+        notify(err instanceof Error ? err.message : 'Archive save failed', 'error');
+      }
+    } finally {
+      if (!silent) setArchiveBusy(false);
+    }
+  };
+
+  const handleDeleteExamExport = async (exportId: string) => {
+    try {
+      await apiFetch(`/api/exam-exports/${exportId}`, { method: 'DELETE' });
+      setExamExports((prev) => prev.filter((x) => x.id !== exportId));
+      if (previewArchivedExport?.id === exportId) {
+        setPreviewArchivedExport(null);
+      }
+      notify(isAr ? 'تم حذف النسخة المؤرشفة' : 'Archived export removed', 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Delete failed', 'error');
     }
   };
 
@@ -1361,22 +1442,45 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
     }
   }, [view, importSource, loadLibraryPullItems]);
 
+  const resolvePullDestination = (explicitTargetId?: string | null) => {
+    if (view === 'import_from_bank') {
+      return { resolvedExam: activeExam, resolvedBankId: undefined as string | undefined };
+    }
+    if (explicitTargetId && explicitTargetId.startsWith('bank:')) {
+      return { resolvedExam: null, resolvedBankId: explicitTargetId.slice(5) };
+    }
+    if (explicitTargetId && explicitTargetId !== 'bank') {
+      return {
+        resolvedExam: exams.find((e) => e.id === explicitTargetId) || null,
+        resolvedBankId: undefined as string | undefined,
+      };
+    }
+    return {
+      resolvedExam: null,
+      resolvedBankId: activeBankId || questionBanks[0]?.id || undefined,
+    };
+  };
+
   const handleImportGeometryShapeToExam = async (
     shape: PlaneGeometryShapeRecord,
     explicitTargetId?: string | null
   ) => {
-    const resolvedExam =
-      view === 'import_from_bank'
-        ? activeExam
-        : explicitTargetId && explicitTargetId !== 'bank'
-        ? exams.find((e) => e.id === explicitTargetId) || null
-        : null;
+    const { resolvedExam, resolvedBankId } = resolvePullDestination(explicitTargetId);
 
     if (resolvedExam?.isLocked) {
       notify(isAr ? 'مجلد الامتحان مقفول حالياً.' : 'Target exam folder is locked.', 'error');
       return;
     }
     if (view === 'import_from_bank' && !resolvedExam) return;
+    if (!resolvedExam && !resolvedBankId && user?.preferences?.requireBankSelection !== false) {
+      notify(
+        isAr
+          ? 'يرجى إنشاء بنك أسئلة أو اختيار بنك محدد أولاً لحفظ السؤال بداخله.'
+          : 'Please create or select a specific Question Bank first.',
+        'error'
+      );
+      return;
+    }
 
     setImportingShapeId(shape.id);
     try {
@@ -1411,10 +1515,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         method: 'POST',
         body: JSON.stringify({
           examId: resolvedExam?.id,
+          bankId: resolvedExam ? undefined : resolvedBankId,
           sectionId: resolvedExam?.sections[0]?.id,
           orderIndex: orderIdx,
           type: defaultQType,
-          marks: 5,
+          marks: user?.preferences?.defaultMarksPerQuestion || 5,
           difficulty: 'medium',
           bloomLevel: 'apply',
           subject: resolvedExam?.subject || shape.category || (isExamEn ? 'Mathematics' : 'الرياضيات والهندسة'),
@@ -1450,18 +1555,22 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
     shape: PhysicsDiagramRecord,
     explicitTargetId?: string | null
   ) => {
-    const resolvedExam =
-      view === 'import_from_bank'
-        ? activeExam
-        : explicitTargetId && explicitTargetId !== 'bank'
-        ? exams.find((e) => e.id === explicitTargetId) || null
-        : null;
+    const { resolvedExam, resolvedBankId } = resolvePullDestination(explicitTargetId);
 
     if (resolvedExam?.isLocked) {
       notify(isAr ? 'مجلد الامتحان مقفول حالياً.' : 'Target exam folder is locked.', 'error');
       return;
     }
     if (view === 'import_from_bank' && !resolvedExam) return;
+    if (!resolvedExam && !resolvedBankId && user?.preferences?.requireBankSelection !== false) {
+      notify(
+        isAr
+          ? 'يرجى إنشاء بنك أسئلة أو اختيار بنك محدد أولاً لحفظ السؤال بداخله.'
+          : 'Please create or select a specific Question Bank first.',
+        'error'
+      );
+      return;
+    }
 
     setImportingShapeId(shape.id);
     try {
@@ -1496,10 +1605,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         method: 'POST',
         body: JSON.stringify({
           examId: resolvedExam?.id,
+          bankId: resolvedExam ? undefined : resolvedBankId,
           sectionId: resolvedExam?.sections[0]?.id,
           orderIndex: orderIdx,
           type: defaultQType,
-          marks: 5,
+          marks: user?.preferences?.defaultMarksPerQuestion || 5,
           difficulty: 'medium',
           bloomLevel: 'apply',
           subject: resolvedExam?.subject || shape.category || (isExamEn ? 'Physics' : 'الفيزياء'),
@@ -1535,18 +1645,22 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
     shape: ChemistryDiagramRecord,
     explicitTargetId?: string | null
   ) => {
-    const resolvedExam =
-      view === 'import_from_bank'
-        ? activeExam
-        : explicitTargetId && explicitTargetId !== 'bank'
-        ? exams.find((e) => e.id === explicitTargetId) || null
-        : null;
+    const { resolvedExam, resolvedBankId } = resolvePullDestination(explicitTargetId);
 
     if (resolvedExam?.isLocked) {
       notify(isAr ? 'مجلد الامتحان مقفول حالياً.' : 'Target exam folder is locked.', 'error');
       return;
     }
     if (view === 'import_from_bank' && !resolvedExam) return;
+    if (!resolvedExam && !resolvedBankId && user?.preferences?.requireBankSelection !== false) {
+      notify(
+        isAr
+          ? 'يرجى إنشاء بنك أسئلة أو اختيار بنك محدد أولاً لحفظ السؤال بداخله.'
+          : 'Please create or select a specific Question Bank first.',
+        'error'
+      );
+      return;
+    }
 
     setImportingShapeId(shape.id);
     try {
@@ -1581,10 +1695,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         method: 'POST',
         body: JSON.stringify({
           examId: resolvedExam?.id,
+          bankId: resolvedExam ? undefined : resolvedBankId,
           sectionId: resolvedExam?.sections[0]?.id,
           orderIndex: orderIdx,
           type: defaultQType,
-          marks: 5,
+          marks: user?.preferences?.defaultMarksPerQuestion || 5,
           difficulty: 'medium',
           bloomLevel: 'apply',
           subject: resolvedExam?.subject || shape.category || (isExamEn ? 'Chemistry' : 'الكيمياء'),
@@ -1620,15 +1735,19 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
     shape: AlgebraDiagramRecord,
     explicitTargetId?: string | null
   ) => {
-    const resolvedExam =
-      view === 'import_from_bank'
-        ? activeExam
-        : explicitTargetId && explicitTargetId !== 'bank'
-        ? exams.find((e) => e.id === explicitTargetId) || null
-        : null;
+    const { resolvedExam, resolvedBankId } = resolvePullDestination(explicitTargetId);
 
     if (resolvedExam?.isLocked) {
-      notify(isAr ? 'مجلد الامتحان مقفل ولا يمكن الإضافة إليه.' : 'Exam folder is locked.', 'error');
+      notify(isAr ? 'مجلد الامتحان مقفول ولا يمكن الإضافة إليه.' : 'Exam folder is locked.', 'error');
+      return;
+    }
+    if (!resolvedExam && !resolvedBankId && user?.preferences?.requireBankSelection !== false) {
+      notify(
+        isAr
+          ? 'يرجى إنشاء بنك أسئلة أو اختيار بنك محدد أولاً لحفظ السؤال بداخله.'
+          : 'Please create or select a specific Question Bank first.',
+        'error'
+      );
       return;
     }
     setImportingShapeId(shape.id);
@@ -1664,10 +1783,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         method: 'POST',
         body: JSON.stringify({
           examId: resolvedExam?.id,
+          bankId: resolvedExam ? undefined : resolvedBankId,
           sectionId: resolvedExam?.sections[0]?.id,
           orderIndex: orderIdx,
           type: defaultQType,
-          marks: 5,
+          marks: user?.preferences?.defaultMarksPerQuestion || 5,
           difficulty: 'medium',
           bloomLevel: 'apply',
           subject: resolvedExam?.subject || shape.category || (isExamEn ? 'Mathematics' : 'الرياضيات'),
@@ -2953,7 +3073,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 );
                 const missingCorrectMcqQs = activeExamQuestions.filter(
                   (q) =>
-                    (q.type === 'mcq_single' || q.type === 'mcq_multi') &&
+                    (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify') &&
                     !(q.options || []).some((o) => o.isCorrect)
                 );
                 const auditIssuesCount = missingModelAnswerQs.length + missingCorrectMcqQs.length + (marksRemaining !== 0 && activeExamQuestions.length > 0 ? 1 : 0);
@@ -2979,7 +3099,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <strong className="text-slate-900 dark:text-white">{currentMarksSum}</strong>{' '}
                         / {activeExam.totalMarks} · {activeExamQuestions.length} {isAr ? 'سؤال' : 'questions'} ·{' '}
                         {estimatedPages} {isAr ? 'صفحة A4 تقديرية' : 'est. A4 pages'} ·{' '}
-                        {examVersions.length} {isAr ? 'نماذج محفوظة' : 'saved forms'}
+                        {examVersions.length} {isAr ? 'نماذج محفوظة' : 'saved forms'} ·{' '}
+                        {examExports.length} {isAr ? 'نسخ مصدّرة على القوالب' : 'archived template exports'}
                         {activeExamQuestions.length > 0 && (
                           <>
                             {' · '}
@@ -3541,6 +3662,197 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     </div>
                   )}
 
+                  {/* Folder Workspace Mode Switcher: Live Editable Questions vs Read-Only Exported Template Archive */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setFolderViewTab('questions')}
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                          folderViewTab === 'questions'
+                            ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
+                        }`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{isAr ? `الأسئلة داخل المجلد (${activeExamQuestions.length})` : `Folder Questions (${activeExamQuestions.length})`}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFolderViewTab('exports_archive')}
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                          folderViewTab === 'exports_archive'
+                            ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
+                        }`}
+                      >
+                        <History className="w-3.5 h-3.5" />
+                        <span>
+                          {isAr
+                            ? `أرشيف النسخ المصدّرة على القوالب (${examExports.length})`
+                            : `Exported Template Archive (${examExports.length})`}
+                        </span>
+                      </button>
+                    </div>
+
+                    {folderViewTab === 'exports_archive' && activeExamQuestions.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={archiveBusy}
+                        onClick={() =>
+                          archiveExamExportSnapshot(activeExam, 'snapshot', activeExamQuestions, { silent: false })
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap shrink-0 disabled:opacity-50"
+                      >
+                        <BookmarkCheck className="w-3.5 h-3.5" />
+                        <span>
+                          {archiveBusy
+                            ? '...'
+                            : isAr
+                            ? 'حفظ نسخة جديدة على القالب الحالي'
+                            : 'Save Snapshot on Current Template'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  {folderViewTab === 'exports_archive' ? (
+                    <div className="space-y-4">
+                      {examExports.length === 0 ? (
+                        <div className="p-12 rounded-xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
+                          <History className="w-10 h-10 mx-auto text-slate-400" />
+                          <div className="font-bold text-sm text-slate-900 dark:text-white">
+                            {isAr ? 'لا توجد نسخ مصدّرة مؤرشفة على القوالب بعد' : 'No Archived Template Exports Yet'}
+                          </div>
+                          <p className="text-xs text-slate-500 max-w-lg mx-auto">
+                            {isAr
+                              ? 'كلما قمت بتنزيل ملف PDF أو Word (.docx) أو طباعة الورقة أو النماذج، تُحفظ نسخة قراءة مستقلة هنا بهيئة القالب المستخدم آنذاك دون التأثير على أسئلة المجلد الأصلية.'
+                              : 'Whenever you download PDF, Word (.docx), or print any paper/form, a read-only formatted snapshot is automatically preserved here without touching your editable folder questions.'}
+                          </p>
+                          {activeExamQuestions.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setView('master_preview')}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>{isAr ? 'الانتقال للمعاينة والطباعة A4' : 'Open A4 Preview & Print'}</span>
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {examExports.map((exp) => {
+                            const fmtLabel =
+                              exp.exportFormat === 'pdf'
+                                ? 'PDF A4'
+                                : exp.exportFormat === 'docx'
+                                ? 'Word (.docx)'
+                                : exp.exportFormat === 'print'
+                                ? isAr
+                                  ? 'طباعة رسمية'
+                                  : 'Printed Copy'
+                                : isAr
+                                ? 'لقطة قالب محفوظة'
+                                : 'Template Snapshot';
+                            const archivedExamObj: ExamFolder = {
+                              ...activeExam,
+                              title: exp.title,
+                              language: exp.examLanguage,
+                              durationMinutes: exp.durationMinutes,
+                              totalMarks: exp.totalMarks,
+                              sections: exp.sections,
+                              template: exp.templateSnapshot,
+                            };
+                            const archivedVerObj: ExamVersion | null = exp.seed
+                              ? {
+                                  id: exp.id,
+                                  examId: exp.examId,
+                                  teacherId: exp.teacherId,
+                                  strategy: 'shuffle_questions',
+                                  versionLabel: exp.versionLabel,
+                                  seed: exp.seed,
+                                  questions: exp.questions,
+                                  answerKey: exp.answerKey || [],
+                                  totalMarks: exp.totalMarks,
+                                  difficultyBreakdown: { easy: 0, medium: 0, hard: 0 },
+                                  createdAt: exp.createdAt,
+                                }
+                              : null;
+                            return (
+                              <div
+                                key={exp.id}
+                                className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4"
+                              >
+                                <div className="space-y-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="text-xs text-slate-500 tabular-nums">
+                                        {fmtLabel} · {exp.versionLabel} · {new Date(exp.createdAt).toLocaleString(isAr ? 'ar-EG' : 'en-US')}
+                                      </div>
+                                      <h3 className="font-bold text-sm text-slate-950 dark:text-white truncate mt-0.5">
+                                        {exp.title}
+                                      </h3>
+                                    </div>
+                                    <span className="text-[11px] font-mono text-slate-500 shrink-0 tabular-nums">
+                                      {exp.questions.length} {isAr ? 'س' : 'Q'} · {exp.totalMarks} {isAr ? 'د' : 'pts'}
+                                    </span>
+                                  </div>
+                                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                                    {isAr ? 'تخطيط الترويسة:' : 'Header Layout:'}{' '}
+                                    <span className="font-semibold text-slate-800 dark:text-slate-200">{exp.templateName}</span>
+                                    {exp.integrityDigest && (
+                                      <span className="ms-2 font-mono text-[11px] text-slate-400">#{exp.integrityDigest.slice(0, 8)}</span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPreviewArchiveShowKey(false);
+                                      setPreviewArchivedExport(exp);
+                                    }}
+                                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>{isAr ? 'معاينة A4 وطباعة' : 'View A4 & Print'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      exportExamVersionToDocx(
+                                        archivedExamObj,
+                                        archivedVerObj,
+                                        exp.questions,
+                                        Boolean(archivedVerObj && exp.answerKey && exp.answerKey.length > 0)
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    <span>Word</span>
+                                  </button>
+                                  {!activeExam.isLocked && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteExamExport(exp.id)}
+                                      className="p-2 rounded-lg border border-red-200 dark:border-red-900 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                      aria-label={isAr ? 'حذف السجل' : 'Delete export record'}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
                   {/* Section Filter Bar & Quick Inline Composer Trigger */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     {activeExam.sections.length > 0 && (
@@ -4429,6 +4741,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       </div>
                     </div>
                   )}
+                    </>
+                  )}
                 </div>
                 );
               })()}
@@ -4441,6 +4755,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   initialBankId={activeExam ? null : activeBankId}
                   initialQuestion={editingQuestion}
                   initialType={initialQuestionType}
+                  onBankCreated={(newBank) =>
+                    setQuestionBanks((prev) => [newBank, ...prev.filter((b) => b.id !== newBank.id)])
+                  }
                   onCancel={() => {
                     setInitialQuestionType(undefined);
                     setView(activeExam ? 'folder_detail' : 'bank');
@@ -4486,6 +4803,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   bankQuestions={allQuestions}
                   savedVersions={examVersions}
                   onVersionsSaved={(vers) => setExamVersions(vers)}
+                  onExportArchived={(rec) =>
+                    setExamExports((prev) => [rec, ...prev.filter((x) => x.id !== rec.id)])
+                  }
                   onToggleLockExam={handleToggleLockExam}
                   onBack={() => setView('folder_detail')}
                 />
@@ -4559,11 +4879,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       </button>
                       <button
                         type="button"
+                        disabled={archiveBusy || activeExamQuestions.length === 0}
+                        onClick={() =>
+                          archiveExamExportSnapshot(activeExam, 'snapshot', activeExamQuestions, { silent: false })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 disabled:opacity-50 whitespace-nowrap shrink-0"
+                        title={isAr ? 'حفظ هذه الورقة على القالب الحالي في أرشيف المجلد' : 'Save formatted snapshot to folder template archive'}
+                      >
+                        <BookmarkCheck className="w-4 h-4" />
+                        <span>{archiveBusy ? '...' : isAr ? 'حفظ في أرشيف القوالب' : 'Save to Archive'}</span>
+                      </button>
+                      <button
+                        type="button"
                         disabled={exportingMasterDocx}
                         onClick={async () => {
                           setExportingMasterDocx(true);
                           try {
                             await exportExamVersionToDocx(activeExam, null, activeExamQuestions, false);
+                            archiveExamExportSnapshot(activeExam, 'docx', activeExamQuestions, { silent: true });
                             apiFetch('/api/security/log-event', {
                               method: 'POST',
                               body: JSON.stringify({
@@ -4572,7 +4905,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 details: `Downloaded Master DOCX for exam ${activeExam.title}`,
                               }),
                             }).catch(() => {});
-                            notify(isAr ? 'تم تنزيل ملف Word (.docx) بدقة عالية بنجاح' : 'Word (.docx) downloaded', 'success');
+                            notify(isAr ? 'تم تنزيل ملف Word (.docx) وحفظ نسخة في أرشيف القوالب' : 'Word (.docx) downloaded & archived', 'success');
                           } catch (err) {
                             notify(err instanceof Error ? err.message : 'DOCX export failed', 'error');
                           } finally {
@@ -4593,6 +4926,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             await exportA4ContainerToPdf(masterPreviewRef.current, `${activeExam.title}_master`, {
                               dpi: 300,
                             });
+                            archiveExamExportSnapshot(activeExam, 'pdf', activeExamQuestions, { silent: true });
                             apiFetch('/api/security/log-event', {
                               method: 'POST',
                               body: JSON.stringify({
@@ -4601,7 +4935,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 details: `Downloaded 300 DPI Master A4 PDF for exam ${activeExam.title}`,
                               }),
                             }).catch(() => {});
-                            notify(isAr ? 'تم تنزيل ملف PDF A4 بدقة 300 DPI بنجاح' : 'A4 PDF (300 DPI) downloaded', 'success');
+                            notify(isAr ? 'تم تنزيل ملف PDF A4 بدقة 300 DPI وحفظ نسخة في أرشيف القوالب' : 'A4 PDF (300 DPI) downloaded & archived', 'success');
                           } catch (err) {
                             notify(err instanceof Error ? err.message : 'PDF export failed', 'error');
                           } finally {
@@ -4616,6 +4950,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       <button
                         type="button"
                         onClick={() => {
+                          archiveExamExportSnapshot(activeExam, 'print', activeExamQuestions, { silent: true });
                           apiFetch('/api/security/log-event', {
                             method: 'POST',
                             body: JSON.stringify({
@@ -4836,7 +5171,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <div className="text-2xl font-bold tabular-nums mt-1 text-emerald-600 dark:text-emerald-400">
                           {
                             allQuestions.filter((q) =>
-                              ['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(q.type)
+                              ['mcq_single', 'mcq_multi', 'mcq_justify', 'true_false', 'true_false_justify', 'assertion_reason'].includes(q.type)
                             ).length
                           }
                         </div>
@@ -4984,12 +5319,20 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                             aria-label={isAr ? 'وجهة الإدراج' : 'Insert destination'}
                           >
-                            <option value="bank">{isAr ? 'إدراج في: بنك الأسئلة العام' : 'Target: General Question Bank'}</option>
+                            {questionBanks.length === 0 ? (
+                              <option value="bank">{isAr ? 'إنشاء بنك أسئلة أولاً' : 'Create Question Bank First'}</option>
+                            ) : (
+                              questionBanks.map((b) => (
+                                <option key={b.id} value={`bank:${b.id}`}>
+                                  {isAr ? `إدراج في بنك: ${b.title}` : `Target Bank: ${b.title}`}
+                                </option>
+                              ))
+                            )}
                             {exams
                               .filter((ex) => !ex.isLocked)
                               .map((ex) => (
                                 <option key={ex.id} value={ex.id}>
-                                  {isAr ? `إدراج في: ${ex.title}` : `Target: ${ex.title}`}
+                                  {isAr ? `إدراج في امتحان: ${ex.title}` : `Target Exam: ${ex.title}`}
                                 </option>
                               ))}
                           </select>
@@ -5121,12 +5464,20 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                             aria-label={isAr ? 'وجهة الإدراج' : 'Insert destination'}
                           >
-                            <option value="bank">{isAr ? 'إدراج في: بنك الأسئلة العام' : 'Target: General Question Bank'}</option>
+                            {questionBanks.length === 0 ? (
+                              <option value="bank">{isAr ? 'إنشاء بنك أسئلة أولاً' : 'Create Question Bank First'}</option>
+                            ) : (
+                              questionBanks.map((b) => (
+                                <option key={b.id} value={`bank:${b.id}`}>
+                                  {isAr ? `إدراج في بنك: ${b.title}` : `Target Bank: ${b.title}`}
+                                </option>
+                              ))
+                            )}
                             {exams
                               .filter((ex) => !ex.isLocked)
                               .map((ex) => (
                                 <option key={ex.id} value={ex.id}>
-                                  {isAr ? `إدراج في: ${ex.title}` : `Target: ${ex.title}`}
+                                  {isAr ? `إدراج في امتحان: ${ex.title}` : `Target Exam: ${ex.title}`}
                                 </option>
                               ))}
                           </select>
@@ -5259,12 +5610,20 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                             aria-label={isAr ? 'وجهة الإدراج' : 'Insert destination'}
                           >
-                            <option value="bank">{isAr ? 'إدراج في: بنك الأسئلة العام' : 'Target: General Question Bank'}</option>
+                            {questionBanks.length === 0 ? (
+                              <option value="bank">{isAr ? 'إنشاء بنك أسئلة أولاً' : 'Create Question Bank First'}</option>
+                            ) : (
+                              questionBanks.map((b) => (
+                                <option key={b.id} value={`bank:${b.id}`}>
+                                  {isAr ? `إدراج في بنك: ${b.title}` : `Target Bank: ${b.title}`}
+                                </option>
+                              ))
+                            )}
                             {exams
                               .filter((ex) => !ex.isLocked)
                               .map((ex) => (
                                 <option key={ex.id} value={ex.id}>
-                                  {isAr ? `إدراج في: ${ex.title}` : `Target: ${ex.title}`}
+                                  {isAr ? `إدراج في امتحان: ${ex.title}` : `Target Exam: ${ex.title}`}
                                 </option>
                               ))}
                           </select>
@@ -5397,12 +5756,20 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                             aria-label={isAr ? 'وجهة الإدراج' : 'Insert destination'}
                           >
-                            <option value="bank">{isAr ? 'إدراج في: بنك الأسئلة العام' : 'Target: General Question Bank'}</option>
+                            {questionBanks.length === 0 ? (
+                              <option value="bank">{isAr ? 'إنشاء بنك أسئلة أولاً' : 'Create Question Bank First'}</option>
+                            ) : (
+                              questionBanks.map((b) => (
+                                <option key={b.id} value={`bank:${b.id}`}>
+                                  {isAr ? `إدراج في بنك: ${b.title}` : `Target Bank: ${b.title}`}
+                                </option>
+                              ))
+                            )}
                             {exams
                               .filter((ex) => !ex.isLocked)
                               .map((ex) => (
                                 <option key={ex.id} value={ex.id}>
-                                  {isAr ? `إدراج في: ${ex.title}` : `Target: ${ex.title}`}
+                                  {isAr ? `إدراج في امتحان: ${ex.title}` : `Target Exam: ${ex.title}`}
                                 </option>
                               ))}
                           </select>
@@ -6425,9 +6792,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   exam={activeExam}
                   banks={questionBanks}
                   defaultBankId={activeBankId}
+                  onBankCreated={(newBank) =>
+                    setQuestionBanks((prev) => [newBank, ...prev.filter((b) => b.id !== newBank.id)])
+                  }
                   onBack={() => setView(activeExam ? 'folder_detail' : 'bank')}
                   onImported={(imported) => {
                     setAllQuestions((prev) => [...prev, ...imported]);
+                    refreshBanks();
                     setView(activeExam ? 'folder_detail' : 'bank');
                   }}
                 />
@@ -6463,22 +6834,29 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               {view === 'geometry_studio' && (
                 <PlaneGeometryStudioPage
                   exams={exams}
+                  banks={questionBanks}
                   initialEditQuestion={editingQuestion}
                   initialShapeId={initialStudioShapeId}
                   defaultExamId={activeExamId || undefined}
+                  defaultBankId={activeBankId || undefined}
+                  onBankCreated={(newBank) => {
+                    setQuestionBanks((prev) => [newBank, ...prev.filter((b) => b.id !== newBank.id)]);
+                    setActiveBankId(newBank.id);
+                  }}
                   onBack={() => {
                     setInitialStudioShapeId(null);
                     setView(activeExam ? 'folder_detail' : 'folders');
                   }}
-                  onQuestionInserted={(savedQ, targetId) => {
+                  onQuestionInserted={(savedQ) => {
                     setInitialStudioShapeId(null);
                     setAllQuestions((prev) => {
                       const exists = prev.some((x) => x.id === savedQ.id);
                       return exists ? prev.map((x) => (x.id === savedQ.id ? savedQ : x)) : [...prev, savedQ];
                     });
-                    if (targetId) {
-                      openExamFolder(targetId);
+                    if (savedQ.examId) {
+                      openExamFolder(savedQ.examId);
                     } else {
+                      if (savedQ.bankId) setActiveBankId(savedQ.bankId);
                       setView('bank');
                     }
                   }}
@@ -6489,22 +6867,29 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               {view === 'physics_studio' && (
                 <PhysicsStudioPage
                   exams={exams}
+                  banks={questionBanks}
                   initialEditQuestion={editingQuestion}
                   initialShapeId={initialPhysicsShapeId}
                   defaultExamId={activeExamId || undefined}
+                  defaultBankId={activeBankId || undefined}
+                  onBankCreated={(newBank) => {
+                    setQuestionBanks((prev) => [newBank, ...prev.filter((b) => b.id !== newBank.id)]);
+                    setActiveBankId(newBank.id);
+                  }}
                   onBack={() => {
                     setInitialPhysicsShapeId(null);
                     setView(activeExam ? 'folder_detail' : 'folders');
                   }}
-                  onQuestionInserted={(savedQ, targetId) => {
+                  onQuestionInserted={(savedQ) => {
                     setInitialPhysicsShapeId(null);
                     setAllQuestions((prev) => {
                       const exists = prev.some((x) => x.id === savedQ.id);
                       return exists ? prev.map((x) => (x.id === savedQ.id ? savedQ : x)) : [...prev, savedQ];
                     });
-                    if (targetId) {
-                      openExamFolder(targetId);
+                    if (savedQ.examId) {
+                      openExamFolder(savedQ.examId);
                     } else {
+                      if (savedQ.bankId) setActiveBankId(savedQ.bankId);
                       setView('bank');
                     }
                   }}
@@ -6520,19 +6905,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   initialShapeId={initialChemShapeId}
                   defaultExamId={activeExamId || undefined}
                   defaultBankId={activeBankId || undefined}
+                  onBankCreated={(newBank) => {
+                    setQuestionBanks((prev) => [newBank, ...prev.filter((b) => b.id !== newBank.id)]);
+                    setActiveBankId(newBank.id);
+                  }}
                   onBack={() => {
                     setInitialChemShapeId(null);
                     setView(activeExam ? 'folder_detail' : 'folders');
                   }}
-                  onQuestionInserted={(targetId, savedQ) => {
+                  onQuestionInserted={(_targetId, savedQ) => {
                     setInitialChemShapeId(null);
                     setAllQuestions((prev) => {
                       const exists = prev.some((x) => x.id === savedQ.id);
                       return exists ? prev.map((x) => (x.id === savedQ.id ? savedQ : x)) : [...prev, savedQ];
                     });
-                    if (targetId) {
-                      openExamFolder(targetId);
+                    if (savedQ.examId) {
+                      openExamFolder(savedQ.examId);
                     } else {
+                      if (savedQ.bankId) setActiveBankId(savedQ.bankId);
                       setView('bank');
                     }
                   }}
@@ -6548,19 +6938,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   initialShapeId={initialAlgebraShapeId}
                   defaultExamId={activeExamId || undefined}
                   defaultBankId={activeBankId || undefined}
+                  onBankCreated={(newBank) => {
+                    setQuestionBanks((prev) => [newBank, ...prev.filter((b) => b.id !== newBank.id)]);
+                    setActiveBankId(newBank.id);
+                  }}
                   onBack={() => {
                     setInitialAlgebraShapeId(null);
                     setView(activeExam ? 'folder_detail' : 'folders');
                   }}
-                  onQuestionInserted={(targetId, savedQ) => {
+                  onQuestionInserted={(_targetId, savedQ) => {
                     setInitialAlgebraShapeId(null);
                     setAllQuestions((prev) => {
                       const exists = prev.some((x) => x.id === savedQ.id);
                       return exists ? prev.map((x) => (x.id === savedQ.id ? savedQ : x)) : [...prev, savedQ];
                     });
-                    if (targetId) {
-                      openExamFolder(targetId);
+                    if (savedQ.examId) {
+                      openExamFolder(savedQ.examId);
                     } else {
+                      if (savedQ.bankId) setActiveBankId(savedQ.bankId);
                       setView('bank');
                     }
                   }}
@@ -6888,6 +7283,133 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           </div>
         </div>
       )}
+      {/* READ-ONLY ARCHIVED EXPORT A4 PREVIEW MODAL */}
+      {previewArchivedExport && activeExam && (() => {
+        const archivedExamObj: ExamFolder = {
+          ...activeExam,
+          title: previewArchivedExport.title,
+          language: previewArchivedExport.examLanguage,
+          durationMinutes: previewArchivedExport.durationMinutes,
+          totalMarks: previewArchivedExport.totalMarks,
+          sections: previewArchivedExport.sections,
+          template: previewArchivedExport.templateSnapshot,
+        };
+        const archivedVerObj: ExamVersion | null = previewArchivedExport.seed
+          ? {
+              id: previewArchivedExport.id,
+              examId: previewArchivedExport.examId,
+              teacherId: previewArchivedExport.teacherId,
+              strategy: 'shuffle_questions',
+              versionLabel: previewArchivedExport.versionLabel,
+              seed: previewArchivedExport.seed,
+              questions: previewArchivedExport.questions,
+              answerKey: previewArchivedExport.answerKey || [],
+              totalMarks: previewArchivedExport.totalMarks,
+              difficultyBreakdown: { easy: 0, medium: 0, hard: 0 },
+              createdAt: previewArchivedExport.createdAt,
+            }
+          : null;
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+            <div className="w-full max-w-6xl h-[92vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+              <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs text-slate-500 tabular-nums">
+                    {isAr ? 'نسخة قراءة مؤرشفة على القالب' : 'Read-Only Template Archive'} · {previewArchivedExport.versionLabel} ·{' '}
+                    {new Date(previewArchivedExport.createdAt).toLocaleString(isAr ? 'ar-EG' : 'en-US')}
+                  </div>
+                  <h2 className="font-bold text-sm text-slate-950 dark:text-white">{previewArchivedExport.title}</h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {archivedVerObj && previewArchivedExport.answerKey && previewArchivedExport.answerKey.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewArchiveShowKey((k) => !k)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg border whitespace-nowrap ${
+                        previewArchiveShowKey
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                          : 'border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {previewArchiveShowKey
+                        ? isAr
+                          ? 'عرض ورقة الأسئلة A4'
+                          : 'View Exam Paper A4'
+                        : isAr
+                        ? 'عرض مفتاح الإجابة A4'
+                        : 'View Answer Key A4'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={exportingArchivePdf}
+                    onClick={async () => {
+                      setExportingArchivePdf(true);
+                      try {
+                        await exportA4ContainerToPdf(
+                          archivedPreviewRef.current,
+                          `${previewArchivedExport.title}_${previewArchivedExport.versionLabel}_archive`,
+                          { dpi: 300 }
+                        );
+                        notify(isAr ? 'تم تنزيل ملف PDF من الأرشيف' : 'Archived A4 PDF downloaded', 'success');
+                      } catch (err) {
+                        notify(err instanceof Error ? err.message : 'PDF failed', 'error');
+                      } finally {
+                        setExportingArchivePdf(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 whitespace-nowrap disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{exportingArchivePdf ? '...' : 'PDF (300 DPI)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportExamVersionToDocx(
+                        archivedExamObj,
+                        archivedVerObj,
+                        previewArchivedExport.questions,
+                        Boolean(archivedVerObj && previewArchivedExport.answerKey && previewArchivedExport.answerKey.length > 0)
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 whitespace-nowrap"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Word (.docx)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'طباعة' : 'Print'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewArchivedExport(null)}
+                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div ref={archivedPreviewRef} className="flex-1 overflow-y-auto bg-slate-200/70 dark:bg-slate-950 p-4 sm:p-6">
+                {previewArchiveShowKey && archivedVerObj ? (
+                  <A4AnswerKeyRenderer exam={archivedExamObj} version={archivedVerObj} />
+                ) : (
+                  <A4ExamRenderer
+                    exam={archivedExamObj}
+                    questions={previewArchivedExport.questions}
+                    version={archivedVerObj || undefined}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

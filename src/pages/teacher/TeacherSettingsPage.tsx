@@ -111,6 +111,7 @@ export function TeacherSettingsPage() {
   >('all');
   const [bookletFilter, setBookletFilter] = useState<'all' | 'in_paper' | 'external_sheet'>('all');
   const [presetSearch, setPresetSearch] = useState('');
+  const [qTypeSearch, setQTypeSearch] = useState('');
   const [previewPresetKey, setPreviewPresetKey] = useState<AcademicPresetKey | null>(null);
   const [customTemplates, setCustomTemplates] = useState<TeacherCustomTemplate[]>([]);
 
@@ -608,8 +609,17 @@ export function TeacherSettingsPage() {
                 value={presetSearch}
                 onChange={(e) => setPresetSearch(e.target.value)}
                 placeholder={isAr ? 'بحث في الفورمات والأشكال...' : 'Search formats...'}
-                className="w-full ps-8 pe-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="w-full ps-8 pe-7 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
+              {presetSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPresetSearch('')}
+                  className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -1320,20 +1330,50 @@ export function TeacherSettingsPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <label className="space-y-1.5">
-                <span className="font-semibold">{isAr ? 'نوع السؤال الافتراضي عند الإضافة' : 'Default Question Type'}</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{isAr ? 'نوع السؤال الافتراضي عند الإضافة' : 'Default Question Type'}</span>
+                </div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={qTypeSearch}
+                    onChange={(e) => setQTypeSearch(e.target.value)}
+                    placeholder={isAr ? 'ابحث في 45 نوعاً (مثال: تعليل، جدول)...' : 'Filter 45 question types...'}
+                    className="w-full ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  />
+                  {qTypeSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setQTypeSearch('')}
+                      className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
                 <select
                   value={prefs.defaultQuestionType || 'mcq_single'}
                   onChange={(e) => setPrefs((p) => ({ ...p, defaultQuestionType: e.target.value as QuestionType }))}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 >
-                  {QUESTION_TYPES.map((qt) => (
+                  {QUESTION_TYPES.filter((qt) => {
+                    if (qt.value === (prefs.defaultQuestionType || 'mcq_single')) return true;
+                    const q = qTypeSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      qt.labelAr.toLowerCase().includes(q) ||
+                      qt.labelEn.toLowerCase().includes(q) ||
+                      qt.value.toLowerCase().includes(q)
+                    );
+                  }).map((qt) => (
                     <option key={qt.value} value={qt.value}>
                       {getQuestionTypeLabel(qt.value, dialect)}
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
 
               <label className="space-y-1.5">
                 <span className="font-semibold">{isAr ? 'مستوى الصعوبة الافتراضي' : 'Default Difficulty'}</span>
@@ -1363,6 +1403,110 @@ export function TeacherSettingsPage() {
                     </option>
                   ))}
                 </select>
+              </label>
+            </div>
+
+            {/* Extended Authoring Automation & Rules */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs pt-2">
+              <label className="space-y-1.5">
+                <span className="font-semibold">{isAr ? 'عدد اختيارات اختر الافتراضي' : 'Default MCQ Choice Count'}</span>
+                <select
+                  value={String(prefs.defaultMcqOptionCount || 4)}
+                  onChange={(e) =>
+                    setPrefs((p) => ({ ...p, defaultMcqOptionCount: (Number(e.target.value) || 4) as 3 | 4 | 5 }))
+                  }
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                >
+                  <option value="3">{isAr ? '٣ اختيارات (أ، ب، ج)' : '3 Options (A, B, C)'}</option>
+                  <option value="4">{isAr ? '٤ اختيارات (أ، ب، ج، د)' : '4 Options (A, B, C, D)'}</option>
+                  <option value="5">{isAr ? '٥ اختيارات (أ، ب، ج، د، هـ)' : '5 Options (A–E)'}</option>
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-semibold">{isAr ? 'الدرجة الافتراضية لكل سؤال' : 'Default Marks per Question'}</span>
+                <input
+                  type="number"
+                  min={0.5}
+                  max={100}
+                  step={0.5}
+                  value={prefs.defaultMarksPerQuestion ?? 2}
+                  onChange={(e) =>
+                    setPrefs((p) => ({
+                      ...p,
+                      defaultMarksPerQuestion: Math.max(0.5, Number(e.target.value) || 2),
+                    }))
+                  }
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                />
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-semibold">{isAr ? 'أسطر الإجابة الافتراضية للمقالي' : 'Default Essay Answer Lines'}</span>
+                <select
+                  value={String(prefs.defaultAnswerSpaceLines ?? 0)}
+                  onChange={(e) =>
+                    setPrefs((p) => ({ ...p, defaultAnswerSpaceLines: Number(e.target.value) || 0 }))
+                  }
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                >
+                  <option value="0">{isAr ? 'بدون أسطر إضافية (تلقائي)' : 'None (Auto)'}</option>
+                  <option value="2">{isAr ? 'سطران (٢)' : '2 Lines'}</option>
+                  <option value="3">{isAr ? '٣ أسطر' : '3 Lines'}</option>
+                  <option value="4">{isAr ? '٤ أسطر' : '4 Lines'}</option>
+                  <option value="6">{isAr ? '٦ أسطر (موسّع)' : '6 Lines (Extended)'}</option>
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="font-semibold">{isAr ? 'نظام الأرقام في نصوص الأسئلة' : 'Default Question Numerals'}</span>
+                <select
+                  value={prefs.defaultNumeralStyle || 'auto'}
+                  onChange={(e) =>
+                    setPrefs((p) => ({
+                      ...p,
+                      defaultNumeralStyle: e.target.value as 'arabic_indic' | 'western' | 'auto',
+                    }))
+                  }
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                >
+                  <option value="auto">{isAr ? 'تلقائي حسب لغة الامتحان' : 'Auto by Exam Language'}</option>
+                  <option value="arabic_indic">{isAr ? 'عربي (٠ ١ ٢ ٣ ...)' : 'Arabic-Indic (٠١٢٣)'}</option>
+                  <option value="western">{isAr ? 'لاتيني (0 1 2 3 ...)' : 'Western (0123)'}</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-blue-700 dark:text-blue-300">
+                <input
+                  type="checkbox"
+                  checked={prefs.autoSyncMcqModelAnswer !== false}
+                  onChange={(e) =>
+                    setPrefs((p) => ({ ...p, autoSyncMcqModelAnswer: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-blue-700"
+                />
+                <span>
+                  {isAr
+                    ? 'مزامنة نموذج الإجابة تلقائياً عند تحديد الإجابة الصحيحة في (اختر / صح وخطأ)'
+                    : 'Auto-sync Model Answer when marking MCQ / True-False choice'}
+                </span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-emerald-700 dark:text-emerald-300">
+                <input
+                  type="checkbox"
+                  checked={prefs.requireBankSelection !== false}
+                  onChange={(e) =>
+                    setPrefs((p) => ({ ...p, requireBankSelection: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-emerald-700"
+                />
+                <span>
+                  {isAr
+                    ? 'إلزام ربط الأسئلة الجديدة خارج الامتحانات ببنك أسئلة محدد (موصى به للتنظيم)'
+                    : 'Require selecting a Question Bank when authoring outside exams'}
+                </span>
               </label>
             </div>
           </div>
@@ -1572,6 +1716,7 @@ export function TeacherSettingsPage() {
                             <option value="proof_geometry">{isAr ? 'برهان هندسي رسمي' : 'Formal Geometry Proof'}</option>
                             <option value="mathematics">{isAr ? 'مسألة رياضية / هندسية' : 'Geometry Problem'}</option>
                             <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'Multiple Choice'}</option>
+                            <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ + Justification'}</option>
                             <option value="true_false">{isAr ? 'صح وخطأ' : 'True / False'}</option>
                             <option value="fill_blank">{isAr ? 'أكمل الفراغ' : 'Fill in the Blank'}</option>
                             <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Answer'}</option>
@@ -1748,6 +1893,7 @@ export function TeacherSettingsPage() {
                             <option value="mathematics">{isAr ? 'مسألة حسابية / تطبيقية' : 'Applied Calculation'}</option>
                             <option value="equations">{isAr ? 'معادلات وقوانين فيزيائية' : 'Physics Equations'}</option>
                             <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'Multiple Choice'}</option>
+                            <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ + Justification'}</option>
                             <option value="true_false">{isAr ? 'صح وخطأ' : 'True / False'}</option>
                             <option value="fill_blank">{isAr ? 'أكمل الفراغ' : 'Fill in the Blank'}</option>
                             <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Answer'}</option>
@@ -1889,6 +2035,7 @@ export function TeacherSettingsPage() {
                           >
                             <option value="equations">{isAr ? 'معادلات وتفاعلات كيميائية' : 'Chemical Equations'}</option>
                             <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'Multiple Choice'}</option>
+                            <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ + Justification'}</option>
                             <option value="diagram_label">{isAr ? 'تحديد المجموعات والتسمية' : 'Structure Labeling'}</option>
                             <option value="word_problem">{isAr ? 'مسألة كيميائية وحساب مولي' : 'Stoichiometry Problem'}</option>
                             <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Answer'}</option>
@@ -2040,6 +2187,7 @@ export function TeacherSettingsPage() {
                           >
                             <option value="mathematics">{isAr ? 'مسألة رياضية / دالة / تفاضل' : 'Mathematics & Calculus'}</option>
                             <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'Multiple Choice'}</option>
+                            <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ + Justification'}</option>
                             <option value="equations">{isAr ? 'معادلات وأنظمة جبرية' : 'Equations & Systems'}</option>
                             <option value="graph_plot">{isAr ? 'رسم واستقراء منحنى' : 'Graph Reading / Plotting'}</option>
                             <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Answer'}</option>

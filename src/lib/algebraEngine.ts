@@ -376,11 +376,11 @@ export function estimateAlgebraTextWidth(rawText: string, fontSize = 10): number
     const scale = r.kind === 'normal' ? 1 : 0.74;
     for (const ch of r.text) {
       if (/[\u0600-\u06FF]/.test(ch)) {
-        units += 0.72 * scale;
+        units += 0.78 * scale;
       } else if (ch === ' ') {
-        units += 0.34 * scale;
+        units += 0.36 * scale;
       } else {
-        units += 0.56 * scale;
+        units += 0.6 * scale;
       }
     }
   }
@@ -3814,7 +3814,7 @@ export function buildAlgebraSvgString(scene: AlgebraScene): string {
           xLbl,
           axisLang,
           mode,
-          { textAnchor: longXLbl ? 'end' : 'start', fontSize: 11.5, fontWeight: 700, fill: '#0f172a', direction: axisLang === 'ar' ? 'rtl' : 'ltr' }
+          { textAnchor: longXLbl ? 'end' : 'start', fontSize: 11.5, fontWeight: 700, fill: '#0f172a' }
         )
       );
       parts.push(
@@ -3824,7 +3824,7 @@ export function buildAlgebraSvgString(scene: AlgebraScene): string {
           yLbl,
           axisLang,
           mode,
-          { textAnchor: 'middle', fontSize: 11.5, fontWeight: 700, fill: '#0f172a', direction: axisLang === 'ar' ? 'rtl' : 'ltr' }
+          { textAnchor: 'middle', fontSize: 11.5, fontWeight: 700, fill: '#0f172a' }
         )
       );
 
@@ -3942,7 +3942,6 @@ export function buildAlgebraSvgString(scene: AlgebraScene): string {
             fontSize: 11,
             fontWeight: 700,
             fill: cn.color || '#0f172a',
-            direction: axisLang === 'ar' ? 'rtl' : 'ltr',
           })
         );
       }
@@ -3953,8 +3952,8 @@ export function buildAlgebraSvgString(scene: AlgebraScene): string {
         if (!c.label || c.hideLabel) return;
         const lbl = localizeAlgebraLabel(c.label, mode, axisLang);
         const ly = Math.max(16, Math.min(H - 8, box.padT + 14 + idx * 20 + (c.labelDy ?? 0)));
-        const pillW = Math.min(box.plotW - 12, Math.max(82, estimateAlgebraTextWidth(lbl, 10.5) + 18));
-        const pillX = Math.max(4, Math.min(W - pillW - 4, box.padL + 8 + (c.labelDx ?? 0)));
+        const pillW = Math.min(box.plotW - 8, Math.max(92, Math.ceil(estimateAlgebraTextWidth(lbl, 10.5) + 26)));
+        const pillX = Math.max(8, Math.min(W - pillW - 8, box.padL + 8 + (c.labelDx ?? 0)));
         parts.push(`<rect x="${pillX}" y="${ly - 12}" width="${pillW}" height="17" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="${escXml(c.color)}" stroke-width="1" />`);
         parts.push(
           renderAlgebraSvgText(pillX + pillW / 2, ly, lbl, axisLang, mode, {
@@ -3962,7 +3961,6 @@ export function buildAlgebraSvgString(scene: AlgebraScene): string {
             fontSize: 10.5,
             fontWeight: 700,
             fill: c.color,
-            direction: axisLang === 'ar' ? 'rtl' : 'ltr',
           })
         );
       });
@@ -3987,7 +3985,6 @@ export function buildAlgebraSvgString(scene: AlgebraScene): string {
               fontSize: 10.5,
               fontWeight: 700,
               fill: '#0f172a',
-              direction: axisLang === 'ar' ? 'rtl' : 'ltr',
             })
           );
         }

@@ -122,7 +122,7 @@ export function computeOmrSheetLayout(
         const numLabel = `${qNum}-${subLetter}`;
         const marks = Number(sq.marks) || 0;
 
-        if (sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'assertion_reason') {
+        if (sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify' || sq.type === 'assertion_reason') {
           const opts = sq.options || [];
           const count = Math.min(6, Math.max(2, opts.length || 4));
           const optionLabels = Array.from({ length: count }, (_, oIdx) => getOptionLabel(oIdx, language));
@@ -171,7 +171,7 @@ export function computeOmrSheetLayout(
       });
     } else {
       const marks = Number(q.marks) || 0;
-      if (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'assertion_reason') {
+      if (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify' || q.type === 'assertion_reason') {
         const opts = q.options || [];
         const count = Math.min(6, Math.max(2, opts.length || 4));
         const optionLabels = Array.from({ length: count }, (_, oIdx) => getOptionLabel(oIdx, language));

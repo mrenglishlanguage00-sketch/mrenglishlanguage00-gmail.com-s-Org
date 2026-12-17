@@ -1192,6 +1192,7 @@ const ALLOWED_BORDER_STYLES = new Set<BorderFrameStyle>([
 const ALLOWED_QUESTION_TYPES = new Set<QuestionType>([
   'mcq_single',
   'mcq_multi',
+  'mcq_justify',
   'true_false',
   'true_false_justify',
   'fill_blank',

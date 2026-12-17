@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { buildDefaultPreferencesForTeacher } from '../src/lib/templatePresets.ts';
@@ -8,6 +9,7 @@ import type {
   AuthTokenRecord,
   BannedDeviceRecord,
   ChemistryDiagramRecord,
+  ExamExportRecord,
   ExamFolder,
   ExamVersion,
   GradedSubmission,
@@ -36,6 +38,7 @@ export interface DatabaseState {
   questionBanks: QuestionBank[];
   questions: Question[];
   versions: ExamVersion[];
+  examExports: ExamExportRecord[];
   submissions: GradedSubmission[];
   libraries: AddonLibrary[];
   geometryShapes: PlaneGeometryShapeRecord[];
@@ -57,6 +60,92 @@ const DATA_DIR = path.resolve(process.cwd(), '.data');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 const BACKUPS_DIR = path.resolve(DATA_DIR, 'backups');
 const DB_FILE = path.resolve(DATA_DIR, 'examstore.json');
+const DB_KEY_FILE = path.resolve(DATA_DIR, '.db_key');
+
+let cachedDbKey: Buffer | null = null;
+
+function getDbEncryptionKey(): Buffer {
+  const envKey = process.env.DB_ENCRYPTION_KEY?.trim();
+  if (envKey) {
+    return crypto.createHash('sha256').update(envKey, 'utf8').digest();
+  }
+  if (cachedDbKey) return cachedDbKey;
+  ensureDataDirs();
+  if (fs.existsSync(DB_KEY_FILE)) {
+    const rawHex = fs.readFileSync(DB_KEY_FILE, 'utf8').trim();
+    if (/^[0-9a-fA-F]{64}$/.test(rawHex)) {
+      cachedDbKey = Buffer.from(rawHex, 'hex');
+      return cachedDbKey;
+    }
+  }
+  const generated = crypto.randomBytes(32);
+  fs.writeFileSync(DB_KEY_FILE, generated.toString('hex'), { encoding: 'utf8', mode: 0o600 });
+  cachedDbKey = generated;
+  return generated;
+}
+
+interface SealedDbEnvelope {
+  __sealedFormat: 'examstore_sealed_db_v1';
+  alg: 'aes-256-gcm';
+  iv: string;
+  tag: string;
+  hmac: string;
+  ciphertext: string;
+  sealedAt: string;
+}
+
+function sealDbState(state: DatabaseState): string {
+  const key = getDbEncryptionKey();
+  const iv = crypto.randomBytes(12);
+  const plaintext = Buffer.from(JSON.stringify(state), 'utf8');
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const hmac = crypto.createHmac('sha256', key).update(iv).update(tag).update(ciphertext).digest('hex');
+  const envelope: SealedDbEnvelope = {
+    __sealedFormat: 'examstore_sealed_db_v1',
+    alg: 'aes-256-gcm',
+    iv: iv.toString('base64'),
+    tag: tag.toString('base64'),
+    hmac,
+    ciphertext: ciphertext.toString('base64'),
+    sealedAt: new Date().toISOString(),
+  };
+  return JSON.stringify(envelope);
+}
+
+function unsealOrParseDbFile(rawText: string): { state: DatabaseState; wasPlaintext: boolean } {
+  const parsedRaw = JSON.parse(rawText) as Record<string, unknown>;
+  if (
+    parsedRaw &&
+    typeof parsedRaw === 'object' &&
+    parsedRaw.__sealedFormat === 'examstore_sealed_db_v1' &&
+    parsedRaw.alg === 'aes-256-gcm'
+  ) {
+    const env = parsedRaw as unknown as SealedDbEnvelope;
+    const key = getDbEncryptionKey();
+    const iv = Buffer.from(env.iv, 'base64');
+    const tag = Buffer.from(env.tag, 'base64');
+    const ciphertext = Buffer.from(env.ciphertext, 'base64');
+    const expectedHmac = crypto.createHmac('sha256', key).update(iv).update(tag).update(ciphertext).digest('hex');
+    const a = Buffer.from(expectedHmac, 'utf8');
+    const b = Buffer.from(String(env.hmac || ''), 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      throw new Error('Database HMAC integrity check failed.');
+    }
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    return {
+      state: stripPrototypeKeys(JSON.parse(decrypted) as DatabaseState),
+      wasPlaintext: false,
+    };
+  }
+  return {
+    state: stripPrototypeKeys(parsedRaw as unknown as DatabaseState),
+    wasPlaintext: true,
+  };
+}
 
 export function stripPrototypeKeys<T>(input: T): T {
   if (!input || typeof input !== 'object') return input;
@@ -377,6 +466,7 @@ function createInitialSeed(): DatabaseState {
     questionBanks: [],
     questions: [],
     versions: [],
+    examExports: [],
     submissions: [],
     libraries: createDefaultLibraries(),
     geometryShapes: [],
@@ -456,10 +546,14 @@ export function loadDb(): DatabaseState {
   }
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf8');
-    const parsed = stripPrototypeKeys(JSON.parse(raw) as DatabaseState);
-    let mutated = false;
+    const { state: parsed, wasPlaintext } = unsealOrParseDbFile(raw);
+    let mutated = wasPlaintext;
     if (!Array.isArray(parsed.questionBanks)) {
       parsed.questionBanks = [];
+      mutated = true;
+    }
+    if (!Array.isArray(parsed.examExports)) {
+      parsed.examExports = [];
       mutated = true;
     }
     if (Array.isArray(parsed.plans)) {
@@ -656,7 +750,7 @@ export function saveDb(state: DatabaseState): void {
   }
   cachedState = state;
   const tempFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify(state, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.writeFileSync(tempFile, sealDbState(state), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tempFile, DB_FILE);
 
   scheduleSupabaseSync(() => ({
@@ -675,6 +769,7 @@ export function saveDb(state: DatabaseState): void {
       questionBanks: (state.questionBanks || []).length,
       questions: state.questions.length,
       versions: state.versions.length,
+      examExports: (state.examExports || []).length,
       submissions: state.submissions.length,
     },
   }));
@@ -999,6 +1094,7 @@ export interface DatabaseHealthReport {
     questionBanks: number;
     questions: number;
     versions: number;
+    examExports: number;
     submissions: number;
     geometryShapes: number;
     physicsShapes: number;
@@ -1113,6 +1209,7 @@ export function inspectDatabaseHealth(state: DatabaseState): DatabaseHealthRepor
       questionBanks: (state.questionBanks || []).length,
       questions: state.questions.length,
       versions: state.versions.length,
+      examExports: (state.examExports || []).length,
       submissions: state.submissions.length,
       geometryShapes: state.geometryShapes.length,
       physicsShapes: (state.physicsShapes || []).length,
@@ -1157,12 +1254,13 @@ export function inspectDatabaseHealth(state: DatabaseState): DatabaseHealthRepor
 export function createSanitizedDbSnapshot(state: DatabaseState): Record<string, unknown> {
   return {
     exportedAt: new Date().toISOString(),
-    schemaVersion: '1.3',
+    schemaVersion: '1.4',
     users: state.users.map(sanitizeUser),
     exams: state.exams,
     questionBanks: state.questionBanks || [],
     questions: state.questions,
     versions: state.versions,
+    examExports: state.examExports || [],
     submissions: state.submissions,
     libraries: state.libraries,
     geometryShapes: state.geometryShapes,
@@ -1238,6 +1336,8 @@ export function repairDatabaseIntegrity(state: DatabaseState): {
   const beforeVer = state.versions.length;
   state.versions = state.versions.filter((v) => examIds.has(v.examId));
   const removedVersions = beforeVer - state.versions.length;
+
+  state.examExports = (state.examExports || []).filter((ex) => examIds.has(ex.examId));
 
   const beforeSub = state.submissions.length;
   state.submissions = state.submissions.filter((s) => examIds.has(s.examId));
@@ -1421,6 +1521,7 @@ export function restoreDatabaseFromSnapshot(
       : currentState.questionBanks || [],
     questions: Array.isArray(safeSnap.questions) ? (safeSnap.questions as Question[]) : currentState.questions,
     versions: Array.isArray(safeSnap.versions) ? (safeSnap.versions as ExamVersion[]) : [],
+    examExports: Array.isArray(safeSnap.examExports) ? (safeSnap.examExports as ExamExportRecord[]) : [],
     submissions: Array.isArray(safeSnap.submissions) ? (safeSnap.submissions as GradedSubmission[]) : [],
     libraries:
       Array.isArray(safeSnap.libraries) && safeSnap.libraries.length > 0
@@ -1488,6 +1589,7 @@ export function createTeacherExportBundle(state: DatabaseState, teacherId: strin
     exams: state.exams.filter((e) => e.teacherId === teacherId),
     questionBanks: (state.questionBanks || []).filter((b) => b.teacherId === teacherId),
     questions: state.questions.filter((q) => q.teacherId === teacherId),
+    examExports: (state.examExports || []).filter((ex) => ex.teacherId === teacherId),
     geometryShapes: state.geometryShapes.filter((s) => s.teacherId === teacherId),
     physicsShapes: (state.physicsShapes || []).filter((s) => s.teacherId === teacherId),
     chemistryShapes: (state.chemistryShapes || []).filter((s) => s.teacherId === teacherId),

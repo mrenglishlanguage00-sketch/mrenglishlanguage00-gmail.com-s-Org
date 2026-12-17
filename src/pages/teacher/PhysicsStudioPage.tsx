@@ -68,17 +68,21 @@ import type {
   PhysicsNode,
   PhysicsScene,
   Question,
+  QuestionBank,
   QuestionOption,
   QuestionType,
 } from '../../types/exam';
 
 interface PhysicsStudioPageProps {
   exams: ExamFolder[];
+  banks?: QuestionBank[];
   initialEditQuestion?: Question | null;
   initialShapeId?: string | null;
   defaultExamId?: string;
+  defaultBankId?: string;
   onBack: () => void;
   onQuestionInserted: (question: Question, targetExamId?: string) => void;
+  onBankCreated?: (bank: QuestionBank) => void;
 }
 
 type StudioTool =
@@ -206,14 +210,19 @@ const PHYSICS_COLOR_SWATCHES: Array<{ hex: string; ar: string; en: string }> = [
 
 export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   exams,
+  banks = [],
   initialEditQuestion,
   initialShapeId,
   defaultExamId,
+  defaultBankId,
   onBack,
   onQuestionInserted,
+  onBankCreated,
 }) => {
   const { language, user, apiFetch, notify } = useApp();
   const isAr = language === 'ar';
+  const requireBank = user?.preferences?.requireBankSelection !== false;
+  const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
 
   const libCfg = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.physics_circuits;
@@ -245,6 +254,8 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   const [showQuickInsertBar, setShowQuickInsertBar] = useState<boolean>(false);
   const [domainFilter, setDomainFilter] = useState<PhysicsDomain | 'all'>('all');
   const [presetSearch, setPresetSearch] = useState('');
+  const [paletteSearch, setPaletteSearch] = useState('');
+  const [savedSearch, setSavedSearch] = useState('');
 
   const [tool, setTool] = useState<StudioTool>({ mode: 'select' });
   const [snapToGrid, setSnapToGrid] = useState<boolean>(libCfg.defaultSnapToGrid ?? true);
@@ -289,7 +300,24 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   const [savingShape, setSavingShape] = useState(false);
 
   // Atomic Exam Question Composer State
+  const [localBanks, setLocalBanks] = useState<QuestionBank[]>(banks);
+  useEffect(() => {
+    setLocalBanks(banks);
+  }, [banks]);
+  const [quickBankOpen, setQuickBankOpen] = useState(false);
+  const [quickBankTitle, setQuickBankTitle] = useState('');
+  const [creatingBank, setCreatingBank] = useState(false);
+
+  const [targetDestination, setTargetDestination] = useState<'exam' | 'bank'>(
+    defaultBankId && !defaultExamId ? 'bank' : exams.length > 0 ? 'exam' : 'bank'
+  );
   const [targetExamId, setTargetExamId] = useState<string>(defaultExamId || exams[0]?.id || '');
+  const [targetBankId, setTargetBankId] = useState<string>(defaultBankId || banks[0]?.id || '');
+  useEffect(() => {
+    if (!targetBankId && localBanks.length > 0) {
+      setTargetBankId(localBanks[0].id);
+    }
+  }, [localBanks, targetBankId]);
   const [targetSectionId, setTargetSectionId] = useState<string>(exams[0]?.sections[0]?.id || '');
   const [qType, setQType] = useState<QuestionType>(libCfg.defaultQuestionType || 'mathematics');
   const [qMarks, setQMarks] = useState<number>(5);
@@ -305,7 +333,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   );
   const [rubricHtml, setRubricHtml] = useState<string>('');
   const [mcqOptions, setMcqOptions] = useState<QuestionOption[]>([
-    { id: 'po1', textHtml: isAr ? '<p>٢ أمبير</p>' : '<p>2 A</p>', isCorrect: true },
+    { id: 'po1', textHtml: isAr ? '<p>٢ أمبير</p>' : '<p>2 A</p>', isCorrect: false },
     { id: 'po2', textHtml: isAr ? '<p>٤ أمبير</p>' : '<p>4 A</p>', isCorrect: false },
     { id: 'po3', textHtml: isAr ? '<p>٦ أمبير</p>' : '<p>6 A</p>', isCorrect: false },
     { id: 'po4', textHtml: isAr ? '<p>١٢ أمبير</p>' : '<p>12 A</p>', isCorrect: false },
@@ -372,7 +400,13 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
       if (initialEditQuestion.options && initialEditQuestion.options.length > 0) {
         setMcqOptions(initialEditQuestion.options);
       }
-      if (initialEditQuestion.examId) setTargetExamId(initialEditQuestion.examId);
+      if (initialEditQuestion.examId) {
+        setTargetDestination('exam');
+        setTargetExamId(initialEditQuestion.examId);
+      } else if (initialEditQuestion.bankId) {
+        setTargetDestination('bank');
+        setTargetBankId(initialEditQuestion.bankId);
+      }
       if (initialEditQuestion.sectionId) setTargetSectionId(initialEditQuestion.sectionId);
     }
   }, [initialEditQuestion]);
@@ -1007,14 +1041,73 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
     a.click();
   };
 
+  const handleQuickCreateBank = async () => {
+    const title = quickBankTitle.trim();
+    if (!title) {
+      notify(isAr ? 'أدخل اسم بنك الأسئلة الجديد.' : 'Enter a bank name.', 'error');
+      return;
+    }
+    setCreatingBank(true);
+    try {
+      const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
+        method: 'POST',
+        body: JSON.stringify({ title, subject: isAr ? 'الفيزياء' : 'Physics' }),
+      });
+      setLocalBanks((prev) => [res.bank, ...prev]);
+      setTargetBankId(res.bank.id);
+      setQuickBankTitle('');
+      setQuickBankOpen(false);
+      onBankCreated?.(res.bank);
+      notify(isAr ? 'تم إنشاء بنك الأسئلة واختياره.' : 'Bank created and selected.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to create bank', 'error');
+    } finally {
+      setCreatingBank(false);
+    }
+  };
+
+  const syncPhysicsMcqModelAnswer = (nextOpts: QuestionOption[], qTypeVal: QuestionType) => {
+    if (!autoSyncMcqAnswer) return;
+    if (!['mcq_single', 'mcq_multi', 'mcq_justify'].includes(qTypeVal)) return;
+    const isIndic = scene.numeralMode === 'arabic_indic';
+    const letters = isIndic ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+    const picked = nextOpts
+      .map((o, idx) => ({ o, idx }))
+      .filter((x) => x.o.isCorrect)
+      .map((x) => {
+        const plain = stripPhysicsHtmlPlain(x.o.textHtml);
+        return `(${letters[x.idx] || x.idx + 1})${plain ? ` ${plain}` : ''}`;
+      });
+    if (picked.length > 0) {
+      setModelAnswerHtml(
+        isIndic
+          ? `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
+          : `<p>Correct answer: ${picked.join(', ')}</p>`
+      );
+    }
+  };
+
   const handleInsertIntoExam = async () => {
     if (!stripPhysicsHtmlPlain(stemHtml) || !stripPhysicsHtmlPlain(modelAnswerHtml)) {
       notify(isAr ? 'نص السؤال ونموذج الإجابة إلزاميان.' : 'Question stem and model answer are required.', 'error');
       return;
     }
-    const targetExam = exams.find((ex) => ex.id === targetExamId);
+    const targetExam = targetDestination === 'exam' ? exams.find((ex) => ex.id === targetExamId) : undefined;
+    if (targetDestination === 'exam' && !targetExam) {
+      notify(isAr ? 'اختر مجلد الامتحان الهدف أولاً.' : 'Select a target exam folder.', 'error');
+      return;
+    }
     if (targetExam?.isLocked) {
       notify(isAr ? 'مجلد الامتحان الهدف مقفول حالياً.' : 'Target exam folder is locked.', 'error');
+      return;
+    }
+    if (targetDestination === 'bank' && requireBank && !targetBankId) {
+      notify(isAr ? 'اختر بنك الأسئلة الهدف أو أنشئ بنكاً جديداً أولاً.' : 'Select or create a target question bank first.', 'error');
+      return;
+    }
+    const isMcq = qType === 'mcq_single' || qType === 'mcq_multi' || qType === 'mcq_justify';
+    if (isMcq && !mcqOptions.some((o) => o.isCorrect)) {
+      notify(isAr ? 'حدّد الاختيار الصحيح في سؤال الاختيار من متعدد.' : 'Mark at least one correct choice.', 'error');
       return;
     }
 
@@ -1044,13 +1137,15 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
         // still allow direct scene attachment
       }
 
+      const showRubric = !['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType);
       const payload: Partial<Question> = {
         examId: targetExam ? targetExam.id : undefined,
+        bankId: targetDestination === 'bank' ? targetBankId || undefined : undefined,
         sectionId: targetExam ? targetSectionId || targetExam.sections[0]?.id : undefined,
         type: qType,
         stemHtml: ensurePhysicsRichHtml(stemHtml),
         modelAnswerHtml: ensurePhysicsRichHtml(modelAnswerHtml),
-        rubricHtml: stripPhysicsHtmlPlain(rubricHtml) ? ensurePhysicsRichHtml(rubricHtml) : undefined,
+        rubricHtml: showRubric && stripPhysicsHtmlPlain(rubricHtml) ? ensurePhysicsRichHtml(rubricHtml) : undefined,
         marks: Number(qMarks) || 1,
         difficulty: qDifficulty,
         bloomLevel: 'apply',
@@ -1058,14 +1153,13 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
         gradeLevel: targetExam?.gradeLevel || '',
         language: targetExam?.language || (scene.numeralMode === 'arabic_indic' ? 'ar' : 'en'),
         tags: [scene.domain, diagramTitle.trim()].filter(Boolean),
-        options:
-          qType === 'mcq_single' || qType === 'mcq_multi'
-            ? mcqOptions.map((o) => ({ ...o, textHtml: ensurePhysicsRichHtml(o.textHtml) }))
-            : undefined,
+        options: isMcq
+          ? mcqOptions.map((o) => ({ ...o, textHtml: ensurePhysicsRichHtml(o.textHtml) }))
+          : undefined,
         physicsShapeId: linkedShapeId || undefined,
         physicsPlacement,
         physicsScene: clonePhysicsScene(scene),
-        answerSpaceLines: qType === 'mcq_single' || qType === 'mcq_multi' || qType === 'true_false' ? 0 : 4,
+        answerSpaceLines: qType === 'mcq_single' || qType === 'mcq_multi' || qType === 'true_false' ? 0 : qType === 'mcq_justify' ? 1 : 4,
       };
 
       const res = initialEditQuestion
@@ -1372,8 +1466,18 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   value={presetSearch}
                   onChange={(e) => setPresetSearch(e.target.value)}
                   placeholder={isAr ? 'ابحث: أوم، كيرشوف، محول، بندول، عدسة...' : 'Search: Ohm, Kirchhoff, transformer...'}
-                  className="ps-8 pe-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 w-72"
+                  className="ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 w-72"
                 />
+                {presetSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setPresetSearch('')}
+                    className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {DOMAIN_META.map((dm) => (
@@ -1579,6 +1683,27 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     : 'Fast CAD: pick a component and click two points (or drag). Chain Wire continues automatically until loop closure or Esc.'}
                 </div>
 
+                {/* Component & Stamp Palette Search */}
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-2.5 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={paletteSearch}
+                    onChange={(e) => setPaletteSearch(e.target.value)}
+                    placeholder={isAr ? 'ابحث في الأدوات (مقاومة، أميتر، عدسة، بوابة...)...' : 'Search CAD components & blocks...'}
+                    className="w-full ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  />
+                  {paletteSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setPaletteSearch('')}
+                      className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
                 {/* One-click Building Block Stamps */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
@@ -1586,7 +1711,16 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     <span>{isAr ? 'تركيب وحدات جاهزة على اللوحة' : 'Insert Building-Block Stamps'}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {PHYSICS_STAMP_BLOCKS.map((blk) => (
+                    {PHYSICS_STAMP_BLOCKS.filter((blk) => {
+                      const q = paletteSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        blk.titleAr.toLowerCase().includes(q) ||
+                        blk.titleEn.toLowerCase().includes(q) ||
+                        blk.descAr.toLowerCase().includes(q) ||
+                        blk.descEn.toLowerCase().includes(q)
+                      );
+                    }).map((blk) => (
                       <button
                         key={blk.id}
                         type="button"
@@ -1600,46 +1734,94 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   </div>
                 </div>
 
-                {COMPONENT_PALETTE.map((grp) => (
-                  <div key={grp.groupEn} className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      {isAr ? grp.groupAr : grp.groupEn}
+                {COMPONENT_PALETTE.map((grp) => {
+                  const q = paletteSearch.trim().toLowerCase();
+                  const items = !q
+                    ? grp.items
+                    : grp.items.filter(
+                        (item) =>
+                          item.ar.toLowerCase().includes(q) ||
+                          item.en.toLowerCase().includes(q) ||
+                          item.defaultLabelAr.toLowerCase().includes(q) ||
+                          item.defaultLabelEn.toLowerCase().includes(q)
+                      );
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={grp.groupEn} className="space-y-1.5">
+                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        {isAr ? grp.groupAr : grp.groupEn}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {items.map((item) => {
+                          const isSelected = tool.mode === 'place_component' && tool.kind === item.kind;
+                          return (
+                            <button
+                              key={item.kind}
+                              type="button"
+                              onClick={() => {
+                                setTool({ mode: 'place_component', kind: item.kind });
+                                setPendingFromNodeId(null);
+                              }}
+                              className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold border text-start transition-colors truncate ${
+                                isSelected
+                                  ? 'bg-sky-700 border-sky-700 text-white'
+                                  : 'border-slate-200 dark:border-slate-800 hover:border-sky-400 text-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              {isAr ? item.ar : item.en}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {grp.items.map((item) => {
-                        const isSelected = tool.mode === 'place_component' && tool.kind === item.kind;
-                        return (
-                          <button
-                            key={item.kind}
-                            type="button"
-                            onClick={() => {
-                              setTool({ mode: 'place_component', kind: item.kind });
-                              setPendingFromNodeId(null);
-                            }}
-                            className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold border text-start transition-colors truncate ${
-                              isSelected
-                                ? 'bg-sky-700 border-sky-700 text-white'
-                                : 'border-slate-200 dark:border-slate-800 hover:border-sky-400 text-slate-800 dark:text-slate-200'
-                            }`}
-                          >
-                            {isAr ? item.ar : item.en}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
             {leftTab === 'saved' && (
               <div className="space-y-2.5">
-                {savedShapes.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">
-                    {isAr ? 'لا توجد مخططات فيزيائية محفوظة بعد.' : 'No saved schematics yet.'}
+                {savedShapes.length > 0 && (
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-2.5 text-slate-400 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={savedSearch}
+                      onChange={(e) => setSavedSearch(e.target.value)}
+                      placeholder={isAr ? 'بحث في المخططات المحفوظة...' : 'Search saved schematics...'}
+                      className="w-full ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                    {savedSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setSavedSearch('')}
+                        className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
-                ) : (
-                  savedShapes.map((rec) => (
+                )}
+                {(() => {
+                  const sq = savedSearch.trim().toLowerCase();
+                  const visibleSaved = sq
+                    ? savedShapes.filter((rec) => rec.title.toLowerCase().includes(sq))
+                    : savedShapes;
+                  if (savedShapes.length === 0) {
+                    return (
+                      <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">
+                        {isAr ? 'لا توجد مخططات فيزيائية محفوظة بعد.' : 'No saved schematics yet.'}
+                      </div>
+                    );
+                  }
+                  if (visibleSaved.length === 0) {
+                    return (
+                      <div className="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">
+                        {isAr ? 'لا توجد نتائج مطابقة للبحث.' : 'No matching schematics.'}
+                      </div>
+                    );
+                  }
+                  return visibleSaved.map((rec) => (
                     <div
                       key={rec.id}
                       className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2"
@@ -1679,8 +1861,8 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                         </div>
                       </div>
                     </div>
-                  ))
-                )}
+                  ));
+                })()}
               </div>
             )}
           </div>
@@ -2609,24 +2791,96 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-          <label className="space-y-1">
+          <div className="space-y-1.5">
             <span className="font-semibold flex items-center gap-1">
               <FolderOpen className="w-3.5 h-3.5 text-slate-400" />
-              <span>{isAr ? 'وجهة الإدراج' : 'Target Folder'}</span>
+              <span>{isAr ? 'وجهة الإدراج' : 'Target Destination'}</span>
             </span>
-            <select
-              value={targetExamId}
-              onChange={(e) => setTargetExamId(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-            >
-              <option value="">{isAr ? 'بنك الأسئلة العام فقط' : 'General Question Bank Only'}</option>
-              {exams.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.title} {ex.isLocked ? (isAr ? '(مقفل)' : '(Locked)') : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => setTargetDestination('exam')}
+                className={`px-2 py-1 rounded-md border text-[11px] font-bold ${
+                  targetDestination === 'exam'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950'
+                }`}
+              >
+                {isAr ? 'امتحان' : 'Exam'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTargetDestination('bank')}
+                className={`px-2 py-1 rounded-md border text-[11px] font-bold ${
+                  targetDestination === 'bank'
+                    ? 'bg-sky-700 border-sky-700 text-white'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950'
+                }`}
+              >
+                {isAr ? 'بنك أسئلة' : 'Bank'}
+              </button>
+            </div>
+            {targetDestination === 'exam' ? (
+              <select
+                value={targetExamId}
+                onChange={(e) => setTargetExamId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              >
+                <option value="">{isAr ? '-- اختر الامتحان --' : '-- Select Exam --'}</option>
+                {exams.map((ex) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.title} {ex.isLocked ? (isAr ? '(مقفل)' : '(Locked)') : ''}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold text-slate-500">
+                    {isAr ? 'البنك' : 'Bank'}{requireBank ? ' *' : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuickBankOpen((v) => !v)}
+                    className="text-[10px] font-bold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
+                  >
+                    {isAr ? '+ بنك جديد' : '+ New Bank'}
+                  </button>
+                </div>
+                <select
+                  value={targetBankId}
+                  onChange={(e) => setTargetBankId(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                >
+                  <option value="">{isAr ? '-- اختر بنك الأسئلة --' : '-- Select Bank --'}</option>
+                  {localBanks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.title}
+                    </option>
+                  ))}
+                </select>
+                {quickBankOpen && (
+                  <div className="flex items-center gap-1 pt-0.5">
+                    <input
+                      type="text"
+                      value={quickBankTitle}
+                      onChange={(e) => setQuickBankTitle(e.target.value)}
+                      placeholder={isAr ? 'اسم البنك...' : 'Bank name...'}
+                      className="flex-1 min-w-0 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
+                    />
+                    <button
+                      type="button"
+                      disabled={creatingBank}
+                      onClick={() => void handleQuickCreateBank()}
+                      className="px-2 py-1 rounded bg-sky-700 text-white text-[10px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                    >
+                      {creatingBank ? '...' : isAr ? 'حفظ' : 'Add'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           <label className="space-y-1">
             <span className="font-semibold">{isAr ? 'نوع السؤال' : 'Question Type'}</span>
@@ -2637,6 +2891,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             >
               <option value="mathematics">{isAr ? 'مسألة فيزيائية / حسابية' : 'Physics Calculation Problem'}</option>
               <option value="mcq_single">{isAr ? 'اختيار من متعدد (إجابة واحدة)' : 'Multiple Choice (Single)'}</option>
+              <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ with Justification'}</option>
               <option value="mcq_multi">{isAr ? 'اختيار من متعدد (أكثر من إجابة)' : 'Multiple Choice (Multi)'}</option>
               <option value="true_false">{isAr ? 'صح أم خطأ' : 'True / False'}</option>
               <option value="diagram_label">{isAr ? 'تحديد بيانات على المخطط' : 'Diagram Labeling'}</option>
@@ -2722,24 +2977,46 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
           </div>
         </div>
 
-        <div className="space-y-1.5 text-xs">
-          <span className="font-bold text-slate-700 dark:text-slate-300 block">
-            {isAr ? 'معيار توزيع الدرجات (اختياري — Rubric)' : 'Scoring Rubric (Optional)'}
-          </span>
-          <RichTextEditor
-            value={rubricHtml}
-            onChange={setRubricHtml}
-            placeholder={isAr ? 'مثال: درجة للقانون + درجتان للتعويض + درجة للناتج والوحدة...' : 'e.g., Formula 1pt + Substitution 2pt + Unit 1pt...'}
-            compact
-            minHeightClass="min-h-[54px]"
-          />
-        </div>
+        {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
+          <div className="space-y-1.5 text-xs">
+            <span className="font-bold text-slate-700 dark:text-slate-300 block">
+              {qType === 'mcq_justify'
+                ? isAr
+                  ? 'توزيع الدرجات (الاختيار + التعليل) — اختياري'
+                  : 'Score Split (Choice + Justification) — Optional'
+                : isAr
+                ? 'معيار توزيع الدرجات (اختياري — Rubric)'
+                : 'Scoring Rubric (Optional)'}
+            </span>
+            <RichTextEditor
+              value={rubricHtml}
+              onChange={setRubricHtml}
+              placeholder={
+                qType === 'mcq_justify'
+                  ? isAr
+                    ? 'مثال: درجة للاختيار الصحيح + درجتان للتفسير الفيزيائي...'
+                    : 'e.g., 1pt choice + 2pt explanation...'
+                  : isAr
+                  ? 'مثال: درجة للقانون + درجتان للتعويض + درجة للناتج والوحدة...'
+                  : 'e.g., Formula 1pt + Substitution 2pt + Unit 1pt...'
+              }
+              compact
+              minHeightClass="min-h-[54px]"
+            />
+          </div>
+        )}
 
-        {(qType === 'mcq_single' || qType === 'mcq_multi') && (
+        {(qType === 'mcq_single' || qType === 'mcq_multi' || qType === 'mcq_justify') && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                {isAr ? 'اختيارات السؤال (حدّد الإجابة الصحيحة — يدعم الأس والمنخفض والخطوط)' : 'Answer Choices (mark correct option)'}
+                {qType === 'mcq_justify'
+                  ? isAr
+                    ? 'اختيارات السؤال (حدّد الإجابة الصحيحة — ويُطبع سطر للتعليل أسفل الاختيارات)'
+                    : 'Answer Choices (with Justification Line)'
+                  : isAr
+                  ? 'اختيارات السؤال (حدّد الإجابة الصحيحة يدوياً — يدعم الأس والمنخفض والخطوط)'
+                  : 'Answer Choices (mark correct option)'}
               </div>
               <button
                 type="button"
@@ -2758,26 +3035,30 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               {mcqOptions.map((opt, idx) => (
                 <div key={opt.id} className="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
                   <input
-                    type={qType === 'mcq_single' ? 'radio' : 'checkbox'}
+                    type={qType === 'mcq_multi' ? 'checkbox' : 'radio'}
                     name="physics_mcq_correct"
                     checked={opt.isCorrect}
-                    onChange={() =>
-                      setMcqOptions((prev) =>
-                        prev.map((o, i) =>
-                          qType === 'mcq_single' ? { ...o, isCorrect: i === idx } : i === idx ? { ...o, isCorrect: !o.isCorrect } : o
-                        )
-                      )
-                    }
+                    onChange={() => {
+                      const nextOpts = mcqOptions.map((o, i) =>
+                        qType === 'mcq_multi'
+                          ? i === idx
+                            ? { ...o, isCorrect: !o.isCorrect }
+                            : o
+                          : { ...o, isCorrect: i === idx }
+                      );
+                      setMcqOptions(nextOpts);
+                      syncPhysicsMcqModelAnswer(nextOpts, qType);
+                    }}
                     className="accent-emerald-600 mt-2"
                   />
                   <div className="flex-1 min-w-0">
                     <RichTextEditor
                       value={opt.textHtml}
-                      onChange={(html) =>
-                        setMcqOptions((prev) =>
-                          prev.map((o, i) => (i === idx ? { ...o, textHtml: html } : o))
-                        )
-                      }
+                      onChange={(html) => {
+                        const nextOpts = mcqOptions.map((o, i) => (i === idx ? { ...o, textHtml: html } : o));
+                        setMcqOptions(nextOpts);
+                        if (opt.isCorrect) syncPhysicsMcqModelAnswer(nextOpts, qType);
+                      }}
                       compact
                       minHeightClass="min-h-[42px]"
                     />

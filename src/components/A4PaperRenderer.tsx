@@ -1758,75 +1758,82 @@ export function A4ExamRenderer({
                         })()}
 
                       {/* MCQ Options (with optional per-option image placement & percentage sizing) */}
-                      {(q.type === 'mcq_single' || q.type === 'mcq_multi') && q.options && (
-                        <div
-                          className={`mt-1.5 ms-6 grid gap-x-3 gap-y-1.5 ${
-                            hasLongMcqOptions ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'
-                          }`}
-                        >
-                          {q.options.map((opt, oIdx) => {
-                            const hasPct = typeof opt.imageScalePct === 'number';
-                            const optImgClass =
-                              IMAGE_SIZE_SPECS[resolveQuestionImageSize(opt.imageSize, tpl.defaultOptionImageSize)]
-                                .optionClass;
-                            const optPlacement = opt.imagePlacement || 'below';
-                            const optSide = optPlacement === 'right' || optPlacement === 'left';
-                            const optSideDir = getFlexRowOrderForPlacement(optPlacement, isRtl);
+                      {(q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify') && q.options && (
+                        <>
+                          <div
+                            className={`mt-1.5 ms-6 grid gap-x-3 gap-y-1.5 ${
+                              hasLongMcqOptions ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'
+                            }`}
+                          >
+                            {q.options.map((opt, oIdx) => {
+                              const hasPct = typeof opt.imageScalePct === 'number';
+                              const optImgClass =
+                                IMAGE_SIZE_SPECS[resolveQuestionImageSize(opt.imageSize, tpl.defaultOptionImageSize)]
+                                  .optionClass;
+                              const optPlacement = opt.imagePlacement || 'below';
+                              const optSide = optPlacement === 'right' || optPlacement === 'left';
+                              const optSideDir = getFlexRowOrderForPlacement(optPlacement, isRtl);
 
-                            return (
-                              <div key={opt.id} className="flex items-start gap-1.5 text-[0.95em] min-w-0">
-                                <span className="font-bold text-slate-900 shrink-0">
-                                  ({getOptionLabel(oIdx, exam.language)})
-                                </span>
-                                <div
-                                  className={`flex-1 min-w-0 ${
-                                    opt.imageUrl && optSide
-                                      ? `flex items-center justify-between gap-2 ${optSideDir}`
-                                      : ''
-                                  }`}
-                                >
-                                  <div className="min-w-0">
-                                    <SafeRichContent html={opt.textHtml} />
-                                  </div>
-                                  {opt.imageUrl && (
-                                    <div
-                                      className={
-                                        optSide
-                                          ? 'shrink-0'
-                                          : optPlacement === 'center'
-                                          ? 'mt-1 flex justify-center'
-                                          : 'mt-1'
-                                      }
-                                      style={
-                                        optSide && hasPct
-                                          ? { width: `${Math.max(20, Math.min(60, Math.round(opt.imageScalePct! * 0.6)))}%` }
-                                          : undefined
-                                      }
-                                    >
-                                      <img
-                                        src={opt.imageUrl}
-                                        alt={`Option ${oIdx + 1}`}
-                                        referrerPolicy="no-referrer"
+                              return (
+                                <div key={opt.id} className="flex items-start gap-1.5 text-[0.95em] min-w-0">
+                                  <span className="font-bold text-slate-900 shrink-0">
+                                    ({getOptionLabel(oIdx, exam.language)})
+                                  </span>
+                                  <div
+                                    className={`flex-1 min-w-0 ${
+                                      opt.imageUrl && optSide
+                                        ? `flex items-center justify-between gap-2 ${optSideDir}`
+                                        : ''
+                                    }`}
+                                  >
+                                    <div className="min-w-0">
+                                      <SafeRichContent html={opt.textHtml} />
+                                    </div>
+                                    {opt.imageUrl && (
+                                      <div
+                                        className={
+                                          optSide
+                                            ? 'shrink-0'
+                                            : optPlacement === 'center'
+                                            ? 'mt-1 flex justify-center'
+                                            : 'mt-1'
+                                        }
                                         style={
-                                          !optSide && hasPct
-                                            ? { width: `${resolveMediaScalePct(opt.imageScalePct, opt.imageSize, tpl.defaultOptionImageSize)}%`, maxWidth: '100%', height: 'auto' }
+                                          optSide && hasPct
+                                            ? { width: `${Math.max(20, Math.min(60, Math.round(opt.imageScalePct! * 0.6)))}%` }
                                             : undefined
                                         }
-                                        className={`${
-                                          hasPct
-                                            ? optSide
-                                              ? 'w-full h-auto max-h-28'
-                                              : 'max-h-48'
-                                            : optImgClass
-                                        } rounded border border-slate-300 object-contain`}
-                                      />
-                                    </div>
-                                  )}
+                                      >
+                                        <img
+                                          src={opt.imageUrl}
+                                          alt={`Option ${oIdx + 1}`}
+                                          referrerPolicy="no-referrer"
+                                          style={
+                                            !optSide && hasPct
+                                              ? { width: `${resolveMediaScalePct(opt.imageScalePct, opt.imageSize, tpl.defaultOptionImageSize)}%`, maxWidth: '100%', height: 'auto' }
+                                              : undefined
+                                          }
+                                          className={`${
+                                            hasPct
+                                              ? optSide
+                                                ? 'w-full h-auto max-h-28'
+                                                : 'max-h-48'
+                                              : optImgClass
+                                          } rounded border border-slate-300 object-contain`}
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                              );
+                            })}
+                          </div>
+                          {q.type === 'mcq_justify' && !isExternalSheet && (
+                            <div className="mt-1.5 ms-6 text-xs text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                              {isRtl ? 'التعليل / التفسير:' : 'Justification / Reason:'}
+                            </div>
+                          )}
+                        </>
                       )}
 
                       {/* Word Bank Box (for Word Bank / Cloze Passage) */}
@@ -1999,6 +2006,11 @@ export function A4ExamRenderer({
                                   ))}
                                 </div>
                               )}
+                              {sq.type === 'mcq_justify' && !isExternalSheet && (
+                                <div className="mt-1 ms-4 text-[11px] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                                  {isRtl ? 'التعليل / التفسير:' : 'Justification / Reason:'}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -2017,6 +2029,7 @@ export function A4ExamRenderer({
                           ![
                             'mcq_single',
                             'mcq_multi',
+                            'mcq_justify',
                             'true_false',
                             'true_false_justify',
                             'assertion_reason',
@@ -2048,6 +2061,7 @@ export function A4ExamRenderer({
                           ![
                             'mcq_single',
                             'mcq_multi',
+                            'mcq_justify',
                             'true_false',
                             'true_false_justify',
                             'assertion_reason',

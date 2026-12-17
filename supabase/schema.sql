@@ -140,11 +140,15 @@ CREATE TABLE IF NOT EXISTS public.exams (
   language TEXT NOT NULL CHECK (language IN ('ar', 'en')) DEFAULT 'ar',
   description TEXT,
   folder_color TEXT DEFAULT '#1d4ed8',
+  sections JSONB NOT NULL DEFAULT '[]'::jsonb,
   template_config JSONB NOT NULL,
   is_locked BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.exams
+  ADD COLUMN IF NOT EXISTS sections JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 -- 10. Exam Sections
 CREATE TABLE IF NOT EXISTS public.exam_sections (
@@ -175,7 +179,11 @@ CREATE TABLE IF NOT EXISTS public.question_banks (
 CREATE TABLE IF NOT EXISTS public.questions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   teacher_id UUID NOT NULL REFERENCES public.teachers(id) ON DELETE CASCADE,
+  exam_id UUID REFERENCES public.exams(id) ON DELETE CASCADE,
+  section_id TEXT,
+  order_index INTEGER NOT NULL DEFAULT 0,
   bank_id UUID REFERENCES public.question_banks(id) ON DELETE SET NULL,
+  source_bank_question_id UUID,
   type TEXT NOT NULL,
   stem_html TEXT NOT NULL,
   image_url TEXT,
@@ -186,14 +194,22 @@ CREATE TABLE IF NOT EXISTS public.questions (
   physics_shape_id UUID,
   physics_placement TEXT CHECK (physics_placement IN ('below', 'side_end', 'side_start')) DEFAULT 'below',
   physics_scene JSONB,
+  chemistry_shape_id UUID,
+  chemistry_placement TEXT CHECK (chemistry_placement IN ('below', 'side_end', 'side_start')) DEFAULT 'below',
+  chemistry_scene JSONB,
+  algebra_shape_id UUID,
+  algebra_placement TEXT CHECK (algebra_placement IN ('below', 'side_end', 'side_start')) DEFAULT 'below',
+  algebra_scale_pct INTEGER DEFAULT 60,
+  algebra_scene JSONB,
   marks NUMERIC(6, 2) NOT NULL DEFAULT 1,
   difficulty TEXT NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard')) DEFAULT 'medium',
   bloom_level TEXT NOT NULL DEFAULT 'understand',
   subject TEXT,
   grade_level TEXT,
   language TEXT NOT NULL CHECK (language IN ('ar', 'en')) DEFAULT 'ar',
+  tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   learning_objective TEXT,
-  payload JSONB NOT NULL DEFAULT '{}'::jsonb, -- options, matchingPairs, orderingItems, classificationItems, wordBankWords, calloutCount, subQuestions
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb, -- options, matchingPairs, orderingItems, classificationItems, wordBankWords, calloutCount, subQuestions, tableData
   model_answer_html TEXT NOT NULL,
   rubric_html TEXT,
   answer_space_lines INTEGER DEFAULT 0,
@@ -205,12 +221,24 @@ CREATE TABLE IF NOT EXISTS public.questions (
 );
 
 ALTER TABLE public.questions
+  ADD COLUMN IF NOT EXISTS exam_id UUID REFERENCES public.exams(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS section_id TEXT,
+  ADD COLUMN IF NOT EXISTS order_index INTEGER NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS bank_id UUID REFERENCES public.question_banks(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS source_bank_question_id UUID,
   ADD COLUMN IF NOT EXISTS image_size TEXT DEFAULT 'medium',
   ADD COLUMN IF NOT EXISTS geometry_placement TEXT DEFAULT 'below',
   ADD COLUMN IF NOT EXISTS physics_shape_id UUID,
   ADD COLUMN IF NOT EXISTS physics_placement TEXT DEFAULT 'below',
-  ADD COLUMN IF NOT EXISTS physics_scene JSONB;
+  ADD COLUMN IF NOT EXISTS physics_scene JSONB,
+  ADD COLUMN IF NOT EXISTS chemistry_shape_id UUID,
+  ADD COLUMN IF NOT EXISTS chemistry_placement TEXT DEFAULT 'below',
+  ADD COLUMN IF NOT EXISTS chemistry_scene JSONB,
+  ADD COLUMN IF NOT EXISTS algebra_shape_id UUID,
+  ADD COLUMN IF NOT EXISTS algebra_placement TEXT DEFAULT 'below',
+  ADD COLUMN IF NOT EXISTS algebra_scale_pct INTEGER DEFAULT 60,
+  ADD COLUMN IF NOT EXISTS algebra_scene JSONB,
+  ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
 
 -- 13. Question Tags
 CREATE TABLE IF NOT EXISTS public.question_tags (
@@ -237,13 +265,17 @@ CREATE TABLE IF NOT EXISTS public.exam_versions (
   seed BIGINT NOT NULL,
   integrity_hash TEXT,
   strategy TEXT NOT NULL,
+  questions_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+  answer_key JSONB NOT NULL DEFAULT '[]'::jsonb,
   total_marks NUMERIC(6, 2) NOT NULL,
   difficulty_breakdown JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE public.exam_versions
-  ADD COLUMN IF NOT EXISTS integrity_hash TEXT;
+  ADD COLUMN IF NOT EXISTS integrity_hash TEXT,
+  ADD COLUMN IF NOT EXISTS questions_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS answer_key JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 -- 16. Version Questions
 CREATE TABLE IF NOT EXISTS public.version_questions (
@@ -366,6 +398,63 @@ CREATE TABLE IF NOT EXISTS public.physics_shapes (
   linked_exam_id UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 23b. Chemistry & Reactions Studio Shapes Personal Bank
+CREATE TABLE IF NOT EXISTS public.chemistry_shapes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id UUID NOT NULL REFERENCES public.teachers(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  domain TEXT NOT NULL CHECK (domain IN ('organic_structures', 'reactions_stoichiometry', 'electrochemistry_labs', 'atomic_bonding', 'thermodynamics_kinetics')) DEFAULT 'organic_structures',
+  grade_band TEXT NOT NULL CHECK (grade_band IN ('preparatory', 'secondary', 'university', 'general')) DEFAULT 'secondary',
+  category TEXT,
+  preset_key TEXT,
+  tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  scene JSONB NOT NULL,
+  preview_png_url TEXT,
+  linked_question_id UUID,
+  linked_exam_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 23c. Algebra Studio Personal Bank
+CREATE TABLE IF NOT EXISTS public.algebra_shapes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id UUID NOT NULL REFERENCES public.teachers(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  domain TEXT NOT NULL CHECK (domain IN ('foundations_arithmetic', 'linear_equations_systems', 'inequalities_intervals', 'polynomials_functions', 'complex_numbers_argand', 'matrices_determinants', 'sequences_conics')) DEFAULT 'polynomials_functions',
+  grade_band TEXT NOT NULL CHECK (grade_band IN ('primary', 'preparatory', 'secondary', 'university', 'general')) DEFAULT 'secondary',
+  category TEXT,
+  preset_key TEXT,
+  tags TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  scene JSONB NOT NULL,
+  preview_png_url TEXT,
+  linked_question_id UUID,
+  linked_exam_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 23d. Archived Exported Exam Papers Inside Folders
+CREATE TABLE IF NOT EXISTS public.exam_exports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  exam_id UUID NOT NULL REFERENCES public.exams(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES public.teachers(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  version_label TEXT NOT NULL,
+  export_format TEXT NOT NULL CHECK (export_format IN ('pdf', 'docx', 'print', 'snapshot')) DEFAULT 'pdf',
+  template_name TEXT NOT NULL DEFAULT '',
+  template_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+  exam_language TEXT NOT NULL CHECK (exam_language IN ('ar', 'en')) DEFAULT 'ar',
+  duration_minutes INTEGER NOT NULL DEFAULT 90,
+  total_marks NUMERIC(6, 2) NOT NULL DEFAULT 50,
+  sections JSONB NOT NULL DEFAULT '[]'::jsonb,
+  questions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  answer_key JSONB DEFAULT '[]'::jsonb,
+  seed BIGINT,
+  integrity_digest TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 24. Teacher Saved Custom Official Templates
@@ -504,6 +593,9 @@ ALTER TABLE public.addon_libraries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.teacher_installed_libraries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.geometry_shapes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.physics_shapes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chemistry_shapes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.algebra_shapes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_exports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.custom_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.graded_submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.banned_devices ENABLE ROW LEVEL SECURITY;
@@ -543,6 +635,9 @@ BEGIN
   DROP POLICY IF EXISTS "Teachers manage installed libraries" ON public.teacher_installed_libraries;
   DROP POLICY IF EXISTS "Teachers manage own geometry shapes" ON public.geometry_shapes;
   DROP POLICY IF EXISTS "Teachers manage own physics shapes" ON public.physics_shapes;
+  DROP POLICY IF EXISTS "Teachers manage own chemistry shapes" ON public.chemistry_shapes;
+  DROP POLICY IF EXISTS "Teachers manage own algebra shapes" ON public.algebra_shapes;
+  DROP POLICY IF EXISTS "Teachers manage own exam exports" ON public.exam_exports;
   DROP POLICY IF EXISTS "Teachers manage own custom templates" ON public.custom_templates;
   DROP POLICY IF EXISTS "Teachers manage own graded submissions" ON public.graded_submissions;
   DROP POLICY IF EXISTS "Admins only banned_devices" ON public.banned_devices;
@@ -718,6 +813,21 @@ CREATE POLICY "Teachers manage own physics shapes" ON public.physics_shapes
   USING ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin())
   WITH CHECK ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin());
 
+CREATE POLICY "Teachers manage own chemistry shapes" ON public.chemistry_shapes
+  FOR ALL
+  USING ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin())
+  WITH CHECK ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin());
+
+CREATE POLICY "Teachers manage own algebra shapes" ON public.algebra_shapes
+  FOR ALL
+  USING ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin())
+  WITH CHECK ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin());
+
+CREATE POLICY "Teachers manage own exam exports" ON public.exam_exports
+  FOR ALL
+  USING ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin())
+  WITH CHECK ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin());
+
 CREATE POLICY "Teachers manage own custom templates" ON public.custom_templates
   FOR ALL
   USING ((teacher_id = auth.uid() AND public.is_approved_teacher()) OR public.is_admin())
@@ -827,7 +937,15 @@ VALUES
     'رسم الحلقات السداسية والروابط التساهمية والمعادلات الموزونة.',
     'Hexagonal rings, bonds, reaction arrows, and balanced equations.',
     'مخصصة لمعلمي الكيمياء والعلوم فقط.', 'Intended for Chemistry & Science educators.',
-    'science', 'معلمو الكيمياء والعلوم', 'Chemistry & Science Teachers', 'FlaskConical', FALSE, FALSE, 5, '0.8.0-beta'
+    'science', 'معلمو الكيمياء والعلوم', 'Chemistry & Science Teachers', 'FlaskConical', TRUE, FALSE, 5, '2.0.0'
+  ),
+  (
+    'lib_algebra_studio', 'algebra_studio',
+    'مكتبة الجبر المتخصصة (من التأسيس حتى المصفوفات وأرجاند)', 'Specialized Algebra Studio',
+    'استوديو جبر متكامل ثنائي اللغة للمعادلات، المصفوفات، الأعداد المركبة، والمتسلسلات.',
+    'Full bilingual algebra studio for equations, matrices, complex numbers, and sequences.',
+    'مخصصة لمعلمي الرياضيات والجبر.', 'Intended for Mathematics & Algebra educators.',
+    'math', 'معلمو الرياضيات والجبر', 'Math & Algebra Educators', 'Sigma', TRUE, TRUE, 0, '2.1.0'
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -883,13 +1001,17 @@ CREATE POLICY "Admins only app_cloud_snapshots" ON public.app_cloud_snapshots
 CREATE INDEX IF NOT EXISTS idx_exams_teacher_id ON public.exams(teacher_id);
 CREATE INDEX IF NOT EXISTS idx_question_banks_teacher_id ON public.question_banks(teacher_id);
 CREATE INDEX IF NOT EXISTS idx_questions_teacher_id ON public.questions(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_questions_exam_id ON public.questions(exam_id);
 CREATE INDEX IF NOT EXISTS idx_questions_bank_id ON public.questions(bank_id);
 CREATE INDEX IF NOT EXISTS idx_exam_questions_exam_order ON public.exam_questions(exam_id, order_index);
 CREATE INDEX IF NOT EXISTS idx_exam_versions_exam_id ON public.exam_versions(exam_id);
+CREATE INDEX IF NOT EXISTS idx_exam_exports_exam_id ON public.exam_exports(exam_id);
 CREATE INDEX IF NOT EXISTS idx_graded_submissions_exam_id ON public.graded_submissions(exam_id);
 CREATE INDEX IF NOT EXISTS idx_graded_submissions_essay_status ON public.graded_submissions(teacher_id, essay_status);
 CREATE INDEX IF NOT EXISTS idx_geometry_shapes_teacher_id ON public.geometry_shapes(teacher_id);
 CREATE INDEX IF NOT EXISTS idx_physics_shapes_teacher_id ON public.physics_shapes(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_chemistry_shapes_teacher_id ON public.chemistry_shapes(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_algebra_shapes_teacher_id ON public.algebra_shapes(teacher_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_id ON public.audit_logs(actor_id);
 CREATE INDEX IF NOT EXISTS idx_banned_devices_device_id ON public.banned_devices(device_id);
 CREATE INDEX IF NOT EXISTS idx_threat_events_created_at ON public.threat_events(created_at DESC);

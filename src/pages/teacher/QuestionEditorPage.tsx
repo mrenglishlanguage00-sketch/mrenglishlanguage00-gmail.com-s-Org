@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,12 +6,15 @@ import {
   CheckCircle2,
   CheckSquare,
   ClipboardPaste,
+  Database,
   Eye,
   EyeOff,
+  FolderPlus,
   ImagePlus,
   Palette,
   Plus,
   Save,
+  Search,
   Sparkles,
   Table2,
   Trash2,
@@ -55,6 +58,7 @@ interface QuestionEditorPageProps {
   initialBankId?: string | null;
   initialQuestion?: Question | null;
   initialType?: QuestionType;
+  onBankCreated?: (bank: QuestionBank) => void;
   onCancel: () => void;
   onSaved: (q: Question) => void;
   onSavedAndAddAnother?: (q: Question) => void;
@@ -63,6 +67,19 @@ interface QuestionEditorPageProps {
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 }
+
+function createFreshMcqOptions(count: number): QuestionOption[] {
+  const safeCount = Math.max(3, Math.min(6, count));
+  return Array.from({ length: safeCount }, () => ({
+    id: makeId('opt'),
+    textHtml: '',
+    isCorrect: false,
+  }));
+}
+
+const NO_RUBRIC_TYPES: QuestionType[] = ['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'];
+const LINED_DEFAULT_TYPES: QuestionType[] = ['short_essay', 'long_essay', 'cause_effect', 'translation'];
+
 
 interface ParsedMcqResult {
   stem: string;
@@ -130,10 +147,6 @@ function parseRawMcqText(raw: string): ParsedMcqResult | null {
     }
   }
 
-  if (!extractedOpts.some((o) => o.isCorrect)) {
-    extractedOpts[0].isCorrect = true;
-  }
-
   return {
     stem: stemLines.join(' ').trim() || bodyLines[0],
     options: extractedOpts.map((o) => ({ text: o.text, isCorrect: o.isCorrect })),
@@ -146,6 +159,7 @@ export function QuestionEditorPage({
   initialBankId,
   initialQuestion,
   initialType,
+  onBankCreated,
   onCancel,
   onSaved,
   onSavedAndAddAnother,
@@ -154,16 +168,32 @@ export function QuestionEditorPage({
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
   const prefs = user?.preferences;
-  const activeBankObj = useMemo(
-    () => (banks || []).find((b) => b.id === (initialQuestion?.bankId || initialBankId || '')),
-    [banks, initialQuestion?.bankId, initialBankId]
-  );
+  const requireBank = prefs?.requireBankSelection !== false;
+  const autoSyncModelAnswer = prefs?.autoSyncMcqModelAnswer !== false;
+  const defaultMcqOptionCount = Math.max(3, Math.min(5, prefs?.defaultMcqOptionCount || 4));
+  const defaultMarksVal = Math.max(0.5, Number(prefs?.defaultMarksPerQuestion) || 2);
 
-  const [type, setType] = useState<QuestionType>(
-    initialQuestion?.type || initialType || prefs?.defaultQuestionType || 'mcq_single'
-  );
+  const [localBanks, setLocalBanks] = useState<QuestionBank[]>(banks || []);
+  useEffect(() => {
+    setLocalBanks(banks || []);
+  }, [banks]);
+
+  const initialResolvedType: QuestionType =
+    initialQuestion?.type || initialType || prefs?.defaultQuestionType || 'mcq_single';
+
+  const [type, setType] = useState<QuestionType>(initialResolvedType);
   const [bankId, setBankId] = useState<string>(
-    initialQuestion?.bankId || initialBankId || ''
+    initialQuestion?.bankId || initialBankId || (!exam && (banks || []).length === 1 ? banks![0].id : '')
+  );
+  const [quickBankOpen, setQuickBankOpen] = useState(false);
+  const [quickBankTitle, setQuickBankTitle] = useState('');
+  const [quickBankSubject, setQuickBankSubject] = useState('');
+  const [creatingBank, setCreatingBank] = useState(false);
+  const [qTypeSearch, setQTypeSearch] = useState('');
+
+  const activeBankObj = useMemo(
+    () => localBanks.find((b) => b.id === bankId),
+    [localBanks, bankId]
   );
   const [sectionId, setSectionId] = useState<string>(
     initialQuestion?.sectionId || exam?.sections[0]?.id || 'default'
@@ -224,7 +254,7 @@ export function QuestionEditorPage({
     initialQuestion?.algebraScalePct ?? 55
   );
   const [attachedAlgebraScene, setAttachedAlgebraScene] = useState(initialQuestion?.algebraScene);
-  const [marks, setMarks] = useState<number>(initialQuestion?.marks || 2);
+  const [marks, setMarks] = useState<number>(initialQuestion?.marks ?? defaultMarksVal);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(
     initialQuestion?.difficulty || prefs?.defaultDifficulty || 'medium'
   );
@@ -244,12 +274,7 @@ export function QuestionEditorPage({
   const [learningObjective, setLearningObjective] = useState(initialQuestion?.learningObjective || '');
 
   const [options, setOptions] = useState<QuestionOption[]>(
-    initialQuestion?.options || [
-      { id: makeId('opt'), textHtml: '', isCorrect: true },
-      { id: makeId('opt'), textHtml: '', isCorrect: false },
-      { id: makeId('opt'), textHtml: '', isCorrect: false },
-      { id: makeId('opt'), textHtml: '', isCorrect: false },
-    ]
+    initialQuestion?.options || createFreshMcqOptions(defaultMcqOptionCount)
   );
 
   const [correctBoolean, setCorrectBoolean] = useState<boolean>(
@@ -282,7 +307,7 @@ export function QuestionEditorPage({
         stemHtml: '',
         marks: 2,
         options: [
-          { id: makeId('sqo'), textHtml: '', isCorrect: true },
+          { id: makeId('sqo'), textHtml: '', isCorrect: false },
           { id: makeId('sqo'), textHtml: '', isCorrect: false },
         ],
         modelAnswerHtml: '',
@@ -292,7 +317,10 @@ export function QuestionEditorPage({
 
   const [modelAnswerHtml, setModelAnswerHtml] = useState(initialQuestion?.modelAnswerHtml || '<p></p>');
   const [rubricHtml, setRubricHtml] = useState(initialQuestion?.rubricHtml || '');
-  const [answerSpaceLines, setAnswerSpaceLines] = useState<number>(initialQuestion?.answerSpaceLines || 0);
+  const [answerSpaceLines, setAnswerSpaceLines] = useState<number>(
+    initialQuestion?.answerSpaceLines ??
+      (LINED_DEFAULT_TYPES.includes(initialResolvedType) ? Number(prefs?.defaultAnswerSpaceLines) || 0 : 0)
+  );
   const [drawingBoxHeightMm, setDrawingBoxHeightMm] = useState<number>(initialQuestion?.drawingBoxHeightMm || 0);
   const [wordBankWords, setWordBankWords] = useState<string[]>(
     initialQuestion?.wordBankWords && initialQuestion.wordBankWords.length > 0
@@ -354,13 +382,62 @@ export function QuestionEditorPage({
     ];
   });
 
-  const isMcq = type === 'mcq_single' || type === 'mcq_multi';
+  const isMcq = type === 'mcq_single' || type === 'mcq_multi' || type === 'mcq_justify';
+  const showGradingRubric = !NO_RUBRIC_TYPES.includes(type);
   const isParentPassage = type === 'reading_passage' || type === 'case_study';
   const isTableQuestion =
     type === 'regular_table' ||
     type === 'table_completion' ||
     type === 'data_table' ||
     type === 'comparison';
+
+  const filteredQuestionTypes = useMemo(() => {
+    const q = qTypeSearch.trim().toLowerCase();
+    return QUESTION_TYPES.filter((qt) => {
+      if (qt.value === type) return true;
+      const catOk = typeCategoryFilter === 'all' || qt.category === typeCategoryFilter;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        qt.labelAr.toLowerCase().includes(q) ||
+        qt.labelEn.toLowerCase().includes(q) ||
+        qt.value.toLowerCase().includes(q)
+      );
+    });
+  }, [qTypeSearch, typeCategoryFilter, type]);
+
+  const handleQuickCreateBank = async () => {
+    const title = quickBankTitle.trim();
+    if (!title) {
+      notify(isAr ? 'أدخل اسم بنك الأسئلة الجديد أولاً' : 'Enter a bank name first', 'error');
+      return;
+    }
+    setCreatingBank(true);
+    try {
+      const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          subject: quickBankSubject.trim() || subject.trim(),
+          gradeLevel: gradeLevel.trim(),
+          language: qLang,
+          color: '#1d4ed8',
+        }),
+      });
+      setLocalBanks((prev) => [res.bank, ...prev.filter((b) => b.id !== res.bank.id)]);
+      setBankId(res.bank.id);
+      if (!subject && res.bank.subject) setSubject(res.bank.subject);
+      onBankCreated?.(res.bank);
+      setQuickBankTitle('');
+      setQuickBankSubject('');
+      setQuickBankOpen(false);
+      notify(isAr ? `تم إنشاء بنك "${res.bank.title}" وربطه بالسؤال` : `Created bank "${res.bank.title}"`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Bank creation failed', 'error');
+    } finally {
+      setCreatingBank(false);
+    }
+  };
 
   const resizeTblGrid = (nextR: number, nextC: number) => {
     const rClamped = Math.max(2, Math.min(8, nextR));
@@ -482,18 +559,25 @@ export function QuestionEditorPage({
     const isEnQ = qLang === 'en';
     if (blueprint === 'mcq4') {
       setType('mcq_single');
-      setMarks(2);
+      setMarks(defaultMarksVal);
       setBloomLevel('understand');
       setAnswerSpaceLines(0);
       setDrawingBoxHeightMm(0);
       setStemHtml(isEnQ ? '<p>Choose the correct answer for the following:</p>' : '<p>اختر الإجابة الصحيحة مما يلي:</p>');
       setOptions([
-        { id: makeId('opt'), textHtml: isEnQ ? '<p>Option A</p>' : '<p>الاختيار الأول</p>', isCorrect: true },
+        { id: makeId('opt'), textHtml: isEnQ ? '<p>Option A</p>' : '<p>الاختيار الأول</p>', isCorrect: false },
         { id: makeId('opt'), textHtml: isEnQ ? '<p>Option B</p>' : '<p>الاختيار الثاني</p>', isCorrect: false },
         { id: makeId('opt'), textHtml: isEnQ ? '<p>Option C</p>' : '<p>الاختيار الثالث</p>', isCorrect: false },
         { id: makeId('opt'), textHtml: isEnQ ? '<p>Option D</p>' : '<p>الاختيار الرابع</p>', isCorrect: false },
       ]);
-      setModelAnswerHtml(isEnQ ? '<p>Option A</p>' : '<p>الاختيار الأول</p>');
+      setModelAnswerHtml('<p></p>');
+      notify(
+        isAr
+          ? 'تم تطبيق قالب الاختيار من متعدد — حدّد الإجابة الصحيحة بالنقر عليها.'
+          : 'MCQ blueprint applied — click the correct choice to set the key.',
+        'info'
+      );
+      return;
     } else if (blueprint === 'tf_justify') {
       setType('true_false_justify');
       setMarks(2);
@@ -672,13 +756,30 @@ export function QuestionEditorPage({
       isCorrect: o.isCorrect,
     }));
     setOptions(nextOpts);
-    const correctOpt = parsed.options.find((o) => o.isCorrect) || parsed.options[0];
-    setModelAnswerHtml(`<p>${esc(correctOpt.text)}</p>`);
+    const markedOpts = nextOpts
+      .map((opt, idx) => ({ opt, idx }))
+      .filter(({ opt }) => opt.isCorrect);
+    if (markedOpts.length > 0) {
+      const parts = markedOpts.map(({ opt, idx }) => {
+        const letter = getOptionLabel(idx, qLang);
+        const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
+        return plain ? `(${letter}) ${plain}` : `(${letter})`;
+      });
+      setModelAnswerHtml(`<p>${parts.map(esc).join(' — ')}</p>`);
+    } else {
+      setModelAnswerHtml('<p></p>');
+    }
     setPasteModalOpen(false);
     setRawPasteText('');
     notify(
-      isAr ? `تم استخلاص رأس السؤال و${nextOpts.length} اختيارات بنجاح` : `Extracted stem and ${nextOpts.length} options`,
-      'success'
+      markedOpts.length > 0
+        ? isAr
+          ? `تم استخلاص رأس السؤال و${nextOpts.length} اختيارات بنجاح`
+          : `Extracted stem and ${nextOpts.length} options`
+        : isAr
+        ? `تم استخلاص ${nextOpts.length} اختيارات — حدّد الاختيار الصحيح الآن`
+        : `Extracted ${nextOpts.length} options — mark the correct choice now`,
+      markedOpts.length > 0 ? 'success' : 'info'
     );
   };
 
@@ -839,6 +940,48 @@ export function QuestionEditorPage({
     }
   };
 
+  const syncModelAnswerFromMcq = (nextOptions: QuestionOption[], targetType: QuestionType) => {
+    if (!autoSyncModelAnswer) return;
+    const correctOpts = nextOptions
+      .map((opt, idx) => ({ opt, idx }))
+      .filter(({ opt }) => opt.isCorrect);
+    if (correctOpts.length === 0) {
+      setModelAnswerHtml('<p></p>');
+      return;
+    }
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const parts = correctOpts.map(({ opt, idx }) => {
+      const letter = getOptionLabel(idx, qLang);
+      const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
+      return plain ? `(${letter}) ${plain}` : `(${letter})`;
+    });
+    const suffix =
+      targetType === 'mcq_justify'
+        ? qLang === 'en'
+          ? ' — Justification: '
+          : ' — التعليل: '
+        : '';
+    setModelAnswerHtml(`<p>${parts.map(esc).join(' — ')}${esc(suffix)}</p>`);
+  };
+
+  const syncModelAnswerFromBoolean = (val: boolean, targetType: QuestionType) => {
+    if (!autoSyncModelAnswer) return;
+    const ans = val
+      ? qLang === 'en'
+        ? 'True (✓)'
+        : 'صح (✓)'
+      : qLang === 'en'
+      ? 'False (✗)'
+      : 'خطأ (✗)';
+    const suffix =
+      targetType === 'true_false_justify'
+        ? qLang === 'en'
+          ? ' — Justification: '
+          : ' — التعليل: '
+        : '';
+    setModelAnswerHtml(`<p>${ans}${suffix}</p>`);
+  };
+
   const handleSyncModelAnswerFromObjective = () => {
     if (isMcq) {
       const correctOpts = options
@@ -851,10 +994,16 @@ export function QuestionEditorPage({
       const parts = correctOpts.map(({ opt, idx }) => {
         const letter = getOptionLabel(idx, qLang);
         const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
-        return plain ? `${letter}) ${plain}` : letter;
+        return plain ? `(${letter}) ${plain}` : `(${letter})`;
       });
       const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      setModelAnswerHtml(`<p>${parts.map(esc).join(' — ')}</p>`);
+      const suffix =
+        type === 'mcq_justify'
+          ? qLang === 'en'
+            ? ' — Justification: '
+            : ' — التعليل: '
+          : '';
+      setModelAnswerHtml(`<p>${parts.map(esc).join(' — ')}${esc(suffix)}</p>`);
       notify(isAr ? 'تم استخراج نموذج الإجابة من الاختيار الصحيح' : 'Model answer synced from marked choice(s)', 'success');
     } else if (type === 'true_false' || type === 'true_false_justify') {
       const ans = correctBoolean
@@ -864,7 +1013,13 @@ export function QuestionEditorPage({
         : qLang === 'en'
         ? 'False (✗)'
         : 'خطأ (✗)';
-      setModelAnswerHtml(`<p>${ans}</p>`);
+      const suffix =
+        type === 'true_false_justify'
+          ? qLang === 'en'
+            ? ' — Justification: '
+            : ' — التعليل: '
+          : '';
+      setModelAnswerHtml(`<p>${ans}${suffix}</p>`);
       notify(isAr ? 'تم تحديث نموذج الإجابة تلقائياً' : 'Model answer synced', 'success');
     }
   };
@@ -891,12 +1046,7 @@ export function QuestionEditorPage({
     setAttachedAlgebraShapeId(undefined);
     setAttachedAlgebraScene(undefined);
     setAlgebraScalePct(55);
-    setOptions([
-      { id: makeId('opt'), textHtml: '', isCorrect: true },
-      { id: makeId('opt'), textHtml: '', isCorrect: false },
-      { id: makeId('opt'), textHtml: '', isCorrect: false },
-      { id: makeId('opt'), textHtml: '', isCorrect: false },
-    ]);
+    setOptions(createFreshMcqOptions(defaultMcqOptionCount));
     setCorrectBoolean(true);
     setMatchingPairs([
       { id: makeId('mp'), promptHtml: '', matchHtml: '' },
@@ -918,10 +1068,30 @@ export function QuestionEditorPage({
   };
 
   const submitQuestion = async (stayAndAddAnother: boolean) => {
+    const targetExamId = exam?.id || initialQuestion?.examId;
+    if (!targetExamId && requireBank && !bankId) {
+      notify(
+        isAr
+          ? 'يرجى اختيار بنك أسئلة محدد لحفظ السؤال داخله أو إنشاء بنك جديد في الخطوة 1.'
+          : 'Please select a Question Bank (or quick-create one in Step 1) before saving.',
+        'error'
+      );
+      return;
+    }
+
     const plainStem = stemHtml.replace(/<[^>]+>/g, '').trim();
     const plainAnswer = modelAnswerHtml.replace(/<[^>]+>/g, '').trim();
     if (!plainStem && !imageUrl && !attachedGeometryScene && !attachedPhysicsScene && !attachedChemistryScene && !attachedAlgebraScene) {
       notify(isAr ? 'يرجى كتابة نص السؤال أو إرفاق صورة.' : 'Question stem text or image is required.', 'error');
+      return;
+    }
+    if (isMcq && !options.some((o) => o.isCorrect)) {
+      notify(
+        isAr
+          ? 'يرجى النقر على الاختيار الصحيح في سؤال الاختيار من متعدد أولاً.'
+          : 'Please mark the correct option in the MCQ builder before saving.',
+        'error'
+      );
       return;
     }
     if (!plainAnswer) {
@@ -942,7 +1112,7 @@ export function QuestionEditorPage({
         .filter(Boolean);
 
       const payload: Partial<Question> = {
-        examId: exam?.id || initialQuestion?.examId,
+        examId: targetExamId,
         bankId: bankId || undefined,
         sectionId: exam ? sectionId : initialQuestion?.sectionId,
         type,
@@ -988,7 +1158,7 @@ export function QuestionEditorPage({
         calloutCount:
           type === 'map_chart_label' || type === 'diagram_label' ? Math.max(0, Number(calloutCount) || 0) : undefined,
         modelAnswerHtml,
-        rubricHtml: rubricHtml.replace(/<[^>]+>/g, '').trim() ? rubricHtml : undefined,
+        rubricHtml: showGradingRubric && rubricHtml.replace(/<[^>]+>/g, '').trim() ? rubricHtml : undefined,
         answerSpaceLines: Number(answerSpaceLines) || 0,
         drawingBoxHeightMm: Number(drawingBoxHeightMm) || 0,
         forceNewPageBefore,
@@ -1033,6 +1203,7 @@ export function QuestionEditorPage({
     await submitQuestion(false);
   };
 
+  const hasBankSelected = Boolean(exam?.id || initialQuestion?.examId || !requireBank || bankId);
   const hasStemContent = Boolean(
     stemHtml.replace(/<[^>]+>/g, '').trim() ||
       imageUrl ||
@@ -1126,6 +1297,12 @@ export function QuestionEditorPage({
         <span className="font-bold text-slate-700 dark:text-slate-200">
           {isAr ? 'تحقق الجاهزية:' : 'Readiness:'}
         </span>
+        {!exam && !initialQuestion?.examId && (
+          <span className={`inline-flex items-center gap-1 font-medium ${hasBankSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+            {hasBankSelected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+            <span>{isAr ? 'بنك الأسئلة (إلزامي)' : 'Question Bank (Required)'}</span>
+          </span>
+        )}
         <span className={`inline-flex items-center gap-1 font-medium ${hasStemContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
           {hasStemContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
           <span>{isAr ? 'رأس السؤال' : 'Question Stem'}</span>
@@ -1338,69 +1515,76 @@ export function QuestionEditorPage({
             })()}
 
             {isMcq && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 ps-6 text-[13px]">
-                {options.map((opt, oIdx) => {
-                  const optPlacement = opt.imagePlacement || 'below';
-                  const optSide = optPlacement === 'right' || optPlacement === 'left';
-                  const optPct = resolveMediaScalePct(
-                    opt.imageScalePct,
-                    opt.imageSize,
-                    exam?.template.defaultOptionImageSize || prefs?.defaultOptionImageSize
-                  );
-                  const qRtl = qLang === 'ar';
-                  const optRowCls =
-                    optPlacement === 'right'
-                      ? qRtl
-                        ? 'flex-row-reverse'
-                        : 'flex-row'
-                      : qRtl
-                      ? 'flex-row'
-                      : 'flex-row-reverse';
-                  return (
-                    <div key={opt.id} className="flex items-start gap-2 min-w-0">
-                      <span className="font-bold shrink-0">{getOptionLabel(oIdx, qLang)})</span>
-                      <div
-                        className={`flex-1 min-w-0 ${
-                          opt.imageUrl && optSide ? `flex items-center justify-between gap-2 ${optRowCls}` : 'space-y-1'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <SafeRichContent html={opt.textHtml} />
-                        </div>
-                        {opt.imageUrl && (
-                          <div
-                            className={
-                              optSide
-                                ? 'shrink-0'
-                                : optPlacement === 'center'
-                                ? 'flex justify-center'
-                                : ''
-                            }
-                            style={
-                              optSide
-                                ? { width: `${Math.max(20, Math.min(60, Math.round(optPct * 0.6)))}%` }
-                                : undefined
-                            }
-                          >
-                            <img
-                              src={opt.imageUrl}
-                              alt=""
-                              referrerPolicy="no-referrer"
+              <div className="space-y-2 ps-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13px]">
+                  {options.map((opt, oIdx) => {
+                    const optPlacement = opt.imagePlacement || 'below';
+                    const optSide = optPlacement === 'right' || optPlacement === 'left';
+                    const optPct = resolveMediaScalePct(
+                      opt.imageScalePct,
+                      opt.imageSize,
+                      exam?.template.defaultOptionImageSize || prefs?.defaultOptionImageSize
+                    );
+                    const qRtl = qLang === 'ar';
+                    const optRowCls =
+                      optPlacement === 'right'
+                        ? qRtl
+                          ? 'flex-row-reverse'
+                          : 'flex-row'
+                        : qRtl
+                        ? 'flex-row'
+                        : 'flex-row-reverse';
+                    return (
+                      <div key={opt.id} className="flex items-start gap-2 min-w-0">
+                        <span className="font-bold shrink-0">{getOptionLabel(oIdx, qLang)})</span>
+                        <div
+                          className={`flex-1 min-w-0 ${
+                            opt.imageUrl && optSide ? `flex items-center justify-between gap-2 ${optRowCls}` : 'space-y-1'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <SafeRichContent html={opt.textHtml} />
+                          </div>
+                          {opt.imageUrl && (
+                            <div
+                              className={
+                                optSide
+                                  ? 'shrink-0'
+                                  : optPlacement === 'center'
+                                  ? 'flex justify-center'
+                                  : ''
+                              }
                               style={
-                                !optSide
-                                  ? { width: `${optPct}%`, maxWidth: '100%', height: 'auto' }
+                                optSide
+                                  ? { width: `${Math.max(20, Math.min(60, Math.round(optPct * 0.6)))}%` }
                                   : undefined
                               }
-                              className={`${
-                                optSide ? 'w-full h-auto max-h-28' : 'max-h-48'
-                              } object-contain rounded border border-slate-200`}
-                            />
-                          </div>
-                        )}
+                            >
+                              <img
+                                src={opt.imageUrl}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                style={
+                                  !optSide
+                                    ? { width: `${optPct}%`, maxWidth: '100%', height: 'auto' }
+                                    : undefined
+                                }
+                                className={`${
+                                  optSide ? 'w-full h-auto max-h-28' : 'max-h-48'
+                                } object-contain rounded border border-slate-200`}
+                              />
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+                {type === 'mcq_justify' && (
+                  <div className="text-xs text-slate-600 border-b border-dotted border-slate-400 pb-1 pt-1">
+                    {qLang === 'ar' ? 'التعليل / التفسير:' : 'Justification / Reason:'}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1476,14 +1660,21 @@ export function QuestionEditorPage({
                       </div>
                       <span className="text-xs text-slate-600 tabular-nums shrink-0">[{sq.marks}]</span>
                     </div>
-                    {sq.type === 'mcq_single' && sq.options && (
-                      <div className="grid grid-cols-2 gap-1.5 ps-4 text-xs">
-                        {sq.options.map((so, soIdx) => (
-                          <div key={so.id} className="flex items-start gap-1">
-                            <strong className="shrink-0">{getOptionLabel(soIdx, qLang)})</strong>
-                            <SafeRichContent html={so.textHtml} className="min-w-0" />
+                    {(sq.type === 'mcq_single' || sq.type === 'mcq_justify') && sq.options && (
+                      <div className="space-y-1 ps-4">
+                        <div className="grid grid-cols-2 gap-1.5 text-xs">
+                          {sq.options.map((so, soIdx) => (
+                            <div key={so.id} className="flex items-start gap-1">
+                              <strong className="shrink-0">{getOptionLabel(soIdx, qLang)})</strong>
+                              <SafeRichContent html={so.textHtml} className="min-w-0" />
+                            </div>
+                          ))}
+                        </div>
+                        {sq.type === 'mcq_justify' && (
+                          <div className="text-[11px] text-slate-600 border-b border-dotted border-slate-400 pb-0.5">
+                            {qLang === 'ar' ? 'التعليل:' : 'Justification:'}
                           </div>
-                        ))}
+                        )}
                       </div>
                     )}
                   </div>
@@ -1576,25 +1767,207 @@ export function QuestionEditorPage({
         </div>
       )}
 
-      {/* Quick Accessible Paper Question Type Strip */}
-      <div className="p-4 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-            {isAr ? 'اختر نوع السؤال الورقي بسرعة (بضغطة واحدة):' : 'Quick Paper Question Types (1-Click):'}
-          </span>
-          <span className="text-[11px] text-slate-500">
-            {isAr ? 'جميع الأسئلة مهيأة للطباعة A4 وتعدد النماذج تلقائياً' : 'Optimized for A4 printing & multi-version mixing'}
-          </span>
+      {/* STAGE 1: Destination & Strict Question Bank Binding */}
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+              1
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-950 dark:text-white">
+                {isAr ? 'الوجهة وحفظ السؤال (المجلد أو بنك الأسئلة)' : 'Destination & Question Bank Binding'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {exam
+                  ? isAr
+                    ? 'حدد القسم داخل الامتحان، ويمكنك أيضاً ربط نسخة من السؤال بأحد بنوك الأسئلة.'
+                    : 'Choose the exam section and optionally archive a linked copy in a Question Bank.'
+                  : isAr
+                  ? 'كل سؤال خارج الامتحانات يجب ربطه ببنك أسئلة منظم لسهولة البحث والتوليد.'
+                  : 'Questions authored outside an exam must belong to an organized Question Bank.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQuickBankOpen((p) => !p)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+          >
+            <FolderPlus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+            <span>{isAr ? 'إنشاء بنك أسئلة جديد' : 'Quick Create Bank'}</span>
+          </button>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {exam && exam.sections.length > 0 && (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {isAr ? 'القسم داخل مجلد الامتحان' : 'Exam Section'}
+              </label>
+              <select
+                value={sectionId}
+                onChange={(e) => setSectionId(e.target.value)}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              >
+                {exam.sections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className={`space-y-1.5 ${!exam || exam.sections.length === 0 ? 'md:col-span-2' : ''}`}>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <Database className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+              <span>
+                {exam
+                  ? isAr
+                    ? 'نسخ في بنك الأسئلة (اختياري)'
+                    : 'Also Link to Question Bank (Optional)'
+                  : isAr
+                  ? 'بنك الأسئلة المستهدف (إلزامي)'
+                  : 'Target Question Bank (Required)'}
+              </span>
+            </label>
+            <select
+              value={bankId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setBankId(nextId);
+                const found = localBanks.find((b) => b.id === nextId);
+                if (found) {
+                  if (!subject && found.subject) setSubject(found.subject);
+                  if (!gradeLevel && found.gradeLevel) setGradeLevel(found.gradeLevel);
+                }
+              }}
+              className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-slate-950 ${
+                !exam && !initialQuestion?.examId && requireBank && !bankId
+                  ? 'border-amber-500 ring-1 ring-amber-400/40'
+                  : 'border-slate-300 dark:border-slate-700'
+              }`}
+            >
+              <option value="">
+                {exam || initialQuestion?.examId
+                  ? isAr
+                    ? 'داخل هذا الامتحان فقط (بدون ربط ببنك)'
+                    : 'This Exam Only (No Bank Link)'
+                  : requireBank
+                  ? isAr
+                    ? '— اختر بنك الأسئلة (إلزامي) أو أنشئ بنكاً جديداً —'
+                    : '— Select a Question Bank (Required) —'
+                  : isAr
+                  ? 'الأرشيف العام'
+                  : 'General Archive'}
+              </option>
+              {localBanks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.title} {b.subject ? `· ${b.subject}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {quickBankOpen && (
+          <div className="p-3.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20 flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
+            <div className="flex-1 space-y-1">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                {isAr ? 'اسم البنك الجديد *' : 'New Bank Name *'}
+              </label>
+              <input
+                type="text"
+                value={quickBankTitle}
+                onChange={(e) => setQuickBankTitle(e.target.value)}
+                placeholder={isAr ? 'مثال: بنك الفيزياء — الفصل الدراسي الأول' : 'e.g. Physics — Term 1 Bank'}
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+            </div>
+            <div className="sm:w-48 space-y-1">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                {isAr ? 'المادة (اختياري)' : 'Subject (Optional)'}
+              </label>
+              <input
+                type="text"
+                value={quickBankSubject}
+                onChange={(e) => setQuickBankSubject(e.target.value)}
+                placeholder={isAr ? 'الفيزياء / الجبر...' : 'Physics / Algebra...'}
+                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={creatingBank}
+                onClick={handleQuickCreateBank}
+                className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap"
+              >
+                {creatingBank ? '...' : isAr ? 'إنشاء واختيار' : 'Create & Select'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickBankOpen(false)}
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700"
+              >
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* STAGE 2: Question Type Picker with Live Search across all 45 types */}
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+              2
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-950 dark:text-white">
+                {isAr ? `نوع السؤال الورقي (${QUESTION_TYPES.length} نوعاً متاحاً)` : `Question Type (${QUESTION_TYPES.length} Formats)`}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isAr
+                  ? 'اختر من الأزرار السريعة أو ابحث باسم أي نوع (مثل: تعليل، جدول، مصفوفات، برهان، قطعة)'
+                  : 'Pick a quick format or search across all 45 paper question types'}
+              </p>
+            </div>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <input
+              type="text"
+              value={qTypeSearch}
+              onChange={(e) => setQTypeSearch(e.target.value)}
+              placeholder={isAr ? 'ابحث في أنواع الأسئلة (45 نوعاً)...' : 'Search 45 question types...'}
+              className="w-full ps-8 pe-8 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+            />
+            {qTypeSearch && (
+              <button
+                type="button"
+                onClick={() => setQTypeSearch('')}
+                className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           {(
             [
               { val: 'mcq_single' as const, ar: 'اختر من متعدد', en: 'Multiple Choice' },
+              { val: 'mcq_justify' as const, ar: 'اختر مع التعليل', en: 'MCQ + Justification' },
               { val: 'true_false' as const, ar: 'صح وخطأ', en: 'True / False' },
+              { val: 'true_false_justify' as const, ar: 'صح/خطأ مع التعليل', en: 'T/F + Justification' },
               { val: 'fill_blank' as const, ar: 'أكمل الفراغ', en: 'Fill in Blank' },
               { val: 'regular_table' as const, ar: 'جدول بيانات عادي', en: 'Regular Table' },
               { val: 'table_completion' as const, ar: 'جدول بيانات تفاعلي', en: 'Table Completion' },
-              { val: 'data_table' as const, ar: 'تحليل جدول بيانات', en: 'Data Table Analysis' },
               { val: 'comparison' as const, ar: 'مقارنة في جدول', en: 'Table Comparison' },
               { val: 'short_essay' as const, ar: 'مقالي قصير', en: 'Short Essay' },
               { val: 'long_essay' as const, ar: 'مقالي مطوّل', en: 'Long Essay' },
@@ -1609,23 +1982,24 @@ export function QuestionEditorPage({
               key={qt.val}
               type="button"
               onClick={() => setType(qt.val)}
-              className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition-all whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                 type === qt.val
-                  ? 'bg-blue-700 border-blue-700 text-white shadow-sm'
-                  : 'bg-slate-50/80 dark:bg-slate-950/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500'
+                  ? 'bg-blue-700 border-blue-700 text-white'
+                  : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-500'
               }`}
             >
               {isAr ? qt.ar : qt.en}
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Classification & Type Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 p-5 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800">
-        <div className="lg:col-span-2 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <label className="block text-xs font-semibold">{isAr ? 'نوع السؤال (القائمة الكاملة)' : 'Question Type'}</label>
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+              {isAr
+                ? `جميع الأنواع المطابقة (${filteredQuestionTypes.length})`
+                : `Matching Formats (${filteredQuestionTypes.length})`}
+            </span>
             <div className="flex flex-wrap gap-1">
               {[
                 { id: 'all' as const, ar: `الكل (${QUESTION_TYPES.length})`, en: `All (${QUESTION_TYPES.length})` },
@@ -1640,7 +2014,7 @@ export function QuestionEditorPage({
                   onClick={() => setTypeCategoryFilter(cat.id)}
                   className={`px-2 py-0.5 text-[11px] font-semibold rounded border transition-colors whitespace-nowrap shrink-0 ${
                     typeCategoryFilter === cat.id
-                      ? 'bg-blue-700 border-blue-700 text-white'
+                      ? 'bg-slate-900 dark:bg-blue-700 border-slate-900 dark:border-blue-700 text-white'
                       : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -1654,109 +2028,97 @@ export function QuestionEditorPage({
             onChange={(e) => setType(e.target.value as QuestionType)}
             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
           >
-            {QUESTION_TYPES.filter(
-              (qt) => typeCategoryFilter === 'all' || qt.category === typeCategoryFilter || qt.value === type
-            ).map((qt) => (
+            {filteredQuestionTypes.map((qt) => (
               <option key={qt.value} value={qt.value}>
                 {isAr ? qt.labelAr : qt.labelEn}
               </option>
             ))}
           </select>
         </div>
+      </div>
 
-        {exam && exam.sections.length > 0 && (
+      {/* STAGE 3: Marks, Difficulty, Bloom & Language */}
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+            3
+          </span>
+          <h2 className="text-sm font-bold text-slate-950 dark:text-white">
+            {isAr ? 'الدرجة والمستوى الأكاديمي ولغة السؤال' : 'Marks, Difficulty, Bloom & Language'}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold">{isAr ? 'القسم' : 'Section'}</label>
+            <label className="block text-xs font-semibold">{isAr ? 'الدرجة' : 'Marks'}</label>
+            <input
+              type="number"
+              min={0.5}
+              step={0.5}
+              value={marks}
+              onChange={(e) => setMarks(Number(e.target.value))}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">{isAr ? 'الصعوبة' : 'Difficulty'}</label>
             <select
-              value={sectionId}
-              onChange={(e) => setSectionId(e.target.value)}
+              value={difficulty}
+              onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
-              {exam.sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
+              {(Object.keys(DIFFICULTY_LABELS) as DifficultyLevel[]).map((d) => (
+                <option key={d} value={d}>
+                  {isAr ? DIFFICULTY_LABELS[d].ar : DIFFICULTY_LABELS[d].en}
                 </option>
               ))}
             </select>
           </div>
-        )}
 
-        {banks && banks.length > 0 && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold">
-              {isAr ? 'حفظ في بنك الأسئلة' : 'Question Bank'}
-            </label>
+            <label className="block text-xs font-semibold">{isAr ? 'مستوى بلوم' : 'Bloom Level'}</label>
             <select
-              value={bankId}
-              onChange={(e) => setBankId(e.target.value)}
+              value={bloomLevel}
+              onChange={(e) => setBloomLevel(e.target.value as BloomLevel)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
-              <option value="">
-                {exam
-                  ? isAr ? 'داخل هذا الامتحان فقط' : 'This Exam Only'
-                  : isAr ? 'بنك عام غير مصنّف' : 'General Unassigned Pool'}
-              </option>
-              {banks.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.title}
+              {(Object.keys(BLOOM_LABELS) as BloomLevel[]).map((b) => (
+                <option key={b} value={b}>
+                  {isAr ? BLOOM_LABELS[b].ar : BLOOM_LABELS[b].en}
                 </option>
               ))}
             </select>
           </div>
-        )}
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">{isAr ? 'الدرجة' : 'Marks'}</label>
-          <input
-            type="number"
-            min={0.5}
-            step={0.5}
-            value={marks}
-            onChange={(e) => setMarks(Number(e.target.value))}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">{isAr ? 'الصعوبة' : 'Difficulty'}</label>
-          <select
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-          >
-            {(Object.keys(DIFFICULTY_LABELS) as DifficultyLevel[]).map((d) => (
-              <option key={d} value={d}>
-                {isAr ? DIFFICULTY_LABELS[d].ar : DIFFICULTY_LABELS[d].en}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">{isAr ? 'مستوى بلوم' : 'Bloom Level'}</label>
-          <select
-            value={bloomLevel}
-            onChange={(e) => setBloomLevel(e.target.value as BloomLevel)}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-          >
-            {(Object.keys(BLOOM_LABELS) as BloomLevel[]).map((b) => (
-              <option key={b} value={b}>
-                {isAr ? BLOOM_LABELS[b].ar : BLOOM_LABELS[b].en}
-              </option>
-            ))}
-          </select>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold">{isAr ? 'لغة السؤال واتجاهه' : 'Question Language'}</label>
+            <select
+              value={qLang}
+              onChange={(e) => setQLang(e.target.value === 'en' ? 'en' : 'ar')}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+            >
+              <option value="ar">{isAr ? 'العربية (RTL)' : 'Arabic (RTL)'}</option>
+              <option value="en">{isAr ? 'الإنجليزية (LTR)' : 'English (LTR)'}</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      {/* Rich Stem Editor + Stem Image */}
-      <div className="p-5 rounded-2xl bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 space-y-4">
+      {/* STAGE 4: Rich Stem Editor + Stem Image */}
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold">
-            {isParentPassage
-              ? isAr ? 'نص القطعة / دراسة الحالة الأساسية' : 'Passage / Case Study Prompt'
-              : isAr ? 'رأس السؤال (اكتب نصك وأضف صورة من جهازك بسهولة)' : 'Question Stem (Text, Equations & Device Image)'}
-          </h2>
-          <label className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+              4
+            </span>
+            <h2 className="text-base font-bold">
+              {isParentPassage
+                ? isAr ? 'نص القطعة / دراسة الحالة الأساسية' : 'Passage / Case Study Prompt'
+                : isAr ? 'رأس السؤال (النص، المعادلات، والصورة المرفقة)' : 'Question Stem (Text, Equations & Device Image)'}
+            </h2>
+          </div>
+          <label className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors whitespace-nowrap shrink-0">
             <ImagePlus className="w-4 h-4" />
             <span>{isAr ? 'رفع صورة للسؤال من الجهاز' : 'Upload Image from Device'}</span>
             <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleStemImageUpload} />
@@ -2556,49 +2918,83 @@ export function QuestionEditorPage({
 
       {isMcq && (
         <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">
-              {isAr ? 'الاختيارات (مع دعم إضافة صورة داخل كل اختيار)' : 'Answer Options (with Per-Option Image Support)'}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+                5
+              </span>
+              <div>
+                <h2 className="text-base font-bold">
+                  {isAr ? 'الاختيارات (حدّد الإجابة الصحيحة بوضوح)' : 'Answer Options (Mark the Correct Choice)'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {type === 'mcq_justify'
+                    ? isAr
+                      ? 'سيتم طباعة سطر مخصص للتعليل أسفل الاختيارات في الورقة الرسمية، مع مزامنة نموذج الإجابة تلقائياً.'
+                      : 'A dedicated justification line will print below options on A4, and model answer syncs automatically.'
+                    : autoSyncModelAnswer
+                    ? isAr
+                      ? 'عند النقر على الاختيار الصحيح يُحدّث نموذج الإجابة تلقائياً في الأسفل.'
+                      : 'Marking the correct option automatically updates the Model Answer below.'
+                    : isAr
+                    ? 'يدعم إضافة صور وتنسيقات مستقلة لكل اختيار.'
+                    : 'Supports per-option text formatting and attached images.'}
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() =>
                 setOptions((prev) => [...prev, { id: makeId('opt'), textHtml: '', isCorrect: false }])
               }
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{isAr ? 'إضافة اختيار' : 'Add Option'}</span>
             </button>
           </div>
 
+          {!hasMcqChoiceMarked && (
+            <div className="px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>
+                {isAr
+                  ? 'لم يتم تحديد الإجابة الصحيحة بعد — انقر على الدائرة/المربع أمام الاختيار الصحيح.'
+                  : 'No correct option marked yet — select the right choice below.'}
+              </span>
+            </div>
+          )}
+
           <div className="space-y-4">
             {options.map((opt, idx) => (
               <div
                 key={opt.id}
-                className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 space-y-3"
+                className={`p-4 rounded-lg border space-y-3 transition-colors ${
+                  opt.isCorrect
+                    ? 'border-emerald-400 dark:border-emerald-700 bg-emerald-50/40 dark:bg-emerald-950/20'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60'
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer">
                     <input
-                      type={type === 'mcq_single' ? 'radio' : 'checkbox'}
+                      type={type === 'mcq_multi' ? 'checkbox' : 'radio'}
                       name="correctOption"
                       checked={opt.isCorrect}
                       onChange={() => {
-                        if (type === 'mcq_single') {
-                          setOptions((prev) =>
-                            prev.map((o) => ({ ...o, isCorrect: o.id === opt.id }))
-                          );
-                        } else {
-                          setOptions((prev) =>
-                            prev.map((o) => (o.id === opt.id ? { ...o, isCorrect: !o.isCorrect } : o))
-                          );
-                        }
+                        const updated =
+                          type === 'mcq_multi'
+                            ? options.map((o) => (o.id === opt.id ? { ...o, isCorrect: !o.isCorrect } : o))
+                            : options.map((o) => ({ ...o, isCorrect: o.id === opt.id }));
+                        setOptions(updated);
+                        syncModelAnswerFromMcq(updated, type);
                       }}
                       className="w-4 h-4 accent-blue-700"
                     />
                     <span>
-                      {isAr ? `الاختيار ${idx + 1} (إجابة صحيحة)` : `Option ${idx + 1} (Correct)`}
+                      {isAr
+                        ? `الاختيار (${getOptionLabel(idx, qLang)}) ${opt.isCorrect ? '— الإجابة الصحيحة' : ''}`
+                        : `Option (${getOptionLabel(idx, qLang)}) ${opt.isCorrect ? '— Correct Key' : ''}`}
                     </span>
                   </label>
 
@@ -2616,7 +3012,11 @@ export function QuestionEditorPage({
                     {options.length > 2 && (
                       <button
                         type="button"
-                        onClick={() => setOptions((prev) => prev.filter((o) => o.id !== opt.id))}
+                        onClick={() => {
+                          const updated = options.filter((o) => o.id !== opt.id);
+                          setOptions(updated);
+                          if (opt.isCorrect) syncModelAnswerFromMcq(updated, type);
+                        }}
                         className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -2629,10 +3029,14 @@ export function QuestionEditorPage({
                   compact
                   minHeightClass="min-h-[70px]"
                   value={opt.textHtml}
-                  onChange={(html) =>
-                    setOptions((prev) => prev.map((o) => (o.id === opt.id ? { ...o, textHtml: html } : o)))
-                  }
-                  placeholder={isAr ? `نص الاختيار ${idx + 1}...` : `Option ${idx + 1} text...`}
+                  onChange={(html) => {
+                    const updated = options.map((o) => (o.id === opt.id ? { ...o, textHtml: html } : o));
+                    setOptions(updated);
+                    if (opt.isCorrect && type !== 'mcq_justify') {
+                      syncModelAnswerFromMcq(updated, type);
+                    }
+                  }}
+                  placeholder={isAr ? `نص الاختيار (${getOptionLabel(idx, qLang)})...` : `Option (${getOptionLabel(idx, qLang)}) text...`}
                 />
 
                 {opt.imageUrl && (() => {
@@ -2751,13 +3155,21 @@ export function QuestionEditorPage({
 
       {(type === 'true_false' || type === 'true_false_justify') && (
         <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-          <h2 className="text-base font-bold">{isAr ? 'الإجابة الصحيحة' : 'Correct Answer'}</h2>
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+              5
+            </span>
+            <h2 className="text-base font-bold">{isAr ? 'الإجابة الصحيحة' : 'Correct Answer'}</h2>
+          </div>
           <div className="flex items-center gap-6">
             <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
               <input
                 type="radio"
                 checked={correctBoolean === true}
-                onChange={() => setCorrectBoolean(true)}
+                onChange={() => {
+                  setCorrectBoolean(true);
+                  syncModelAnswerFromBoolean(true, type);
+                }}
                 className="w-4 h-4 accent-blue-700"
               />
               <span>{isAr ? 'صح (True)' : 'True'}</span>
@@ -2766,7 +3178,10 @@ export function QuestionEditorPage({
               <input
                 type="radio"
                 checked={correctBoolean === false}
-                onChange={() => setCorrectBoolean(false)}
+                onChange={() => {
+                  setCorrectBoolean(false);
+                  syncModelAnswerFromBoolean(false, type);
+                }}
                 className="w-4 h-4 accent-blue-700"
               />
               <span>{isAr ? 'خطأ (False)' : 'False'}</span>
@@ -3036,9 +3451,9 @@ export function QuestionEditorPage({
                                 ...x,
                                 type: nextType,
                                 options:
-                                  nextType === 'mcq_single' && !x.options
+                                  (nextType === 'mcq_single' || nextType === 'mcq_justify') && !x.options
                                     ? [
-                                        { id: makeId('sqo'), textHtml: '', isCorrect: true },
+                                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
                                         { id: makeId('sqo'), textHtml: '', isCorrect: false },
                                       ]
                                     : x.options,
@@ -3050,6 +3465,7 @@ export function QuestionEditorPage({
                     className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                   >
                     <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'MCQ'}</option>
+                    <option value="mcq_justify">{isAr ? 'اختر مع التعليل' : 'MCQ + Justify'}</option>
                     <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Essay'}</option>
                     <option value="true_false">{isAr ? 'صح أم خطأ' : 'True/False'}</option>
                   </select>
@@ -3089,7 +3505,7 @@ export function QuestionEditorPage({
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
 
-              {sq.type === 'mcq_single' && sq.options && (
+              {(sq.type === 'mcq_single' || sq.type === 'mcq_justify') && sq.options && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {sq.options.map((opt, oIdx) => (
                     <div key={opt.id} className="flex items-center gap-2">
@@ -3151,18 +3567,33 @@ export function QuestionEditorPage({
         </div>
       )}
 
-      {/* Mandatory Model Answer & Grading Rubric */}
+      {/* STAGE 6: Mandatory Model Answer & Conditional Grading Rubric */}
       <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold">
-              {isAr ? 'نموذج الإجابة ومعايير التصحيح (إلزامي للطباعة الآلية)' : 'Model Answer & Grading Rubric (Required)'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              {isAr
-                ? 'يُدرج تلقائياً في كتيب نموذج الإجابة المنفصل لكل نموذج يتم توليده.'
-                : 'Automatically compiled into the separate Answer Key booklet for each generated form.'}
-            </p>
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+              6
+            </span>
+            <div>
+              <h2 className="text-base font-bold">
+                {showGradingRubric
+                  ? isAr
+                    ? 'نموذج الإجابة ومعايير التصحيح (إلزامي للطباعة الآلية)'
+                    : 'Model Answer & Grading Rubric (Required)'
+                  : isAr
+                  ? 'مفتاح الإجابة التلقائي (إلزامي لكتيب التصحيح)'
+                  : 'Automatic Answer Key (Required)'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {showGradingRubric
+                  ? isAr
+                    ? 'يُدرج تلقائياً في كتيب نموذج الإجابة المنفصل مع توزيع الدرجات.'
+                    : 'Automatically compiled into the separate Answer Key booklet with scoring distribution.'
+                  : isAr
+                  ? 'يُزامَن تلقائياً من الاختيار المحدد ويُطبع مباشرة في كتيب الإجابة ونموذج التصحيح الآلي.'
+                  : 'Syncs automatically from your marked choice and prints into the Answer Key booklet.'}
+              </p>
+            </div>
           </div>
           {(isMcq || type === 'true_false' || type === 'true_false_justify') && (
             <button
@@ -3181,21 +3612,56 @@ export function QuestionEditorPage({
           minHeightClass="min-h-[100px]"
           value={modelAnswerHtml}
           onChange={setModelAnswerHtml}
-          placeholder={isAr ? 'اكتب الإجابة النموذجية الدقيقة هنا...' : 'Write the exact model answer...'}
+          placeholder={
+            type === 'mcq_justify'
+              ? isAr
+                ? 'حدّد الاختيار الصحيح أعلاه ثم أضف التعليل المطلوب هنا...'
+                : 'Select correct option above, then add expected justification...'
+              : isAr
+              ? 'اكتب الإجابة النموذجية الدقيقة هنا...'
+              : 'Write the exact model answer...'
+          }
         />
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold">
-            {isAr ? 'معايير توزيع الدرجات (Rubric - اختياري)' : 'Grading Rubric (Optional)'}
-          </label>
-          <RichTextEditor
-            compact
-            minHeightClass="min-h-[80px]"
-            value={rubricHtml}
-            onChange={setRubricHtml}
-            placeholder={isAr ? 'مثال: درجة للقانون، درجتان للتعويض، درجة للوحدة...' : 'e.g. 1 pt formula, 2 pts substitution...'}
-          />
-        </div>
+        {showGradingRubric && (
+          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-semibold">
+                {isAr ? 'معايير توزيع الدرجات (Rubric - اختياري)' : 'Grading Rubric (Optional)'}
+              </label>
+              {(type === 'mcq_justify' || type === 'true_false_justify') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const half = Number((Math.max(1, Number(marks) || 2) / 2).toFixed(1));
+                    const text = isAr
+                      ? `${half} درجة للاختيار الصحيح + ${half} درجة للتعليل العلمي السليم.`
+                      : `${half} pt for correct selection + ${half} pt for accurate justification.`;
+                    setRubricHtml(`<p>${text}</p>`);
+                  }}
+                  className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                >
+                  {isAr ? 'توزيع تلقائي: نصف للاختيار + نصف للتعليل' : 'Auto Split: Choice + Justification'}
+                </button>
+              )}
+            </div>
+            <RichTextEditor
+              compact
+              minHeightClass="min-h-[80px]"
+              value={rubricHtml}
+              onChange={setRubricHtml}
+              placeholder={
+                type === 'mcq_justify'
+                  ? isAr
+                    ? 'مثال: ١ درجة للاختيار الصحيح + ١ درجة للتعليل...'
+                    : 'e.g. 1 pt choice + 1 pt justification...'
+                  : isAr
+                  ? 'مثال: درجة للقانون، درجتان للتعويض، درجة للوحدة...'
+                  : 'e.g. 1 pt formula, 2 pts substitution...'
+              }
+            />
+          </div>
+        )}
       </div>
 
       {/* Print Layout & Metadata Options */}

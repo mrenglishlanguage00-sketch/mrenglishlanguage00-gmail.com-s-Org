@@ -7,6 +7,7 @@ export type AppTheme = 'light' | 'dark';
 export type QuestionType =
   | 'mcq_single'
   | 'mcq_multi'
+  | 'mcq_justify'
   | 'true_false'
   | 'true_false_justify'
   | 'fill_blank'
@@ -1124,6 +1125,26 @@ export interface ExamVersion {
   createdAt: string;
 }
 
+export interface ExamExportRecord {
+  id: string;
+  examId: string;
+  teacherId: string;
+  title: string;
+  versionLabel: string;
+  exportFormat: 'pdf' | 'docx' | 'print' | 'snapshot';
+  templateName: string;
+  templateSnapshot: ExamTemplateConfig;
+  examLanguage: AppLanguage;
+  durationMinutes: number;
+  totalMarks: number;
+  sections: ExamSection[];
+  questions: Question[];
+  answerKey?: AnswerKeyEntry[];
+  seed?: number;
+  integrityDigest: string;
+  createdAt: string;
+}
+
 export type AcademicPresetKey =
   | 'arabic_school'
   | 'arabic_ministry'
@@ -1423,6 +1444,12 @@ export interface TeacherPreferences {
   defaultQuestionType?: QuestionType;
   defaultBloomLevel?: BloomLevel;
   defaultDifficulty?: DifficultyLevel;
+  autoSyncMcqModelAnswer?: boolean;
+  requireBankSelection?: boolean;
+  defaultMcqOptionCount?: 3 | 4 | 5;
+  defaultMarksPerQuestion?: number;
+  defaultAnswerSpaceLines?: number;
+  defaultNumeralStyle?: 'arabic_indic' | 'western' | 'auto';
   defaultHeaderBoxes?: HeaderBox[];
   defaultStudentFields?: StudentField[];
   librarySettings?: {

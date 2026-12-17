@@ -48,6 +48,17 @@ export const QUESTION_TYPES: QuestionTypeDescriptor[] = [
     group: 'objective',
   },
   {
+    value: 'mcq_justify',
+    labelAr: 'اختيار من متعدد مع التعليل / التفسير',
+    labelEg: 'اختيار من متعدد مع ذكر السبب أو التعليل',
+    labelEn: 'Multiple Choice with Justification',
+    hintAr: 'يختار الطالب الإجابة الصحيحة مع سطر لكتابة التعليل أو خطوة الإثبات، ويظهر معيار توزيع الدرجات (درجة للاختيار + درجة للتعليل).',
+    hintEg: 'الطالب يختار الإجابة الصح ويكتب السبب أو خطوات الحل في سطر التعليل تحته.',
+    hintEn: 'Student picks the correct choice and writes a short justification underneath, with choice + justification mark breakdown.',
+    category: 'structured',
+    group: 'objective',
+  },
+  {
     value: 'true_false',
     labelAr: 'صح أم خطأ',
     labelEg: 'صح ولا غلط',

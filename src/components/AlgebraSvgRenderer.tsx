@@ -913,7 +913,7 @@ export const AlgebraSvgRenderer: React.FC<AlgebraSvgRendererProps> = ({
                 if (!c.label || c.hideLabel) return null;
                 const ly = Math.max(18, Math.min(H - 12, box.padT + 15 + idx * 21 + (c.labelDy ?? 0)));
                 const txt = localizeAlgebraLabel(c.label, mode, axisLang);
-                const pillW = Math.min(box.plotW - 12, Math.max(78, Math.ceil(estimateAlgebraTextWidth(txt, 10.5) + 18)));
+                const pillW = Math.min(box.plotW - 8, Math.max(92, Math.ceil(estimateAlgebraTextWidth(txt, 10.5) + 26)));
                 const pillX = Math.max(8, Math.min(W - pillW - 8, box.padL + 6 + (c.labelDx ?? 0)));
                 const curKey = `cur_${c.id}`;
                 const isCurSel = selectedCurveId === c.id;
@@ -958,7 +958,7 @@ export const AlgebraSvgRenderer: React.FC<AlgebraSvgRendererProps> = ({
                       height="18"
                       rx="4"
                       fill="#ffffff"
-                      fillOpacity="0.92"
+                      fillOpacity="0.94"
                       stroke={isCurSel ? '#2563eb' : c.color}
                       strokeWidth={isCurSel ? '1.6' : '1'}
                     />
@@ -969,7 +969,6 @@ export const AlgebraSvgRenderer: React.FC<AlgebraSvgRendererProps> = ({
                       fontSize="10.5"
                       fontWeight="700"
                       fill={c.color}
-                      style={{ direction: axisLang === 'ar' ? 'rtl' : 'ltr' }}
                     >
                       {renderAlgebraSubSupTspans(txt, axisLang, mode)}
                     </text>
@@ -1659,7 +1658,6 @@ export const AlgebraSvgRenderer: React.FC<AlgebraSvgRendererProps> = ({
               fontSize={fs}
               fontWeight={an.fontWeight || 'bold'}
               fill={an.color || '#0f172a'}
-              style={{ direction: axisLang === 'ar' ? 'rtl' : 'ltr' }}
             >
               {renderAlgebraSubSupTspans(txt, axisLang, mode)}
             </text>

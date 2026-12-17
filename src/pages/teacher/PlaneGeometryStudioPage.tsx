@@ -36,6 +36,7 @@ import {
   Type,
   Undo2,
   Search,
+  X,
 } from 'lucide-react';
 import { GeometrySvgRenderer } from '../../components/GeometrySvgRenderer';
 import { RichTextEditor } from '../../components/RichTextEditor';
@@ -98,6 +99,7 @@ import type {
   PlaneGeometryLibrarySettings,
   PlaneGeometryShapeRecord,
   Question,
+  QuestionBank,
   QuestionOption,
   QuestionType,
   SubQuestion,
@@ -146,21 +148,29 @@ function ensureRichHtml(val: string): string {
 
 export function PlaneGeometryStudioPage({
   exams,
+  banks = [],
   initialEditQuestion,
   initialShapeId,
   defaultExamId,
+  defaultBankId,
   onQuestionInserted,
+  onBankCreated,
   onBack,
 }: {
   exams: ExamFolder[];
+  banks?: QuestionBank[];
   initialEditQuestion?: Question | null;
   initialShapeId?: string | null;
   defaultExamId?: string;
+  defaultBankId?: string;
   onQuestionInserted: (question: Question, targetExamId?: string) => void;
+  onBankCreated?: (bank: QuestionBank) => void;
   onBack: () => void;
 }) {
   const { user, language, apiFetch, notify } = useApp();
   const isRtl = language === 'ar';
+  const requireBank = user?.preferences?.requireBankSelection !== false;
+  const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
 
   const libDefaults: PlaneGeometryLibrarySettings = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.plane_geometry;
@@ -171,6 +181,7 @@ export function PlaneGeometryStudioPage({
   const [gradeFilter, setGradeFilter] = useState<'all' | 'primary' | 'preparatory' | 'secondary'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [presetSearch, setPresetSearch] = useState<string>('');
+  const [stampSearch, setStampSearch] = useState<string>('');
   const [numeralMode, setNumeralMode] = useState<GeometryNumeralMode>(libDefaults.defaultNumeralMode);
   const [letterSet, setLetterSet] = useState<PlaneGeometryLibrarySettings['defaultVertexLabelSet']>(
     libDefaults.defaultVertexLabelSet
@@ -498,8 +509,25 @@ export function PlaneGeometryStudioPage({
   const [bankSearch, setBankSearch] = useState<string>('');
 
   // Question Authoring State (Atomic Binding)
+  const [localBanks, setLocalBanks] = useState<QuestionBank[]>(banks);
+  useEffect(() => {
+    setLocalBanks(banks);
+  }, [banks]);
+  const [quickBankOpen, setQuickBankOpen] = useState(false);
+  const [quickBankTitle, setQuickBankTitle] = useState('');
+  const [creatingBank, setCreatingBank] = useState(false);
+
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [targetDestination, setTargetDestination] = useState<'exam' | 'bank'>(
+    defaultBankId && !defaultExamId ? 'bank' : exams.length > 0 ? 'exam' : 'bank'
+  );
   const [targetExamId, setTargetExamId] = useState<string>(defaultExamId || exams[0]?.id || '');
+  const [targetBankId, setTargetBankId] = useState<string>(defaultBankId || banks[0]?.id || '');
+  useEffect(() => {
+    if (!targetBankId && localBanks.length > 0) {
+      setTargetBankId(localBanks[0].id);
+    }
+  }, [localBanks, targetBankId]);
   const [targetSectionId, setTargetSectionId] = useState<string>('');
   const [qType, setQType] = useState<QuestionType>(libDefaults.defaultQuestionType || 'mathematics');
   const [qMarks, setQMarks] = useState<number>(4);
@@ -519,7 +547,7 @@ export function PlaneGeometryStudioPage({
   const [forceNewPageBefore, setForceNewPageBefore] = useState<boolean>(false);
   const [isolateOnOwnPage, setIsolateOnOwnPage] = useState<boolean>(false);
   const [mcqOptions, setMcqOptions] = useState<QuestionOption[]>([
-    { id: 'opt_1', textHtml: '١٠ سم', isCorrect: true },
+    { id: 'opt_1', textHtml: '١٠ سم', isCorrect: false },
     { id: 'opt_2', textHtml: '١٢ سم', isCorrect: false },
     { id: 'opt_3', textHtml: '١٤ سم', isCorrect: false },
     { id: 'opt_4', textHtml: '٨ سم', isCorrect: false },
@@ -583,7 +611,13 @@ export function PlaneGeometryStudioPage({
       if (consumedInitialTargetRef.current === targetKey) return;
       consumedInitialTargetRef.current = targetKey;
       setEditingQuestionId(initialEditQuestion.id);
-      if (initialEditQuestion.examId) setTargetExamId(initialEditQuestion.examId);
+      if (initialEditQuestion.examId) {
+        setTargetDestination('exam');
+        setTargetExamId(initialEditQuestion.examId);
+      } else if (initialEditQuestion.bankId) {
+        setTargetDestination('bank');
+        setTargetBankId(initialEditQuestion.bankId);
+      }
       if (initialEditQuestion.sectionId) setTargetSectionId(initialEditQuestion.sectionId);
       setQType(initialEditQuestion.type);
       setQMarks(initialEditQuestion.marks);
@@ -1581,6 +1615,51 @@ export function PlaneGeometryStudioPage({
     }
   };
 
+  const handleQuickCreateBank = async () => {
+    const title = quickBankTitle.trim();
+    if (!title) {
+      notify(isRtl ? 'يرجى إدخال اسم بنك الأسئلة الجديد.' : 'Enter a question bank title.', 'error');
+      return;
+    }
+    setCreatingBank(true);
+    try {
+      const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
+        method: 'POST',
+        body: JSON.stringify({ title, subject: isRtl ? 'الهندسة' : 'Plane Geometry' }),
+      });
+      setLocalBanks((prev) => [res.bank, ...prev]);
+      setTargetBankId(res.bank.id);
+      setQuickBankTitle('');
+      setQuickBankOpen(false);
+      onBankCreated?.(res.bank);
+      notify(isRtl ? 'تم إنشاء بنك الأسئلة واختياره.' : 'Bank created and selected.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'تعذر إنشاء البنك', 'error');
+    } finally {
+      setCreatingBank(false);
+    }
+  };
+
+  const syncGeoMcqModelAnswer = (nextOpts: QuestionOption[], typeVal: QuestionType) => {
+    if (!autoSyncMcqAnswer) return;
+    if (!['mcq_single', 'mcq_multi', 'mcq_justify', 'assertion_reason'].includes(typeVal)) return;
+    const letters = isRtl ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+    const picked = nextOpts
+      .map((o, idx) => ({ o, idx }))
+      .filter((x) => x.o.isCorrect)
+      .map((x) => {
+        const plain = stripSimpleHtml(x.o.textHtml);
+        return `(${letters[x.idx] || x.idx + 1})${plain ? ` ${plain}` : ''}`;
+      });
+    if (picked.length > 0) {
+      setModelAnswerHtml(
+        isRtl
+          ? `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
+          : `<p>Correct answer: ${picked.join(', ')}</p>`
+      );
+    }
+  };
+
   const handleSaveAndInsertQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stripSimpleHtml(stemHtml)) {
@@ -1591,14 +1670,29 @@ export function PlaneGeometryStudioPage({
       notify(isRtl ? 'الإجابة النموذجية مطلوبة لحفظ السؤال.' : 'Model answer is required.', 'error');
       return;
     }
+    if (targetDestination === 'exam' && !targetExamId) {
+      notify(isRtl ? 'يرجى اختيار مجلد الامتحان المستهدف.' : 'Select a target exam folder.', 'error');
+      return;
+    }
+    if (targetDestination === 'bank' && requireBank && !targetBankId) {
+      notify(isRtl ? 'يرجى اختيار بنك الأسئلة المستهدف أو إنشاء بنك جديد.' : 'Select or create a target question bank.', 'error');
+      return;
+    }
+    const hasChoices = ['mcq_single', 'mcq_multi', 'mcq_justify', 'assertion_reason'].includes(qType);
+    if (hasChoices && !mcqOptions.some((o) => o.isCorrect)) {
+      notify(isRtl ? 'حدّد الاختيار الصحيح في سؤال الاختيار من متعدد.' : 'Mark at least one correct choice.', 'error');
+      return;
+    }
 
     setSubmitting(true);
     try {
       const savedShape = await saveShapeRecord();
       const isObjective = ['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType);
+      const showRubric = !isObjective;
       const payload: Partial<Question> = {
-        examId: targetExamId || undefined,
-        sectionId: targetExamId ? targetSectionId || undefined : undefined,
+        examId: targetDestination === 'exam' ? targetExamId : undefined,
+        bankId: targetDestination === 'bank' ? targetBankId || undefined : undefined,
+        sectionId: targetDestination === 'exam' && targetExamId ? targetSectionId || undefined : undefined,
         type: qType,
         stemHtml: ensureRichHtml(stemHtml),
         imageUrl: savedShape?.pngUrl,
@@ -1608,15 +1702,15 @@ export function PlaneGeometryStudioPage({
         marks: Number(qMarks) || 1,
         difficulty: qDifficulty,
         bloomLevel: 'apply',
-        subject: selectedExam?.subject || 'الرياضيات والهندسة',
-        gradeLevel: selectedExam?.gradeLevel || '',
-        language: selectedExam?.language || language,
+        subject: (targetDestination === 'exam' ? selectedExam?.subject : undefined) || 'الرياضيات والهندسة',
+        gradeLevel: (targetDestination === 'exam' ? selectedExam?.gradeLevel : undefined) || '',
+        language: (targetDestination === 'exam' ? selectedExam?.language : undefined) || language,
         tags: ['هندسة مستوية', shapeTitle.trim()].filter(Boolean),
-        options: ['mcq_single', 'mcq_multi', 'assertion_reason'].includes(qType) ? mcqOptions : undefined,
+        options: hasChoices ? mcqOptions : undefined,
         correctBoolean: qType === 'true_false' ? trueFalseAnswer : undefined,
         subQuestions: subQuestions.length > 0 ? subQuestions : undefined,
         modelAnswerHtml: ensureRichHtml(modelAnswerHtml),
-        rubricHtml: stripSimpleHtml(rubricHtml) ? ensureRichHtml(rubricHtml) : undefined,
+        rubricHtml: showRubric && stripSimpleHtml(rubricHtml) ? ensureRichHtml(rubricHtml) : undefined,
         answerSpaceLines: isObjective ? undefined : answerLines,
         drawingBoxHeightMm: drawingBoxMm > 0 ? drawingBoxMm : undefined,
         forceNewPageBefore,
@@ -1636,14 +1730,14 @@ export function PlaneGeometryStudioPage({
       notify(
         editingQuestionId
           ? isRtl
-            ? 'تم تحديث الشكل الهندسي والسؤال المرتبط به في الامتحان بنجاح.'
+            ? 'تم تحديث الشكل الهندسي والسؤال المرتبط به بنجاح.'
             : 'Updated geometry diagram and question.'
           : isRtl
-          ? 'تم حفظ الشكل وإدراج السؤال ملتصقاً به في الامتحان بنجاح.'
+          ? 'تم حفظ الشكل وإدراج السؤال ملتصقاً به بنجاح.'
           : 'Saved geometry diagram & inserted bound question!',
         'success'
       );
-      onQuestionInserted(res.question, targetExamId || undefined);
+      onQuestionInserted(res.question, targetDestination === 'exam' ? targetExamId || undefined : undefined);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'تعذر حفظ السؤال الهندسي', 'error');
     } finally {
@@ -1825,8 +1919,18 @@ export function PlaneGeometryStudioPage({
                       value={presetSearch}
                       onChange={(e) => setPresetSearch(e.target.value)}
                       placeholder={isRtl ? 'ابحث في القوالب (مماس، تشابه، أويلر، فيفياني...)' : 'Search presets...'}
-                      className="ps-8 pe-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs w-64"
+                      className="ps-8 pe-7 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs w-64"
                     />
+                    {presetSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setPresetSearch('')}
+                        className="absolute top-1/2 -translate-y-1/2 end-2 text-slate-400 hover:text-slate-700"
+                        aria-label="Clear search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(['all', 'primary', 'preparatory', 'secondary'] as const).map((band) => (
@@ -2198,6 +2302,25 @@ export function PlaneGeometryStudioPage({
                       <span className="font-bold text-slate-700 dark:text-slate-200 me-1 whitespace-nowrap shrink-0">
                         {isRtl ? 'إدراج سريع:' : 'Quick Stamps:'}
                       </span>
+                      <div className="relative me-1">
+                        <Search className="w-3 h-3 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={stampSearch}
+                          onChange={(e) => setStampSearch(e.target.value)}
+                          placeholder={isRtl ? 'فلتر الأشكال...' : 'Filter stamps...'}
+                          className="ps-6 pe-5 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] w-32"
+                        />
+                        {stampSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setStampSearch('')}
+                            className="absolute top-1/2 -translate-y-1/2 end-1.5 text-slate-400 hover:text-slate-700"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                       {(
                         [
                           { kind: 'triangle', ar: '+ مثلث', en: '+ Triangle' },
@@ -2236,7 +2359,13 @@ export function PlaneGeometryStudioPage({
                           { kind: 'elevation_triangle', ar: '+ زاوية ارتفاع', en: '+ Elevation △' },
                           { kind: 'sector_arc', ar: '+ قطاع دائري', en: '+ Sector Arc' },
                         ] as const
-                      ).map((st) => (
+                      )
+                        .filter((st) => {
+                          const q = stampSearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return st.ar.toLowerCase().includes(q) || st.en.toLowerCase().includes(q);
+                        })
+                        .map((st) => (
                         <button
                           key={st.kind}
                           type="button"
@@ -5337,22 +5466,94 @@ export function PlaneGeometryStudioPage({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                    مجلد الامتحان المستهدف
+                    {isRtl ? 'وجهة حفظ السؤال' : 'Save Destination'}
                   </label>
-                  <select
-                    value={targetExamId}
-                    onChange={(e) => setTargetExamId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
-                  >
-                    <option value="">حفظ في بنك الأسئلة العام فقط</option>
-                    {exams.map((ex) => (
-                      <option key={ex.id} value={ex.id}>
-                        {ex.title} ({ex.subject})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="grid grid-cols-2 gap-1.5 mb-2">
+                    <button
+                      type="button"
+                      onClick={() => setTargetDestination('exam')}
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+                        targetDestination === 'exam'
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
+                      }`}
+                    >
+                      {isRtl ? 'مجلد امتحان' : 'Exam Folder'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTargetDestination('bank')}
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+                        targetDestination === 'bank'
+                          ? 'bg-blue-700 border-blue-700 text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
+                      }`}
+                    >
+                      {isRtl ? 'بنك الأسئلة' : 'Question Bank'}
+                    </button>
+                  </div>
+                  {targetDestination === 'exam' ? (
+                    <select
+                      value={targetExamId}
+                      onChange={(e) => setTargetExamId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                    >
+                      <option value="">{isRtl ? '-- اختر مجلد الامتحان --' : '-- Select Exam --'}</option>
+                      {exams.map((ex) => (
+                        <option key={ex.id} value={ex.id}>
+                          {ex.title} ({ex.subject})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                          {isRtl ? 'بنك الأسئلة المستهدف' : 'Target Bank'}{requireBank ? ' *' : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setQuickBankOpen((v) => !v)}
+                          className="text-[11px] font-bold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+                        >
+                          {isRtl ? '+ بنك جديد' : '+ New Bank'}
+                        </button>
+                      </div>
+                      <select
+                        value={targetBankId}
+                        onChange={(e) => setTargetBankId(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                      >
+                        <option value="">{isRtl ? '-- اختر بنك الأسئلة --' : '-- Select Bank --'}</option>
+                        {localBanks.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.title}
+                          </option>
+                        ))}
+                      </select>
+                      {quickBankOpen && (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={quickBankTitle}
+                            onChange={(e) => setQuickBankTitle(e.target.value)}
+                            placeholder={isRtl ? 'اسم البنك الجديد...' : 'New bank name...'}
+                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={creatingBank}
+                            onClick={() => void handleQuickCreateBank()}
+                            className="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                          >
+                            {creatingBank ? '...' : isRtl ? 'إنشاء' : 'Create'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-                {selectedExam && (
+                {targetDestination === 'exam' && selectedExam && (
                   <div>
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                       القسم داخل الامتحان
@@ -5383,6 +5584,7 @@ export function PlaneGeometryStudioPage({
                   >
                     <option value="mathematics">مسألة / برهان هندسي</option>
                     <option value="mcq_single">اختر من متعدد (مفرد)</option>
+                    <option value="mcq_justify">اختر من متعدد مع التعليل / التفسير</option>
                     <option value="mcq_multi">اختر من متعدد (متعدد)</option>
                     <option value="true_false">صح أو خطأ</option>
                     <option value="fill_blank">أكمل الفراغ</option>
@@ -5460,10 +5662,14 @@ export function PlaneGeometryStudioPage({
               </div>
 
               {/* MCQ Options */}
-              {['mcq_single', 'mcq_multi', 'assertion_reason'].includes(qType) && (
+              {['mcq_single', 'mcq_multi', 'mcq_justify', 'assertion_reason'].includes(qType) && (
                 <div className="space-y-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 bg-slate-50/70 dark:bg-slate-800/50">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">الاختيارات (حدد الإجابة الصحيحة):</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {qType === 'mcq_justify'
+                        ? 'الاختيارات (حدّد الإجابة الصحيحة — ويظهر للطالب سطر للتعليل):'
+                        : 'الاختيارات (حدّد الإجابة الصحيحة يدوياً):'}
+                    </span>
                     <button
                       type="button"
                       onClick={() =>
@@ -5480,28 +5686,28 @@ export function PlaneGeometryStudioPage({
                         type={qType === 'mcq_multi' ? 'checkbox' : 'radio'}
                         name="geo_mcq_correct"
                         checked={opt.isCorrect}
-                        onChange={() =>
-                          setMcqOptions((prev) =>
-                            prev.map((o, i) =>
-                              qType === 'mcq_multi'
-                                ? i === idx
-                                  ? { ...o, isCorrect: !o.isCorrect }
-                                  : o
-                                : { ...o, isCorrect: i === idx }
-                            )
-                          )
-                        }
+                        onChange={() => {
+                          const nextOpts = mcqOptions.map((o, i) =>
+                            qType === 'mcq_multi'
+                              ? i === idx
+                                ? { ...o, isCorrect: !o.isCorrect }
+                                : o
+                              : { ...o, isCorrect: i === idx }
+                          );
+                          setMcqOptions(nextOpts);
+                          syncGeoMcqModelAnswer(nextOpts, qType);
+                        }}
                         className="mt-2.5 shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <RichTextEditor
                           compact
                           value={opt.textHtml}
-                          onChange={(html) =>
-                            setMcqOptions((prev) =>
-                              prev.map((o, i) => (i === idx ? { ...o, textHtml: html } : o))
-                            )
-                          }
+                          onChange={(html) => {
+                            const nextOpts = mcqOptions.map((o, i) => (i === idx ? { ...o, textHtml: html } : o));
+                            setMcqOptions(nextOpts);
+                            if (opt.isCorrect) syncGeoMcqModelAnswer(nextOpts, qType);
+                          }}
                           placeholder={`الاختيار ${idx + 1}...`}
                           minHeightClass="min-h-[42px]"
                         />
@@ -5535,7 +5741,7 @@ export function PlaneGeometryStudioPage({
               )}
 
               {/* Multi-Part Sub-Questions */}
-              {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
+              {!['mcq_single', 'mcq_multi', 'mcq_justify', 'true_false', 'assertion_reason'].includes(qType) && (
                 <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3 bg-slate-50/60 dark:bg-slate-800/40">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -5634,18 +5840,20 @@ export function PlaneGeometryStudioPage({
                   />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                      توزيع الدرجات (اختياري)
-                    </label>
-                    <input
-                      type="text"
-                      value={stripSimpleHtml(rubricHtml)}
-                      onChange={(e) => setRubricHtml(e.target.value)}
-                      placeholder="درجة للعمل + درجتان للبرهان"
-                      className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
-                    />
-                  </div>
+                  {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                        {qType === 'mcq_justify' ? 'توزيع الدرجات (الاختيار + التعليل)' : 'توزيع الدرجات (اختياري)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={stripSimpleHtml(rubricHtml)}
+                        onChange={(e) => setRubricHtml(e.target.value)}
+                        placeholder={qType === 'mcq_justify' ? 'درجة للاختيار + درجتان للتعليل' : 'درجة للعمل + درجتان للبرهان'}
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                      />
+                    </div>
+                  )}
                   {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
                     <>
                       <div>
@@ -5743,13 +5951,25 @@ export function PlaneGeometryStudioPage({
                 أرشيفك الخاص من الرسومات الهندسية الجاهزة لإعادة الاستخدام أو التعديل في أي امتحان.
               </p>
             </div>
-            <input
-              type="text"
-              value={bankSearch}
-              onChange={(e) => setBankSearch(e.target.value)}
-              placeholder="بحث باسم الشكل..."
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs w-full sm:w-64"
-            />
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+              <input
+                type="text"
+                value={bankSearch}
+                onChange={(e) => setBankSearch(e.target.value)}
+                placeholder="بحث باسم الشكل..."
+                className="ps-8 pe-7 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs w-full"
+              />
+              {bankSearch && (
+                <button
+                  type="button"
+                  onClick={() => setBankSearch('')}
+                  className="absolute top-1/2 -translate-y-1/2 end-2.5 text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           {shapesLoading ? (

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Database, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Database, Download, FileSpreadsheet, FolderPlus, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type {
   BloomLevel,
@@ -29,7 +29,9 @@ const VALID_BLOOM: BloomLevel[] = ['remember', 'understand', 'apply', 'analyze',
 const ALLOWED_IMPORT_TYPES: QuestionType[] = [
   'mcq_single',
   'mcq_multi',
+  'mcq_justify',
   'true_false',
+  'true_false_justify',
   'fill_blank',
   'short_essay',
   'long_essay',
@@ -71,23 +73,37 @@ export function BulkImportPage({
   exam,
   banks = [],
   defaultBankId = null,
+  onBankCreated,
   onImported,
   onBack,
 }: {
   exam: ExamFolder | null;
   banks?: QuestionBank[];
   defaultBankId?: string | null;
+  onBankCreated?: (bank: QuestionBank) => void;
   onImported: (questions: Question[]) => void;
   onBack: () => void;
 }) {
-  const { language, apiFetch, notify } = useApp();
+  const { language, apiFetch, notify, user } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
+  const requireBank = user?.preferences?.requireBankSelection !== false;
 
-  const [selectedBankId, setSelectedBankId] = useState<string>(defaultBankId || '');
+  const [localBanks, setLocalBanks] = useState<QuestionBank[]>(banks);
+  useEffect(() => {
+    setLocalBanks(banks);
+  }, [banks]);
+
+  const [selectedBankId, setSelectedBankId] = useState<string>(
+    defaultBankId || (!exam && banks.length === 1 ? banks[0].id : '')
+  );
+  const [quickBankOpen, setQuickBankOpen] = useState(false);
+  const [quickBankTitle, setQuickBankTitle] = useState('');
+  const [creatingBank, setCreatingBank] = useState(false);
   const [rawText, setRawText] = useState<string>(
     `type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
 mcq_single,ما وحدة قياس الشغل في النظام الدولي للوحدات؟,الجول,النيوتن,الواط,الأمبير,1,2,easy,الجول (J) هو وحدة قياس الشغل والطاقة.,remember
+mcq_justify,تزداد مقاومة موصل فلزي بزيادة طوله عند ثبوت درجة الحرارة لأن العلاقة بينهما:,طردية,عكسية,ثابتة,تربيعية,1,2,medium,(أ) طردية — التعليل: لأن المقاومة تتناسب طردياً مع الطول وفق القانون R=ρL/A.,understand
 true_false,تتحول الطاقة الكهربائية إلى حرارة عند مرور تيار في مقاومة أومية.,,,,,true,1,easy,صح — وفقاً لتأثير جول الحراري.,understand
 fill_blank,تعتمد شدة الصوت على _____ الموجة الصوتية.,,,,,سعة,2,medium,سعة الموجة الصوتية.,apply
 short_essay,قارن بين التوصيل على التوالي والتوصيل على التوازي من حيث شدة التيار وفرق الجهد.,,,,,"",4,medium,في التوالي تتساوى شدة التيار ويتجزأ الجهد؛ وفي التوازي يتساوى الجهد وتتجزأ شدة التيار.,analyze`
@@ -95,9 +111,38 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
   const [submitting, setSubmitting] = useState(false);
 
   const selectedBank = useMemo(
-    () => banks.find((b) => b.id === selectedBankId) || null,
-    [banks, selectedBankId]
+    () => localBanks.find((b) => b.id === selectedBankId) || null,
+    [localBanks, selectedBankId]
   );
+
+  const handleQuickCreateBank = async () => {
+    const title = quickBankTitle.trim();
+    if (!title) {
+      notify(isAr ? 'أدخل اسم بنك الأسئلة أولاً' : 'Enter a bank name first', 'error');
+      return;
+    }
+    setCreatingBank(true);
+    try {
+      const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          language,
+          color: '#1d4ed8',
+        }),
+      });
+      setLocalBanks((prev) => [res.bank, ...prev.filter((b) => b.id !== res.bank.id)]);
+      setSelectedBankId(res.bank.id);
+      onBankCreated?.(res.bank);
+      setQuickBankTitle('');
+      setQuickBankOpen(false);
+      notify(isAr ? `تم إنشاء بنك "${res.bank.title}" واختياره` : `Created bank "${res.bank.title}"`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Bank creation failed', 'error');
+    } finally {
+      setCreatingBank(false);
+    }
+  };
 
   const parsedRows = useMemo<ParsedImportRow[]>(() => {
     const lines = rawText
@@ -126,15 +171,21 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
 
       let valid = true;
       let errorMsg = '';
+      const isMcqRow = rawType === 'mcq_single' || rawType === 'mcq_multi' || rawType === 'mcq_justify';
+      const parsedIndices = correctRaw
+        .split(/[;|]/)
+        .map((s) => Number(s.trim()))
+        .filter((n) => !Number.isNaN(n) && n >= 1 && n <= opts.length);
+
       if (!stem) {
         valid = false;
         errorMsg = isAr ? 'نص السؤال فارغ' : 'Missing stem';
-      } else if (
-        (rawType === 'mcq_single' || rawType === 'mcq_multi') &&
-        opts.length < 2
-      ) {
+      } else if (isMcqRow && opts.length < 2) {
         valid = false;
         errorMsg = isAr ? 'يلزم خياران على الأقل' : 'Needs >= 2 options';
+      } else if (isMcqRow && parsedIndices.length === 0) {
+        valid = false;
+        errorMsg = isAr ? 'حدد رقم الإجابة الصحيحة في عمود correct' : 'Specify valid choice number in correct column';
       }
 
       return {
@@ -148,7 +199,7 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
         bloomLevel,
         modelAnswer:
           modelAnswer ||
-          (opts[Math.max(0, (Number(correctRaw) || 1) - 1)] || correctRaw || stem),
+          (parsedIndices.length > 0 ? opts[parsedIndices[0] - 1] : correctRaw || stem),
         valid,
         errorMsg,
       };
@@ -187,6 +238,15 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
   };
 
   const handleImportSubmit = async () => {
+    if (!exam && requireBank && !selectedBankId) {
+      notify(
+        isAr
+          ? 'يرجى اختيار بنك أسئلة محدد (أو إنشاء بنك جديد) قبل تنفيذ الاستيراد.'
+          : 'Please select or quick-create a Question Bank before importing.',
+        'error'
+      );
+      return;
+    }
     if (validRows.length === 0) {
       notify(isAr ? 'لا توجد أسئلة صالحة للاستيراد' : 'No valid rows to import', 'error');
       return;
@@ -201,15 +261,14 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
           .map((s) => Number(s.trim()))
           .filter((n) => !Number.isNaN(n) && n >= 1);
 
-        const options: QuestionOption[] | undefined =
-          r.type === 'mcq_single' || r.type === 'mcq_multi'
-            ? r.options.map((optText, oIdx) => ({
-                id: `opt_${Date.now()}_${idx}_${oIdx}`,
-                textHtml: `<p>${escapeHtmlBasic(optText)}</p>`,
-                isCorrect:
-                  correctIndices.length > 0 ? correctIndices.includes(oIdx + 1) : oIdx === 0,
-              }))
-            : undefined;
+        const isMcqType = r.type === 'mcq_single' || r.type === 'mcq_multi' || r.type === 'mcq_justify';
+        const options: QuestionOption[] | undefined = isMcqType
+          ? r.options.map((optText, oIdx) => ({
+              id: `opt_${Date.now()}_${idx}_${oIdx}`,
+              textHtml: `<p>${escapeHtmlBasic(optText)}</p>`,
+              isCorrect: correctIndices.includes(oIdx + 1),
+            }))
+          : undefined;
 
         const isTrue =
           r.correctRaw.toLowerCase() === 'true' ||
@@ -230,7 +289,8 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
           language: exam?.language || selectedBank?.language || language,
           tags: ['bulk-import'],
           options,
-          correctBoolean: r.type === 'true_false' ? isTrue : undefined,
+          correctBoolean:
+            r.type === 'true_false' || r.type === 'true_false_justify' ? isTrue : undefined,
           modelAnswerHtml: `<p>${escapeHtmlBasic(r.modelAnswer)}</p>`,
         };
       });
@@ -305,27 +365,77 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
         </div>
       </div>
 
-      {/* Target Question Bank Selector (when importing to Question Banks) */}
-      {!exam && banks.length > 0 && (
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
-            <Database className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-            <span>{isAr ? 'حفظ الأسئلة المستوردة مباشرة داخل بنك:' : 'Assign Imported Questions to Bank:'}</span>
+      {/* Target Question Bank Selector (mandatory when importing to Question Banks) */}
+      {!exam && (
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <Database className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+              <span>
+                {requireBank
+                  ? isAr
+                    ? 'حفظ الأسئلة المستوردة داخل بنك الأسئلة (إلزامي):'
+                    : 'Target Question Bank (Required):'
+                  : isAr
+                  ? 'حفظ الأسئلة المستوردة داخل بنك:'
+                  : 'Assign Imported Questions to Bank:'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={selectedBankId}
+                onChange={(e) => setSelectedBankId(e.target.value)}
+                className={`px-3 py-2 text-xs rounded-lg border bg-slate-50 dark:bg-slate-950 min-w-[240px] ${
+                  requireBank && !selectedBankId
+                    ? 'border-amber-500 ring-1 ring-amber-400/40'
+                    : 'border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                <option value="">
+                  {requireBank
+                    ? isAr
+                      ? '— اختر بنك الأسئلة (إلزامي) —'
+                      : '— Select a Question Bank (Required) —'
+                    : isAr
+                    ? 'الأرشيف العام (بدون ربط ببنك محدد)'
+                    : 'General Archive (Unassigned)'}
+                </option>
+                {localBanks.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.title} {b.subject ? `— ${b.subject}` : ''}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setQuickBankOpen((p) => !p)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+              >
+                <FolderPlus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                <span>{isAr ? 'بنك جديد' : 'New Bank'}</span>
+              </button>
+            </div>
           </div>
-          <select
-            value={selectedBankId}
-            onChange={(e) => setSelectedBankId(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 min-w-[240px]"
-          >
-            <option value="">
-              {isAr ? 'الأرشيف العام (بدون ربط ببنك محدد)' : 'General Archive (Unassigned)'}
-            </option>
-            {banks.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.title} {b.subject ? `— ${b.subject}` : ''}
-              </option>
-            ))}
-          </select>
+
+          {quickBankOpen && (
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <input
+                type="text"
+                value={quickBankTitle}
+                onChange={(e) => setQuickBankTitle(e.target.value)}
+                placeholder={isAr ? 'اسم بنك الأسئلة الجديد...' : 'New question bank name...'}
+                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+              />
+              <button
+                type="button"
+                disabled={creatingBank}
+                onClick={handleQuickCreateBank}
+                className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
+              >
+                {creatingBank ? '...' : isAr ? 'إنشاء واختيار' : 'Create & Select'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -359,7 +469,7 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
           </div>
           <button
             type="button"
-            disabled={submitting || validRows.length === 0}
+            disabled={submitting || validRows.length === 0 || (!exam && requireBank && !selectedBankId)}
             onClick={handleImportSubmit}
             className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
           >

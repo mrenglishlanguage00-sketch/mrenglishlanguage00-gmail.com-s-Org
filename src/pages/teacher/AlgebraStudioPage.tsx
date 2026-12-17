@@ -26,6 +26,7 @@ import {
   Trash2,
   Type,
   Undo2,
+  X,
 } from 'lucide-react';
 import { AlgebraSvgRenderer } from '../../components/AlgebraSvgRenderer';
 import { RichTextEditor } from '../../components/RichTextEditor';
@@ -90,6 +91,7 @@ interface AlgebraStudioPageProps {
   defaultBankId?: string;
   onBack?: () => void;
   onQuestionInserted: (targetId: string, q: Question, isUpdate?: boolean) => void;
+  onBankCreated?: (bank: QuestionBank) => void;
 }
 
 type CanvasTool =
@@ -128,11 +130,23 @@ export function AlgebraStudioPage({
   defaultBankId,
   onBack,
   onQuestionInserted,
+  onBankCreated,
 }: AlgebraStudioPageProps) {
   const { user, language, apiFetch, notify } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const requireBank = user?.preferences?.requireBankSelection !== false;
+  const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
+
+  const [localBanks, setLocalBanks] = useState<QuestionBank[]>(banks);
+  useEffect(() => {
+    setLocalBanks(banks);
+  }, [banks]);
+  const [quickBankOpen, setQuickBankOpen] = useState(false);
+  const [quickBankTitle, setQuickBankTitle] = useState('');
+  const [creatingBank, setCreatingBank] = useState(false);
+  const [savedSearch, setSavedSearch] = useState('');
 
   const libDefaults = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.algebra_studio;
@@ -251,6 +265,11 @@ export function AlgebraStudioPage({
   const [targetBankId, setTargetBankId] = useState<string>(
     initialEditQuestion?.bankId || defaultBankId || banks[0]?.id || ''
   );
+  useEffect(() => {
+    if (!targetBankId && localBanks.length > 0) {
+      setTargetBankId(localBanks[0].id);
+    }
+  }, [localBanks, targetBankId]);
   const [questionType, setQuestionType] = useState<QuestionType>(
     initialEditQuestion?.type || libDefaults.defaultQuestionType || 'mathematics'
   );
@@ -276,7 +295,7 @@ export function AlgebraStudioPage({
   const [rubricHtml, setRubricHtml] = useState<string>(initialEditQuestion?.rubricHtml || '');
   const [options, setOptions] = useState<QuestionOption[]>(
     initialEditQuestion?.options || [
-      { id: 'opt_1', textHtml: '<p></p>', isCorrect: true },
+      { id: 'opt_1', textHtml: '<p></p>', isCorrect: false },
       { id: 'opt_2', textHtml: '<p></p>', isCorrect: false },
       { id: 'opt_3', textHtml: '<p></p>', isCorrect: false },
       { id: 'opt_4', textHtml: '<p></p>', isCorrect: false },
@@ -991,6 +1010,51 @@ export function AlgebraStudioPage({
     notify(isAr ? 'تم تنزيل ملف SVG المتجهي.' : 'Vector SVG downloaded.', 'success');
   };
 
+  const handleQuickCreateBank = async () => {
+    const title = quickBankTitle.trim();
+    if (!title) {
+      notify(isAr ? 'أدخل اسم بنك الأسئلة الجديد.' : 'Enter a bank name.', 'error');
+      return;
+    }
+    setCreatingBank(true);
+    try {
+      const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
+        method: 'POST',
+        body: JSON.stringify({ title, subject: sceneLang === 'en' ? 'Algebra' : 'الجبر' }),
+      });
+      setLocalBanks((prev) => [res.bank, ...prev]);
+      setTargetBankId(res.bank.id);
+      setQuickBankTitle('');
+      setQuickBankOpen(false);
+      onBankCreated?.(res.bank);
+      notify(isAr ? 'تم إنشاء بنك الأسئلة واختياره.' : 'Bank created and selected.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to create bank', 'error');
+    } finally {
+      setCreatingBank(false);
+    }
+  };
+
+  const syncMcqModelAnswer = (nextOpts: QuestionOption[], qTypeVal: QuestionType) => {
+    if (!autoSyncMcqAnswer) return;
+    if (!['mcq_single', 'mcq_multi', 'mcq_justify'].includes(qTypeVal)) return;
+    const letters = sceneLang === 'en' ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+    const picked = nextOpts
+      .map((o, idx) => ({ o, idx }))
+      .filter((x) => x.o.isCorrect)
+      .map((x) => {
+        const plain = stripAlgHtmlPlain(x.o.textHtml);
+        return `(${letters[x.idx] || x.idx + 1})${plain ? ` ${plain}` : ''}`;
+      });
+    if (picked.length > 0) {
+      setModelAnswerHtml(
+        sceneLang === 'en'
+          ? `<p>Correct answer: ${picked.join(', ')}</p>`
+          : `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
+      );
+    }
+  };
+
   const handleInsertQuestion = async () => {
     if (!stripAlgHtmlPlain(stemHtml) || !stripAlgHtmlPlain(modelAnswerHtml)) {
       notify(isAr ? 'نص السؤال ونموذج الإجابة مطلوبة.' : 'Question stem and model answer are required.', 'error');
@@ -1000,8 +1064,13 @@ export function AlgebraStudioPage({
       notify(isAr ? 'اختر مجلد الامتحان الهدف أولاً.' : 'Select a target exam folder.', 'error');
       return;
     }
-    if (targetDestination === 'bank' && !targetBankId) {
-      notify(isAr ? 'اختر بنك الأسئلة الهدف أولاً.' : 'Select a target question bank.', 'error');
+    if (targetDestination === 'bank' && requireBank && !targetBankId) {
+      notify(isAr ? 'اختر بنك الأسئلة الهدف أو أنشئ بنكاً جديداً أولاً.' : 'Select or create a target question bank first.', 'error');
+      return;
+    }
+    const isMcq = questionType === 'mcq_single' || questionType === 'mcq_multi' || questionType === 'mcq_justify';
+    if (isMcq && !options.some((o) => o.isCorrect)) {
+      notify(isAr ? 'حدّد الاختيار الصحيح في سؤال الاختيار من متعدد.' : 'Mark at least one correct option.', 'error');
       return;
     }
     setInsertingQuestion(true);
@@ -1011,15 +1080,15 @@ export function AlgebraStudioPage({
         const saved = await handleSaveToLibrary();
         if (saved) boundShapeId = saved.id;
       }
-      const isMcq = questionType === 'mcq_single' || questionType === 'mcq_multi';
+      const showRubric = !['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(questionType);
       const payload: Partial<Question> = {
         examId: targetDestination === 'exam' ? targetExamId : undefined,
-        bankId: targetDestination === 'bank' ? targetBankId : undefined,
+        bankId: targetDestination === 'bank' ? targetBankId || undefined : undefined,
         sectionId: targetDestination === 'exam' ? targetSectionId : undefined,
         type: questionType,
         stemHtml: ensureAlgRichHtml(stemHtml),
         modelAnswerHtml: ensureAlgRichHtml(modelAnswerHtml),
-        rubricHtml: stripAlgHtmlPlain(rubricHtml) ? ensureAlgRichHtml(rubricHtml) : undefined,
+        rubricHtml: showRubric && stripAlgHtmlPlain(rubricHtml) ? ensureAlgRichHtml(rubricHtml) : undefined,
         marks: Math.max(0.5, Number(marks) || 1),
         difficulty,
         bloomLevel,
@@ -1042,7 +1111,7 @@ export function AlgebraStudioPage({
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        notify(isAr ? 'تم إدراج السؤال الجبري في الامتحان بنجاح!' : 'Algebra question inserted!', 'success');
+        notify(isAr ? 'تم إدراج السؤال الجبري بنجاح!' : 'Algebra question inserted!', 'success');
         onQuestionInserted(res.question.examId || res.question.bankId || '', res.question, false);
       }
     } catch (err) {
@@ -1309,14 +1378,24 @@ export function AlgebraStudioPage({
               ))}
             </div>
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 absolute top-2.5 start-3 text-slate-400" />
+              <Search className="w-4 h-4 absolute top-2.5 start-3 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 value={presetSearch}
                 onChange={(e) => setPresetSearch(e.target.value)}
                 placeholder={isAr ? 'ابحث في القوالب الجاهزة...' : 'Search presets...'}
-                className="w-full ps-9 pe-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                className="w-full ps-9 pe-8 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
+              {presetSearch && (
+                <button
+                  type="button"
+                  onClick={() => setPresetSearch('')}
+                  className="absolute top-2 end-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -2091,7 +2170,7 @@ export function AlgebraStudioPage({
                               <input
                                 type="text"
                                 dir={sceneLang === 'en' ? 'ltr' : 'rtl'}
-                                value={formatAlgebraExprForInput(c.expression, sceneLang, sceneMode) === c.expression ? c.expression : c.expression}
+                                value={c.expression}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setScene((prev) => ({
@@ -3435,12 +3514,39 @@ export function AlgebraStudioPage({
           {/* DECK TAB 3: SAVED SHAPES */}
           {deckTab === 'saved' && (
             <div className="space-y-3 max-h-[540px] overflow-y-auto pe-1">
+              {savedShapes.length > 0 && (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute top-2.5 start-2.5 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={savedSearch}
+                    onChange={(e) => setSavedSearch(e.target.value)}
+                    placeholder={isAr ? 'بحث في الرسومات المحفوظة...' : 'Search saved diagrams...'}
+                    className="w-full ps-8 pe-7 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  />
+                  {savedSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setSavedSearch('')}
+                      className="absolute top-2 end-2 text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
               {savedShapes.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
                   {isAr ? 'لا توجد رسومات جبرية محفوظة بعد. احفظ رسمك الحالي لتسهيل إعادة استخدامه.' : 'No saved algebra diagrams yet.'}
                 </div>
               ) : (
-                savedShapes.map((sh) => (
+                savedShapes
+                  .filter((sh) => {
+                    const q = savedSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return sh.title.toLowerCase().includes(q) || String(sh.domain || '').toLowerCase().includes(q);
+                  })
+                  .map((sh) => (
                   <div
                     key={sh.id}
                     className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-950"
@@ -3555,20 +3661,52 @@ export function AlgebraStudioPage({
               </select>
             </label>
           ) : (
-            <label className="space-y-1">
-              <span className="font-semibold">{isAr ? 'بنك الأسئلة الهدف' : 'Target Bank'}</span>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold">
+                  {isAr ? 'بنك الأسئلة الهدف' : 'Target Bank'}
+                  {requireBank ? ' *' : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuickBankOpen((v) => !v)}
+                  className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                >
+                  {isAr ? '+ بنك جديد' : '+ New Bank'}
+                </button>
+              </div>
               <select
                 value={targetBankId}
                 onChange={(e) => setTargetBankId(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               >
-                {banks.map((b) => (
+                <option value="">{isAr ? '-- اختر بنك الأسئلة --' : '-- Select Question Bank --'}</option>
+                {localBanks.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.title}
                   </option>
                 ))}
               </select>
-            </label>
+              {quickBankOpen && (
+                <div className="flex items-center gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={quickBankTitle}
+                    onChange={(e) => setQuickBankTitle(e.target.value)}
+                    placeholder={isAr ? 'اسم البنك الجديد...' : 'New bank name...'}
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={creatingBank}
+                    onClick={() => void handleQuickCreateBank()}
+                    className="px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    {creatingBank ? '...' : isAr ? 'إنشاء' : 'Create'}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {targetDestination === 'exam' && activeExamObj && activeExamObj.sections.length > 0 ? (
             <label className="space-y-1">
@@ -3610,6 +3748,8 @@ export function AlgebraStudioPage({
             >
               <option value="mathematics">{isAr ? 'مسألة رياضية / جبر' : 'Mathematics Problem'}</option>
               <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'Multiple Choice'}</option>
+              <option value="mcq_justify">{isAr ? 'اختيار من متعدد مع التعليل' : 'MCQ with Justification'}</option>
+              <option value="mcq_multi">{isAr ? 'اختيار من متعدد (أكثر من إجابة)' : 'Multiple Choice (Multi)'}</option>
               <option value="true_false">{isAr ? 'صح وخطأ' : 'True / False'}</option>
               <option value="fill_blank">{isAr ? 'أكمل الفراغ' : 'Fill in Blank'}</option>
               <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Answer'}</option>
@@ -3681,36 +3821,75 @@ export function AlgebraStudioPage({
           </div>
         </div>
 
-        {(questionType === 'mcq_single' || questionType === 'mcq_multi') && (
+        {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(questionType) && (
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block">
+              {questionType === 'mcq_justify'
+                ? isAr
+                  ? 'توزيع الدرجات (الاختيار + التعليل) — اختياري'
+                  : 'Score Split (Choice + Justification) — Optional'
+                : isAr
+                ? 'معيار توزيع الدرجات (اختياري — Rubric)'
+                : 'Scoring Rubric (Optional)'}
+            </label>
+            <RichTextEditor
+              compact
+              value={rubricHtml}
+              onChange={setRubricHtml}
+              placeholder={
+                questionType === 'mcq_justify'
+                  ? isAr
+                    ? 'مثال: درجة للاختيار الصحيح + درجتان للتفسير الرياضي...'
+                    : 'e.g., 1pt correct choice + 2pt justification...'
+                  : isAr
+                  ? 'مثال: درجة للقانون + درجة للتعويض + درجة للناتج...'
+                  : 'Score breakdown...'
+              }
+              minHeightClass="min-h-[54px]"
+            />
+          </div>
+        )}
+
+        {(questionType === 'mcq_single' || questionType === 'mcq_multi' || questionType === 'mcq_justify') && (
           <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="text-xs font-bold">{isAr ? 'الاختيارات' : 'Multiple Choice Options'}</div>
+            <div className="text-xs font-bold">
+              {questionType === 'mcq_justify'
+                ? isAr
+                  ? 'الاختيارات (حدّد الإجابة الصحيحة — ويُطبع سطر تعليل للطالب)'
+                  : 'Multiple Choice Options (with Justification Line)'
+                : isAr
+                ? 'الاختيارات (حدّد الإجابة الصحيحة يدوياً)'
+                : 'Multiple Choice Options (select correct choice)'}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {options.map((opt, oIdx) => (
                 <div key={opt.id} className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
                   <input
-                    type={questionType === 'mcq_single' ? 'radio' : 'checkbox'}
+                    type={questionType === 'mcq_multi' ? 'checkbox' : 'radio'}
                     name="alg_mcq_correct"
                     checked={opt.isCorrect}
-                    onChange={(e) =>
-                      setOptions((prev) =>
-                        prev.map((x, i) =>
-                          questionType === 'mcq_single'
-                            ? { ...x, isCorrect: i === oIdx }
-                            : i === oIdx
+                    onChange={(e) => {
+                      const nextOpts = options.map((x, i) =>
+                        questionType === 'mcq_multi'
+                          ? i === oIdx
                             ? { ...x, isCorrect: e.target.checked }
                             : x
-                        )
-                      )
-                    }
+                          : { ...x, isCorrect: i === oIdx }
+                      );
+                      setOptions(nextOpts);
+                      syncMcqModelAnswer(nextOpts, questionType);
+                    }}
                   />
                   <input
                     type="text"
                     value={stripAlgHtmlPlain(opt.textHtml)}
                     onChange={(e) => {
                       const val = e.target.value;
-                      setOptions((prev) =>
-                        prev.map((x, i) => (i === oIdx ? { ...x, textHtml: `<p>${val}</p>` } : x))
+                      const nextOpts = options.map((x, i) =>
+                        i === oIdx ? { ...x, textHtml: `<p>${val}</p>` } : x
                       );
+                      setOptions(nextOpts);
+                      if (opt.isCorrect) syncMcqModelAnswer(nextOpts, questionType);
                     }}
                     placeholder={isAr ? `الاختيار ${oIdx + 1}` : `Option ${oIdx + 1}`}
                     className="flex-1 px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"

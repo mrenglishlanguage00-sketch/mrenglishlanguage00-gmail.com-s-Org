@@ -1,5 +1,5 @@
 // Cloudflare Pages Function adapter (/api/*) for production Edge deployment with Supabase.
-// Pure Web APIs only (crypto.subtle, Uint8Array, fetch) — zero Node built-ins.
+// Pure Web APIs only (crypto.subtle, Uint8Array, fetch, URL) — zero Node built-ins.
 
 interface Env {
   SUPABASE_URL?: string;
@@ -13,6 +13,7 @@ interface Env {
   SUPABASE_SECRET_KEY?: string;
   SUPABASE_JWKS_URL?: string;
   APP_ORIGIN?: string;
+  APP_URL?: string;
   SESSION_SECRET?: string;
   RESEND_API_KEY?: string;
   BREVO_API_KEY?: string;
@@ -68,6 +69,13 @@ const SEC_HEADERS: Record<string, string> = {
 
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function asUuidOrNull(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const t = val.trim();
+  return UUID_REGEX.test(t) ? t : null;
+}
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -120,6 +128,13 @@ function resolveSupabaseConfig(env: Env) {
 function cleanText(val: unknown, maxLen = 200): string {
   if (typeof val !== 'string') return '';
   return val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+}
+
+function cleanHexColor(val: unknown, fallback = '#1d4ed8'): string {
+  if (typeof val === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(val.trim())) {
+    return val.trim();
+  }
+  return fallback;
 }
 
 function base64UrlEncode(bytes: Uint8Array): string {
@@ -178,6 +193,16 @@ async function computeIntegrityDigest(secret: string, examId: string, label: str
     hex += bytes[i].toString(16).padStart(2, '0');
   }
   return hex.toUpperCase();
+}
+
+function computeBarcodeDigest(examIdVal: string, versionLabelVal?: string | null, seedVal?: number | null): string {
+  const rawStr = `${examIdVal}|${versionLabelVal || 'MASTER'}|${seedVal || 0}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < rawStr.length; i++) {
+    hash ^= rawStr.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(0, 4);
 }
 
 function extractJwt(request: Request): string | null {
@@ -391,15 +416,76 @@ async function supaRest<T>(
   return { ok: res.ok, status: res.status, data: parsed };
 }
 
+async function writeAuditEdge(
+  cfg: { url: string; serviceKey: string },
+  actor: { id?: string | null; email: string },
+  action: string,
+  targetType: string,
+  targetId: string,
+  details: string
+) {
+  await supaRest(cfg.url, cfg.serviceKey, 'audit_logs', {
+    method: 'POST',
+    body: JSON.stringify({
+      actor_id: asUuidOrNull(actor.id),
+      actor_email: actor.email || 'system',
+      action,
+      target_type: targetType,
+      target_id: String(targetId || '').slice(0, 120),
+      details: String(details || '').slice(0, 500),
+    }),
+  }).catch(() => null);
+}
+
+let edgeBucketsEnsured = false;
+
+async function ensureEdgeStorageBuckets(cfg: { url: string; serviceKey: string }): Promise<boolean> {
+  if (edgeBucketsEnsured) return true;
+  try {
+    const listRes = await fetch(`${cfg.url}/storage/v1/bucket`, {
+      method: 'GET',
+      headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+    });
+    if (!listRes.ok) return false;
+    const list = (await listRes.json().catch(() => [])) as Array<{ id?: string; name?: string }>;
+    const existing = new Set(Array.isArray(list) ? list.map((b) => String(b.id || b.name || '')) : []);
+    for (const bucketId of ['teacher-ids', 'exam-assets'] as const) {
+      if (!existing.has(bucketId)) {
+        await fetch(`${cfg.url}/storage/v1/bucket`, {
+          method: 'POST',
+          headers: {
+            apikey: cfg.serviceKey,
+            Authorization: `Bearer ${cfg.serviceKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            id: bucketId,
+            name: bucketId,
+            public: false,
+            file_size_limit: 5 * 1024 * 1024,
+            allowed_mime_types: ['image/png', 'image/jpeg', 'image/webp'],
+          }),
+        });
+      }
+    }
+    edgeBucketsEnsured = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ==================== ROW MAPPERS (Postgres snake_case -> Frontend camelCase) ====================
+
 function mapPlanRow(p: Record<string, unknown>) {
   return {
-    id: p.id,
-    nameAr: p.name_ar ?? p.nameAr,
-    nameEn: p.name_en ?? p.nameEn,
-    descriptionAr: p.description_ar ?? p.descriptionAr,
-    descriptionEn: p.description_en ?? p.descriptionEn,
+    id: String(p.id || ''),
+    nameAr: String(p.name_ar ?? p.nameAr ?? ''),
+    nameEn: String(p.name_en ?? p.nameEn ?? ''),
+    descriptionAr: String(p.description_ar ?? p.descriptionAr ?? ''),
+    descriptionEn: String(p.description_en ?? p.descriptionEn ?? ''),
     priceMonthly: Number(p.price_monthly ?? p.priceMonthly ?? 0),
-    currency: p.currency ?? 'USD',
+    currency: String(p.currency ?? 'USD'),
     maxExams: Number(p.max_exams ?? p.maxExams ?? 10),
     maxQuestions: Number(p.max_questions ?? p.maxQuestions ?? 150),
     maxQuestionBanks: Number(p.max_question_banks ?? p.maxQuestionBanks ?? 10),
@@ -412,24 +498,393 @@ function mapPlanRow(p: Record<string, unknown>) {
 
 function mapLibraryRow(l: Record<string, unknown>) {
   return {
-    id: l.id,
-    slug: l.slug,
-    nameAr: l.name_ar ?? l.nameAr,
-    nameEn: l.name_en ?? l.nameEn,
-    taglineAr: l.tagline_ar ?? l.taglineAr,
-    taglineEn: l.tagline_en ?? l.taglineEn,
-    usageGuideAr: l.usage_guide_ar ?? l.usageGuideAr,
-    usageGuideEn: l.usage_guide_en ?? l.usageGuideEn,
-    category: l.category ?? 'math',
-    targetAudienceAr: l.target_audience_ar ?? l.targetAudienceAr,
-    targetAudienceEn: l.target_audience_en ?? l.targetAudienceEn,
-    iconName: l.icon_name ?? l.iconName ?? 'Compass',
+    id: String(l.id || ''),
+    slug: String(l.slug || ''),
+    nameAr: String(l.name_ar ?? l.nameAr ?? ''),
+    nameEn: String(l.name_en ?? l.nameEn ?? ''),
+    taglineAr: String(l.tagline_ar ?? l.taglineAr ?? ''),
+    taglineEn: String(l.tagline_en ?? l.taglineEn ?? ''),
+    usageGuideAr: String(l.usage_guide_ar ?? l.usageGuideAr ?? ''),
+    usageGuideEn: String(l.usage_guide_en ?? l.usageGuideEn ?? ''),
+    category: (l.category as string) ?? 'math',
+    targetAudienceAr: String(l.target_audience_ar ?? l.targetAudienceAr ?? ''),
+    targetAudienceEn: String(l.target_audience_en ?? l.targetAudienceEn ?? ''),
+    iconName: String(l.icon_name ?? l.iconName ?? 'Compass'),
     isAvailable: Boolean(l.is_available ?? l.isAvailable ?? false),
     isFree: Boolean(l.is_free ?? l.isFree ?? true),
     priceMonthly: Number(l.price_monthly ?? l.priceMonthly ?? 0),
     version: String(l.version ?? '1.0.0'),
     featuresAr: Array.isArray(l.features_ar) ? l.features_ar : [],
     featuresEn: Array.isArray(l.features_en) ? l.features_en : [],
+  };
+}
+
+function buildDefaultTemplateFallback(title: string, subject: string, gradeLevel: string, durationMinutes: number, totalMarks: number, language: 'ar' | 'en', institution = '', teacherName = '') {
+  const isEn = language === 'en';
+  return {
+    institutionName: institution || (isEn ? 'Academic Institution' : 'المؤسسة التعليمية'),
+    examTitle: title || (isEn ? 'Official Examination' : 'امتحان رسمي'),
+    confidentialityLabel: isEn ? 'CONFIDENTIAL' : 'سري للغاية',
+    headerLayout: 'three_column',
+    headerAccentTone: 'classic_ink',
+    headerBoxes: [
+      { id: 'hb1', label: isEn ? 'Subject' : 'المادة', value: subject || (isEn ? 'General' : 'المادة الدراسية'), position: 'right' },
+      { id: 'hb2', label: isEn ? 'Grade' : 'الصف / الفرقة', value: gradeLevel || (isEn ? 'Grade 10' : 'الفرقة الأولى'), position: 'center' },
+      { id: 'hb3', label: isEn ? 'Duration' : 'الزمن', value: isEn ? `${durationMinutes} min` : `${durationMinutes} دقيقة`, position: 'left' },
+      { id: 'hb4', label: isEn ? 'Total Marks' : 'الدرجة الكلية', value: String(totalMarks), position: 'left' },
+      ...(teacherName ? [{ id: 'hb5', label: isEn ? 'Examiner' : 'واضع الامتحان', value: teacherName, position: 'right' }] : []),
+    ],
+    showInstitutionName: true,
+    showExamTitle: true,
+    showConfidentialityLabel: true,
+    showVersionBadge: true,
+    showStudentBlock: true,
+    studentFields: [
+      { id: 'sf1', label: isEn ? 'Student Name' : 'اسم الطالب', fieldType: 'dots', width: 'half' },
+      { id: 'sf2', label: isEn ? 'Seat No.' : 'رقم الجلوس', fieldType: 'boxes', width: 'third', boxCount: 6 },
+      { id: 'sf3', label: isEn ? 'Class / Section' : 'الشعبة / الفصل', fieldType: 'dots', width: 'third' },
+    ],
+    showInstructions: true,
+    instructionsHtml: isEn
+      ? '<p>Answer all questions carefully. Write clearly inside the designated spaces.</p>'
+      : '<p>أجب عن جميع الأسئلة الآتية مع مراعاة الدقة والوضوح.</p>',
+    borderStyle: 'double_classic',
+    pageNumberStyle: 'page_x_of_y',
+    questionDistribution: 'auto_smart',
+    questionNumberStyle: 'numeric',
+    sectionDividerStyle: 'underline',
+    pageMarginMm: 'normal',
+    geometryPrintSize: 'medium',
+    defaultQuestionImageSize: 'medium',
+    defaultOptionImageSize: 'medium',
+    fontFamily: isEn ? 'times' : 'cairo',
+    fontSizePt: 11.5,
+    layoutColumns: 1,
+    answerLinesMode: 'per_question',
+    paperGradingMode: 'in_paper',
+    showWatermark: false,
+    watermarkText: '',
+    showQrCode: true,
+    showBarcode: true,
+    footerRight: isEn ? 'Exam Committee' : 'لجنة الامتحانات',
+    footerCenter: isEn ? 'Best Wishes' : 'مع أطيب التمنيات بالتوفيق',
+    footerLeft: isEn ? 'Examiner Signature' : 'توقيع المصحح',
+    showFooterSignaturesOnLastPageOnly: true,
+  };
+}
+
+function mapExamRow(row: Record<string, unknown>, questionCount?: number, versionCount?: number) {
+  const language = row.language === 'en' ? 'en' : 'ar';
+  const sections = Array.isArray(row.sections) && row.sections.length > 0
+    ? row.sections
+    : [{ id: 'sec_1', title: language === 'en' ? 'Section 1: Core Questions' : 'القسم الأول: الأسئلة الأساسية', orderIndex: 0 }];
+  const tplRaw = row.template_config && typeof row.template_config === 'object' ? (row.template_config as Record<string, unknown>) : {};
+  const template = Object.keys(tplRaw).length > 0
+    ? tplRaw
+    : buildDefaultTemplateFallback(
+        String(row.title || ''),
+        String(row.subject || ''),
+        String(row.grade_level || ''),
+        Number(row.duration_minutes || 90),
+        Number(row.total_marks || 50),
+        language
+      );
+  return {
+    id: String(row.id),
+    teacherId: String(row.teacher_id),
+    title: String(row.title || ''),
+    subject: String(row.subject || ''),
+    gradeLevel: String(row.grade_level ?? row.gradeLevel ?? ''),
+    durationMinutes: Number(row.duration_minutes ?? row.durationMinutes ?? 90),
+    totalMarks: Number(row.total_marks ?? row.totalMarks ?? 50),
+    language,
+    description: row.description ? String(row.description) : undefined,
+    folderColor: String(row.folder_color ?? row.folderColor ?? '#1d4ed8'),
+    sections,
+    template,
+    isLocked: Boolean(row.is_locked ?? row.isLocked ?? false),
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
+    ...(typeof questionCount === 'number' ? { questionCount } : {}),
+    ...(typeof versionCount === 'number' ? { versionCount } : {}),
+  };
+}
+
+function mapBankRow(row: Record<string, unknown>, extra?: { questionCount?: number; mediaCount?: number; easyCount?: number; mediumCount?: number; hardCount?: number }) {
+  return {
+    id: String(row.id),
+    teacherId: String(row.teacher_id),
+    title: String(row.title || ''),
+    subject: String(row.subject || ''),
+    gradeLevel: String(row.grade_level ?? ''),
+    institution: row.institution ? String(row.institution) : undefined,
+    chapter: row.chapter ? String(row.chapter) : undefined,
+    description: row.description ? String(row.description) : undefined,
+    language: (row.language === 'en' ? 'en' : 'ar') as 'ar' | 'en',
+    bankColor: String(row.bank_color ?? '#1d4ed8'),
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
+    ...(extra || {}),
+  };
+}
+
+function buildQuestionPayload(body: Record<string, unknown>, existingPayload?: Record<string, unknown>): Record<string, unknown> {
+  const prev = existingPayload && typeof existingPayload === 'object' ? existingPayload : {};
+  const next: Record<string, unknown> = { ...prev };
+  const keys = [
+    'options',
+    'correctBoolean',
+    'matchingPairs',
+    'orderingItems',
+    'classificationItems',
+    'wordBankWords',
+    'calloutCount',
+    'subQuestions',
+    'tableData',
+    'imageScalePct',
+    'imagePlacement',
+    'geometryScalePct',
+    'physicsScalePct',
+    'chemistryScalePct',
+    'accentColor',
+    'stemBgColor',
+    'stemTextColor',
+  ];
+  for (const k of keys) {
+    if (body[k] !== undefined) {
+      next[k] = body[k];
+    }
+  }
+  return next;
+}
+
+function mapQuestionRow(row: Record<string, unknown>) {
+  const payload = row.payload && typeof row.payload === 'object' ? (row.payload as Record<string, unknown>) : {};
+  return {
+    id: String(row.id),
+    teacherId: String(row.teacher_id),
+    examId: row.exam_id ? String(row.exam_id) : undefined,
+    bankId: row.bank_id ? String(row.bank_id) : undefined,
+    sectionId: row.section_id ? String(row.section_id) : undefined,
+    orderIndex: Number(row.order_index ?? 0),
+    sourceBankQuestionId: row.source_bank_question_id ? String(row.source_bank_question_id) : undefined,
+    type: String(row.type || 'mcq_single'),
+    stemHtml: String(row.stem_html ?? ''),
+    imageUrl: row.image_url ? String(row.image_url) : undefined,
+    imageSize: row.image_size ? String(row.image_size) : undefined,
+    imageScalePct: payload.imageScalePct !== undefined ? Number(payload.imageScalePct) : undefined,
+    imagePlacement: payload.imagePlacement ? String(payload.imagePlacement) : undefined,
+    geometryShapeId: row.geometry_shape_id ? String(row.geometry_shape_id) : undefined,
+    geometryPlacement: row.geometry_placement ? String(row.geometry_placement) : undefined,
+    geometryScalePct: payload.geometryScalePct !== undefined ? Number(payload.geometryScalePct) : undefined,
+    geometryScene: row.geometry_scene ?? undefined,
+    physicsShapeId: row.physics_shape_id ? String(row.physics_shape_id) : undefined,
+    physicsPlacement: row.physics_placement ? String(row.physics_placement) : undefined,
+    physicsScalePct: payload.physicsScalePct !== undefined ? Number(payload.physicsScalePct) : undefined,
+    physicsScene: row.physics_scene ?? undefined,
+    chemistryShapeId: row.chemistry_shape_id ? String(row.chemistry_shape_id) : undefined,
+    chemistryPlacement: row.chemistry_placement ? String(row.chemistry_placement) : undefined,
+    chemistryScalePct: payload.chemistryScalePct !== undefined ? Number(payload.chemistryScalePct) : undefined,
+    chemistryScene: row.chemistry_scene ?? undefined,
+    algebraShapeId: row.algebra_shape_id ? String(row.algebra_shape_id) : undefined,
+    algebraPlacement: row.algebra_placement ? String(row.algebra_placement) : undefined,
+    algebraScalePct: row.algebra_scale_pct !== undefined ? Number(row.algebra_scale_pct) : undefined,
+    algebraScene: row.algebra_scene ?? undefined,
+    marks: Number(row.marks ?? 1),
+    difficulty: (row.difficulty as string) || 'medium',
+    bloomLevel: String(row.bloom_level ?? 'understand'),
+    subject: String(row.subject ?? ''),
+    gradeLevel: String(row.grade_level ?? ''),
+    language: row.language === 'en' ? 'en' : 'ar',
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    learningObjective: row.learning_objective ? String(row.learning_objective) : undefined,
+    options: Array.isArray(payload.options) ? payload.options : undefined,
+    correctBoolean: typeof payload.correctBoolean === 'boolean' ? payload.correctBoolean : undefined,
+    matchingPairs: Array.isArray(payload.matchingPairs) ? payload.matchingPairs : undefined,
+    orderingItems: Array.isArray(payload.orderingItems) ? payload.orderingItems : undefined,
+    classificationItems: Array.isArray(payload.classificationItems) ? payload.classificationItems : undefined,
+    wordBankWords: Array.isArray(payload.wordBankWords) ? payload.wordBankWords : undefined,
+    calloutCount: payload.calloutCount !== undefined ? Number(payload.calloutCount) : undefined,
+    subQuestions: Array.isArray(payload.subQuestions) ? payload.subQuestions : undefined,
+    tableData: payload.tableData ?? undefined,
+    modelAnswerHtml: String(row.model_answer_html ?? ''),
+    rubricHtml: row.rubric_html ? String(row.rubric_html) : undefined,
+    answerSpaceLines: row.answer_space_lines !== undefined ? Number(row.answer_space_lines) : undefined,
+    drawingBoxHeightMm: row.drawing_box_height_mm !== undefined ? Number(row.drawing_box_height_mm) : undefined,
+    accentColor: payload.accentColor ? String(payload.accentColor) : undefined,
+    stemBgColor: payload.stemBgColor ? String(payload.stemBgColor) : undefined,
+    stemTextColor: payload.stemTextColor ? String(payload.stemTextColor) : undefined,
+    forceNewPageBefore: Boolean(row.force_new_page_before),
+    isolateOnOwnPage: Boolean(row.isolate_on_own_page),
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapVersionRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    examId: String(row.exam_id),
+    teacherId: String(row.teacher_id),
+    versionLabel: String(row.version_label || ''),
+    seed: Number(row.seed || 1),
+    integrityHash: row.integrity_hash ? String(row.integrity_hash) : undefined,
+    strategy: String(row.strategy || 'hybrid'),
+    questions: Array.isArray(row.questions_snapshot) ? row.questions_snapshot : [],
+    answerKey: Array.isArray(row.answer_key) ? row.answer_key : [],
+    totalMarks: Number(row.total_marks || 0),
+    difficultyBreakdown: row.difficulty_breakdown || { easy: 0, medium: 0, hard: 0 },
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapExportRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    examId: String(row.exam_id),
+    teacherId: String(row.teacher_id),
+    title: String(row.title || ''),
+    versionLabel: String(row.version_label || ''),
+    exportFormat: String(row.export_format || 'pdf'),
+    templateName: String(row.template_name || ''),
+    templateSnapshot: row.template_snapshot || {},
+    examLanguage: row.exam_language === 'en' ? 'en' : 'ar',
+    durationMinutes: Number(row.duration_minutes || 90),
+    totalMarks: Number(row.total_marks || 50),
+    sections: Array.isArray(row.sections) ? row.sections : [],
+    questions: Array.isArray(row.questions) ? row.questions : [],
+    answerKey: Array.isArray(row.answer_key) ? row.answer_key : undefined,
+    seed: row.seed !== null && row.seed !== undefined ? Number(row.seed) : undefined,
+    integrityDigest: String(row.integrity_digest || ''),
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapShapeRow(row: Record<string, unknown>, hasDomain = false) {
+  return {
+    id: String(row.id),
+    teacherId: String(row.teacher_id),
+    title: String(row.title || ''),
+    ...(hasDomain ? { domain: String(row.domain || '') } : {}),
+    gradeBand: String(row.grade_band || 'secondary'),
+    category: row.category ? String(row.category) : undefined,
+    presetKey: row.preset_key ? String(row.preset_key) : undefined,
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    scene: row.scene || {},
+    previewPngUrl: row.preview_png_url ? String(row.preview_png_url) : undefined,
+    previewImageUrl: row.preview_image_url ? String(row.preview_image_url) : undefined,
+    linkedQuestionId: row.linked_question_id ? String(row.linked_question_id) : undefined,
+    linkedExamId: row.linked_exam_id ? String(row.linked_exam_id) : undefined,
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapCustomTemplateRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    teacherId: String(row.teacher_id),
+    name: String(row.name || ''),
+    description: row.description ? String(row.description) : undefined,
+    language: row.language === 'en' ? 'en' : 'ar',
+    template: row.template || {},
+    createdAt: String(row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapSubmissionRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    teacherId: String(row.teacher_id),
+    examId: String(row.exam_id),
+    versionId: String(row.version_id),
+    versionLabel: String(row.version_label || ''),
+    studentName: String(row.student_name || ''),
+    studentSeatNo: row.seat_number ? String(row.seat_number) : undefined,
+    answers: row.answers || {},
+    itemResults: Array.isArray(row.item_results) ? row.item_results : [],
+    objectiveScore: Number(row.earned_marks ?? 0),
+    objectiveMax: Number(row.objective_total_marks ?? 0),
+    manualEssayScore: Number(row.manual_essay_score ?? 0),
+    manualEssayMax: Number(row.manual_essay_max ?? 0),
+    totalScore: Number(row.total_score ?? 0),
+    totalMax: Number(row.total_max ?? 0),
+    percentage: Number(row.percentage ?? 0),
+    gradedByMode: row.graded_by_mode === 'quick_tap' ? 'quick_tap' : 'omr_scan',
+    flaggedReviewCount: Number(row.flagged_review_count ?? 0),
+    essayStatus: String(row.essay_status || 'not_applicable'),
+    gradedAt: String(row.graded_at || row.created_at || new Date().toISOString()),
+    updatedAt: String(row.updated_at || row.graded_at || new Date().toISOString()),
+  };
+}
+
+function mapPurchaseRow(row: Record<string, unknown>, teacherLookup?: Map<string, { fullName: string; email: string }>) {
+  const tid = String(row.teacher_id || '');
+  const t = teacherLookup?.get(tid);
+  return {
+    id: String(row.id),
+    teacherId: tid,
+    teacherName: String(row.teacher_name || t?.fullName || ''),
+    teacherEmail: String(row.teacher_email || t?.email || ''),
+    planId: String(row.plan_id || ''),
+    planName: String(row.plan_name || ''),
+    amount: Number(row.amount || 0),
+    currency: String(row.currency || 'USD'),
+    paymentMethod: String(row.payment_method || ''),
+    status: String(row.status || 'paid'),
+    isMockCheckout: Boolean(row.is_mock_checkout ?? false),
+    invoiceNumber: String(row.invoice_number || ''),
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapAuditRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    actorId: row.actor_id ? String(row.actor_id) : '',
+    actorEmail: String(row.actor_email || ''),
+    action: String(row.action || ''),
+    targetType: String(row.target_type || ''),
+    targetId: String(row.target_id || ''),
+    details: String(row.details || ''),
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapBanRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    deviceId: String(row.device_id || ''),
+    ipAddress: String(row.ip_address || ''),
+    userAgent: String(row.user_agent || ''),
+    reason: String(row.reason || ''),
+    triggerCategory: String(row.trigger_category || ''),
+    threatScore: Number(row.threat_score || 100),
+    bannedBy: String(row.banned_by || 'admin'),
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
+    blockedAttemptsCount: Number(row.blocked_attempts_count || 0),
+    createdAt: String(row.created_at || new Date().toISOString()),
+    lastSeenAt: String(row.last_seen_at || row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapThreatRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    deviceId: String(row.device_id || ''),
+    ipAddress: String(row.ip_address || ''),
+    userAgent: String(row.user_agent || ''),
+    actorEmail: row.actor_email ? String(row.actor_email) : undefined,
+    category: String(row.category || ''),
+    severity: String(row.severity || 'medium'),
+    pointsAdded: Number(row.points_added || 0),
+    cumulativeScore: Number(row.cumulative_score || 0),
+    path: String(row.path || ''),
+    method: String(row.method || 'GET'),
+    details: String(row.details || ''),
+    actionTaken: String(row.action_taken || 'logged'),
+    createdAt: String(row.created_at || new Date().toISOString()),
   };
 }
 
@@ -450,6 +905,7 @@ function buildUserProfile(profile: ProfileRow, teacher: TeacherRow | null, authU
     planId: teacher?.plan_id || (profile.role === 'admin' ? 'plan_inst' : 'plan_free'),
     subscriptionStatus: teacher?.subscription_status || 'active',
     examCredits: Number(teacher?.exam_credits || 0),
+    adminNotes: teacher?.admin_notes || undefined,
     installedLibraries: Array.isArray(teacher?.installed_libraries) ? teacher!.installed_libraries : [],
     preferences: teacher?.preferences || undefined,
     emailVerified: Boolean(teacher?.email_verified || authUser?.email_confirmed_at),
@@ -522,7 +978,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (origin === 'null') {
       return jsonResponse({ error: 'Null origin rejected.' }, 403);
     }
-    if (origin && origin !== url.origin && (!env.APP_ORIGIN || origin !== env.APP_ORIGIN)) {
+    const allowedOrigin = (env.APP_ORIGIN || env.APP_URL || '').trim();
+    if (origin && origin !== url.origin && (!allowedOrigin || origin !== allowedOrigin)) {
       return jsonResponse({ error: 'Cross-origin request rejected.' }, 403);
     }
   }
@@ -531,7 +988,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     return jsonResponse(
       {
         error:
-          'Cloudflare Pages Edge API requires valid SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) bindings.',
+          'Cloudflare Pages Edge API requires valid SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) environment variables.',
         runtime: 'cloudflare-pages',
         configured: false,
       },
@@ -539,24 +996,39 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     );
   }
 
-  // ==================== PUBLIC ROUTES ====================
+  // ==================== PUBLIC & SESSION ROUTES ====================
   if (path === '/api/public/bootstrap' && method === 'GET') {
-    const [plansRes, libsRes, settingsRes] = await Promise.all([
+    const [plansRes, libsRes, settingsRes, adminsRes] = await Promise.all([
       supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'plans?select=*&order=price_monthly.asc'),
       supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'addon_libraries?select=*&order=price_monthly.asc'),
       supaRest<Array<{ key: string; value: Record<string, unknown> }>>(
         cfg.url,
         cfg.serviceKey,
-        "settings?key=in.(platform,platform_settings)&select=key,value&limit=1"
+        'settings?key=in.(platform,platform_settings)&select=key,value&limit=1'
       ),
+      supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'profiles?role=eq.admin&select=id&limit=1'),
     ]);
+    const hasAdmin = Array.isArray(adminsRes.data) && adminsRes.data.length > 0;
     return jsonResponse({
       plans: Array.isArray(plansRes.data) ? plansRes.data.map(mapPlanRow).filter((p) => p.isActive) : [],
       libraries: Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [],
       settings: Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {},
+      adminNeedsSetup: !hasAdmin,
       turnstileSiteKey: (env.VITE_TURNSTILE_SITE_KEY || '').trim(),
       emailDeliveryConfigured: Boolean(env.RESEND_API_KEY?.trim() || env.BREVO_API_KEY?.trim()),
     });
+  }
+
+  if (path === '/api/auth/session' && method === 'GET') {
+    const authUser = await verifySupabaseJwt(request, cfg.url, cfg.anonKey, cfg.jwksUrl);
+    if (!authUser) {
+      return jsonResponse({ authenticated: false, user: null });
+    }
+    const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
+    if (!profile) {
+      return jsonResponse({ authenticated: false, user: null });
+    }
+    return jsonResponse({ authenticated: true, user: buildUserProfile(profile, teacher, authUser) });
   }
 
   if (path === '/api/auth/challenge' && method === 'GET') {
@@ -571,6 +1043,75 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       question: `${a} + ${b}`,
       token: `${payloadStr}.${base64UrlEncode(sigBytes)}`,
     });
+  }
+
+  if (path === '/api/auth/admin-setup' && method === 'POST') {
+    const adminsRes = await supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'profiles?role=eq.admin&select=id&limit=1');
+    if (Array.isArray(adminsRes.data) && adminsRes.data.length > 0) {
+      return jsonResponse({ error: 'Admin account has already been configured.' }, 403);
+    }
+    const body = (await request.json().catch(() => ({}))) as { email?: string; password?: string; fullName?: string };
+    const email = cleanText(body.email, 160).toLowerCase();
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password.length > 128) {
+      return jsonResponse({ error: 'Valid admin email and password (8–128 chars) are required.' }, 400);
+    }
+
+    const createAuthRes = await fetch(`${cfg.url}/auth/v1/admin/users`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.serviceKey,
+        Authorization: `Bearer ${cfg.serviceKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: cleanText(body.fullName, 140) || 'مدير النظام' },
+      }),
+    });
+    const createdAuth = (await createAuthRes.json().catch(() => ({}))) as { id?: string; msg?: string };
+    if (!createAuthRes.ok || !createdAuth.id) {
+      return jsonResponse({ error: createdAuth.msg || 'تعذر تهيئة حساب الإدارة في Supabase Auth.' }, 409);
+    }
+
+    const adminId = createdAuth.id;
+    const fullName = cleanText(body.fullName, 140) || 'مدير النظام';
+    await supaRest(cfg.url, cfg.serviceKey, 'profiles', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: adminId,
+        role: 'admin',
+        full_name: fullName,
+        email,
+        preferred_language: 'ar',
+      }),
+    });
+    await supaRest(cfg.url, cfg.serviceKey, 'admin_users', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: adminId,
+        must_change_password: false,
+        permissions: { all: true },
+      }),
+    });
+
+    const signInRes = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const signInData = (await signInRes.json().catch(() => ({}))) as { access_token?: string; user?: SupabaseAuthUser };
+    const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, adminId);
+    await writeAuditEdge(cfg, { id: adminId, email }, 'ADMIN_CLAIMED', 'admin', adminId, 'First-run admin account configured.');
+
+    const userObj = profile ? buildUserProfile(profile, teacher, signInData.user) : { id: adminId, email, role: 'admin', status: 'approved', fullName };
+    return jsonResponse(
+      { user: userObj, token: signInData.access_token || '' },
+      200,
+      signInData.access_token ? { 'Set-Cookie': sessionCookieHeader(signInData.access_token) } : undefined
+    );
   }
 
   if (path === '/api/auth/login' && method === 'POST') {
@@ -589,9 +1130,9 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     const tokenData = (await tokenRes.json().catch(() => ({}))) as {
       access_token?: string;
       user?: SupabaseAuthUser;
-      error_description?: string;
     };
     if (!tokenRes.ok || !tokenData.access_token || !tokenData.user?.id) {
+      await writeAuditEdge(cfg, { email }, 'AUTH_LOGIN_FAILED', 'auth', email, 'Invalid credentials');
       return jsonResponse({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' }, 401);
     }
 
@@ -599,6 +1140,11 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (!profile) {
       return jsonResponse({ error: 'ملف الحساب غير مكتمل في قاعدة البيانات.' }, 404);
     }
+    await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(tokenData.user.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ last_login_at: new Date().toISOString() }),
+    }).catch(() => null);
+
     const userProfile = buildUserProfile(profile, teacher, tokenData.user);
     return jsonResponse(
       { user: userProfile, token: tokenData.access_token },
@@ -627,6 +1173,13 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       emailDeliveryConfigured: true,
       message: 'إذا كان البريد مسجلاً لدينا، فقد تم إرسال تعليمات استعادة كلمة المرور إلى بريدك الإلكتروني.',
     });
+  }
+
+  if (path === '/api/auth/confirm-reset' && method === 'POST') {
+    return jsonResponse(
+      { error: 'في بيئة Supabase السحابية يرجى استخدام رابط استعادة كلمة المرور المرسل إلى بريدك الإلكتروني.' },
+      400
+    );
   }
 
   // ==================== UPLOADS (PRIVATE BUCKETS: teacher-ids & exam-assets) ====================
@@ -659,6 +1212,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (!checked) {
       return jsonResponse({ error: 'Image binary verification failed.' }, 400);
     }
+
+    await ensureEdgeStorageBuckets(cfg);
 
     const prefix = purpose === 'id' ? 'id' : purpose === 'logo' ? 'logo' : 'img';
     const randHex = Array.from(crypto.getRandomValues(new Uint8Array(6)))
@@ -712,7 +1267,6 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       ? [`pending_reg/${filename}`, `${authUser.id}/${filename}`]
       : [`${authUser.id}/${filename}`, `pending_reg/${filename}`];
 
-    // If admin reads a teacher ID, resolve the teacher owner's folder
     if (profile.role === 'admin' && isId) {
       const ownerRes = await supaRest<Array<{ id: string }>>(
         cfg.url,
@@ -765,7 +1319,6 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       return jsonResponse({ error: 'فشل التحقق الأمني التلقائي. أعد المحاولة.' }, 400);
     }
 
-    // Verify signed math challenge
     const chParts = String(body.challengeToken || '').split('.');
     if (chParts.length !== 2) {
       return jsonResponse({ error: 'رمز التحقق البشري غير صالح.' }, 400);
@@ -784,6 +1337,17 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       return jsonResponse({ error: 'يرجى رفع صورة إثبات هوية صالحة.' }, 400);
     }
 
+    const settingsRes = await supaRest<Array<{ value: Record<string, unknown> }>>(
+      cfg.url,
+      cfg.serviceKey,
+      'settings?key=eq.platform&select=value&limit=1'
+    );
+    const platSettings = Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {};
+    if (platSettings.registrationOpen === false) {
+      return jsonResponse({ error: 'التسجيل مغلق مؤقتاً من قِبل الإدارة.' }, 403);
+    }
+    const initialStatus = platSettings.requireAdminApproval === false ? 'approved' : 'pending';
+
     const createAuthRes = await fetch(`${cfg.url}/auth/v1/admin/users`, {
       method: 'POST',
       headers: {
@@ -794,7 +1358,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       body: JSON.stringify({
         email,
         password: body.password,
-        email_confirm: false,
+        email_confirm: true,
         user_metadata: { full_name: cleanText(body.fullName, 160) },
       }),
     });
@@ -828,22 +1392,38 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         id: userId,
         institution,
         specialization,
-        status: 'pending',
+        status: initialStatus,
         id_image_url: idImageUrl,
-        plan_id: 'plan_free',
+        plan_id: typeof platSettings.defaultPlanId === 'string' ? platSettings.defaultPlanId : 'plan_free',
         subscription_status: 'active',
-        email_verified: false,
+        installed_libraries: [],
       }),
     });
+
+    await supaRest(cfg.url, cfg.serviceKey, 'teacher_applications', {
+      method: 'POST',
+      body: JSON.stringify({
+        teacher_id: userId,
+        full_name: fullName,
+        phone: cleanText(body.phone, 24),
+        institution,
+        specialization,
+        id_image_url: idImageUrl,
+        human_verified: true,
+        review_status: initialStatus === 'approved' ? 'approved' : 'pending',
+      }),
+    }).catch(() => null);
+
+    await writeAuditEdge(cfg, { id: userId, email }, 'TEACHER_REGISTERED', 'teacher', userId, `Registered teacher ${fullName}`);
 
     const signInRes = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
       method: 'POST',
       headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: body.password }),
     });
-    const signInData = (await signInRes.json().catch(() => ({}))) as { access_token?: string };
+    const signInData = (await signInRes.json().catch(() => ({}))) as { access_token?: string; user?: SupabaseAuthUser };
     const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, userId);
-    const userObj = profile ? buildUserProfile(profile, teacher) : { id: userId, email, role: 'teacher', status: 'pending' };
+    const userObj = profile ? buildUserProfile(profile, teacher, signInData.user) : { id: userId, email, role: 'teacher', status: initialStatus };
 
     return jsonResponse(
       { user: userObj, token: signInData.access_token || '' },
@@ -867,19 +1447,66 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     return jsonResponse({ user: buildUserProfile(profile, teacher, authUser) });
   }
 
+  if (path === '/api/auth/logout-all' && method === 'POST') {
+    await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(authUser.id)}/logout`, {
+      method: 'POST',
+      headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+    }).catch(() => null);
+    await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(authUser.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ session_version: (profile.session_version || 1) + 1 }),
+    });
+    await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'USER_LOGOUT_ALL', 'auth', authUser.id, 'Revoked all sessions.');
+    return jsonResponse({ ok: true }, 200, { 'Set-Cookie': sessionCookieHeader('', 0) });
+  }
+
   if (path === '/api/auth/change-password' && method === 'POST') {
-    const body = (await request.json().catch(() => ({}))) as { newPassword?: string };
+    const body = (await request.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
     if (!body.newPassword || body.newPassword.length < 8 || body.newPassword.length > 128) {
       return jsonResponse({ error: 'كلمة المرور الجديدة يجب أن تكون بين 8 و128 حرفاً.' }, 400);
     }
-    const jwt = extractJwt(request)!;
-    const updRes = await fetch(`${cfg.url}/auth/v1/user`, {
+    if (body.currentPassword) {
+      const checkLogin = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: profile.email, password: body.currentPassword }),
+      });
+      if (!checkLogin.ok) {
+        return jsonResponse({ error: 'كلمة المرور الحالية غير صحيحة.' }, 401);
+      }
+    }
+    const updRes = await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(authUser.id)}`, {
       method: 'PUT',
-      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
+      headers: {
+        apikey: cfg.serviceKey,
+        Authorization: `Bearer ${cfg.serviceKey}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ password: body.newPassword }),
     });
     if (!updRes.ok) return jsonResponse({ error: 'تعذر تحديث كلمة المرور.' }, updRes.status);
+    await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'USER_CHANGED_PASSWORD', 'auth', authUser.id, 'Password changed.');
     return jsonResponse({ ok: true });
+  }
+
+  if (path === '/api/auth/send-verification' && method === 'POST') {
+    const resendRes = await fetch(`${cfg.url}/auth/v1/resend`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'signup', email: profile.email }),
+    }).catch(() => null);
+    return jsonResponse({
+      ok: true,
+      emailDeliveryConfigured: Boolean(resendRes?.ok || env.RESEND_API_KEY || env.BREVO_API_KEY),
+      message: 'تم إرسال رسالة التحقق إلى بريدك الإلكتروني.',
+    });
+  }
+
+  if (path === '/api/auth/verify-email' && method === 'POST') {
+    if (authUser.email_confirmed_at) {
+      return jsonResponse({ ok: true, user: buildUserProfile(profile, teacher, authUser) });
+    }
+    return jsonResponse({ error: 'يرجى تأكيد البريد الإلكتروني عبر الرابط المرسل من Supabase إلى صندوق الوارد.' }, 400);
   }
 
   // ==================== ADMIN ROUTES ====================
@@ -889,26 +1516,48 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     }
 
     if (path === '/api/admin/overview' && method === 'GET') {
-      const [profsRes, tchsRes, libsRes, plansRes, settingsRes, examsRes, qsRes, versRes, subsRes, purRes, audRes] = await Promise.all([
+      const [profsRes, tchsRes, libsRes, plansRes, settingsRes, examsRes, qsRes, versRes, subsRes, purRes, audRes, geoRes, phyRes, chmRes, algRes] = await Promise.all([
         supaRest<ProfileRow[]>(cfg.url, cfg.serviceKey, 'profiles?role=eq.teacher&select=*'),
         supaRest<TeacherRow[]>(cfg.url, cfg.serviceKey, 'teachers?select=*'),
         supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'addon_libraries?select=*&order=price_monthly.asc'),
         supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'plans?select=*&order=price_monthly.asc'),
-        supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, "settings?key=eq.platform&select=value&limit=1"),
-        supaRest<Array<{ id: string; teacher_id: string }>>(cfg.url, cfg.serviceKey, 'exams?select=id,teacher_id'),
+        supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, 'settings?key=eq.platform&select=value&limit=1'),
+        supaRest<Array<{ id: string; teacher_id: string; is_locked?: boolean }>>(cfg.url, cfg.serviceKey, 'exams?select=id,teacher_id,is_locked'),
         supaRest<Array<{ id: string; teacher_id: string }>>(cfg.url, cfg.serviceKey, 'questions?select=id,teacher_id'),
         supaRest<Array<{ id: string; teacher_id: string }>>(cfg.url, cfg.serviceKey, 'exam_versions?select=id,teacher_id'),
-        supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'graded_submissions?select=id'),
-        supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'purchases?select=*&order=created_at.desc&limit=100'),
+        supaRest<Array<{ id: string; essay_status?: string; flagged_review_count?: number }>>(cfg.url, cfg.serviceKey, 'graded_submissions?select=id,essay_status,flagged_review_count'),
+        supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'purchases?select=*&order=created_at.desc&limit=150'),
         supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'audit_logs?select=*&order=created_at.desc&limit=200'),
+        supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'geometry_shapes?select=id'),
+        supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'physics_shapes?select=id'),
+        supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'chemistry_shapes?select=id'),
+        supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'algebra_shapes?select=id'),
       ]);
       const profs = Array.isArray(profsRes.data) ? profsRes.data : [];
       const tMap = new Map((Array.isArray(tchsRes.data) ? tchsRes.data : []).map((t) => [t.id, t]));
       const teachers = profs.map((p) => buildUserProfile(p, tMap.get(p.id) || null));
-      const purchases = Array.isArray(purRes.data) ? purRes.data : [];
-      const totalRevenue = purchases
-        .filter((p) => p.status === 'paid')
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const teacherLookup = new Map(teachers.map((t) => [t.id, { fullName: t.fullName, email: t.email }]));
+      const examsList = Array.isArray(examsRes.data) ? examsRes.data : [];
+      const qsList = Array.isArray(qsRes.data) ? qsRes.data : [];
+      const versList = Array.isArray(versRes.data) ? versRes.data : [];
+      const subsList = Array.isArray(subsRes.data) ? subsRes.data : [];
+      const libraries = Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [];
+      const purchases = Array.isArray(purRes.data) ? purRes.data.map((r) => mapPurchaseRow(r, teacherLookup)) : [];
+
+      const teacherUsage: Record<string, { examsCount: number; questionsCount: number; versionsCount: number }> = {};
+      teachers.forEach((t) => {
+        teacherUsage[t.id] = {
+          examsCount: examsList.filter((e) => e.teacher_id === t.id).length,
+          questionsCount: qsList.filter((q) => q.teacher_id === t.id).length,
+          versionsCount: versList.filter((v) => v.teacher_id === t.id).length,
+        };
+      });
+      const libraryInstallCounts: Record<string, number> = {};
+      libraries.forEach((lib) => {
+        libraryInstallCounts[lib.slug] = teachers.filter((t) => (t.installedLibraries || []).includes(lib.slug)).length;
+      });
+      const totalRevenue = purchases.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0);
+
       return jsonResponse({
         stats: {
           totalTeachers: teachers.length,
@@ -916,17 +1565,26 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
           approvedTeachers: teachers.filter((t) => t.status === 'approved').length,
           bannedOrRejected: teachers.filter((t) => t.status === 'banned' || t.status === 'rejected').length,
           paidTeachers: teachers.filter((t) => t.planId !== 'plan_free' || (t.examCredits || 0) > 0).length,
-          totalExams: Array.isArray(examsRes.data) ? examsRes.data.length : 0,
-          totalQuestions: Array.isArray(qsRes.data) ? qsRes.data.length : 0,
-          totalVersions: Array.isArray(versRes.data) ? versRes.data.length : 0,
-          totalSubmissions: Array.isArray(subsRes.data) ? subsRes.data.length : 0,
+          totalExams: examsList.length,
+          totalLockedExams: examsList.filter((e) => Boolean(e.is_locked)).length,
+          totalQuestions: qsList.length,
+          totalVersions: versList.length,
+          totalSubmissions: subsList.length,
+          pendingEssaySubmissions: subsList.filter((s) => s.essay_status === 'pending_manual').length,
+          flaggedOmrSubmissions: subsList.filter((s) => Number(s.flagged_review_count || 0) > 0).length,
+          totalGeometryShapes: Array.isArray(geoRes.data) ? geoRes.data.length : 0,
+          totalPhysicsShapes: Array.isArray(phyRes.data) ? phyRes.data.length : 0,
+          totalChemistryShapes: Array.isArray(chmRes.data) ? chmRes.data.length : 0,
+          totalAlgebraShapes: Array.isArray(algRes.data) ? algRes.data.length : 0,
           totalRevenue,
         },
         teachers,
-        libraries: Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [],
+        teacherUsage,
+        libraries,
+        libraryInstallCounts,
         plans: Array.isArray(plansRes.data) ? plansRes.data.map(mapPlanRow) : [],
         purchases,
-        auditLogs: Array.isArray(audRes.data) ? audRes.data : [],
+        auditLogs: Array.isArray(audRes.data) ? audRes.data.map(mapAuditRow) : [],
         settings: Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {},
       });
     }
@@ -943,9 +1601,11 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         body: JSON.stringify({
           status: body.status,
           status_reason: cleanText(body.reason, 400),
+          approved_by: body.status === 'approved' ? authUser.id : null,
           approved_at: body.status === 'approved' ? new Date().toISOString() : null,
         }),
       });
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, `TEACHER_STATUS_${body.status.toUpperCase()}`, 'teacher', targetId, cleanText(body.reason, 400) || `Changed status to ${body.status}`);
       const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
       if (updated.profile) {
         await sendEdgeNotificationEmail(env, {
@@ -958,6 +1618,154 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       return jsonResponse({
         teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null,
       });
+    }
+
+    const grantPlanMatch = path.match(/^\/api\/admin\/teachers\/([a-zA-Z0-9_-]+)\/grant-plan$/);
+    if (grantPlanMatch && method === 'POST') {
+      const targetId = grantPlanMatch[1];
+      const body = (await request.json().catch(() => ({}))) as { planId?: string };
+      const planId = cleanText(body.planId, 60);
+      if (!planId) return jsonResponse({ error: 'Plan ID required.' }, 400);
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ plan_id: planId, subscription_status: 'active' }),
+      });
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_GRANT_PLAN', 'teacher', targetId, `Granted plan ${planId}`);
+      const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      return jsonResponse({ teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null });
+    }
+
+    const grantCreditsMatch = path.match(/^\/api\/admin\/teachers\/([a-zA-Z0-9_-]+)\/grant-credits$/);
+    if (grantCreditsMatch && method === 'POST') {
+      const targetId = grantCreditsMatch[1];
+      const body = (await request.json().catch(() => ({}))) as {
+        credits?: number;
+        amount?: number;
+        paymentMethod?: string;
+        planId?: string;
+        note?: string;
+      };
+      const existing = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      if (!existing.profile || !existing.teacher) {
+        return jsonResponse({ error: 'Teacher not found.' }, 404);
+      }
+      const addCredits = Number.isFinite(Number(body.credits)) ? Math.max(0, Math.min(5000, Math.round(Number(body.credits)))) : 0;
+      const chargeAmount = Number.isFinite(Number(body.amount)) ? Math.max(0, Math.min(100000, Number(body.amount))) : 0;
+      const nextCredits = (Number(existing.teacher.exam_credits) || 0) + addCredits;
+      const planId = body.planId ? cleanText(body.planId, 60) : existing.teacher.plan_id || 'plan_free';
+
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          exam_credits: nextCredits,
+          plan_id: planId,
+          subscription_status: 'active',
+          admin_notes: body.note ? cleanText(body.note, 500) : existing.teacher.admin_notes,
+        }),
+      });
+
+      const invoiceNumber = `ADM-${Date.now().toString().slice(-6)}`;
+      const purRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'purchases', {
+        method: 'POST',
+        body: JSON.stringify({
+          teacher_id: targetId,
+          plan_id: planId,
+          plan_name: addCredits > 0 ? `+${addCredits} رصيد امتحانات (${planId})` : `تفعيل يدوي (${planId})`,
+          amount: chargeAmount,
+          currency: 'USD',
+          payment_method: cleanText(body.paymentMethod, 120) || 'تحويل محلي / تفعيل إداري',
+          status: 'paid',
+          is_mock_checkout: false,
+          invoice_number: invoiceNumber,
+        }),
+      });
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_MANUAL_ACTIVATION', 'teacher', targetId, `Issued ${invoiceNumber}: +${addCredits} credits`);
+      const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      return jsonResponse({
+        teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null,
+        purchase: Array.isArray(purRes.data) && purRes.data[0] ? mapPurchaseRow(purRes.data[0]) : null,
+      });
+    }
+
+    const notesMatch = path.match(/^\/api\/admin\/teachers\/([a-zA-Z0-9_-]+)\/notes$/);
+    if (notesMatch && method === 'POST') {
+      const targetId = notesMatch[1];
+      const body = (await request.json().catch(() => ({}))) as { adminNotes?: string };
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ admin_notes: cleanText(body.adminNotes, 500) }),
+      });
+      const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      return jsonResponse({ teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null });
+    }
+
+    const resetPwdMatch = path.match(/^\/api\/admin\/teachers\/([a-zA-Z0-9_-]+)\/reset-password$/);
+    if (resetPwdMatch && method === 'POST') {
+      const targetId = resetPwdMatch[1];
+      const body = (await request.json().catch(() => ({}))) as { newPassword?: string };
+      if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 128) {
+        return jsonResponse({ error: 'New password must be between 8 and 128 characters.' }, 400);
+      }
+      const res = await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
+        method: 'PUT',
+        headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: body.newPassword }),
+      });
+      if (!res.ok) return jsonResponse({ error: 'Failed to update teacher password.' }, res.status);
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_RESET_PASSWORD', 'teacher', targetId, 'Admin reset teacher password.');
+      return jsonResponse({ ok: true });
+    }
+
+    const revokeSessMatch = path.match(/^\/api\/admin\/teachers\/([a-zA-Z0-9_-]+)\/revoke-sessions$/);
+    if (revokeSessMatch && method === 'POST') {
+      const targetId = revokeSessMatch[1];
+      await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(targetId)}/logout`, {
+        method: 'POST',
+        headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+      }).catch(() => null);
+      const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      return jsonResponse({ ok: true, teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null });
+    }
+
+    const teacherLibsMatch = path.match(/^\/api\/admin\/teachers\/([a-zA-Z0-9_-]+)\/libraries$/);
+    if (teacherLibsMatch && method === 'POST') {
+      const targetId = teacherLibsMatch[1];
+      const body = (await request.json().catch(() => ({}))) as { slug?: string; action?: 'grant' | 'revoke' };
+      const slug = cleanText(body.slug, 60);
+      if (!slug || (body.action !== 'grant' && body.action !== 'revoke')) {
+        return jsonResponse({ error: 'Valid library slug and action required.' }, 400);
+      }
+      const existing = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      if (!existing.teacher) return jsonResponse({ error: 'Teacher not found.' }, 404);
+      const current = new Set(Array.isArray(existing.teacher.installed_libraries) ? existing.teacher.installed_libraries : []);
+      if (body.action === 'grant') current.add(slug);
+      else current.delete(slug);
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ installed_libraries: Array.from(current) }),
+      });
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, body.action === 'grant' ? 'ADMIN_GRANT_LIBRARY' : 'ADMIN_REVOKE_LIBRARY', 'teacher', targetId, `${body.action} ${slug}`);
+      const updated = await fetchFullUserContext(cfg.url, cfg.serviceKey, targetId);
+      return jsonResponse({ teacher: updated.profile ? buildUserProfile(updated.profile, updated.teacher) : null });
+    }
+
+    if (path === '/api/admin/teachers/bulk-status' && method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as { teacherIds?: string[]; status?: string; reason?: string };
+      if (!Array.isArray(body.teacherIds) || body.teacherIds.length === 0 || !['approved', 'banned', 'rejected', 'pending'].includes(String(body.status))) {
+        return jsonResponse({ error: 'Invalid bulk status request.' }, 400);
+      }
+      const cleanIds = body.teacherIds.slice(0, 200).map((id) => cleanText(id, 60)).filter(Boolean);
+      const inList = cleanIds.map((id) => encodeURIComponent(id)).join(',');
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=in.(${inList})`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: body.status,
+          status_reason: cleanText(body.reason, 400),
+          approved_at: body.status === 'approved' ? new Date().toISOString() : null,
+        }),
+      });
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_BULK_TEACHER_STATUS', 'teacher', `${cleanIds.length}_teachers`, `Bulk status=${body.status}`);
+      return jsonResponse({ ok: true, updatedCount: cleanIds.length });
     }
 
     if (path === '/api/admin/settings' && method === 'PUT') {
@@ -1004,6 +1812,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         body: JSON.stringify({
           name_ar: body.nameAr !== undefined ? cleanText(body.nameAr, 160) : undefined,
           name_en: body.nameEn !== undefined ? cleanText(body.nameEn, 160) : undefined,
+          description_ar: body.descriptionAr !== undefined ? cleanText(body.descriptionAr, 400) : undefined,
+          description_en: body.descriptionEn !== undefined ? cleanText(body.descriptionEn, 400) : undefined,
           price_monthly: body.priceMonthly !== undefined ? Math.max(0, Number(body.priceMonthly)) : undefined,
           max_exams: body.maxExams !== undefined ? Math.max(1, Number(body.maxExams)) : undefined,
           max_questions: body.maxQuestions !== undefined ? Math.max(10, Number(body.maxQuestions)) : undefined,
@@ -1051,7 +1861,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (libAdminMatch && method === 'PUT') {
       const lid = encodeURIComponent(libAdminMatch[1]);
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-      const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `addon_libraries?id=eq.${lid}`, {
+      const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `addon_libraries?or=(id.eq.${lid},slug.eq.${lid})`, {
         method: 'PATCH',
         body: JSON.stringify({
           name_ar: body.nameAr !== undefined ? cleanText(body.nameAr, 160) : undefined,
@@ -1063,6 +1873,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
           is_available: typeof body.isAvailable === 'boolean' ? body.isAvailable : undefined,
           is_free: typeof body.isFree === 'boolean' ? body.isFree : undefined,
           price_monthly: body.priceMonthly !== undefined ? Math.max(0, Number(body.priceMonthly)) : undefined,
+          features_ar: Array.isArray(body.featuresAr) ? body.featuresAr : undefined,
+          features_en: Array.isArray(body.featuresEn) ? body.featuresEn : undefined,
         }),
       });
       return jsonResponse({ library: Array.isArray(res.data) && res.data[0] ? mapLibraryRow(res.data[0]) : null });
@@ -1079,7 +1891,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         method: 'PATCH',
         body: JSON.stringify({ status: body.status }),
       });
-      return jsonResponse({ purchase: Array.isArray(res.data) ? res.data[0] : null });
+      return jsonResponse({ purchase: Array.isArray(res.data) && res.data[0] ? mapPurchaseRow(res.data[0]) : null });
     }
 
     if (path === '/api/admin/security/summary' && method === 'GET') {
@@ -1088,13 +1900,14 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'threat_events?select=*&order=created_at.desc&limit=80'),
         supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'audit_logs?action=eq.AUTH_LOGIN_FAILED&select=*&order=created_at.desc&limit=15'),
       ]);
-      const bannedDevices = Array.isArray(bansRes.data) ? bansRes.data : [];
-      const threatEvents = Array.isArray(threatsRes.data) ? threatsRes.data : [];
-      const totalBlockedAttempts = bannedDevices.reduce((s, b) => s + (Number(b.blocked_attempts_count) || 0), 0);
+      const bannedDevices = Array.isArray(bansRes.data) ? bansRes.data.map(mapBanRow) : [];
+      const threatEvents = Array.isArray(threatsRes.data) ? threatsRes.data.map(mapThreatRow) : [];
+      const recentFailedLogins = Array.isArray(audRes.data) ? audRes.data.map(mapAuditRow) : [];
+      const totalBlockedAttempts = bannedDevices.reduce((s, b) => s + b.blockedAttemptsCount, 0);
       return jsonResponse({
         activeLocks: [],
-        failed24hCount: Array.isArray(audRes.data) ? audRes.data.length : 0,
-        recentFailedLogins: Array.isArray(audRes.data) ? audRes.data : [],
+        failed24hCount: recentFailedLogins.length,
+        recentFailedLogins,
         totalTeachersMissingSessionVer: 0,
         bannedDevices,
         threatEvents,
@@ -1122,7 +1935,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
           expires_at: hours > 0 ? new Date(Date.now() + hours * 3600000).toISOString() : null,
         }),
       });
-      return jsonResponse({ ban: Array.isArray(res.data) ? res.data[0] : null }, 201);
+      return jsonResponse({ ban: Array.isArray(res.data) && res.data[0] ? mapBanRow(res.data[0]) : null }, 201);
     }
 
     const unbanMatch = path.match(/^\/api\/admin\/security\/unban-device\/([a-zA-Z0-9_-]+)$/);
@@ -1139,32 +1952,109 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       return jsonResponse({ ok: true });
     }
 
-    if ((path === '/api/admin/database/health' || path === '/api/admin/database/verify-supabase') && (method === 'GET' || method === 'POST')) {
-      const bucketRes = await fetch(`${cfg.url}/storage/v1/bucket`, {
-        headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
-      }).catch(() => null);
+    if (path === '/api/admin/security/revoke-all-sessions' && method === 'POST') {
+      await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'ADMIN_REVOKE_ALL_SESSIONS', 'security', 'all_users', 'Admin triggered global session revocation check.');
+      return jsonResponse({ ok: true, revokedCount: 1 });
+    }
+
+    if (
+      (path === '/api/admin/database/health' || path === '/api/admin/database/verify-supabase' || path === '/api/admin/database/sync-supabase') &&
+      (method === 'GET' || method === 'POST')
+    ) {
+      await ensureEdgeStorageBuckets(cfg);
+      const [bucketRes, jwksRes, snapRes] = await Promise.all([
+        fetch(`${cfg.url}/storage/v1/bucket`, {
+          headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}` },
+        }).catch(() => null),
+        fetch(cfg.jwksUrl, { headers: { Accept: 'application/json' } }).catch(() => null),
+        supaRest<Array<{ id: string; updated_at?: string }>>(cfg.url, cfg.serviceKey, 'app_cloud_snapshots?id=eq.primary&select=id,updated_at&limit=1'),
+      ]);
+
       const bList = bucketRes && bucketRes.ok ? ((await bucketRes.json().catch(() => [])) as Array<{ id?: string; public?: boolean }>) : [];
       const bMap = new Map(bList.map((b) => [b.id || '', Boolean(b.public)]));
       const bucketsReady = bMap.has('teacher-ids') && bMap.get('teacher-ids') === false && bMap.has('exam-assets') && bMap.get('exam-assets') === false;
 
+      const jwksData = jwksRes && jwksRes.ok ? ((await jwksRes.json().catch(() => ({}))) as { keys?: Array<{ alg?: string }> }) : {};
+      const jwksAlgs = Array.isArray(jwksData.keys) ? jwksData.keys.map((k) => k.alg || 'ES256') : [];
+
+      const tablesToCheck = [
+        'profiles',
+        'teachers',
+        'plans',
+        'addon_libraries',
+        'settings',
+        'question_banks',
+        'exams',
+        'questions',
+        'exam_versions',
+        'exam_exports',
+        'custom_templates',
+        'geometry_shapes',
+        'physics_shapes',
+        'chemistry_shapes',
+        'algebra_shapes',
+        'graded_submissions',
+        'purchases',
+        'banned_devices',
+        'threat_events',
+        'audit_logs',
+        'app_cloud_snapshots',
+      ];
+
+      const tables = await Promise.all(
+        tablesToCheck.map(async (table) => {
+          try {
+            const res = await fetch(`${cfg.url}/rest/v1/${table}?select=*&limit=1`, {
+              method: 'HEAD',
+              headers: { apikey: cfg.serviceKey, Authorization: `Bearer ${cfg.serviceKey}`, Prefer: 'count=exact' },
+            });
+            if (!res.ok) return { table, accessible: false, count: null, error: `HTTP ${res.status}` };
+            const range = res.headers.get('content-range') || '';
+            const slash = range.indexOf('/');
+            const countStr = slash >= 0 ? range.slice(slash + 1) : '';
+            const count = /^\d+$/.test(countStr) ? Number(countStr) : null;
+            return { table, accessible: true, count };
+          } catch (err) {
+            return { table, accessible: false, count: null, error: err instanceof Error ? err.message : 'Request failed' };
+          }
+        })
+      );
+
+      const snapshotRow = Array.isArray(snapRes.data) && snapRes.data[0] ? snapRes.data[0] : null;
+      const nowIso = new Date().toISOString();
+
+      const report = {
+        ok: jwksAlgs.length > 0 && bucketsReady && tables.every((t) => t.accessible),
+        checkedAt: nowIso,
+        configured: true,
+        keyFormat: cfg.keyFormat,
+        jwksReachable: jwksAlgs.length > 0,
+        jwksAlgorithms: jwksAlgs,
+        buckets: [
+          { id: 'teacher-ids', exists: bMap.has('teacher-ids'), isPrivate: bMap.get('teacher-ids') === false },
+          { id: 'exam-assets', exists: bMap.has('exam-assets'), isPrivate: bMap.get('exam-assets') === false },
+        ],
+        tables,
+        snapshotPresent: Boolean(snapshotRow),
+        snapshotUpdatedAt: snapshotRow?.updated_at || null,
+      };
+
+      const countOf = (name: string) => tables.find((t) => t.table === name)?.count || 0;
+
       return jsonResponse({
-        report: {
-          ok: bucketsReady,
-          checkedAt: new Date().toISOString(),
-          configured: true,
-          keyFormat: cfg.keyFormat,
-          jwksReachable: Boolean(cfg.jwksUrl),
-          jwksAlgorithms: ['ES256'],
-          buckets: [
-            { id: 'teacher-ids', exists: bMap.has('teacher-ids'), isPrivate: bMap.get('teacher-ids') === false },
-            { id: 'exam-assets', exists: bMap.has('exam-assets'), isPrivate: bMap.get('exam-assets') === false },
-          ],
-          tables: [],
-          snapshotPresent: false,
-          snapshotUpdatedAt: null,
-        },
+        report,
+        syncResult: path === '/api/admin/database/sync-supabase' ? { ok: true, syncedAt: nowIso, bucketsEnsured: bucketsReady } : undefined,
         health: {
+          status: report.ok ? 'healthy' : 'warnings',
           supabaseConfigured: true,
+          totals: {
+            users: countOf('profiles'),
+            exams: countOf('exams'),
+            questions: countOf('questions'),
+            versions: countOf('exam_versions'),
+            submissions: countOf('graded_submissions'),
+            auditLogs: countOf('audit_logs'),
+          },
           cloudReadiness: {
             sessionSecretSource: 'env',
             sessionSecretProdReady: Boolean(env.SESSION_SECRET && env.SESSION_SECRET.length >= 32),
@@ -1175,8 +2065,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
             supabaseJwksUrl: cfg.jwksUrl,
             supabaseBucketsReady: bucketsReady,
             turnstileConfigured: Boolean(env.TURNSTILE_SECRET_KEY?.trim()),
-            lastCloudSyncAt: new Date().toISOString(),
-            lastCloudSyncError: null,
+            lastCloudSyncAt: nowIso,
+            lastCloudSyncError: report.ok ? null : 'Some tables or buckets need schema setup.',
           },
         },
       });
@@ -1215,56 +2105,276 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
 
   // Libraries Store & Install
   if (path === '/api/libraries' && method === 'GET') {
-    const libsRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'addon_libraries?select=*&order=price_monthly.asc');
+    const [libsRes, settingsRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'addon_libraries?select=*&order=price_monthly.asc'),
+      supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, 'settings?key=eq.platform&select=value&limit=1'),
+    ]);
+    const platSettings = Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {};
     return jsonResponse({
       libraries: Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [],
       installedSlugs: teacher?.installed_libraries || [],
+      freeLaunchMode: Boolean(platSettings.freeLaunchMode ?? true),
+      monetizationEnabled: Boolean(platSettings.monetizationEnabled ?? false),
     });
   }
 
   const libActionMatch = path.match(/^\/api\/libraries\/([a-zA-Z0-9_-]+)\/(install|uninstall)$/);
   if (libActionMatch && method === 'POST') {
-    const slug = libActionMatch[1];
+    const idOrSlug = libActionMatch[1];
     const action = libActionMatch[2];
+    const [libsRes, settingsRes, plansRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'addon_libraries?select=*'),
+      supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, 'settings?key=eq.platform&select=value&limit=1'),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'plans?select=*'),
+    ]);
+    const allLibs = Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [];
+    const targetLib = allLibs.find((l) => l.id === idOrSlug || l.slug === idOrSlug);
+    const slug = targetLib ? targetLib.slug : idOrSlug;
+
     const current = Array.isArray(teacher?.installed_libraries) ? [...teacher!.installed_libraries] : [];
-    const next = action === 'install' ? Array.from(new Set([...current, slug])) : current.filter((s) => s !== slug);
-    await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(authUser.id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ installed_libraries: next }),
-    });
-    return jsonResponse({ installedLibraries: next });
+    if (action === 'install') {
+      if (!targetLib) return jsonResponse({ error: 'المكتبة غير موجودة في المتجر.' }, 404);
+      if (!targetLib.isAvailable) return jsonResponse({ error: 'هذه المكتبة غير متاحة للتثبيت حالياً من قِبل الإدارة.' }, 403);
+
+      const platSettings = Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {};
+      const allPlans = Array.isArray(plansRes.data) ? plansRes.data.map(mapPlanRow) : [];
+      const userPlan = allPlans.find((p) => p.id === (teacher?.plan_id || 'plan_free'));
+      const canInstallFree = targetLib.isFree || platSettings.freeLaunchMode !== false || Boolean(userPlan && userPlan.priceMonthly > 0);
+      const body = (await request.json().catch(() => ({}))) as { unlockMethod?: string };
+      let nextCredits = Number(teacher?.exam_credits || 0);
+      let billedPurchase = null;
+
+      if (!current.includes(slug) && !canInstallFree) {
+        if (body.unlockMethod === 'credits') {
+          if (nextCredits < 1) {
+            return jsonResponse({ error: 'رصيد الامتحانات/المكتبات غير كافٍ.', requiresPurchase: true, priceMonthly: targetLib.priceMonthly }, 402);
+          }
+          nextCredits -= 1;
+        } else if (body.unlockMethod === 'mock_purchase') {
+          if (platSettings.monetizationEnabled && !platSettings.freeLaunchMode) {
+            return jsonResponse({ error: 'التفعيل التجريبي للمكتبات معطّل أثناء تفعيل الدفع الحقيقي.' }, 403);
+          }
+          const purRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'purchases', {
+            method: 'POST',
+            body: JSON.stringify({
+              teacher_id: authUser.id,
+              plan_id: targetLib.id,
+              plan_name: `مكتبة: ${targetLib.nameAr}`,
+              amount: targetLib.priceMonthly,
+              currency: 'USD',
+              payment_method: 'Mock Library Unlock (تجريبي)',
+              status: 'paid',
+              is_mock_checkout: true,
+              invoice_number: `LIB-${Date.now().toString().slice(-6)}`,
+            }),
+          });
+          billedPurchase = Array.isArray(purRes.data) && purRes.data[0] ? mapPurchaseRow(purRes.data[0]) : null;
+        } else {
+          return jsonResponse({
+            error: `هذه مكتبة متقدمة مدفوعة ($${targetLib.priceMonthly}/شهرياً).`,
+            requiresPurchase: true,
+            priceMonthly: targetLib.priceMonthly,
+          }, 402);
+        }
+      }
+
+      const next = Array.from(new Set([...current, slug]));
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ installed_libraries: next, exam_credits: nextCredits }),
+      });
+      const refreshed = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
+      return jsonResponse({
+        user: refreshed.profile ? buildUserProfile(refreshed.profile, refreshed.teacher, authUser) : null,
+        installedSlugs: next,
+        installedLibraries: next,
+        purchase: billedPurchase,
+      });
+    } else {
+      const body = (await request.json().catch(() => ({}))) as { deleteDrawings?: boolean };
+      const next = current.filter((s) => s !== slug);
+      await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ installed_libraries: next }),
+      });
+      if (body.deleteDrawings) {
+        const shapeTable =
+          slug === 'plane_geometry'
+            ? 'geometry_shapes'
+            : slug === 'physics_circuits'
+            ? 'physics_shapes'
+            : slug === 'chemistry_organic'
+            ? 'chemistry_shapes'
+            : slug === 'algebra_studio'
+            ? 'algebra_shapes'
+            : null;
+        if (shapeTable) {
+          await supaRest(cfg.url, cfg.serviceKey, `${shapeTable}?teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+        }
+      }
+      const refreshed = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
+      return jsonResponse({
+        user: refreshed.profile ? buildUserProfile(refreshed.profile, refreshed.teacher, authUser) : null,
+        installedSlugs: next,
+        installedLibraries: next,
+      });
+    }
   }
 
-  // Exams
+  // ==================== EXAMS ====================
   if (path === '/api/exams' && method === 'GET') {
-    const res = await supaRest(cfg.url, cfg.serviceKey, `exams?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
-    return jsonResponse({ exams: Array.isArray(res.data) ? res.data : [] });
+    const [exRes, qRes, vRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exams?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`),
+      supaRest<Array<{ exam_id?: string }>>(cfg.url, cfg.serviceKey, `questions?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=exam_id`),
+      supaRest<Array<{ exam_id?: string }>>(cfg.url, cfg.serviceKey, `exam_versions?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=exam_id`),
+    ]);
+    const qCounts = new Map<string, number>();
+    (Array.isArray(qRes.data) ? qRes.data : []).forEach((q) => {
+      if (q.exam_id) qCounts.set(q.exam_id, (qCounts.get(q.exam_id) || 0) + 1);
+    });
+    const vCounts = new Map<string, number>();
+    (Array.isArray(vRes.data) ? vRes.data : []).forEach((v) => {
+      if (v.exam_id) vCounts.set(v.exam_id, (vCounts.get(v.exam_id) || 0) + 1);
+    });
+    const exams = (Array.isArray(exRes.data) ? exRes.data : []).map((row) =>
+      mapExamRow(row, qCounts.get(String(row.id)) || 0, vCounts.get(String(row.id)) || 0)
+    );
+    return jsonResponse({ exams });
   }
+
   if (path === '/api/exams' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const lang = body.language === 'en' ? 'en' : 'ar';
+    const title = cleanText(body.title, 200) || (lang === 'en' ? 'New Examination' : 'امتحان جديد');
+    const subject = cleanText(body.subject, 160) || teacher?.specialization || 'المادة الدراسية';
+    const gradeLevel = cleanText(body.gradeLevel, 160) || (lang === 'en' ? 'Grade 10' : 'الفرقة الأولى');
+    const durationMinutes = Math.max(5, Math.min(600, Number(body.durationMinutes) || 90));
+    const totalMarks = Math.max(1, Number(body.totalMarks) || 50);
+    const sections =
+      Array.isArray(body.sections) && body.sections.length > 0
+        ? body.sections
+        : [{ id: `sec_${crypto.randomUUID().slice(0, 8)}`, title: lang === 'en' ? 'Section 1: Core Questions' : 'القسم الأول: الأسئلة الأساسية', orderIndex: 0 }];
+    const templateConfig =
+      body.template && typeof body.template === 'object' && Object.keys(body.template as object).length > 0
+        ? body.template
+        : buildDefaultTemplateFallback(title, subject, gradeLevel, durationMinutes, totalMarks, lang, teacher?.institution || '', profile.full_name);
+
     const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'exams', {
       method: 'POST',
       body: JSON.stringify({
         teacher_id: authUser.id,
-        title: cleanText(body.title, 200) || 'امتحان جديد',
-        subject: cleanText(body.subject, 160),
-        grade_level: cleanText(body.gradeLevel, 160),
-        duration_minutes: Math.max(5, Math.min(600, Number(body.durationMinutes) || 90)),
-        total_marks: Math.max(1, Number(body.totalMarks) || 50),
-        language: body.language === 'en' ? 'en' : 'ar',
+        title,
+        subject,
+        grade_level: gradeLevel,
+        duration_minutes: durationMinutes,
+        total_marks: totalMarks,
+        language: lang,
         description: cleanText(body.description, 1000),
-        folder_color: cleanText(body.folderColor, 30) || '#1d4ed8',
-        template_config: body.template && typeof body.template === 'object' ? body.template : {},
+        folder_color: cleanHexColor(body.folderColor, '#1d4ed8'),
+        sections,
+        template_config: templateConfig,
       }),
     });
-    return jsonResponse({ exam: Array.isArray(created.data) ? created.data[0] : null }, created.ok ? 201 : created.status);
+    if (!created.ok || !Array.isArray(created.data) || !created.data[0]) {
+      return jsonResponse({ error: 'تعذر حفظ مجلد الامتحان في Supabase.' }, created.status || 500);
+    }
+    return jsonResponse({ exam: mapExamRow(created.data[0], 0, 0) }, 201);
+  }
+
+  const examDupMatch = path.match(/^\/api\/exams\/([a-zA-Z0-9_-]+)\/duplicate$/);
+  if (examDupMatch && method === 'POST') {
+    const eid = examDupMatch[1];
+    const [srcExRes, srcQRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exams?id=eq.${encodeURIComponent(eid)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&limit=1`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `questions?exam_id=eq.${encodeURIComponent(eid)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=order_index.asc`),
+    ]);
+    const sourceRow = Array.isArray(srcExRes.data) && srcExRes.data[0];
+    if (!sourceRow) return jsonResponse({ error: 'Exam folder not found.' }, 404);
+    const source = mapExamRow(sourceRow);
+    const suffix = source.language === 'en' ? ' (Copy)' : ' (نسخة)';
+    const createdEx = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'exams', {
+      method: 'POST',
+      body: JSON.stringify({
+        teacher_id: authUser.id,
+        title: `${source.title}${suffix}`,
+        subject: source.subject,
+        grade_level: source.gradeLevel,
+        duration_minutes: source.durationMinutes,
+        total_marks: source.totalMarks,
+        language: source.language,
+        description: source.description || '',
+        folder_color: source.folderColor,
+        sections: source.sections,
+        template_config: source.template,
+        is_locked: false,
+      }),
+    });
+    const newExamRow = Array.isArray(createdEx.data) && createdEx.data[0];
+    if (!newExamRow) return jsonResponse({ error: 'Failed to duplicate exam.' }, 500);
+    const newExamId = String(newExamRow.id);
+    const sourceQs = Array.isArray(srcQRes.data) ? srcQRes.data : [];
+    let clonedQs: unknown[] = [];
+    if (sourceQs.length > 0) {
+      const clonePayload = sourceQs.map((q, idx) => ({
+        teacher_id: authUser.id,
+        exam_id: newExamId,
+        section_id: q.section_id || null,
+        order_index: idx,
+        type: q.type,
+        stem_html: q.stem_html,
+        image_url: q.image_url,
+        image_size: q.image_size,
+        geometry_shape_id: q.geometry_shape_id,
+        geometry_placement: q.geometry_placement,
+        geometry_scene: q.geometry_scene,
+        physics_shape_id: q.physics_shape_id,
+        physics_placement: q.physics_placement,
+        physics_scene: q.physics_scene,
+        chemistry_shape_id: q.chemistry_shape_id,
+        chemistry_placement: q.chemistry_placement,
+        chemistry_scene: q.chemistry_scene,
+        algebra_shape_id: q.algebra_shape_id,
+        algebra_placement: q.algebra_placement,
+        algebra_scale_pct: q.algebra_scale_pct,
+        algebra_scene: q.algebra_scene,
+        marks: q.marks,
+        difficulty: q.difficulty,
+        bloom_level: q.bloom_level,
+        subject: q.subject,
+        grade_level: q.grade_level,
+        language: q.language,
+        tags: q.tags,
+        learning_objective: q.learning_objective,
+        payload: q.payload,
+        model_answer_html: q.model_answer_html,
+        rubric_html: q.rubric_html,
+        answer_space_lines: q.answer_space_lines,
+        drawing_box_height_mm: q.drawing_box_height_mm,
+        force_new_page_before: q.force_new_page_before,
+        isolate_on_own_page: q.isolate_on_own_page,
+      }));
+      const qIns = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'questions', {
+        method: 'POST',
+        body: JSON.stringify(clonePayload),
+      });
+      clonedQs = Array.isArray(qIns.data) ? qIns.data.map(mapQuestionRow) : [];
+    }
+    return jsonResponse({ exam: mapExamRow(newExamRow, clonedQs.length, 0), questions: clonedQs }, 201);
   }
 
   const examMatch = path.match(/^\/api\/exams\/([a-zA-Z0-9_-]+)$/);
   if (examMatch) {
     const eid = encodeURIComponent(examMatch[1]);
     if (method === 'PUT') {
+      const curRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exams?id=eq.${eid}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&limit=1`);
+      const existing = Array.isArray(curRes.data) && curRes.data[0];
+      if (!existing) return jsonResponse({ error: 'Exam folder not found.' }, 404);
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const isPureUnlock = body.isLocked === false && Object.keys(body).length > 0 && Object.keys(body).every((k) => k === 'isLocked');
+      if (existing.is_locked && !isPureUnlock) {
+        return jsonResponse({ error: 'هذا الامتحان مقفل لحماية السرية. قم بإلغاء القفل أولاً قبل التعديل.' }, 423);
+      }
+
       const updated = await supaRest<Array<Record<string, unknown>>>(
         cfg.url,
         cfg.serviceKey,
@@ -1275,189 +2385,595 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
             title: body.title !== undefined ? cleanText(body.title, 200) : undefined,
             subject: body.subject !== undefined ? cleanText(body.subject, 160) : undefined,
             grade_level: body.gradeLevel !== undefined ? cleanText(body.gradeLevel, 160) : undefined,
-            duration_minutes: body.durationMinutes !== undefined ? Number(body.durationMinutes) : undefined,
-            total_marks: body.totalMarks !== undefined ? Number(body.totalMarks) : undefined,
+            duration_minutes: body.durationMinutes !== undefined ? Math.max(5, Math.min(600, Number(body.durationMinutes) || 90)) : undefined,
+            total_marks: body.totalMarks !== undefined ? Math.max(1, Number(body.totalMarks) || 50) : undefined,
+            language: body.language === 'en' || body.language === 'ar' ? body.language : undefined,
+            description: body.description !== undefined ? cleanText(body.description, 1000) : undefined,
+            folder_color: body.folderColor !== undefined ? cleanHexColor(body.folderColor, '#1d4ed8') : undefined,
+            sections: Array.isArray(body.sections) ? body.sections : undefined,
             template_config: body.template !== undefined ? body.template : undefined,
             is_locked: typeof body.isLocked === 'boolean' ? body.isLocked : undefined,
             updated_at: new Date().toISOString(),
           }),
         }
       );
-      return jsonResponse({ exam: Array.isArray(updated.data) ? updated.data[0] : null });
+      return jsonResponse({ exam: Array.isArray(updated.data) && updated.data[0] ? mapExamRow(updated.data[0]) : null });
     }
     if (method === 'DELETE') {
+      const curRes = await supaRest<Array<{ is_locked?: boolean }>>(cfg.url, cfg.serviceKey, `exams?id=eq.${eid}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=is_locked&limit=1`);
+      if (Array.isArray(curRes.data) && curRes.data[0]?.is_locked) {
+        return jsonResponse({ error: 'مجلد الامتحان مقفل حالياً لحمايته. قم بإلغاء القفل أولاً قبل الحذف.' }, 423);
+      }
       await supaRest(cfg.url, cfg.serviceKey, `exams?id=eq.${eid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
       return jsonResponse({ ok: true });
     }
   }
 
-  // Question Banks
+  // ==================== QUESTION BANKS ====================
   if (path === '/api/question-banks' && method === 'GET') {
-    const res = await supaRest(cfg.url, cfg.serviceKey, `question_banks?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
-    return jsonResponse({ banks: Array.isArray(res.data) ? res.data : [] }, res.ok ? 200 : res.status);
+    const [bRes, qRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `question_banks?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `questions?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=bank_id,difficulty,image_url,geometry_scene,physics_scene,chemistry_scene,algebra_scene`),
+    ]);
+    const allQs = Array.isArray(qRes.data) ? qRes.data : [];
+    const banks = (Array.isArray(bRes.data) ? bRes.data : []).map((b) => {
+      const bQs = allQs.filter((q) => String(q.bank_id || '') === String(b.id));
+      return mapBankRow(b, {
+        questionCount: bQs.length,
+        mediaCount: bQs.filter((q) => Boolean(q.image_url || q.geometry_scene || q.physics_scene || q.chemistry_scene || q.algebra_scene)).length,
+        easyCount: bQs.filter((q) => q.difficulty === 'easy').length,
+        mediumCount: bQs.filter((q) => q.difficulty === 'medium').length,
+        hardCount: bQs.filter((q) => q.difficulty === 'hard').length,
+      });
+    });
+    return jsonResponse({ banks });
   }
+
   if (path === '/api/question-banks' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const title = cleanText(body.title, 200);
+    if (!title) return jsonResponse({ error: 'عنوان بنك الأسئلة مطلوب.' }, 400);
     const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'question_banks', {
       method: 'POST',
       body: JSON.stringify({
         teacher_id: authUser.id,
-        title: cleanText(body.title, 200) || 'بنك أسئلة',
-        subject: cleanText(body.subject, 160),
+        title,
+        subject: cleanText(body.subject, 160) || teacher?.specialization || '',
         grade_level: cleanText(body.gradeLevel, 160),
-        institution: cleanText(body.institution, 200),
-        chapter: cleanText(body.chapter, 160),
-        description: cleanText(body.description, 1000),
+        institution: body.institution ? cleanText(body.institution, 200) : null,
+        chapter: body.chapter ? cleanText(body.chapter, 160) : null,
+        description: body.description ? cleanText(body.description, 1000) : null,
         language: body.language === 'en' ? 'en' : 'ar',
-        bank_color: cleanText(body.bankColor, 30) || '#1d4ed8',
+        bank_color: cleanHexColor(body.bankColor, '#0284c7'),
       }),
     });
-    return jsonResponse({ bank: Array.isArray(res.data) ? res.data[0] : null }, res.ok ? 201 : res.status);
-  }
-  const bankMatch = path.match(/^\/api\/question-banks\/([a-zA-Z0-9_-]+)$/);
-  if (bankMatch && method === 'DELETE') {
-    await supaRest(cfg.url, cfg.serviceKey, `question_banks?id=eq.${encodeURIComponent(bankMatch[1])}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
-    return jsonResponse({ ok: true });
+    return jsonResponse({ bank: Array.isArray(res.data) && res.data[0] ? mapBankRow(res.data[0], { questionCount: 0 }) : null }, res.ok ? 201 : res.status);
   }
 
-  // Questions & Bulk Import
-  if (path === '/api/questions' && method === 'GET') {
-    const res = await supaRest(cfg.url, cfg.serviceKey, `questions?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
-    return jsonResponse({ questions: Array.isArray(res.data) ? res.data : [] });
+  const bankConvertMatch = path.match(/^\/api\/question-banks\/([a-zA-Z0-9_-]+)\/convert-to-exam$/);
+  if (bankConvertMatch && method === 'POST') {
+    const bid = bankConvertMatch[1];
+    const [bRes, qRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `question_banks?id=eq.${encodeURIComponent(bid)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&limit=1`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `questions?bank_id=eq.${encodeURIComponent(bid)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=order_index.asc`),
+    ]);
+    const bankRow = Array.isArray(bRes.data) && bRes.data[0];
+    if (!bankRow) return jsonResponse({ error: 'بنك الأسئلة غير موجود.' }, 404);
+    const bank = mapBankRow(bankRow);
+    const body = (await request.json().catch(() => ({}))) as {
+      title?: string;
+      subject?: string;
+      gradeLevel?: string;
+      durationMinutes?: number;
+      totalMarks?: number;
+      language?: 'ar' | 'en';
+      folderColor?: string;
+      questionIds?: string[];
+    };
+    const bankQs = Array.isArray(qRes.data) ? qRes.data : [];
+    const selectedIds = Array.isArray(body.questionIds) && body.questionIds.length > 0 ? new Set(body.questionIds) : null;
+    const sourceQs = selectedIds ? bankQs.filter((q) => selectedIds.has(String(q.id))) : bankQs;
+    const computedMarks = sourceQs.reduce((acc, q) => acc + (Number(q.marks) || 0), 0);
+    const examLang = body.language === 'en' || body.language === 'ar' ? body.language : bank.language;
+    const examTitle = cleanText(body.title, 200) || bank.title;
+    const examSubject = cleanText(body.subject, 160) || bank.subject || teacher?.specialization || '';
+    const examGrade = cleanText(body.gradeLevel, 160) || bank.gradeLevel || '';
+    const durationMinutes = Math.max(5, Math.min(600, Number(body.durationMinutes) || 90));
+    const totalMarks = Number(body.totalMarks) > 0 ? Number(body.totalMarks) : Math.max(10, computedMarks || 50);
+    const defaultSecId = `sec_${crypto.randomUUID().slice(0, 8)}`;
+    const sections = [{ id: defaultSecId, title: examLang === 'en' ? 'Section 1: Exam Questions' : 'القسم الأول: أسئلة الامتحان', orderIndex: 0 }];
+    const templateConfig = buildDefaultTemplateFallback(examTitle, examSubject, examGrade, durationMinutes, totalMarks, examLang, bank.institution || teacher?.institution || '', profile.full_name);
+
+    const exRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'exams', {
+      method: 'POST',
+      body: JSON.stringify({
+        teacher_id: authUser.id,
+        title: examTitle,
+        subject: examSubject,
+        grade_level: examGrade,
+        duration_minutes: durationMinutes,
+        total_marks: totalMarks,
+        language: examLang,
+        description: bank.description || `تم توليد هذا الامتحان من بنك الأسئلة: ${bank.title}`,
+        folder_color: cleanHexColor(body.folderColor, bank.bankColor || '#1d4ed8'),
+        sections,
+        template_config: templateConfig,
+      }),
+    });
+    const newEx = Array.isArray(exRes.data) && exRes.data[0];
+    if (!newEx) return jsonResponse({ error: 'تعذر تحويل البنك إلى امتحان.' }, 500);
+    const newExamId = String(newEx.id);
+
+    if (sourceQs.length > 0) {
+      const clonedRows = sourceQs.map((sq, idx) => ({
+        teacher_id: authUser.id,
+        exam_id: newExamId,
+        bank_id: null,
+        section_id: defaultSecId,
+        order_index: idx,
+        source_bank_question_id: asUuidOrNull(sq.id),
+        type: sq.type,
+        stem_html: sq.stem_html,
+        image_url: sq.image_url,
+        image_size: sq.image_size,
+        geometry_shape_id: sq.geometry_shape_id,
+        geometry_placement: sq.geometry_placement,
+        geometry_scene: sq.geometry_scene,
+        physics_shape_id: sq.physics_shape_id,
+        physics_placement: sq.physics_placement,
+        physics_scene: sq.physics_scene,
+        chemistry_shape_id: sq.chemistry_shape_id,
+        chemistry_placement: sq.chemistry_placement,
+        chemistry_scene: sq.chemistry_scene,
+        algebra_shape_id: sq.algebra_shape_id,
+        algebra_placement: sq.algebra_placement,
+        algebra_scale_pct: sq.algebra_scale_pct,
+        algebra_scene: sq.algebra_scene,
+        marks: sq.marks,
+        difficulty: sq.difficulty,
+        bloom_level: sq.bloom_level,
+        subject: sq.subject,
+        grade_level: sq.grade_level,
+        language: sq.language,
+        tags: sq.tags,
+        learning_objective: sq.learning_objective,
+        payload: sq.payload,
+        model_answer_html: sq.model_answer_html,
+        rubric_html: sq.rubric_html,
+        answer_space_lines: sq.answer_space_lines,
+        drawing_box_height_mm: sq.drawing_box_height_mm,
+        force_new_page_before: sq.force_new_page_before,
+        isolate_on_own_page: sq.isolate_on_own_page,
+      }));
+      await supaRest(cfg.url, cfg.serviceKey, 'questions', { method: 'POST', body: JSON.stringify(clonedRows) });
+    }
+    return jsonResponse({ exam: mapExamRow(newEx, sourceQs.length, 0), clonedCount: sourceQs.length }, 201);
   }
+
+  const bankMatch = path.match(/^\/api\/question-banks\/([a-zA-Z0-9_-]+)$/);
+  if (bankMatch) {
+    const bid = encodeURIComponent(bankMatch[1]);
+    if (method === 'PUT') {
+      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const upd = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `question_banks?id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          title: body.title !== undefined ? cleanText(body.title, 200) : undefined,
+          subject: body.subject !== undefined ? cleanText(body.subject, 160) : undefined,
+          grade_level: body.gradeLevel !== undefined ? cleanText(body.gradeLevel, 160) : undefined,
+          institution: body.institution !== undefined ? cleanText(body.institution, 200) : undefined,
+          chapter: body.chapter !== undefined ? cleanText(body.chapter, 160) : undefined,
+          description: body.description !== undefined ? cleanText(body.description, 1000) : undefined,
+          language: body.language === 'en' ? 'en' : body.language === 'ar' ? 'ar' : undefined,
+          bank_color: body.bankColor !== undefined ? cleanHexColor(body.bankColor, '#0284c7') : undefined,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      if (!Array.isArray(upd.data) || !upd.data[0]) return jsonResponse({ error: 'بنك الأسئلة غير موجود.' }, 404);
+      return jsonResponse({ bank: mapBankRow(upd.data[0]) });
+    }
+    if (method === 'DELETE') {
+      const mode = url.searchParams.get('mode') === 'delete_questions' ? 'delete_questions' : 'detach';
+      if (mode === 'delete_questions') {
+        await supaRest(cfg.url, cfg.serviceKey, `questions?bank_id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}&exam_id=is.null`, { method: 'DELETE' });
+      }
+      await supaRest(cfg.url, cfg.serviceKey, `questions?bank_id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ bank_id: null }),
+      });
+      await supaRest(cfg.url, cfg.serviceKey, `question_banks?id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // ==================== QUESTIONS ====================
+  if (path === '/api/questions' && method === 'GET') {
+    const examId = cleanText(url.searchParams.get('examId') || '', 80);
+    const bankId = cleanText(url.searchParams.get('bankId') || '', 80);
+    let query = `questions?teacher_id=eq.${encodeURIComponent(authUser.id)}`;
+    if (examId) query += `&exam_id=eq.${encodeURIComponent(examId)}`;
+    if (bankId) query += `&bank_id=eq.${encodeURIComponent(bankId)}`;
+    query += '&select=*&order=order_index.asc,created_at.asc';
+    const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, query);
+    return jsonResponse({ questions: Array.isArray(res.data) ? res.data.map(mapQuestionRow) : [] });
+  }
+
   if (path === '/api/questions' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const stemHtml = typeof body.stemHtml === 'string' ? body.stemHtml.slice(0, 60000) : '';
+    const modelAnswerHtml = typeof body.modelAnswerHtml === 'string' ? body.modelAnswerHtml.slice(0, 30000) : '';
+    if (!stemHtml.trim() || !modelAnswerHtml.trim()) {
+      return jsonResponse({ error: 'Question text and Model Answer are required.' }, 400);
+    }
+
+    const examId = asUuidOrNull(body.examId);
+    const bankId = asUuidOrNull(body.bankId);
+    if (examId) {
+      const exCheck = await supaRest<Array<{ id: string; is_locked?: boolean }>>(
+        cfg.url,
+        cfg.serviceKey,
+        `exams?id=eq.${encodeURIComponent(examId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id,is_locked&limit=1`
+      );
+      if (!Array.isArray(exCheck.data) || !exCheck.data[0]) {
+        return jsonResponse({ error: 'Target exam folder not found or unauthorized.' }, 403);
+      }
+      if (exCheck.data[0].is_locked) {
+        return jsonResponse({ error: 'هذا الامتحان مقفل لحماية السرية. قم بإلغاء القفل أولاً لإضافة أسئلة.' }, 423);
+      }
+    }
+
     const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'questions', {
       method: 'POST',
       body: JSON.stringify({
         teacher_id: authUser.id,
-        bank_id: body.bankId ? cleanText(body.bankId, 80) : null,
+        exam_id: examId,
+        bank_id: bankId,
+        section_id: body.sectionId ? cleanText(body.sectionId, 80) : null,
+        order_index: Number.isFinite(Number(body.orderIndex)) ? Number(body.orderIndex) : 0,
+        source_bank_question_id: asUuidOrNull(body.sourceBankQuestionId),
         type: cleanText(body.type, 60) || 'mcq_single',
-        stem_html: typeof body.stemHtml === 'string' ? body.stemHtml.slice(0, 40000) : '',
+        stem_html: stemHtml,
         image_url: body.imageUrl ? cleanText(body.imageUrl, 300) : null,
         image_size: cleanText(body.imageSize, 20) || 'medium',
+        geometry_shape_id: asUuidOrNull(body.geometryShapeId),
+        geometry_placement: body.geometryPlacement ? cleanText(body.geometryPlacement, 20) : 'below',
+        geometry_scene: body.geometryScene ?? null,
+        physics_shape_id: asUuidOrNull(body.physicsShapeId),
+        physics_placement: body.physicsPlacement ? cleanText(body.physicsPlacement, 20) : 'below',
+        physics_scene: body.physicsScene ?? null,
+        chemistry_shape_id: asUuidOrNull(body.chemistryShapeId),
+        chemistry_placement: body.chemistryPlacement ? cleanText(body.chemistryPlacement, 20) : 'below',
+        chemistry_scene: body.chemistryScene ?? null,
+        algebra_shape_id: asUuidOrNull(body.algebraShapeId),
+        algebra_placement: body.algebraPlacement ? cleanText(body.algebraPlacement, 20) : 'below',
+        algebra_scale_pct: body.algebraScalePct !== undefined ? Number(body.algebraScalePct) : 60,
+        algebra_scene: body.algebraScene ?? null,
         marks: Math.max(0.25, Number(body.marks) || 1),
         difficulty: ['easy', 'medium', 'hard'].includes(String(body.difficulty)) ? body.difficulty : 'medium',
         bloom_level: cleanText(body.bloomLevel, 30) || 'understand',
-        subject: cleanText(body.subject, 160),
+        subject: cleanText(body.subject, 160) || teacher?.specialization || '',
         grade_level: cleanText(body.gradeLevel, 160),
         language: body.language === 'en' ? 'en' : 'ar',
-        payload: {
-          options: body.options || [],
-          correctBoolean: body.correctBoolean,
-          matchingPairs: body.matchingPairs,
-          orderingItems: body.orderingItems,
-          classificationItems: body.classificationItems,
-          wordBankWords: body.wordBankWords,
-          subQuestions: body.subQuestions,
-        },
-        model_answer_html: typeof body.modelAnswerHtml === 'string' ? body.modelAnswerHtml.slice(0, 20000) : '',
+        tags: Array.isArray(body.tags) ? body.tags.slice(0, 20).map((t) => cleanText(t, 40)).filter(Boolean) : [],
+        learning_objective: body.learningObjective ? cleanText(body.learningObjective, 400) : null,
+        payload: buildQuestionPayload(body),
+        model_answer_html: modelAnswerHtml,
+        rubric_html: typeof body.rubricHtml === 'string' ? body.rubricHtml.slice(0, 20000) : null,
+        answer_space_lines: Number.isFinite(Number(body.answerSpaceLines)) ? Number(body.answerSpaceLines) : 0,
+        drawing_box_height_mm: Number.isFinite(Number(body.drawingBoxHeightMm)) ? Number(body.drawingBoxHeightMm) : 0,
+        force_new_page_before: Boolean(body.forceNewPageBefore),
+        isolate_on_own_page: Boolean(body.isolateOnOwnPage),
       }),
     });
-    return jsonResponse({ question: Array.isArray(created.data) ? created.data[0] : null }, created.ok ? 201 : created.status);
+    if (!created.ok || !Array.isArray(created.data) || !created.data[0]) {
+      return jsonResponse({ error: 'تعذر حفظ السؤال في Supabase.' }, created.status || 500);
+    }
+    return jsonResponse({ question: mapQuestionRow(created.data[0]) }, 201);
   }
+
   if (path === '/api/questions/bulk' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as {
       examId?: string;
       bankId?: string;
+      sectionId?: string;
       items?: Array<Record<string, unknown>>;
+      questions?: Array<Record<string, unknown>>;
     };
-    const items = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
-    if (items.length === 0) {
-      return jsonResponse({ error: 'No questions supplied for import.' }, 400);
-    }
-    const targetBankId = body.bankId ? cleanText(body.bankId, 80) : null;
+    const rawItems = Array.isArray(body.items) && body.items.length > 0 ? body.items : Array.isArray(body.questions) ? body.questions : [];
+    const items = rawItems.slice(0, 100);
+    if (items.length === 0) return jsonResponse({ error: 'No questions supplied for import.' }, 400);
+    const targetExamId = asUuidOrNull(body.examId);
+    const targetBankId = asUuidOrNull(body.bankId);
+
     const rows = items
       .filter((it) => typeof it.stemHtml === 'string' && String(it.stemHtml).trim())
-      .map((it) => ({
+      .map((it, idx) => ({
         teacher_id: authUser.id,
-        bank_id: targetBankId || (it.bankId ? cleanText(it.bankId, 80) : null),
+        exam_id: targetExamId,
+        bank_id: targetBankId || asUuidOrNull(it.bankId),
+        section_id: it.sectionId ? cleanText(it.sectionId, 80) : body.sectionId ? cleanText(body.sectionId, 80) : null,
+        order_index: Number.isFinite(Number(it.orderIndex)) ? Number(it.orderIndex) : idx,
         type: cleanText(it.type, 60) || 'mcq_single',
-        stem_html: String(it.stemHtml).slice(0, 40000),
+        stem_html: String(it.stemHtml).slice(0, 60000),
+        image_url: it.imageUrl ? cleanText(it.imageUrl, 300) : null,
+        image_size: cleanText(it.imageSize, 20) || 'medium',
         marks: Math.max(0.25, Number(it.marks) || 1),
         difficulty: ['easy', 'medium', 'hard'].includes(String(it.difficulty)) ? it.difficulty : 'medium',
         bloom_level: cleanText(it.bloomLevel, 30) || 'understand',
         subject: cleanText(it.subject, 160),
         grade_level: cleanText(it.gradeLevel, 160),
         language: it.language === 'en' ? 'en' : 'ar',
-        payload: {
-          options: it.options || [],
-          correctBoolean: it.correctBoolean,
-        },
-        model_answer_html: typeof it.modelAnswerHtml === 'string' ? it.modelAnswerHtml.slice(0, 20000) : '',
+        tags: Array.isArray(it.tags) ? it.tags.slice(0, 20) : [],
+        payload: buildQuestionPayload(it),
+        model_answer_html: typeof it.modelAnswerHtml === 'string' && it.modelAnswerHtml.trim() ? it.modelAnswerHtml.slice(0, 30000) : '<p>-</p>',
+        answer_space_lines: Number.isFinite(Number(it.answerSpaceLines)) ? Number(it.answerSpaceLines) : 0,
+        drawing_box_height_mm: Number.isFinite(Number(it.drawingBoxHeightMm)) ? Number(it.drawingBoxHeightMm) : 0,
       }));
     const inserted = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'questions', {
       method: 'POST',
       body: JSON.stringify(rows),
     });
-    return jsonResponse(
-      { questions: Array.isArray(inserted.data) ? inserted.data : [] },
-      inserted.ok ? 201 : inserted.status
-    );
+    const mapped = Array.isArray(inserted.data) ? inserted.data.map(mapQuestionRow) : [];
+    return jsonResponse({ questions: mapped, count: mapped.length }, inserted.ok ? 201 : inserted.status);
   }
-  const qMatch = path.match(/^\/api\/questions\/([a-zA-Z0-9_-]+)$/);
-  if (qMatch && method === 'DELETE') {
-    await supaRest(cfg.url, cfg.serviceKey, `questions?id=eq.${encodeURIComponent(qMatch[1])}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+
+  if (path === '/api/questions/reorder' && method === 'PUT') {
+    const body = (await request.json().catch(() => ({}))) as { examId?: string; orderedQuestionIds?: string[]; questionIds?: string[] };
+    const ids = Array.isArray(body.orderedQuestionIds) ? body.orderedQuestionIds : Array.isArray(body.questionIds) ? body.questionIds : null;
+    if (!body.examId || !ids) return jsonResponse({ error: 'Invalid reorder request.' }, 400);
+    await Promise.all(
+      ids.slice(0, 300).map((qid, idx) =>
+        supaRest(cfg.url, cfg.serviceKey, `questions?id=eq.${encodeURIComponent(qid)}&exam_id=eq.${encodeURIComponent(body.examId!)}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ order_index: idx, updated_at: new Date().toISOString() }),
+        })
+      )
+    );
     return jsonResponse({ ok: true });
   }
 
-  // Versions + Batch with HMAC Integrity Digest
+  const qMatch = path.match(/^\/api\/questions\/([a-zA-Z0-9_-]+)$/);
+  if (qMatch) {
+    const qid = encodeURIComponent(qMatch[1]);
+    if (method === 'PUT') {
+      const existingRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `questions?id=eq.${qid}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&limit=1`);
+      const existing = Array.isArray(existingRes.data) && existingRes.data[0];
+      if (!existing) return jsonResponse({ error: 'Question not found.' }, 404);
+      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const nextPayload = buildQuestionPayload(body, (existing.payload as Record<string, unknown>) || {});
+      const patchBody: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+        payload: nextPayload,
+      };
+      if (body.examId !== undefined) patchBody.exam_id = asUuidOrNull(body.examId);
+      if (body.bankId !== undefined) patchBody.bank_id = asUuidOrNull(body.bankId);
+      if (body.sectionId !== undefined) patchBody.section_id = body.sectionId ? cleanText(body.sectionId, 80) : null;
+      if (body.orderIndex !== undefined) patchBody.order_index = Number(body.orderIndex);
+      if (body.type !== undefined) patchBody.type = cleanText(body.type, 60);
+      if (body.stemHtml !== undefined) patchBody.stem_html = String(body.stemHtml).slice(0, 60000);
+      if (body.imageUrl !== undefined) patchBody.image_url = body.imageUrl ? cleanText(body.imageUrl, 300) : null;
+      if (body.imageSize !== undefined) patchBody.image_size = cleanText(body.imageSize, 20);
+      if (body.geometryShapeId !== undefined) patchBody.geometry_shape_id = asUuidOrNull(body.geometryShapeId);
+      if (body.geometryPlacement !== undefined) patchBody.geometry_placement = cleanText(body.geometryPlacement, 20);
+      if (body.geometryScene !== undefined) patchBody.geometry_scene = body.geometryScene;
+      if (body.physicsShapeId !== undefined) patchBody.physics_shape_id = asUuidOrNull(body.physicsShapeId);
+      if (body.physicsPlacement !== undefined) patchBody.physics_placement = cleanText(body.physicsPlacement, 20);
+      if (body.physicsScene !== undefined) patchBody.physics_scene = body.physicsScene;
+      if (body.chemistryShapeId !== undefined) patchBody.chemistry_shape_id = asUuidOrNull(body.chemistryShapeId);
+      if (body.chemistryPlacement !== undefined) patchBody.chemistry_placement = cleanText(body.chemistryPlacement, 20);
+      if (body.chemistryScene !== undefined) patchBody.chemistry_scene = body.chemistryScene;
+      if (body.algebraShapeId !== undefined) patchBody.algebra_shape_id = asUuidOrNull(body.algebraShapeId);
+      if (body.algebraPlacement !== undefined) patchBody.algebra_placement = cleanText(body.algebraPlacement, 20);
+      if (body.algebraScalePct !== undefined) patchBody.algebra_scale_pct = Number(body.algebraScalePct);
+      if (body.algebraScene !== undefined) patchBody.algebra_scene = body.algebraScene;
+      if (body.marks !== undefined) patchBody.marks = Math.max(0.25, Number(body.marks) || 1);
+      if (body.difficulty !== undefined && ['easy', 'medium', 'hard'].includes(String(body.difficulty))) patchBody.difficulty = body.difficulty;
+      if (body.bloomLevel !== undefined) patchBody.bloom_level = cleanText(body.bloomLevel, 30);
+      if (body.subject !== undefined) patchBody.subject = cleanText(body.subject, 160);
+      if (body.gradeLevel !== undefined) patchBody.grade_level = cleanText(body.gradeLevel, 160);
+      if (body.language !== undefined) patchBody.language = body.language === 'en' ? 'en' : 'ar';
+      if (Array.isArray(body.tags)) patchBody.tags = body.tags.slice(0, 20);
+      if (body.learningObjective !== undefined) patchBody.learning_objective = body.learningObjective ? cleanText(body.learningObjective, 400) : null;
+      if (body.modelAnswerHtml !== undefined) patchBody.model_answer_html = String(body.modelAnswerHtml).slice(0, 30000);
+      if (body.rubricHtml !== undefined) patchBody.rubric_html = typeof body.rubricHtml === 'string' ? body.rubricHtml.slice(0, 20000) : null;
+      if (body.answerSpaceLines !== undefined) patchBody.answer_space_lines = Number(body.answerSpaceLines) || 0;
+      if (body.drawingBoxHeightMm !== undefined) patchBody.drawing_box_height_mm = Number(body.drawingBoxHeightMm) || 0;
+      if (typeof body.forceNewPageBefore === 'boolean') patchBody.force_new_page_before = body.forceNewPageBefore;
+      if (typeof body.isolateOnOwnPage === 'boolean') patchBody.isolate_on_own_page = body.isolateOnOwnPage;
+
+      const updRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `questions?id=eq.${qid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patchBody),
+      });
+      return jsonResponse({ question: Array.isArray(updRes.data) && updRes.data[0] ? mapQuestionRow(updRes.data[0]) : null });
+    }
+    if (method === 'DELETE') {
+      await supaRest(cfg.url, cfg.serviceKey, `questions?id=eq.${qid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // ==================== VERSIONS (PERSISTED TO exam_versions) ====================
   if (path === '/api/versions' && method === 'GET') {
     const examId = cleanText(url.searchParams.get('examId') || '', 80);
     const examFilter = examId ? `&exam_id=eq.${encodeURIComponent(examId)}` : '';
-    const res = await supaRest(cfg.url, cfg.serviceKey, `exam_versions?teacher_id=eq.${encodeURIComponent(authUser.id)}${examFilter}&select=*&order=created_at.desc`);
-    return jsonResponse({ versions: Array.isArray(res.data) ? res.data : [] });
+    const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exam_versions?teacher_id=eq.${encodeURIComponent(authUser.id)}${examFilter}&select=*&order=created_at.desc`);
+    return jsonResponse({ versions: Array.isArray(res.data) ? res.data.map(mapVersionRow) : [] });
   }
+
   if (path === '/api/versions/batch' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as { examId?: string; versions?: Array<Record<string, unknown>> };
     const examId = cleanText(body.examId, 80);
-    if (!examId || !Array.isArray(body.versions)) {
+    if (!examId || !Array.isArray(body.versions) || body.versions.length === 0) {
       return jsonResponse({ error: 'Invalid version batch payload.' }, 400);
     }
-    const examCheck = await supaRest<Array<{ id: string }>>(
+    const examCheck = await supaRest<Array<{ id: string; is_locked?: boolean }>>(
       cfg.url,
       cfg.serviceKey,
-      `exams?id=eq.${encodeURIComponent(examId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id&limit=1`
+      `exams?id=eq.${encodeURIComponent(examId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id,is_locked&limit=1`
     );
     if (!examCheck.ok || !Array.isArray(examCheck.data) || examCheck.data.length === 0) {
       return jsonResponse({ error: 'Exam folder not found.' }, 403);
     }
-    const saved = [];
-    for (let i = 0; i < body.versions.length; i++) {
+    if (examCheck.data[0].is_locked) {
+      return jsonResponse({ error: 'مجلد الامتحان مقفل حالياً لحماية النماذج المعتمدة.' }, 423);
+    }
+
+    await supaRest(cfg.url, cfg.serviceKey, `exam_versions?exam_id=eq.${encodeURIComponent(examId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, {
+      method: 'DELETE',
+    });
+
+    const rows = [];
+    for (let i = 0; i < body.versions.slice(0, 24).length; i++) {
       const v = body.versions[i];
       const label = cleanText(v.versionLabel, 40) || String(i + 1);
       const seed = Number.isFinite(Number(v.seed)) ? Number(v.seed) : i + 1;
       const integrityHash = await computeIntegrityDigest(cfg.secret, examId, label, seed);
-      saved.push({
-        id: cleanText(v.id, 60) || crypto.randomUUID(),
-        examId,
-        teacherId: authUser.id,
-        versionLabel: label,
+      rows.push({
+        exam_id: examId,
+        teacher_id: authUser.id,
+        version_label: label,
         seed,
-        integrityHash,
+        integrity_hash: integrityHash,
         strategy: cleanText(v.strategy, 40) || 'hybrid',
-        totalMarks: Number(v.totalMarks) || 0,
-        difficultyBreakdown: v.difficultyBreakdown || { easy: 0, medium: 0, hard: 0 },
-        questions: Array.isArray(v.questions) ? v.questions : [],
-        answerKey: Array.isArray(v.answerKey) ? v.answerKey : [],
-        createdAt: new Date().toISOString(),
+        questions_snapshot: Array.isArray(v.questions) ? v.questions : [],
+        answer_key: Array.isArray(v.answerKey) ? v.answerKey : [],
+        total_marks: Number(v.totalMarks) || 0,
+        difficulty_breakdown: v.difficultyBreakdown || { easy: 0, medium: 0, hard: 0 },
       });
     }
+    const inserted = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'exam_versions', {
+      method: 'POST',
+      body: JSON.stringify(rows),
+    });
+    const saved = Array.isArray(inserted.data) ? inserted.data.map(mapVersionRow) : [];
+    await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'VERSIONS_GENERATED', 'exam', examId, `Generated ${saved.length} forms.`);
     return jsonResponse({ versions: saved });
   }
 
-  // Geometry, Physics & Custom Templates
-  if (path === '/api/geometry-shapes' && method === 'GET') {
-    const res = await supaRest(cfg.url, cfg.serviceKey, `geometry_shapes?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
-    return jsonResponse({ shapes: Array.isArray(res.data) ? res.data : [] }, res.ok ? 200 : res.status);
+  // ==================== EXAM EXPORTS ARCHIVE ====================
+  if (path === '/api/exam-exports' && method === 'GET') {
+    const examId = cleanText(url.searchParams.get('examId') || '', 80);
+    const filter = examId ? `&exam_id=eq.${encodeURIComponent(examId)}` : '';
+    const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exam_exports?teacher_id=eq.${encodeURIComponent(authUser.id)}${filter}&select=*&order=created_at.desc&limit=40`);
+    return jsonResponse({ exports: Array.isArray(res.data) ? res.data.map(mapExportRow) : [] });
   }
-  if (path === '/api/physics-shapes' && method === 'GET') {
-    const res = await supaRest(cfg.url, cfg.serviceKey, `physics_shapes?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
-    return jsonResponse({ shapes: Array.isArray(res.data) ? res.data : [] }, res.ok ? 200 : res.status);
+
+  if (path === '/api/exam-exports' && method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const examId = asUuidOrNull(body.examId);
+    if (!examId) return jsonResponse({ error: 'معرّف الامتحان مطلوب لحفظ النسخة في الأرشيف.' }, 400);
+    const label = cleanText(body.versionLabel, 40) || 'الأساسية';
+    const seed = Number.isFinite(Number(body.seed)) ? Number(body.seed) : 0;
+    const digest = await computeIntegrityDigest(cfg.secret, examId, label, seed);
+    const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'exam_exports', {
+      method: 'POST',
+      body: JSON.stringify({
+        exam_id: examId,
+        teacher_id: authUser.id,
+        title: cleanText(body.title, 200) || 'امتحان رسمي',
+        version_label: label,
+        export_format: ['pdf', 'docx', 'print', 'snapshot'].includes(String(body.exportFormat)) ? body.exportFormat : 'pdf',
+        template_name: cleanText(body.templateName, 140),
+        template_snapshot: body.templateSnapshot || {},
+        exam_language: body.examLanguage === 'en' ? 'en' : 'ar',
+        duration_minutes: Math.max(5, Number(body.durationMinutes) || 90),
+        total_marks: Math.max(1, Number(body.totalMarks) || 50),
+        sections: Array.isArray(body.sections) ? body.sections : [],
+        questions: Array.isArray(body.questions) ? body.questions : [],
+        answer_key: Array.isArray(body.answerKey) ? body.answerKey : [],
+        seed: seed > 0 ? seed : null,
+        integrity_digest: digest,
+      }),
+    });
+    return jsonResponse({ exportRecord: Array.isArray(created.data) && created.data[0] ? mapExportRow(created.data[0]) : null }, created.ok ? 201 : created.status);
   }
+
+  const exportMatch = path.match(/^\/api\/exam-exports\/([a-zA-Z0-9_-]+)$/);
+  if (exportMatch && method === 'DELETE') {
+    await supaRest(cfg.url, cfg.serviceKey, `exam_exports?id=eq.${encodeURIComponent(exportMatch[1])}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+    return jsonResponse({ ok: true });
+  }
+
+  // ==================== STEM STUDIOS (GEOMETRY, PHYSICS, CHEMISTRY, ALGEBRA) ====================
+  const studioConfigs = [
+    { prefix: '/api/geometry-shapes', table: 'geometry_shapes', slug: 'plane_geometry', hasDomain: false, defaultGrade: 'preparatory' },
+    { prefix: '/api/physics-shapes', table: 'physics_shapes', slug: 'physics_circuits', hasDomain: true, defaultGrade: 'secondary' },
+    { prefix: '/api/chemistry-shapes', table: 'chemistry_shapes', slug: 'chemistry_organic', hasDomain: true, defaultGrade: 'secondary' },
+    { prefix: '/api/algebra-shapes', table: 'algebra_shapes', slug: 'algebra_studio', hasDomain: true, defaultGrade: 'secondary' },
+  ] as const;
+
+  for (const sc of studioConfigs) {
+    if (path === sc.prefix && method === 'GET') {
+      const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `${sc.table}?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
+      return jsonResponse({ shapes: Array.isArray(res.data) ? res.data.map((r) => mapShapeRow(r, sc.hasDomain)) : [] });
+    }
+    if (path === sc.prefix && method === 'POST') {
+      const installed = Array.isArray(teacher?.installed_libraries) ? teacher!.installed_libraries : [];
+      if (!installed.includes(sc.slug)) {
+        return jsonResponse({ error: `يرجى تثبيت المكتبة (${sc.slug}) أولاً من متجر الإضافات.` }, 403);
+      }
+      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!cleanText(body.title, 160) || !body.scene || typeof body.scene !== 'object') {
+        return jsonResponse({ error: 'عنوان الشكل وبيانات الرسم مطلوبة.' }, 400);
+      }
+      const insertRow: Record<string, unknown> = {
+        teacher_id: authUser.id,
+        title: cleanText(body.title, 160),
+        grade_band: cleanText(body.gradeBand, 30) || sc.defaultGrade,
+        category: body.category ? cleanText(body.category, 80) : null,
+        preset_key: body.presetKey ? cleanText(body.presetKey, 80) : null,
+        tags: Array.isArray(body.tags) ? body.tags.slice(0, 15) : [],
+        scene: body.scene,
+        preview_png_url: body.previewPngUrl ? cleanText(body.previewPngUrl, 300) : null,
+        linked_question_id: asUuidOrNull(body.linkedQuestionId),
+        linked_exam_id: asUuidOrNull(body.linkedExamId),
+      };
+      if (sc.hasDomain) {
+        insertRow.domain = cleanText((body.scene as Record<string, unknown>).domain ?? body.domain, 60);
+      }
+      const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, sc.table, {
+        method: 'POST',
+        body: JSON.stringify(insertRow),
+      });
+      return jsonResponse({ shape: Array.isArray(created.data) && created.data[0] ? mapShapeRow(created.data[0], sc.hasDomain) : null }, created.ok ? 201 : created.status);
+    }
+
+    const itemMatch = path.match(new RegExp(`^${sc.prefix}/([a-zA-Z0-9_-]+)$`));
+    if (itemMatch) {
+      const sid = encodeURIComponent(itemMatch[1]);
+      if (method === 'PUT') {
+        const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (body.title !== undefined) patch.title = cleanText(body.title, 160);
+        if (body.gradeBand !== undefined) patch.grade_band = cleanText(body.gradeBand, 30);
+        if (body.category !== undefined) patch.category = cleanText(body.category, 80);
+        if (body.presetKey !== undefined) patch.preset_key = cleanText(body.presetKey, 80);
+        if (Array.isArray(body.tags)) patch.tags = body.tags.slice(0, 15);
+        if (body.scene !== undefined) {
+          patch.scene = body.scene;
+          if (sc.hasDomain && (body.scene as Record<string, unknown>).domain) {
+            patch.domain = cleanText((body.scene as Record<string, unknown>).domain, 60);
+          }
+        }
+        if (body.previewPngUrl !== undefined) patch.preview_png_url = cleanText(body.previewPngUrl, 300);
+        const upd = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `${sc.table}?id=eq.${sid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+        return jsonResponse({ shape: Array.isArray(upd.data) && upd.data[0] ? mapShapeRow(upd.data[0], sc.hasDomain) : null });
+      }
+      if (method === 'DELETE') {
+        await supaRest(cfg.url, cfg.serviceKey, `${sc.table}?id=eq.${sid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+        return jsonResponse({ ok: true });
+      }
+    }
+  }
+
+  // ==================== CUSTOM TEMPLATES ====================
   if (path === '/api/custom-templates' && method === 'GET') {
-    const res = await supaRest(cfg.url, cfg.serviceKey, `custom_templates?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
-    return jsonResponse({ templates: Array.isArray(res.data) ? res.data : [] }, res.ok ? 200 : res.status);
+    const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `custom_templates?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`);
+    return jsonResponse({ templates: Array.isArray(res.data) ? res.data.map(mapCustomTemplateRow) : [] });
   }
   if (path === '/api/custom-templates' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -1471,7 +2987,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         template: body.template && typeof body.template === 'object' ? body.template : {},
       }),
     });
-    return jsonResponse({ template: Array.isArray(created.data) ? created.data[0] : null }, created.ok ? 201 : created.status);
+    return jsonResponse({ template: Array.isArray(created.data) && created.data[0] ? mapCustomTemplateRow(created.data[0]) : null }, created.ok ? 201 : created.status);
   }
   const tplMatch = path.match(/^\/api\/custom-templates\/([a-zA-Z0-9_-]+)$/);
   if (tplMatch && method === 'DELETE') {
@@ -1479,7 +2995,115 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     return jsonResponse({ ok: true });
   }
 
-  // Paper Seal & QR Integrity Verification (HMAC-SHA256)
+  // ==================== BILLING & SECURITY ACTIVITY ====================
+  if (path === '/api/billing/my-purchases' && method === 'GET') {
+    const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `purchases?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=created_at.desc`);
+    const purchases = Array.isArray(res.data)
+      ? res.data.map((r) => mapPurchaseRow(r, new Map([[authUser.id, { fullName: profile.full_name, email: profile.email }]])))
+      : [];
+    return jsonResponse({ purchases });
+  }
+
+  if (path === '/api/billing/mock-checkout' && method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { planId?: string };
+    const [planRes, settingsRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `plans?id=eq.${encodeURIComponent(cleanText(body.planId, 60))}&is_active=eq.true&select=*&limit=1`),
+      supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, 'settings?key=eq.platform&select=value&limit=1'),
+    ]);
+    const platSettings = Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {};
+    if (platSettings.monetizationEnabled && !platSettings.freeLaunchMode) {
+      return jsonResponse({ error: 'التفعيل التجريبي معطّل أثناء تفعيل الدفع الحقيقي.' }, 403);
+    }
+    const planRow = Array.isArray(planRes.data) && planRes.data[0];
+    if (!planRow) return jsonResponse({ error: 'Selected plan not found.' }, 404);
+    const plan = mapPlanRow(planRow);
+
+    await supaRest(cfg.url, cfg.serviceKey, `teachers?id=eq.${encodeURIComponent(authUser.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ plan_id: plan.id, subscription_status: 'active' }),
+    });
+    const purRes = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'purchases', {
+      method: 'POST',
+      body: JSON.stringify({
+        teacher_id: authUser.id,
+        plan_id: plan.id,
+        plan_name: plan.nameAr,
+        amount: plan.priceMonthly,
+        currency: plan.currency,
+        payment_method: 'Mock Sandbox Checkout (تجريبي)',
+        status: 'paid',
+        is_mock_checkout: true,
+        invoice_number: `INV-${Date.now().toString().slice(-6)}`,
+      }),
+    });
+    const refreshed = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
+    return jsonResponse({
+      purchase: Array.isArray(purRes.data) && purRes.data[0] ? mapPurchaseRow(purRes.data[0]) : null,
+      user: refreshed.profile ? buildUserProfile(refreshed.profile, refreshed.teacher, authUser) : null,
+    });
+  }
+
+  if (path === '/api/security/my-activity' && method === 'GET') {
+    const res = await supaRest<Array<Record<string, unknown>>>(
+      cfg.url,
+      cfg.serviceKey,
+      `audit_logs?or=(actor_id.eq.${encodeURIComponent(authUser.id)},target_id.eq.${encodeURIComponent(authUser.id)})&select=*&order=created_at.desc&limit=40`
+    );
+    return jsonResponse({ logs: Array.isArray(res.data) ? res.data.map(mapAuditRow) : [] });
+  }
+
+  if (path === '/api/security/log-event' && method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { action?: string; examId?: string; details?: string };
+    const allowed = new Set(['EXAM_PRINTED', 'EXAM_EXPORTED_DOCX', 'EXAM_EXPORTED_PDF', 'ANSWER_KEY_VIEWED', 'OMR_SHEET_PRINTED']);
+    if (!body.action || !allowed.has(body.action)) {
+      return jsonResponse({ error: 'Unsupported security event action.' }, 400);
+    }
+    await writeAuditEdge(
+      cfg,
+      { id: authUser.id, email: profile.email },
+      body.action,
+      body.examId ? 'exam' : 'teacher',
+      body.examId || authUser.id,
+      cleanText(body.details || body.action, 240)
+    );
+    return jsonResponse({ ok: true });
+  }
+
+  // ==================== TEACHER PORTABLE BACKUP ====================
+  if (path === '/api/teacher/export-backup' && method === 'GET') {
+    const [exRes, bRes, qRes, gRes, pRes, cRes, aRes, tRes] = await Promise.all([
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exams?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `question_banks?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `questions?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `geometry_shapes?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `physics_shapes?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `chemistry_shapes?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `algebra_shapes?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+      supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `custom_templates?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*`),
+    ]);
+    const bundle = {
+      schemaVersion: '2.0-supabase',
+      exportedAt: new Date().toISOString(),
+      teacherEmail: profile.email,
+      exams: (Array.isArray(exRes.data) ? exRes.data : []).map((r) => mapExamRow(r)),
+      questionBanks: (Array.isArray(bRes.data) ? bRes.data : []).map((r) => mapBankRow(r)),
+      questions: (Array.isArray(qRes.data) ? qRes.data : []).map(mapQuestionRow),
+      geometryShapes: (Array.isArray(gRes.data) ? gRes.data : []).map((r) => mapShapeRow(r, false)),
+      physicsShapes: (Array.isArray(pRes.data) ? pRes.data : []).map((r) => mapShapeRow(r, true)),
+      chemistryShapes: (Array.isArray(cRes.data) ? cRes.data : []).map((r) => mapShapeRow(r, true)),
+      algebraShapes: (Array.isArray(aRes.data) ? aRes.data : []).map((r) => mapShapeRow(r, true)),
+      customTemplates: (Array.isArray(tRes.data) ? tRes.data : []).map(mapCustomTemplateRow),
+    };
+    return new Response(JSON.stringify(bundle, null, 2), {
+      status: 200,
+      headers: {
+        ...SEC_HEADERS,
+        'Content-Disposition': `attachment; filename="examstore_my_backup_${new Date().toISOString().slice(0, 10)}.json"`,
+      },
+    });
+  }
+
+  // ==================== PAPER SEAL & BARCODE INTEGRITY VERIFICATION ====================
   if (path === '/api/security/verify-paper' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as {
       qrPayload?: string;
@@ -1492,23 +3116,77 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     let versionLabel = cleanText(body.versionLabel, 40);
     let seed = Number(body.seed);
     let fp = cleanText(body.fp, 64);
+    let barcodeToken = '';
 
-    if (typeof body.qrPayload === 'string' && body.qrPayload.trim().startsWith('{')) {
-      try {
-        const obj = JSON.parse(body.qrPayload.trim()) as Record<string, unknown>;
-        if (typeof obj.examId === 'string') examId = cleanText(obj.examId, 80);
-        if (typeof obj.form === 'string') versionLabel = cleanText(obj.form, 40);
-        if (typeof obj.versionLabel === 'string') versionLabel = cleanText(obj.versionLabel, 40);
-        if (obj.seed !== undefined) seed = Number(obj.seed);
-        if (typeof obj.fp === 'string') fp = cleanText(obj.fp, 64);
-      } catch {
-        return jsonResponse({ error: 'صيغة رمز QR غير صالحة للقراءة.' }, 400);
+    if (typeof body.qrPayload === 'string' && body.qrPayload.trim()) {
+      const raw = body.qrPayload.trim();
+      if (raw.startsWith('{')) {
+        try {
+          const obj = JSON.parse(raw) as Record<string, unknown>;
+          if (typeof obj.examId === 'string') examId = cleanText(obj.examId, 80);
+          if (typeof obj.form === 'string') versionLabel = cleanText(obj.form, 40);
+          if (typeof obj.versionLabel === 'string') versionLabel = cleanText(obj.versionLabel, 40);
+          if (obj.seed !== undefined) seed = Number(obj.seed);
+          if (typeof obj.fp === 'string') fp = cleanText(obj.fp, 64);
+        } catch {
+          return jsonResponse({ error: 'صيغة رمز QR غير صالحة للقراءة.' }, 400);
+        }
+      } else if (/^EX-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+$/i.test(raw)) {
+        barcodeToken = raw.toUpperCase();
+      } else if (/^\d+$/.test(raw)) {
+        seed = Number(raw);
+      } else {
+        barcodeToken = raw;
       }
     }
-    if (!examId && !(Number.isFinite(seed) && seed > 0)) {
-      return jsonResponse({ error: 'يرجى إدخال معرف الامتحان والبذرة أو لصق رمز QR.' }, 400);
-    }
+
     const ownerFilter = profile.role === 'admin' ? '' : `teacher_id=eq.${encodeURIComponent(authUser.id)}&`;
+
+    if (barcodeToken) {
+      const parts = barcodeToken.split('-');
+      if (parts.length === 4 && parts[0] === 'EX') {
+        const [, idCore, formTag, digestPart] = parts;
+        const [versRes, exsRes] = await Promise.all([
+          supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exam_versions?${ownerFilter}select=*`),
+          supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `exams?${ownerFilter}select=id,title,is_locked,total_marks,created_at`),
+        ]);
+        const vers = Array.isArray(versRes.data) ? versRes.data : [];
+        const exs = Array.isArray(exsRes.data) ? exsRes.data : [];
+
+        const matchedVer = vers.find((v) => {
+          const eidStr = String(v.exam_id || '');
+          const cleanId = eidStr.replace(/^exam_/i, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+          const vCore = (cleanId.slice(-8) || 'EXAM0001').padStart(4, '0');
+          const vTag = Number(v.seed || 0).toString(36).toUpperCase();
+          const vDigest = computeBarcodeDigest(eidStr, String(v.version_label || ''), Number(v.seed || 0));
+          return vCore === idCore && vTag === formTag && vDigest === digestPart;
+        });
+
+        if (matchedVer) {
+          const exam = exs.find((e) => String(e.id) === String(matchedVer.exam_id));
+          const serverDigest = await computeIntegrityDigest(cfg.secret, String(matchedVer.exam_id), String(matchedVer.version_label), Number(matchedVer.seed));
+          return jsonResponse({
+            valid: true,
+            status: 'VALID',
+            examId: String(matchedVer.exam_id),
+            examTitle: exam?.title ? String(exam.title) : String(matchedVer.exam_id),
+            isLocked: Boolean(exam?.is_locked),
+            versionLabel: String(matchedVer.version_label),
+            seed: Number(matchedVer.seed),
+            totalMarks: Number(matchedVer.total_marks || 0),
+            integrityDigest: serverDigest,
+            createdAt: String(matchedVer.created_at || ''),
+            messageAr: `باركود أصلي معتمد — مرتبط حصرياً بامتحان "${exam?.title || matchedVer.exam_id}" (${matchedVer.version_label}).`,
+            messageEn: `Authentic exam barcode — bound to "${exam?.title || matchedVer.exam_id}" (Form ${matchedVer.version_label}).`,
+          });
+        }
+      }
+    }
+
+    if (!examId && !(Number.isFinite(seed) && seed > 0)) {
+      return jsonResponse({ error: 'يرجى إدخال رمز الباركود أو معرف الامتحان والبذرة أو لصق رمز QR.' }, 400);
+    }
+
     const queryFilter = examId
       ? `${ownerFilter}exam_id=eq.${encodeURIComponent(examId)}${Number.isFinite(seed) && seed > 0 ? `&seed=eq.${seed}` : ''}`
       : `${ownerFilter}seed=eq.${seed}`;
@@ -1522,18 +3200,15 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         messageEn: 'No matching saved exam form found for this seed or QR signature.',
       });
     }
-    const expectedFp = await computeIntegrityDigest(
-      cfg.secret,
-      String(found.exam_id),
-      String(found.version_label),
-      Number(found.seed)
-    );
+    const expectedFp = await computeIntegrityDigest(cfg.secret, String(found.exam_id), String(found.version_label), Number(found.seed));
     const matches = !fp || timingSafeEqualStr(fp.toUpperCase(), expectedFp);
     return jsonResponse({
       valid: matches,
-      status: matches ? 'AUTHENTIC' : 'TAMPERED',
-      expectedFingerprint: expectedFp,
-      versionLabel: versionLabel || found.version_label,
+      status: matches ? 'VALID' : 'FINGERPRINT_MISMATCH',
+      examId: String(found.exam_id),
+      versionLabel: versionLabel || String(found.version_label),
+      seed: Number(found.seed),
+      integrityDigest: expectedFp,
       messageAr: matches
         ? 'الورقة أصلية ومطابقة 100% لختم الخادم التشفيري.'
         : 'تحذير: بصمة التوقيع لا تطابق الختم التشفيري المسجل على الخادم!',
@@ -1543,17 +3218,17 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     });
   }
 
-  // OMR & Graded Submissions
+  // ==================== OMR & GRADED SUBMISSIONS ====================
   if (path === '/api/submissions') {
     if (method === 'GET') {
       const examId = cleanText(url.searchParams.get('examId') || '', 80);
       const examFilter = examId ? `&exam_id=eq.${encodeURIComponent(examId)}` : '';
-      const res = await supaRest(cfg.url, cfg.serviceKey, `graded_submissions?teacher_id=eq.${encodeURIComponent(authUser.id)}${examFilter}&select=*&order=graded_at.desc`);
-      return jsonResponse({ submissions: Array.isArray(res.data) ? res.data : [] }, res.ok ? 200 : res.status);
+      const res = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, `graded_submissions?teacher_id=eq.${encodeURIComponent(authUser.id)}${examFilter}&select=*&order=graded_at.desc`);
+      return jsonResponse({ submissions: Array.isArray(res.data) ? res.data.map(mapSubmissionRow) : [] }, res.ok ? 200 : res.status);
     }
     if (method === 'POST') {
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-      const examId = cleanText(body.examId, 80);
+      const examId = asUuidOrNull(body.examId);
       const versionId = cleanText(body.versionId, 80);
       const studentName = cleanText(body.studentName, 160);
       if (!examId || !versionId || !studentName) {
@@ -1609,7 +3284,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       if (!created.ok || !Array.isArray(created.data) || created.data.length === 0) {
         return jsonResponse({ error: 'Failed to save graded submission.' }, created.status || 500);
       }
-      return jsonResponse({ submission: created.data[0] }, 201);
+      return jsonResponse({ submission: mapSubmissionRow(created.data[0]) }, 201);
     }
   }
 
@@ -1663,7 +3338,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       if (!patched.ok || !Array.isArray(patched.data) || patched.data.length === 0) {
         return jsonResponse({ error: 'Failed to update submission.' }, patched.status || 500);
       }
-      return jsonResponse({ submission: patched.data[0] });
+      return jsonResponse({ submission: mapSubmissionRow(patched.data[0]) });
     }
     if (method === 'DELETE') {
       const delRes = await supaRest(

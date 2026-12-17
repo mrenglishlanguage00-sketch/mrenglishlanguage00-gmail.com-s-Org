@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Download, FileDown, FileKey2, FileText, Grid, Layers, Lock, Pin, Printer, RefreshCw, ShieldCheck, Shuffle, Sparkles, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookmarkCheck, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Download, FileDown, FileKey2, FileText, Grid, Layers, Lock, Pin, Printer, RefreshCw, ShieldCheck, Shuffle, Sparkles, X, XCircle } from 'lucide-react';
 import { A4AnswerKeyRenderer, A4BubbleSheetRenderer, A4EssayBookletRenderer, A4ExamRenderer } from '../../components/A4PaperRenderer';
 import { useApp } from '../../context/AppContext';
 import { exportExamVersionToDocx } from '../../lib/docxExport';
@@ -8,6 +8,7 @@ import { analyzeExamComposition, generateExamVersions } from '../../lib/examEngi
 import { computeOmrSheetLayout } from '../../lib/omrLayout';
 import type {
   EssayPaperStyle,
+  ExamExportRecord,
   ExamFolder,
   ExamVersion,
   GenerationConfig,
@@ -22,6 +23,7 @@ export function VersionGeneratorPage({
   bankQuestions,
   savedVersions,
   onVersionsSaved,
+  onExportArchived,
   onToggleLockExam,
   onBack,
 }: {
@@ -30,6 +32,7 @@ export function VersionGeneratorPage({
   bankQuestions: Question[];
   savedVersions: ExamVersion[];
   onVersionsSaved: (versions: ExamVersion[]) => void;
+  onExportArchived?: (record: ExamExportRecord) => void;
   onToggleLockExam?: (exam: ExamFolder) => Promise<void> | void;
   onBack: () => void;
 }) {
@@ -105,6 +108,53 @@ export function VersionGeneratorPage({
     });
   };
 
+  const [archivingSnapshot, setArchivingSnapshot] = useState(false);
+
+  const archiveExportSnapshot = async (
+    exportFormat: 'pdf' | 'docx' | 'print' | 'snapshot',
+    silent = true
+  ) => {
+    if (!activeVersion) return;
+    if (!silent) setArchivingSnapshot(true);
+    try {
+      const res = await apiFetch<{ exportRecord: ExamExportRecord }>('/api/exam-exports', {
+        method: 'POST',
+        body: JSON.stringify({
+          examId: exam.id,
+          title: exam.template.examTitle || exam.title,
+          versionLabel: activeVersion.versionLabel,
+          exportFormat,
+          templateName: exam.template.headerLayout || 'three_column',
+          templateSnapshot: exam.template,
+          examLanguage: exam.language,
+          durationMinutes: exam.durationMinutes,
+          totalMarks: activeVersion.totalMarks || exam.totalMarks,
+          sections: exam.sections,
+          questions: activeVersion.questions,
+          answerKey: activeVersion.answerKey,
+          seed: activeVersion.seed,
+        }),
+      });
+      if (res.exportRecord) {
+        onExportArchived?.(res.exportRecord);
+      }
+      if (!silent) {
+        notify(
+          isAr
+            ? `تم حفظ نسخة النموذج (${activeVersion.versionLabel}) على القالب الحالي في أرشيف المجلد`
+            : `Saved Form (${activeVersion.versionLabel}) snapshot to folder template archive`,
+          'success'
+        );
+      }
+    } catch (err) {
+      if (!silent) {
+        notify(err instanceof Error ? err.message : 'Archive save failed', 'error');
+      }
+    } finally {
+      if (!silent) setArchivingSnapshot(false);
+    }
+  };
+
   const handleDownloadDirectPdf = async () => {
     if (!activeVersion) return;
     setExportingPdf(true);
@@ -118,11 +168,12 @@ export function VersionGeneratorPage({
         dpi: pdfDpi,
         onProgress: (done, total) => setPdfProgress({ done, total }),
       });
+      archiveExportSnapshot('pdf', true);
       logSecurityEvent(
         'EXAM_EXPORTED_PDF',
         `Downloaded ${pdfDpi} DPI A4 PDF (${suffix}) for exam ${exam.title}`
       );
-      notify(isAr ? `تم تنزيل ملف PDF A4 بدقة ${pdfDpi} DPI بنجاح` : `A4 PDF (${pdfDpi} DPI) downloaded`, 'success');
+      notify(isAr ? `تم تنزيل ملف PDF A4 بدقة ${pdfDpi} DPI وحفظ نسخة في أرشيف القوالب` : `A4 PDF (${pdfDpi} DPI) downloaded & archived`, 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'PDF export failed', 'error');
     } finally {
@@ -337,12 +388,23 @@ export function VersionGeneratorPage({
               </button>
               <button
                 type="button"
+                disabled={archivingSnapshot}
+                onClick={() => archiveExportSnapshot('snapshot', false)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 whitespace-nowrap shrink-0 disabled:opacity-50"
+                title={isAr ? 'حفظ هذه الورقة على هذا القالب في أرشيف المجلد للرجوع إليها مستقبلاً' : 'Save this formatted snapshot to folder archive'}
+              >
+                <BookmarkCheck className="w-4 h-4" />
+                <span>{archivingSnapshot ? '...' : isAr ? 'حفظ في أرشيف القوالب' : 'Save Template Archive'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   logSecurityEvent(
                     'EXAM_EXPORTED_DOCX',
                     `Exported DOCX (${activeVersion.versionLabel}) for exam ${exam.title}`
                   );
                   exportExamVersionToDocx(exam, activeVersion, activeVersion.questions, true);
+                  archiveExportSnapshot('docx', true);
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
               >
@@ -352,6 +414,7 @@ export function VersionGeneratorPage({
               <button
                 type="button"
                 onClick={() => {
+                  archiveExportSnapshot('print', true);
                   logSecurityEvent(
                     viewMode === 'bubble' ? 'OMR_SHEET_PRINTED' : 'EXAM_PRINTED',
                     `Printed ${viewMode} (${activeVersion.versionLabel}) for exam ${exam.title}`
