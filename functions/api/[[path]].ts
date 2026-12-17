@@ -77,10 +77,21 @@ function asUuidOrNull(val: unknown): string | null {
   return UUID_REGEX.test(t) ? t : null;
 }
 
-function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>,
+  cookies?: string[]
+): Response {
+  const headers = new Headers({ ...SEC_HEADERS, ...(extraHeaders || {}) });
+  if (Array.isArray(cookies)) {
+    for (const c of cookies) {
+      if (c) headers.append('Set-Cookie', c);
+    }
+  }
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...SEC_HEADERS, ...(extraHeaders || {}) },
+    headers,
   });
 }
 
@@ -205,23 +216,54 @@ function computeBarcodeDigest(examIdVal: string, versionLabelVal?: string | null
   return (hash >>> 0).toString(36).toUpperCase().padStart(4, '0').slice(0, 4);
 }
 
+function extractCookie(request: Request, name: string): string | null {
+  const cookieHeader = request.headers.get('Cookie') || '';
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(';').map((c) => c.trim());
+  const prefix = `${name}=`;
+  const found = parts.find((c) => c.startsWith(prefix));
+  if (!found) return null;
+  try {
+    return decodeURIComponent(found.slice(prefix.length));
+  } catch {
+    return found.slice(prefix.length);
+  }
+}
+
 function extractJwt(request: Request): string | null {
   const auth = request.headers.get('Authorization') || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   if (match?.[1]) return match[1].trim();
-  const cookieHeader = request.headers.get('Cookie') || '';
-  if (cookieHeader) {
-    const parts = cookieHeader.split(';').map((c) => c.trim());
-    const found = parts.find((c) => c.startsWith('examstore_session='));
-    if (found) {
-      return decodeURIComponent(found.split('=').slice(1).join('='));
-    }
-  }
-  return null;
+  return extractCookie(request, 'examstore_session');
 }
 
-function sessionCookieHeader(token: string, maxAgeSec = 60 * 60 * 24 * 7): string {
-  return `examstore_session=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
+function cookieFlagsForRequest(request: Request, maxAgeSec: number): string {
+  const isHttps = request.url.startsWith('https://');
+  return isHttps
+    ? `HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=${maxAgeSec}`
+    : `HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
+}
+
+function sessionCookieHeader(token: string, maxAgeSec = 60 * 60 * 24 * 7, request?: Request): string {
+  const flags = request
+    ? cookieFlagsForRequest(request, maxAgeSec)
+    : `HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
+  return `examstore_session=${encodeURIComponent(token)}; ${flags}`;
+}
+
+function buildSessionCookies(
+  request: Request,
+  accessToken: string,
+  refreshToken?: string,
+  maxAgeSec = 60 * 60 * 24 * 7
+): string[] {
+  const list = [sessionCookieHeader(accessToken, maxAgeSec, request)];
+  if (refreshToken) {
+    list.push(`examstore_refresh=${encodeURIComponent(refreshToken)}; ${cookieFlagsForRequest(request, maxAgeSec)}`);
+  } else if (maxAgeSec === 0) {
+    list.push(`examstore_refresh=; ${cookieFlagsForRequest(request, 0)}`);
+  }
+  return list;
 }
 
 function validateQuadrupleArabicName(name: string): boolean {
@@ -434,6 +476,48 @@ async function verifySupabaseJwt(
   if (!res.ok) return null;
   const user = (await res.json()) as SupabaseAuthUser;
   return user?.id ? user : null;
+}
+
+async function verifyOrRefreshEdgeSession(
+  request: Request,
+  cfg: ReturnType<typeof resolveSupabaseConfig>
+): Promise<{
+  authUser: SupabaseAuthUser | null;
+  refreshedToken?: string;
+  refreshedCookies?: string[];
+}> {
+  const directUser = await verifySupabaseJwt(request, cfg.url, cfg.anonKey, cfg.jwksUrl);
+  if (directUser) {
+    return { authUser: directUser };
+  }
+  const refreshTok = extractCookie(request, 'examstore_refresh');
+  if (!refreshTok) {
+    return { authUser: null };
+  }
+  const refreshRes = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: {
+      apikey: cfg.anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ refresh_token: refreshTok }),
+  }).catch(() => null);
+  if (!refreshRes?.ok) {
+    return { authUser: null };
+  }
+  const data = (await refreshRes.json().catch(() => ({}))) as {
+    access_token?: string;
+    refresh_token?: string;
+    user?: SupabaseAuthUser;
+  };
+  if (!data.access_token || !data.user?.id) {
+    return { authUser: null };
+  }
+  return {
+    authUser: data.user,
+    refreshedToken: data.access_token,
+    refreshedCookies: buildSessionCookies(request, data.access_token, data.refresh_token || refreshTok),
+  };
 }
 
 async function supaRest<T>(
@@ -1066,15 +1150,24 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
   }
 
   if (path === '/api/auth/session' && method === 'GET') {
-    const authUser = await verifySupabaseJwt(request, cfg.url, cfg.anonKey, cfg.jwksUrl);
-    if (!authUser) {
+    const sess = await verifyOrRefreshEdgeSession(request, cfg);
+    if (!sess.authUser) {
       return jsonResponse({ authenticated: false, user: null });
     }
-    const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
+    const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, sess.authUser.id);
     if (!profile) {
       return jsonResponse({ authenticated: false, user: null });
     }
-    return jsonResponse({ authenticated: true, user: buildUserProfile(profile, teacher, authUser) });
+    return jsonResponse(
+      {
+        authenticated: true,
+        user: buildUserProfile(profile, teacher, sess.authUser),
+        ...(sess.refreshedToken ? { token: sess.refreshedToken } : {}),
+      },
+      200,
+      undefined,
+      sess.refreshedCookies
+    );
   }
 
   if (path === '/api/auth/challenge' && method === 'GET') {
@@ -1167,7 +1260,11 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const signInData = (await signInRes.json().catch(() => ({}))) as { access_token?: string; user?: SupabaseAuthUser };
+    const signInData = (await signInRes.json().catch(() => ({}))) as {
+      access_token?: string;
+      refresh_token?: string;
+      user?: SupabaseAuthUser;
+    };
     const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, adminId);
     await writeAuditEdge(cfg, { id: adminId, email }, 'ADMIN_CLAIMED', 'admin', adminId, 'First-run admin account configured.');
 
@@ -1175,7 +1272,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     return jsonResponse(
       { user: userObj, token: signInData.access_token || '' },
       200,
-      signInData.access_token ? { 'Set-Cookie': sessionCookieHeader(signInData.access_token) } : undefined
+      undefined,
+      signInData.access_token ? buildSessionCookies(request, signInData.access_token, signInData.refresh_token) : undefined
     );
   }
 
@@ -1194,6 +1292,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     });
     const tokenData = (await tokenRes.json().catch(() => ({}))) as {
       access_token?: string;
+      refresh_token?: string;
       user?: SupabaseAuthUser;
     };
     if (!tokenRes.ok || !tokenData.access_token || !tokenData.user?.id) {
@@ -1205,6 +1304,14 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (!profile) {
       return jsonResponse({ error: 'ملف الحساب غير مكتمل في قاعدة البيانات.' }, 404);
     }
+    const isSandboxClosed =
+      profile.role === 'teacher' &&
+      teacher?.status === 'banned' &&
+      Boolean((teacher.preferences as { isSandbox?: boolean } | undefined)?.isSandbox);
+    if (isSandboxClosed) {
+      await writeAuditEdge(cfg, { id: tokenData.user.id, email }, 'SANDBOX_LOGIN_BLOCKED', 'teacher', tokenData.user.id, 'Blocked login attempt on closed sandbox account.');
+      return jsonResponse({ error: 'تم إغلاق هذا الحساب التجريبي المؤقت ولا يمكن تسجيل الدخول به حالياً.' }, 403);
+    }
     await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(tokenData.user.id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ last_login_at: new Date().toISOString() }),
@@ -1214,12 +1321,13 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     return jsonResponse(
       { user: userProfile, token: tokenData.access_token },
       200,
-      { 'Set-Cookie': sessionCookieHeader(tokenData.access_token) }
+      undefined,
+      buildSessionCookies(request, tokenData.access_token, tokenData.refresh_token)
     );
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
-    return jsonResponse({ ok: true }, 200, { 'Set-Cookie': sessionCookieHeader('', 0) });
+    return jsonResponse({ ok: true }, 200, undefined, buildSessionCookies(request, '', undefined, 0));
   }
 
   if (path === '/api/auth/request-reset' && method === 'POST') {
@@ -1544,28 +1652,44 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: body.password }),
     });
-    const signInData = (await signInRes.json().catch(() => ({}))) as { access_token?: string; user?: SupabaseAuthUser };
+    const signInData = (await signInRes.json().catch(() => ({}))) as {
+      access_token?: string;
+      refresh_token?: string;
+      user?: SupabaseAuthUser;
+    };
     const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, userId);
     const userObj = profile ? buildUserProfile(profile, teacher, signInData.user) : { id: userId, email, role: 'teacher', status: initialStatus };
 
     return jsonResponse(
       { user: userObj, token: signInData.access_token || '' },
       201,
-      signInData.access_token ? { 'Set-Cookie': sessionCookieHeader(signInData.access_token) } : undefined
+      undefined,
+      signInData.access_token ? buildSessionCookies(request, signInData.access_token, signInData.refresh_token) : undefined
     );
   }
 
   // ==================== AUTHENTICATED ROUTES ====================
-  const authUser = await verifySupabaseJwt(request, cfg.url, cfg.anonKey, cfg.jwksUrl);
+  const sessionResult = await verifyOrRefreshEdgeSession(request, cfg);
+  const authUser = sessionResult.authUser;
   if (!authUser) {
     return jsonResponse({ error: 'Authentication required.' }, 401);
   }
+
+  const withRefreshedSession = (res: Response): Response => {
+    if (sessionResult.refreshedCookies?.length) {
+      for (const c of sessionResult.refreshedCookies) {
+        res.headers.append('Set-Cookie', c);
+      }
+    }
+    return res;
+  };
 
   const { profile, teacher } = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
   if (!profile) {
     return jsonResponse({ error: 'User profile not found.' }, 404);
   }
 
+  const authedResponse = await (async (): Promise<Response> => {
   if (path === '/api/auth/me' && method === 'GET') {
     return jsonResponse({ user: buildUserProfile(profile, teacher, authUser) });
   }
@@ -1580,7 +1704,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       body: JSON.stringify({ session_version: (profile.session_version || 1) + 1 }),
     });
     await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'USER_LOGOUT_ALL', 'auth', authUser.id, 'Revoked all sessions.');
-    return jsonResponse({ ok: true }, 200, { 'Set-Cookie': sessionCookieHeader('', 0) });
+    return jsonResponse({ ok: true }, 200, undefined, buildSessionCookies(request, '', undefined, 0));
   }
 
   if (path === '/api/auth/change-password' && method === 'POST') {
@@ -1628,12 +1752,13 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: profile.email, password: body.newPassword }),
     });
-    const refreshedData = (await refreshedSignIn.json().catch(() => ({}))) as { access_token?: string };
+    const refreshedData = (await refreshedSignIn.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string };
     await writeAuditEdge(cfg, { id: authUser.id, email: profile.email }, 'USER_CHANGED_PASSWORD', 'auth', authUser.id, 'Password changed.');
     return jsonResponse(
       { ok: true, token: refreshedData.access_token || undefined },
       200,
-      refreshedData.access_token ? { 'Set-Cookie': sessionCookieHeader(refreshedData.access_token) } : undefined
+      undefined,
+      refreshedData.access_token ? buildSessionCookies(request, refreshedData.access_token, refreshedData.refresh_token) : undefined
     );
   }
 
@@ -2016,6 +2141,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       });
       const refreshedData = (await refreshedSignIn.json().catch(() => ({}))) as {
         access_token?: string;
+        refresh_token?: string;
         user?: SupabaseAuthUser;
       };
       const refreshedCtx = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
@@ -2034,7 +2160,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
           token: refreshedData.access_token || undefined,
         },
         200,
-        refreshedData.access_token ? { 'Set-Cookie': sessionCookieHeader(refreshedData.access_token) } : undefined
+        undefined,
+        refreshedData.access_token ? buildSessionCookies(request, refreshedData.access_token, refreshedData.refresh_token) : undefined
       );
     }
 
@@ -2164,6 +2291,15 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
           approved_at: closing ? null : new Date().toISOString(),
         }),
       });
+      await fetch(`${cfg.url}/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
+        method: 'PUT',
+        headers: {
+          apikey: cfg.serviceKey,
+          Authorization: `Bearer ${cfg.serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ban_duration: closing ? '876000h' : 'none' }),
+      }).catch(() => null);
       if (closing) {
         await supaRest(cfg.url, cfg.serviceKey, `profiles?id=eq.${encodeURIComponent(targetId)}`, {
           method: 'PATCH',
@@ -3799,4 +3935,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
   }
 
   return jsonResponse({ error: 'Edge API route not recognized.', path }, 404);
+  })();
+
+  return withRefreshedSession(authedResponse);
 };

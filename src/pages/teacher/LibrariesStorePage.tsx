@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { LibraryIcon, LibraryIconBadge } from '../../components/LibraryIcon';
 import { getOrCreateDeviceFingerprint, useApp } from '../../context/AppContext';
+import { pickDialect } from '../../i18n/translations';
 import type { AddonLibrary } from '../../types/exam';
 
 export function LibrariesStorePage({
@@ -22,7 +23,7 @@ export function LibrariesStorePage({
   onOpenLibrary: (slug: string) => void;
   onOpenSettings?: () => void;
 }) {
-  const { language, user, setUser, authToken, apiFetch, notify } = useApp();
+  const { language, dialect, user, setUser, authToken, apiFetch, notify } = useApp();
   const isRtl = language === 'ar';
 
   const [libraries, setLibraries] = useState<AddonLibrary[]>([]);
@@ -187,20 +188,35 @@ export function LibrariesStorePage({
   return (
     <div className="space-y-6">
       {/* Institutional Cobalt Store Banner */}
-      <div className="bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/40 rounded-2xl p-6 sm:p-7 shadow-lg shadow-blue-900/10">
+      <div className="bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/40 rounded-2xl p-6 sm:p-8 shadow-lg shadow-blue-900/10">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-cyan-200">
               <Store className="w-4 h-4" />
-              <span>{isRtl ? 'متجر الإضافات والمكتبات التخصصية' : 'SPECIALIZED ADD-ON LIBRARIES STORE'}</span>
+              <span>
+                {pickDialect(
+                  dialect,
+                  'متجر الإضافات والمكتبات التخصصية',
+                  'متجر المكتبات التخصصية',
+                  'SPECIALIZED ADD-ON LIBRARIES STORE'
+                )}
+              </span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              {isRtl ? 'مكتبات مساعدة متخصصة حسب مادتك الدراسية' : 'Subject-Specific Add-on Libraries'}
+              {pickDialect(
+                dialect,
+                'مكتبات مساعدة متخصصة حسب مادتك الدراسية',
+                'مكتبات رسم وهندسة وعلوم مخصصة لمادتك',
+                'Subject-Specific Add-on Libraries'
+              )}
             </h1>
             <p className="text-sm text-blue-100/85 max-w-3xl">
-              {isRtl
-                ? 'أضف إلى مساحة عملك أدوات رسم وهندسة ودوائر ومخططات فيزيائية احترافية تندمج مباشرة مع محرر الأسئلة والورقة الرسمية A4.'
-                : 'Extend your workspace with specialized diagram and studio libraries integrated directly into your A4 exams.'}
+              {pickDialect(
+                dialect,
+                'أضف إلى مساحة عملك أدوات رسم وهندسة ودوائر ومخططات فيزيائية احترافية تندمج مباشرة مع محرر الأسئلة والورقة الرسمية A4.',
+                'ركّب الأدوات اللي محتاجها في مادتك عشان تدخل رسومات الهندسة والفيزياء والكيمياء والجبر مباشرة في ورق A4.',
+                'Extend your workspace with specialized diagram and studio libraries integrated directly into your A4 exams.'
+              )}
             </p>
           </div>
 
@@ -217,16 +233,10 @@ export function LibrariesStorePage({
                 }`}
               >
                 {cat === 'all'
-                  ? isRtl
-                    ? 'جميع المكتبات'
-                    : 'All Libraries'
+                  ? pickDialect(dialect, 'جميع المكتبات', 'كل المكتبات', 'All Libraries')
                   : cat === 'math'
-                  ? isRtl
-                    ? 'الرياضيات والهندسة'
-                    : 'Math & Geometry'
-                  : isRtl
-                  ? 'العلوم والكيمياء والفيزياء'
-                  : 'Science & Labs'}
+                  ? pickDialect(dialect, 'الرياضيات والهندسة', 'الرياضيات والهندسة', 'Math & Geometry')
+                  : pickDialect(dialect, 'العلوم والكيمياء والفيزياء', 'الفيزياء والكيمياء', 'Science & Labs')}
               </button>
             ))}
           </div>
@@ -237,11 +247,14 @@ export function LibrariesStorePage({
           <Info className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm text-blue-50 leading-relaxed">
             <strong className="font-bold text-white">
-              {isRtl ? 'إرشاد تنظيمي قبل التثبيت: ' : 'Workspace Policy: '}
+              {pickDialect(dialect, 'إرشاد تنظيمي قبل التثبيت: ', 'ملحوظة مهمة: ', 'Workspace Policy: ')}
             </strong>
-            {isRtl
-              ? 'اقرأ بطاقة الوصف والفئة المستهدفة لكل مكتبة قبل التثبيت؛ ثبّت فقط المكتبات التي تحتاجها في تخصصك لتبقى قائمتك الجانبية نظيفة وسريعة ومناسبة لطبيعة امتحاناتك.'
-              : 'Review the target audience & usage instructions on each card before installing. Install only what fits your teaching subject to keep your workspace clean.'}
+            {pickDialect(
+              dialect,
+              'اقرأ بطاقة الوصف والفئة المستهدفة لكل مكتبة قبل التثبيت؛ ثبّت فقط المكتبات التي تحتاجها في تخصصك لتبقى قائمتك الجانبية نظيفة وسريعة ومناسبة لطبيعة امتحاناتك.',
+              'اقرأ وصف كل مكتبة وثبّت بس اللي محتاجه في تخصصك عشان تفضل قائمتك الجانبية خفيفة ومرتبة.',
+              'Review the target audience & usage instructions on each card before installing. Install only what fits your teaching subject to keep your workspace clean.'
+            )}
           </div>
         </div>
       </div>

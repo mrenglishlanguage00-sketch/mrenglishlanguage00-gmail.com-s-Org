@@ -24,6 +24,7 @@ import {
   User,
 } from 'lucide-react';
 import { DialectSwitcher } from '../components/DialectSwitcher';
+import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
 import { pickDialect } from '../i18n/translations';
@@ -94,23 +95,19 @@ function AuthShell({
   const isAr = language === 'ar';
   const tapCountRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
 
-  const handleBrandInteraction = (e: React.MouseEvent) => {
-    if (onHiddenPortalTrigger) {
-      const now = Date.now();
-      if (now - tapCountRef.current.lastAt < 1800) {
-        tapCountRef.current.count += 1;
-      } else {
-        tapCountRef.current.count = 1;
-      }
-      tapCountRef.current.lastAt = now;
-      if (tapCountRef.current.count >= 5) {
-        e.preventDefault();
-        tapCountRef.current.count = 0;
-        onHiddenPortalTrigger();
-        return;
-      }
+  const handleSecretPortalTap = () => {
+    if (!onHiddenPortalTrigger) return;
+    const now = Date.now();
+    if (now - tapCountRef.current.lastAt < 2200) {
+      tapCountRef.current.count += 1;
+    } else {
+      tapCountRef.current.count = 1;
     }
-    onNavigate('landing');
+    tapCountRef.current.lastAt = now;
+    if (tapCountRef.current.count >= 5) {
+      tapCountRef.current.count = 0;
+      onHiddenPortalTrigger();
+    }
   };
 
   return (
@@ -121,7 +118,7 @@ function AuthShell({
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
-            onClick={handleBrandInteraction}
+            onClick={() => onNavigate('landing')}
             className="flex items-center gap-2.5 text-slate-950 dark:text-white whitespace-nowrap shrink-0"
           >
             <img
@@ -161,73 +158,56 @@ function AuthShell({
         </div>
       </header>
 
-      <main className="flex-1 bg-blueprint-grid py-7 sm:py-11 px-4 sm:px-6 flex items-center">
-        <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
-          {/* Educator Workspace Showcase Column */}
-          <aside className="lg:col-span-5 rounded-2xl bg-slate-900 dark:bg-[#0B1221] text-white border border-slate-800 p-7 sm:p-8 flex flex-col justify-between gap-7 shadow-lg relative overflow-hidden">
-            <div className="space-y-4 relative z-10">
-              <div className="text-xs font-medium text-blue-300">
-                {pickDialect(
-                  dialect,
-                  'مساحة العمل الأكاديمية للمعلمين وأعضاء هيئة التدريس',
-                  'منصة المعلمين وأعضاء هيئة التدريس',
-                  'Educator & Faculty Examination Workspace'
-                )}
-              </div>
+      <main className="flex-1 bg-blueprint-grid py-7 sm:py-12 px-4 sm:px-6 flex items-center">
+        <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* 50% Split: Clean Architectural Exam Store Emblem Showcase (Appropriately Proportioned) */}
+          <aside className="lg:col-span-6 rounded-2xl bg-gradient-to-br from-slate-950 via-[#0B152A] to-blue-950 text-white border border-slate-800/90 p-8 sm:p-10 flex flex-col justify-between gap-8 shadow-xl relative overflow-hidden">
+            {/* Subtle Architectural Drafting Lines */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-20"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(148,163,184,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.16) 1px, transparent 1px)',
+                backgroundSize: '32px 32px',
+              }}
+            />
 
-              <h2 className="font-display text-xl sm:text-2xl font-bold leading-snug text-white">
-                {pickDialect(
-                  dialect,
-                  'صمّم أوراق امتحاناتك الرسمية بتنسيق A4 وتعدد نماذج متوازن',
-                  'صمّم امتحاناتك الرسمية على ورق A4 بأكثر من نموذج بضغطة واحدة',
-                  'Author Official A4 Examinations & Balanced Multi-Version Sets'
-                )}
-              </h2>
-
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {pickDialect(
-                  dialect,
-                  'بنك أسئلة معزول لكل معلم، محرر معادلات ورسومات هندسية وفيزيائية، وترقيم تلقائي للصفحات دون أي تنسيق يدوي.',
-                  'بنك أسئلة خاص بيك، معادلات ورسومات هندسية جاهزة، وترقيم صفحات A4 تلقائي من غير تعب الوورد.',
-                  'Private educator question banks, KaTeX math & CAD diagrams, and automatic A4 pagination without manual layout work.'
-                )}
-              </p>
+            <div className="relative z-10 flex items-center justify-between gap-3 text-[11px] font-mono text-blue-300/90">
+              <span>EXAM STORE PLATFORM</span>
+              <span className="tabular-nums">A4 · OMR · CAD</span>
             </div>
 
-            {/* Clean Architectural Miniature A4 Specimen (Pure typographic wireframe, zero clutter) */}
-            <div className="relative z-10 rounded-xl bg-white text-slate-900 p-4 border border-slate-200 shadow-sm space-y-3" dir={isAr ? 'rtl' : 'ltr'}>
-              <div className="flex items-center justify-between border-b-2 border-slate-900 pb-2 text-[11px] font-semibold">
-                <span>{isAr ? 'امتحان نهاية الفصل الدراسي' : 'Final Term Examination'}</span>
-                <span className="font-mono tabular-nums text-blue-800">
-                  {isAr ? 'نموذج (أ) · A4' : 'Form A · A4'}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-600 border-b border-slate-200 pb-2 tabular-nums">
-                <span>{isAr ? 'المادة: الفيزياء' : 'Subject: Physics'}</span>
-                <span className="text-center">{isAr ? 'الزمن: ساعتان' : 'Time: 2 hrs'}</span>
-                <span className="text-end">{isAr ? 'الدرجة: 40' : 'Score: 40'}</span>
-              </div>
-              <div className="space-y-1.5 text-[11px] text-slate-800">
-                <div className="font-semibold">
-                  {isAr
-                    ? 'س1: احسب المقاومة المكافئة للدائرة الموضحة بالرسم:'
-                    : 'Q1: Calculate the equivalent resistance of the circuit:'}
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 text-[10px] text-slate-600 pt-0.5">
-                  <span>(أ) 4 Ω</span>
-                  <span>(ب) 6 Ω</span>
-                  <span>(ج) 8 Ω</span>
-                  <span>(د) 12 Ω</span>
+            {/* Centered Gracefully Sized Platform Logo Emblem */}
+            <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center py-6 space-y-5">
+              <div className="p-2.5 rounded-3xl border border-white/15 bg-white/5 shadow-lg">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-3.5 shadow-inner border border-slate-200 flex items-center justify-center">
+                  <img
+                    src="/assets/aistudio/image_23b4a220.png"
+                    alt="Exam Store"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500 tabular-nums">
-                <span>{isAr ? 'مفتاح إجابة منفصل + ورقة OMR' : 'Answer Key + OMR Bubble Sheet'}</span>
-                <span>{isAr ? 'صفحة 1 من 3' : 'Page 1 of 3'}</span>
+
+              <div className="space-y-2 max-w-sm">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                  Exam Store
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {pickDialect(
+                    dialect,
+                    'منصة التقييم والامتحانات الرسمية A4 وبنوك الأسئلة والنماذج المتوازنة.',
+                    'منصتك المتكاملة لتصميم الامتحانات الرسمية A4 وبنوك الأسئلة وتوليد النماذج.',
+                    'Official A4 examination authoring, isolated educator banks, and multi-version generation.'
+                  )}
+                </p>
               </div>
             </div>
 
-            {/* Clean unboxed highlights separated by hairline dividers */}
-            <div className="relative z-10 divide-y divide-slate-800 border-t border-slate-800 text-xs text-slate-300">
+            {/* Clean Hairline Highlights */}
+            <div className="relative z-10 divide-y divide-white/10 border-t border-white/10 text-xs text-slate-300">
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <span>
                   {pickDialect(
@@ -264,12 +244,15 @@ function AuthShell({
             </div>
           </aside>
 
-          {/* Elevated Form Surface */}
-          <div className="lg:col-span-7 bg-white dark:bg-[#0E1525] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 lg:p-9 shadow-sm flex flex-col justify-between gap-6">
+          {/* 50% Split: Elevated Form Surface */}
+          <div className="lg:col-span-6 bg-white dark:bg-[#0E1525] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 lg:p-9 shadow-sm flex flex-col justify-between gap-6">
             <div className="space-y-5">
               {topSlot}
               <div className="space-y-1.5 border-b border-slate-100 dark:border-slate-800 pb-5">
-                <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold text-slate-950 dark:text-white">
+                <h1
+                  onClick={handleSecretPortalTap}
+                  className="font-display text-2xl sm:text-[1.7rem] font-bold text-slate-950 dark:text-white"
+                >
                   {title}
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{subtitle}</p>
@@ -279,6 +262,8 @@ function AuthShell({
           </div>
         </div>
       </main>
+
+      <PlatformFooter variant="compact" />
     </div>
   );
 }

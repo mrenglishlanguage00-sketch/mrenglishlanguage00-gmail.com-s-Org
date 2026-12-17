@@ -207,6 +207,33 @@
   font-family: var(--font-display-ui);
 }
 
+.bismillah-calligraphy {
+  font-family: var(--font-serif-exam);
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.assessment-stage {
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.92) 0%, rgba(255, 255, 255, 1) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 20px 44px -16px rgba(15, 23, 42, 0.08);
+}
+
+.dark .assessment-stage {
+  background: linear-gradient(180deg, rgba(14, 21, 37, 0.96) 0%, rgba(9, 14, 26, 1) 100%);
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    0 24px 48px -16px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 /* Rich text editor & rendered exam content rules */
 .rich-content {
   font-feature-settings: "kern" 1, "liga" 1;

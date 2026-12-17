@@ -11,7 +11,6 @@ import {
   Edit3,
   FileSpreadsheet,
   FileText,
-  Globe,
   Layers,
   Lock,
   Printer,
@@ -19,10 +18,12 @@ import {
   ShieldCheck,
   Shuffle,
   Sliders,
+  Sparkles,
   ZoomIn,
 } from 'lucide-react';
 import heroAtelierImg from '../assets/images/hero_exam_atelier_1796000918111.jpg';
 import { DialectSwitcher } from '../components/DialectSwitcher';
+import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
 import { getUiCopy, pickDialect } from '../i18n/translations';
@@ -43,6 +44,7 @@ export type AppRoute =
 type SampleDocTab = 'form_a' | 'form_b' | 'key_a' | 'key_b' | 'omr';
 type SampleTemplateStyle = 'ministerial' | 'stem' | 'international';
 type HeroStageMode = 'atelier' | 'versions' | 'cad' | 'shield';
+type CapabilitySpotlight = 'a4' | 'banks' | 'versions' | 'omr' | 'security';
 
 export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => void }) {
   const { language, dialect, plans, user } = useApp();
@@ -52,7 +54,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
   const [heroStage, setHeroStage] = useState<HeroStageMode>('atelier');
   const [sampleTab, setSampleTab] = useState<SampleDocTab>('form_a');
   const [sampleStyle, setSampleStyle] = useState<SampleTemplateStyle>('ministerial');
-  const [specimenZoom, setSpecimenZoom] = useState<'85' | '100'>('100');
+  const [specimenZoom, setSpecimenZoom] = useState<'90' | '100'>('100');
+  const [activeCapability, setActiveCapability] = useState<CapabilitySpotlight>('a4');
 
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
@@ -75,7 +78,21 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
       : 'border-b border-slate-800 pb-3';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 transition-colors duration-300 flex flex-col">
+      {/* Calligraphic Bismillah Crown at the Head of the Platform */}
+      <div
+        dir="rtl"
+        className="border-b border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-b from-blue-50/75 via-white to-white dark:from-[#0B1325] dark:via-[#080E1B] dark:to-[#070B14] py-2.5 px-4"
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-4">
+          <span aria-hidden="true" className="hidden sm:block w-14 h-px bg-gradient-to-r from-transparent to-blue-700/40 dark:to-blue-400/40" />
+          <p className="bismillah-calligraphy text-lg sm:text-xl font-bold text-slate-900 dark:text-blue-100 tracking-normal select-none">
+            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+          </p>
+          <span aria-hidden="true" className="hidden sm:block w-14 h-px bg-gradient-to-l from-transparent to-blue-700/40 dark:to-blue-400/40" />
+        </div>
+      </div>
+
       {/* Strict 3-Zone Institutional Top Bar */}
       <header className="sticky top-0 z-30 bg-white/92 dark:bg-[#070B14]/92 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between gap-8">
@@ -103,19 +120,19 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               href="#specimen"
               className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
             >
-              {isAr ? 'معاينة الورقة A4' : 'A4 Specimen'}
+              {pickDialect(dialect, 'معاينة الورقة A4', 'شكل الورقة A4', 'A4 Specimen')}
             </a>
             <a
               href="#capabilities"
               className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
             >
-              {isAr ? 'منظومة التقييم' : 'Assessment Suite'}
+              {pickDialect(dialect, 'منظومة التقييم', 'منظومة الاختبارات', 'Assessment Suite')}
             </a>
             <a
               href="#libraries"
               className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
             >
-              {isAr ? 'المكتبات التخصصية' : 'Libraries'}
+              {pickDialect(dialect, 'المكتبات التخصصية', 'استوديوهات الرسم', 'Studios & Libraries')}
             </a>
             <a
               href="#pricing"
@@ -157,18 +174,27 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
       {/* Clean Institutional Hero Stage */}
       <section id="top" className="bg-blueprint-grid border-b border-slate-200/90 dark:border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-6 pt-5 pb-16">
+        <div className="max-w-7xl mx-auto px-6 pt-5 pb-18">
           {/* Unboxed Institutional Context Strip & Language / Theme Controls */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-10 border-b border-slate-200/80 dark:border-slate-800/80">
             <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5 text-teal-700 dark:text-teal-400 font-semibold">
                 <ShieldCheck className="w-4 h-4" />
-                {isAr ? 'منصة التقييم والاختبارات المؤسسية' : 'Institutional Assessment & Exam Engineering'}
+                {pickDialect(
+                  dialect,
+                  'منصة التقييم والاختبارات المؤسسية',
+                  'منصة صناعة وإدارة الامتحانات الرسمية',
+                  'Institutional Assessment & Exam Engineering'
+                )}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{isAr ? 'قياس طباعة A4 210×297 مم' : 'Exact A4 210×297mm Print'}</span>
+              <span className="tabular-nums">
+                {pickDialect(dialect, 'قياس طباعة A4 210×297 مم', 'مقاس طباعة A4 مظبوط', 'Exact A4 210×297mm Print')}
+              </span>
               <span aria-hidden="true">·</span>
-              <span>{isAr ? 'ثنائية اللغة عربي RTL و إنجليزي LTR' : 'Bilingual Arabic RTL & English LTR'}</span>
+              <span>
+                {pickDialect(dialect, 'عربي RTL وإنجليزي LTR', 'دعم عربي وإنجليزي كامل', 'Bilingual Arabic RTL & English LTR')}
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <DialectSwitcher />
@@ -180,14 +206,17 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             {/* Editorial Value Proposition */}
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
               <div className="text-xs font-mono font-semibold tracking-wide text-blue-700 dark:text-blue-400">
-                {isAr
-                  ? 'بنوك الأسئلة · تصميم الورقة الرسمية A4 · النماذج المتوازنة · التصحيح الآلي'
-                  : 'Question Banks · Official A4 Authoring · Multi-Version Engine · OMR Grading'}
+                {pickDialect(
+                  dialect,
+                  'بنوك الأسئلة · تصميم الورقة الرسمية A4 · النماذج المتوازنة · التصحيح الآلي',
+                  'بنوك الأسئلة · الورقة الرسمية A4 · تعدد النماذج · البابل شيت',
+                  'Question Banks · Official A4 Authoring · Multi-Version Engine · OMR Grading'
+                )}
               </div>
 
               <h1
-                className="font-display font-bold text-slate-950 dark:text-white leading-[1.2] max-w-2xl"
-                style={{ fontSize: 'clamp(2.15rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
+                className="font-display font-bold text-slate-950 dark:text-white leading-[1.18] max-w-2xl"
+                style={{ fontSize: 'clamp(2.1rem, 3.6vw, 3.25rem)', textWrap: 'balance' }}
               >
                 {copy.heroTitle}
               </h1>
@@ -257,7 +286,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   className="inline-flex items-center gap-2 px-5 py-3.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-600 dark:hover:border-blue-500 rounded-xl shadow-2xs transition-colors whitespace-nowrap shrink-0"
                 >
                   <FileText className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-                  <span>{isAr ? 'معاينة امتحان كامل A4' : 'Inspect A4 Exam Sample'}</span>
+                  <span>{pickDialect(dialect, 'معاينة امتحان كامل A4', 'شوف شكل امتحان كامل A4', 'Inspect A4 Exam Sample')}</span>
                 </a>
                 <button
                   type="button"
@@ -272,16 +301,36 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
             {/* Clean Light/Dark Adaptive Enterprise Preview Console */}
             <div className="lg:col-span-6">
-              <div className="h-full rounded-2xl surface-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="h-full rounded-2xl assessment-stage p-4 sm:p-5 flex flex-col justify-between gap-4">
                 {/* Stage Switcher Tabs */}
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-slate-800">
                   <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800">
                     {(
                       [
-                        { id: 'atelier', ar: 'بيئة الإعداد', en: 'Atelier' },
-                        { id: 'versions', ar: 'تعدد النماذج', en: 'Versions' },
-                        { id: 'cad', ar: 'استوديوهات CAD', en: 'CAD Studio' },
-                        { id: 'shield', ar: 'درع الحماية', en: 'Shield' },
+                        {
+                          id: 'atelier',
+                          ar: 'بيئة الإعداد',
+                          eg: 'استوديو الورق',
+                          en: 'Atelier',
+                        },
+                        {
+                          id: 'versions',
+                          ar: 'تعدد النماذج',
+                          eg: 'تعدد النماذج',
+                          en: 'Versions',
+                        },
+                        {
+                          id: 'cad',
+                          ar: 'استوديوهات CAD',
+                          eg: 'الرسم الهندسي',
+                          en: 'CAD Studio',
+                        },
+                        {
+                          id: 'shield',
+                          ar: 'درع الحماية',
+                          eg: 'الأمان والختم',
+                          en: 'Shield',
+                        },
                       ] as const
                     ).map((tab) => (
                       <button
@@ -294,7 +343,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                             : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                         }`}
                       >
-                        {isAr ? tab.ar : tab.en}
+                        {pickDialect(dialect, tab.ar, tab.eg, tab.en)}
                       </button>
                     ))}
                   </div>
@@ -304,29 +353,33 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 </div>
 
                 {/* Stage Viewport Body */}
-                <div className="flex-1 min-h-[250px] flex flex-col justify-between">
+                <div className="flex-1 min-h-[265px] flex flex-col justify-between">
                   {heroStage === 'atelier' && (
-                    <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 h-60 sm:h-64">
+                    <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 h-64 sm:h-68">
                       <img
                         src={heroAtelierImg}
-                        alt={
-                          isAr
-                            ? 'أوراق امتحانات رسمية مطبوعة بدقة A4 على مكتب أكاديمي'
-                            : 'Printed A4 examination booklets arranged on an academic desk'
-                        }
+                        alt={pickDialect(
+                          dialect,
+                          'أوراق امتحانات رسمية مطبوعة بدقة A4 على مكتب أكاديمي',
+                          'ورق امتحانات رسمية مطبوع بدقة A4',
+                          'Printed A4 examination booklets arranged on an academic desk'
+                        )}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent" />
-                      <div className="absolute bottom-3.5 inset-x-4 flex items-end justify-between gap-3">
+                      <div className="absolute bottom-4 inset-x-4 flex items-end justify-between gap-3">
                         <div>
                           <div className="text-[11px] font-mono text-blue-300">
                             {isAr ? 'مطبوعة جاهزة · PDF A4 + Word DOCX' : 'PRINT-READY · PDF A4 + DOCX'}
                           </div>
                           <div className="text-sm sm:text-base font-bold mt-0.5 text-white">
-                            {isAr
-                              ? 'ترويسة الصفحة الأولى فقط، وتوقيعات الاعتماد في الورقة الأخيرة فقط'
-                              : 'Page-1 institutional headers and final-page signature blocks'}
+                            {pickDialect(
+                              dialect,
+                              'ترويسة الصفحة الأولى فقط، وتوقيعات الاعتماد في الورقة الأخيرة فقط',
+                              'ترويسة الامتحان في أول صفحة، والتوقيعات والتمنيات في آخر صفحة تلقائياً',
+                              'Page-1 institutional headers and final-page signature blocks'
+                            )}
                           </div>
                         </div>
                       </div>
@@ -334,7 +387,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   )}
 
                   {heroStage === 'versions' && (
-                    <div className="grid grid-cols-2 gap-3 h-60 sm:h-64">
+                    <div className="grid grid-cols-2 gap-3 h-64 sm:h-68">
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between">
                         <div>
                           <div className="text-[11px] font-mono font-semibold text-blue-700 dark:text-blue-400">
@@ -399,7 +452,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   )}
 
                   {heroStage === 'cad' && (
-                    <div className="grid grid-cols-2 gap-3 h-60 sm:h-64">
+                    <div className="grid grid-cols-2 gap-3 h-64 sm:h-68">
                       <div className="rounded-xl bg-white text-slate-900 p-3 flex flex-col justify-between border border-slate-200 dark:border-slate-700">
                         <div className="flex items-center justify-between text-[11px] font-bold text-blue-800">
                           <span>{isAr ? 'الهندسة المستوية CAD' : 'Plane Geometry CAD'}</span>
@@ -442,7 +495,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   )}
 
                   {heroStage === 'shield' && (
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 h-60 sm:h-64 flex flex-col justify-between">
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 h-64 sm:h-68 flex flex-col justify-between">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 font-bold text-sm">
                           <ShieldCheck className="w-5 h-5" />
@@ -515,6 +568,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               {
                 val: `${ACADEMIC_PRESETS.length}+`,
                 ar: 'فورمة رسمية A4 جاهزة ومتنوعة',
+                eg: 'فورمة رسمية A4 جاهزة ومتنوعة',
                 en: 'Diverse Official A4 Formats',
                 subAr: 'وزاري · جامعي · أزهري · STEM · دولي',
                 subEn: 'Ministerial · University · STEM · Intl',
@@ -522,13 +576,15 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               {
                 val: '26+',
                 ar: 'نوع سؤال ومعادلات KaTeX',
+                eg: 'أكتر من 26 نوع سؤال ومعادلات',
                 en: 'Question Types & KaTeX',
                 subAr: 'اختياري · مقالي · توصيل · قطع فهم',
                 subEn: 'MCQ · Essay · Matching · Passages',
               },
               {
                 val: `${GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length}+`,
-                ar: 'قالباً هندسياً وفيزيائياً + رسم من الصفر',
+                ar: 'قالباً هندسياً وفيزيائياً + رسم حر',
+                eg: 'قوالب هندسية وفيزيائية + رسم من الصفر',
                 en: 'CAD Presets + From-Scratch Draw',
                 subAr: 'تحرير حر بالماوس واللمس للأشكال والنصوص',
                 subEn: 'Live mouse/touch vector & text editing',
@@ -536,6 +592,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               {
                 val: '4 SIZES',
                 ar: 'تحكم دقيق بحجم صور السؤال والاختيارات',
+                eg: '4 مقاسات مظبوطة لصور السؤال والاختيارات',
                 en: '4-Tier Precision Media Sizing',
                 subAr: 'واضح · متوسط · مصغر · مصغر جداً',
                 subEn: 'Full · Medium · Small · Micro thumbnail',
@@ -549,7 +606,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   {stat.val}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">
-                  {isAr ? stat.ar : stat.en}
+                  {pickDialect(dialect, stat.ar, stat.eg, stat.en)}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {isAr ? stat.subAr : stat.subEn}
@@ -560,26 +617,37 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* Interactive Official A4 Exam Specimen Workbench */}
-      <section id="specimen" className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 py-16">
-        <div className="max-w-7xl mx-auto px-6 space-y-8">
+      {/* Progressive Expansive Stage 1: Interactive Official A4 Exam Specimen Workbench */}
+      <section id="specimen" className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 py-20">
+        <div className="max-w-7xl mx-auto px-6 space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="text-xs font-mono font-semibold tracking-wider text-blue-700 dark:text-blue-400">
-                {isAr ? '01. طاولة المعاينة التفاعلية للورقة الرسمية A4' : '01. Interactive A4 Specimen Workbench'}
+                {pickDialect(
+                  dialect,
+                  'طاولة المعاينة التفاعلية للورقة الرسمية A4',
+                  'معاينة تفاعلية حية لورقة الامتحان A4',
+                  'Interactive Official A4 Specimen Workbench'
+                )}
               </div>
               <h2
-                className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white"
+                className="font-display text-2xl sm:text-4xl font-bold text-slate-950 dark:text-white leading-tight"
                 style={{ textWrap: 'balance' }}
               >
-                {isAr
-                  ? 'عينة تفاعلية لامتحان رسمي متكامل بجميع نماذجه ومفاتيح إجابته'
-                  : 'Complete Official A4 Exam Specimen — Multi-Form & Answer Keys'}
+                {pickDialect(
+                  dialect,
+                  'عينة تفاعلية لامتحان رسمي متكامل بجميع نماذجه ومفاتيح إجابته',
+                  'جرب بنفسك شكل الامتحان الرسمي والنماذج ومفتاح الإجابة والبابل شيت',
+                  'Complete Official A4 Exam Specimen — Multi-Form & Answer Keys'
+                )}
               </h2>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isAr
-                  ? 'بدّل بين القالب الرسمي والنماذج المختلفة (نموذج أ، نموذج ب، مفاتيح الإجابة، وورقة التظليل OMR) لترى كيف تتغيّر أرقام الأسئلة وترتيب الاختيارات تلقائياً مع الحفاظ على الدوائر الكهربائية والأشكال الهندسية.'
-                  : 'Switch live between official templates, Form A, Form B, synchronized Answer Keys, and the matched OMR Bubble Sheet to inspect exact A4 layout and automatic answer remapping.'}
+                {pickDialect(
+                  dialect,
+                  'بدّل بين القالب الرسمي والنماذج المختلفة (نموذج أ، نموذج ب، مفاتيح الإجابة، وورقة التظليل OMR) لترى كيف تتغيّر أرقام الأسئلة وترتيب الاختيارات تلقائياً مع الحفاظ على الدوائر الكهربائية والأشكال الهندسية.',
+                  'بدّل بين القالب الرسمي والنماذج المختلفة وشوف إزاي الأسئلة والاختيارات بتترتب من جديد مع الحفاظ على كل الرسومات والمعادلات.',
+                  'Switch live between official templates, Form A, Form B, synchronized Answer Keys, and the matched OMR Bubble Sheet to inspect exact A4 layout and automatic answer remapping.'
+                )}
               </p>
             </div>
 
@@ -597,9 +665,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     key={st.id}
                     type="button"
                     onClick={() => setSampleStyle(st.id)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                       sampleStyle === st.id
-                        ? 'bg-blue-700 text-white'
+                        ? 'bg-blue-700 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
@@ -610,8 +678,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
               <button
                 type="button"
-                onClick={() => setSpecimenZoom((z) => (z === '100' ? '85' : '100'))}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                onClick={() => setSpecimenZoom((z) => (z === '100' ? '90' : '100'))}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
               >
                 <ZoomIn className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
                 <span className="font-mono tabular-nums">{specimenZoom}%</span>
@@ -624,7 +692,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             <div className="lg:col-span-4 space-y-5">
               <div className="p-5 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isAr ? 'اختر مستند الحزمة للمعاينة:' : 'Inspect Package Document:'}
+                  {pickDialect(dialect, 'اختر مستند الحزمة للمعاينة:', 'اختار المستند اللي عايز تعاينه:', 'Inspect Package Document:')}
                 </div>
                 <div className="grid grid-cols-1 gap-2">
                   {(
@@ -724,8 +792,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
             {/* Drafting Board Staging the Crisp White A4 Paper */}
             <div className="lg:col-span-8">
-              <div className="rounded-2xl bg-drafting-board p-4 sm:p-7 border border-slate-800 shadow-xl overflow-hidden">
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pb-3 mb-4 border-b border-slate-800/80">
+              <div className="rounded-2xl bg-drafting-board p-4 sm:p-8 border border-slate-800 shadow-2xl overflow-hidden">
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pb-3 mb-5 border-b border-slate-800/80">
                   <span>A4 DRAFTING VIEWPORT · 210 × 297 MM</span>
                   <span className="text-blue-400">
                     {sampleTab === 'form_a'
@@ -742,7 +810,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
                 <div
                   dir={specimenDir}
-                  style={specimenZoom === '85' ? { transform: 'scale(0.9)', transformOrigin: 'top center' } : undefined}
+                  style={specimenZoom === '90' ? { transform: 'scale(0.92)', transformOrigin: 'top center' } : undefined}
                   className={`bg-white text-slate-900 p-5 sm:p-7 rounded-sm space-y-4 text-xs sm:text-[13px] leading-relaxed transition-transform duration-200 ${frameClass}`}
                 >
                   {/* Official 3-Column Header Box */}
@@ -1129,122 +1197,401 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* Capabilities Asymmetric Bento Grid */}
-      <section id="capabilities" className="bg-blueprint-dots py-16">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-2xl mb-10 space-y-2">
-            <div className="text-xs font-mono font-semibold tracking-wider text-blue-700 dark:text-blue-400">
-              {isAr ? '02. البنية الهندسية للتحرير وبنوك الأسئلة والحماية' : '02. Purpose-Built Exam Engineering'}
+      {/* Progressive Expansive Stage 2: Interactive Assessment Platform Spotlight */}
+      <section id="capabilities" className="bg-blueprint-dots border-b border-slate-200/80 dark:border-slate-800/80 py-20">
+        <div className="max-w-7xl mx-auto px-6 space-y-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="text-xs font-mono font-semibold tracking-wider text-blue-700 dark:text-blue-400">
+                {pickDialect(
+                  dialect,
+                  'البنية الهندسية المتكاملة لمنصة التقييم',
+                  'قدرات متكاملة تغنيك عن الوورد وأدوات التنسيق اليدوي',
+                  'End-to-End Assessment Architecture'
+                )}
+              </div>
+              <h2
+                className="font-display text-2xl sm:text-4xl font-bold text-slate-950 dark:text-white leading-tight"
+                style={{ textWrap: 'balance' }}
+              >
+                {pickDialect(
+                  dialect,
+                  'بيئة مؤسسية ذكية لكل مراحل إعداد وتوزيع وتصحيح الامتحانات',
+                  'منصة متطورة لكل خطوة من أول بنك الأسئلة لحد طباعة النماذج والتصحيح',
+                  'Purpose-Built Assessment Suite From Authoring to Grading'
+                )}
+              </h2>
             </div>
-            <h2
-              className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white"
-              style={{ textWrap: 'balance' }}
+
+            <button
+              type="button"
+              onClick={() => onNavigate(user ? 'dashboard' : 'register')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap self-start shrink-0"
             >
-              {isAr ? 'بيئة مؤسسية تغنيك تماماً عن محررات النصوص التقليدية' : 'Purpose-built authoring instead of word processors'}
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {isAr
-                ? 'كل أداة مصممة لاختبارات المدارس والجامعات من بنك الأسئلة وحتى الورقة المختومة بـ QR.'
-                : 'Every module is engineered specifically for institutional exams without manual margin fixes.'}
-            </p>
+              <span>{pickDialect(dialect, 'جرّب مساحة العمل الآن', 'ابدأ دلوقتي مجاناً', 'Launch Workspace')}</span>
+              <ArrowIcon className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-            <div className="md:col-span-7 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/60 shadow-md space-y-3">
-              <div className="flex items-center gap-2.5 text-blue-200">
-                <FileText className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-white tabular-nums">
-                  {isAr
-                    ? `01. ${ACADEMIC_PRESETS.length} فورماً رسمياً A4 وأنظمة التصحيح المرنة`
-                    : `01. ${ACADEMIC_PRESETS.length} Official A4 Forms & Dual Grading Modes`}
-                </h3>
-              </div>
-              <p className="text-sm text-blue-100/90 leading-relaxed">
-                {isAr
-                  ? 'تحكّم في الترويسة كمربعات مستقلة بأكثر من 12 تخطيطاً رسمياً وإطاراً، ارفع شعار المؤسسة، خصص مربعات رقم الجلوس الواسعة، واختر بين نظام «التصحيح في نفس الورقة» أو «كراسة الإجابة الخارجية» مع ظهور الترويسة في الصفحة الأولى والتوقيعات والتمنيات في الورقة الأخيرة فقط.'
-                  : 'Configure flexible header boxes across 12+ institutional layouts and frames, set large candidate seat boxes, and switch seamlessly between In-Paper Grading and External Answer Booklet modes with Page-1 headers and Last-page signatures.'}
-              </p>
+          {/* Interactive Expandable Capability Selector + Large Visual Stage */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-5 space-y-2.5">
+              {(
+                [
+                  {
+                    id: 'a4' as const,
+                    icon: FileText,
+                    arT: `${ACADEMIC_PRESETS.length}+ فورمة رسمية A4 وتخطيط تكيّفي`,
+                    egT: `${ACADEMIC_PRESETS.length}+ شكل رسمي A4 جاهز للطباعة`,
+                    enT: `${ACADEMIC_PRESETS.length}+ Official A4 Form Archetypes`,
+                    arD: 'تحكم كامل بمربعات الترويسة، الشعار، رقم الجلوس، ونظامي التصحيح المدمج أو الكراسة الخارجية.',
+                    egD: 'ترويسة مرنة بمربعات مستقلة، شعار المؤسسة، ونظام التصحيح في نفس الورقة أو كراسة منفصلة.',
+                    enD: 'Modular header boxes, candidate seat grids, and In-Paper or External Booklet grading modes.',
+                  },
+                  {
+                    id: 'banks' as const,
+                    icon: Database,
+                    arT: 'بنوك الأسئلة المعزولة والصور بـ 4 مقاسات',
+                    egT: 'بنك أسئلة خاص وصور بـ 4 مقاسات',
+                    enT: 'Isolated Question Banks & 4 Media Tiers',
+                    arD: 'تنظيم الأسئلة حسب المادة ومستوى بلوم والصعوبة مع استكمال الدرجات الناقصة تلقائياً.',
+                    egD: 'رتّب أسئلتك حسب المادة والصعوبة وحوّل البنك لامتحان كامل أو كمّل درجاته بضغطة.',
+                    enD: 'Tag items by Bloom & difficulty, attach 4-size visuals per option, and auto-fill missing marks.',
+                  },
+                  {
+                    id: 'versions' as const,
+                    icon: Shuffle,
+                    arT: 'توليد النماذج المتكافئة وكسر تكرار الإجابات',
+                    egT: 'نماذج متعددة متوازنة من غير تكرار الحروف',
+                    enT: 'Anti-Streak Multi-Version Generation',
+                    arD: 'تبديل ذكي حسب نوع الامتحان (اختياري أو مقالي) مع ضمان تساوي الدرجة الكلية والصعوبة.',
+                    egD: 'بتفهم لو الامتحان مقالي فتخفي اختيارات الخلط غير المناسبة، وتمنع تكرار الحرف الصحيح 3 مرات.',
+                    enD: 'Context-aware shuffling adapts to essay vs objective exams and prevents 3-in-a-row answer streaks.',
+                  },
+                  {
+                    id: 'omr' as const,
+                    icon: CheckSquare,
+                    arT: 'أوراق البابل شيت والتصحيح الآلي السريع',
+                    egT: 'بابل شيت وتصحيح سريع بالكيبورد أو الكاميرا',
+                    enT: 'OMR Bubble Sheets & Rapid Auto-Grader',
+                    arD: 'تصدير أوراق التظليل لكل نموذج وتصحيح الاختياري بالكيبورد أو مسح الصورة وتحليل الأخطاء.',
+                    egD: 'اطبع ورق التظليل مع النماذج وصحح الاختياري في ثواني بالكيبورد أو بصورة الورقة.',
+                    enD: 'Print matched bubble sheets per form and score objective items via keyboard or photo scan.',
+                  },
+                  {
+                    id: 'security' as const,
+                    icon: ShieldCheck,
+                    arT: 'درع الحماية النشط وختم الأصالة HMAC QR',
+                    egT: 'حماية شاملة وختم QR ضد التزوير',
+                    enT: 'Active Intrusion Shield & HMAC QR Seal',
+                    arD: 'قفل مجلدات الامتحان، عزل قواعد البيانات لكل معلم، وفحص أصالة كل ورقة من لوحة الاعتماد.',
+                    egD: 'اقفل المجلد بعد المراجعة وامنع التعديل، وكل ورقة عليها رمز QR مشفر للتأكد من صحتها.',
+                    enD: 'Lock finalized exams, isolate educator workspaces with RLS, and verify paper seals via QR.',
+                  },
+                ]
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = activeCapability === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveCapability(item.id)}
+                    className={`w-full text-start p-4 rounded-2xl border transition-all flex items-start gap-3.5 ${
+                      active
+                        ? 'bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border-blue-700 shadow-md'
+                        : 'surface-card hover:border-blue-500/60'
+                    }`}
+                  >
+                    <div
+                      className={`p-2.5 rounded-xl shrink-0 ${
+                        active
+                          ? 'bg-white/15 text-blue-200'
+                          : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <div className={`text-sm font-bold ${active ? 'text-white' : 'text-slate-950 dark:text-white'}`}>
+                        {pickDialect(dialect, item.arT, item.egT, item.enT)}
+                      </div>
+                      <p className={`text-xs leading-relaxed ${active ? 'text-blue-100/90' : 'text-slate-600 dark:text-slate-400'}`}>
+                        {pickDialect(dialect, item.arD, item.egD, item.enD)}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="md:col-span-5 p-6 sm:p-7 rounded-2xl surface-card space-y-3 hover:border-blue-500 transition-colors">
-              <div className="flex items-center gap-2.5 text-blue-700 dark:text-blue-400">
-                <Database className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-slate-950 dark:text-white">
-                  {isAr ? '02. بنوك أسئلة مستقلة وصور بـ 4 أحجام' : '02. Question Banks & 4 Image Sizes'}
-                </h3>
-              </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isAr
-                  ? 'أنشئ بنوكاً مخصصة لكل مادة وارفع صوراً من جهازك في السؤال والاختيارات مع 4 مقاسات دقيقة (واضح جداً، متوسط، مصغر، مصغر خالص) وتسميع مباشر في الإعدادات.'
-                  : 'Organize subject banks, upload local device images inside stems or choices with 4 precision sizes, and convert any bank directly into an exam.'}
-              </p>
-            </div>
+            {/* Expanded Interactive Showcase Panel */}
+            <div className="lg:col-span-7">
+              <div className="h-full rounded-2xl assessment-stage p-6 sm:p-8 flex flex-col justify-between gap-6">
+                {activeCapability === 'a4' && (
+                  <>
+                    <div className="space-y-2">
+                      <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+                        OFFICIAL A4 LAYOUT ENGINE
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
+                        {pickDialect(
+                          dialect,
+                          'ترتيب آلي للصفحات دون قصور أو تداخل في الطباعة',
+                          'توزيع تلقائي مظبوط للأسئلة على صفحات A4 من غير ما تنسيق يبوظ',
+                          'Precision A4 Pagination Without Manual Spacing'
+                        )}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {pickDialect(
+                          dialect,
+                          'يحسب المحرك الارتفاع الفعلي للترويسة، بيانات الطالب، الصور، المعادلات، وأسطر الإجابة بالمليمتر قبل الطباعة.',
+                          'النظام بيحسب طول كل سؤال وصورة ومعادلة بالمليمتر ويوزعهم على ورق A4 صح في كل نموذج.',
+                          'Measures headers, stems, visuals, KaTeX equations, and answer lines in millimeters before pagination.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      {[
+                        {
+                          title: pickDialect(dialect, 'ترويسة الصفحة 1 فقط', 'الترويسة في أول صفحة بس', 'Page-1 Only Header'),
+                          desc: pickDialect(dialect, 'توفير مساحة الطباعة في باقي الأوراق', 'بيوفر مساحة للأسئلة في باقي الورق', 'Saves space across continuation pages'),
+                        },
+                        {
+                          title: pickDialect(dialect, 'أنظمة الإطارات الرسمية', '8 إطارات رسمية للورقة', '8 Official Paper Borders'),
+                          desc: pickDialect(dialect, 'مزدوج، وزاري مزخرف، أكاديمي، حديث', 'كلاسيكي، وزاري، حديث، وبدون إطار', 'Double, Ministerial, Academic, Modern'),
+                        },
+                        {
+                          title: pickDialect(dialect, 'تصدير PDF + DOCX', 'حفظ PDF و Word مفتوح', 'PDF + Editable DOCX'),
+                          desc: pickDialect(dialect, 'جودة طباعة حقيقية 210×297 مم', 'جاهز للطباعة أو التعديل الفوري', 'True 210×297mm print & Word export'),
+                        },
+                      ].map((card) => (
+                        <div key={card.title} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1">
+                          <div className="font-bold text-slate-950 dark:text-white">{card.title}</div>
+                          <div className="text-slate-600 dark:text-slate-400 leading-relaxed">{card.desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
 
-            <div className="md:col-span-4 p-6 rounded-2xl surface-card space-y-3 hover:border-blue-500 transition-colors">
-              <div className="flex items-center gap-2.5 text-blue-700 dark:text-blue-400">
-                <Shuffle className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-slate-950 dark:text-white">
-                  {isAr ? '03. توليد النماذج وكسر النمط' : '03. Anti-Streak Multi-Forms'}
-                </h3>
-              </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isAr
-                  ? 'ولّد نماذج (أ، ب، ج، د) أو (A, B, C, D) بنقرة واحدة مع منع تكرار الحرف الصحيح 3 مرات متتالية، وتبديل ذكي حسب طبيعة الامتحان (اختياري أو مقالي).'
-                  : 'Generate parallel forms in one click with automatic anti-streak distribution and smart shuffle detection for objective vs essay exams.'}
-              </p>
-            </div>
+                {activeCapability === 'banks' && (
+                  <>
+                    <div className="space-y-2">
+                      <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+                        QUESTION BANK ARCHITECTURE
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
+                        {pickDialect(
+                          dialect,
+                          'بنوك أسئلة مستقلة لكل مادة ومستوى دراسي',
+                          'بنك أسئلة منظم لكل مادة وسنة دراسية',
+                          'Structured Educator Question Banks'
+                        )}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {pickDialect(
+                          dialect,
+                          'احفظ آلاف الأسئلة مصنّفة بمستوى بلوم والصعوبة والوسوم، وحوّل أي بنك أو مجموعة أسئلة مختارة إلى مجلد امتحان في ثوانٍ.',
+                          'اجمع أسئلتك في بنوك حسب المنهج والصعوبة، وارفع صور للأسئلة أو الاختيارات بـ 4 مقاسات وحولهم لامتحان فوراً.',
+                          'Categorize items by Bloom taxonomy, difficulty, and tags, then convert any bank or subset into a printable exam.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+                      {[
+                        { tag: '26+', label: pickDialect(dialect, 'نمط سؤال', 'نوع سؤال', 'Question Types') },
+                        { tag: '6', label: pickDialect(dialect, 'مستويات بلوم', 'مستويات بلوم', 'Bloom Levels') },
+                        { tag: '4', label: pickDialect(dialect, 'مقاسات صور', 'أحجام للصور', 'Image Sizes') },
+                        { tag: 'CSV', label: pickDialect(dialect, 'استيراد Excel', 'رفع ملف إكسيل', 'Excel Import') },
+                      ].map((m) => (
+                        <div key={m.tag} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                          <div className="font-mono text-xl font-bold text-blue-700 dark:text-blue-400">{m.tag}</div>
+                          <div className="font-semibold text-slate-900 dark:text-white mt-1">{m.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
 
-            <div className="md:col-span-4 p-6 rounded-2xl surface-card space-y-3 hover:border-teal-500 transition-colors">
-              <div className="flex items-center gap-2.5 text-teal-700 dark:text-teal-400">
-                <CheckSquare className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-slate-950 dark:text-white">
-                  {isAr ? '04. أوراق البابل شيت والتصحيح الآلي' : '04. Bubble Sheets & Fast Auto-Grader'}
-                </h3>
-              </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isAr
-                  ? 'أصدر ورقة التظليل الآلي مرفقة بكل نموذج، وصحح الإجابات الموضوعية بالكيبورد أو برفع صورة الورقة مع إبقاء المقالي للتقدير اليدوي وتصدير الدرجات.'
-                  : 'Generate matched OMR bubble sheets per form and score objective items via keyboard or photo scan alongside CSV gradebooks.'}
-              </p>
-            </div>
+                {activeCapability === 'versions' && (
+                  <>
+                    <div className="space-y-2">
+                      <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+                        DETERMINISTIC SEED ENGINE
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
+                        {pickDialect(
+                          dialect,
+                          'خوارزميات ذكية توازن النماذج وتكسر الأنماط المتوقعة',
+                          'خوارزمية ذكية بتعمل نماذج متكافئة وتمنع تكرار الإجابات',
+                          'Constrained Shuffle & Anti-Streak Balancing'
+                        )}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {pickDialect(
+                          dialect,
+                          'تحافظ على تماسك قطع الفهم وأسئلتها الفرعية وتعيد ربط مفتاح الإجابة لكل نموذج مع كسر أي تسلسل متكرر (مثل أ-أ-أ).',
+                          'بتحافظ على قطع الفهم وأسئلتها مع بعض، وتحدّث مفتاح التصحيح تلقائي وتمنع تكرار نفس الحرف 3 مرات ورا بعض.',
+                          'Keeps reading passages locked with their sub-questions, remaps answer keys, and prevents 3 consecutive identical letters.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                        <div className="font-mono font-bold text-blue-700 dark:text-blue-400">Mulberry32 + FNV-1a</div>
+                        <div className="text-slate-700 dark:text-slate-300">
+                          {pickDialect(dialect, 'بذرة رقمية فريدة لكل نموذج قابلة للتحقق عبر QR', 'كود بذرة خاص بكل نموذج بيتحفظ في رمز QR', 'Deterministic unique seed encoded into paper QR seal')}
+                        </div>
+                      </div>
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                        <div className="font-mono font-bold text-teal-700 dark:text-teal-400">Anti-Streak Guard</div>
+                        <div className="text-slate-700 dark:text-slate-300">
+                          {pickDialect(dialect, 'فحص تسلسل الحروف الصحيحة وإعادة موازنتها آلياً', 'كسر تلقائي لتتابع نفس حرف الإجابة أكتر من مرتين', 'Automatic streak breaking across objective answer sequences')}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
 
-            <div className="md:col-span-4 p-6 rounded-2xl surface-card space-y-3 hover:border-red-500 transition-colors">
-              <div className="flex items-center gap-2.5 text-red-700 dark:text-red-400">
-                <ShieldCheck className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-slate-950 dark:text-white">
-                  {isAr ? '05. درع الحماية وختم QR' : '05. Active Shield & QR Seal'}
-                </h3>
+                {activeCapability === 'omr' && (
+                  <>
+                    <div className="space-y-2">
+                      <div className="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
+                        OPTICAL MARK & FAST GRADING
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
+                        {pickDialect(
+                          dialect,
+                          'ورقة تظليل مرافقة لكل نموذج وتصحيح فوري مع تحليل الأخطاء',
+                          'بابل شيت متطابق مع كل نموذج وتصحيح بالكيبورد أو صورة الورقة',
+                          'Matched Bubble Sheets & Fast Objective Grading'
+                        )}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {pickDialect(
+                          dialect,
+                          'تُصحح الأسئلة الموضوعية آلياً وفق مفتاح كل نموذج، بينما تبقى الأسئلة المقالية للتقييم البشري الدقيق مع كشوف Excel.',
+                          'الأسئلة الاختيارية وصح وغلط تتصحح فوراً حسب نموذج الطالب، والمقالي يتصحح يدوياً بدقة مع تصدير الكشوف.',
+                          'Objective items grade instantaneously per version key while essays remain strictly under educator review.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      {[
+                        pickDialect(dialect, 'ربط مباشر مع كل نموذج (أ/ب/ج/د)', 'مربوط بكل نموذج أوتوماتيك', 'Synced to every form key'),
+                        pickDialect(dialect, 'تصحيح بالكيبورد أو رفع الصورة', 'تصحيح سريع بالكيبورد أو المسح', 'Keyboard tap & photo scan'),
+                        pickDialect(dialect, 'تحليل نسبة النجاح وتصدير CSV', 'تقرير بالأسئلة الصعبة وتصدير Excel', 'Item analytics & CSV export'),
+                      ].map((line) => (
+                        <div key={line} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold text-slate-900 dark:text-slate-100">
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {activeCapability === 'security' && (
+                  <>
+                    <div className="space-y-2">
+                      <div className="text-xs font-mono font-bold text-red-700 dark:text-red-400">
+                        ZERO-TRUST EXAM ISOLATION
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
+                        {pickDialect(
+                          dialect,
+                          'حماية متعددة الطبقات لسرية الأسئلة واعتماد الأوراق الرسمية',
+                          'حماية كاملة لأسئلتك وختم أصالة على كل ورقة امتحان',
+                          'Multi-Layer Security Shield & Paper Authenticity Seal'
+                        )}
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {pickDialect(
+                          dialect,
+                          'عزل تام لحسابات المعلمين على مستوى قاعدة البيانات والتخزين، مع ربط الجلسات وبصمة الجهاز وحماية من التسريب.',
+                          'حسابك وأسئلتك معزولين تماماً ومحدش يقدر يشوفهم، مع قفل مجلدات الامتحان بعد الاعتماد.',
+                          'Strict database & storage isolation per educator, active session guarding, and one-click folder locking.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <div className="font-bold text-teal-700 dark:text-teal-400">RLS ISOLATION</div>
+                        <div className="font-sans text-slate-600 dark:text-slate-400 mt-1">
+                          {isAr ? 'عزل بيانات كل معلم' : 'Per-educator isolation'}
+                        </div>
+                      </div>
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <div className="font-bold text-blue-700 dark:text-blue-400">HMAC-SHA256</div>
+                        <div className="font-sans text-slate-600 dark:text-slate-400 mt-1">
+                          {isAr ? 'ختم توثيق الأوراق' : 'Tamper-proof paper QR'}
+                        </div>
+                      </div>
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <div className="font-bold text-red-700 dark:text-red-400">DEVICE SHIELD</div>
+                        <div className="font-sans text-slate-600 dark:text-slate-400 mt-1">
+                          {isAr ? 'رصد وحظر الاختراق' : 'Active defense & audit'}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {pickDialect(
+                      dialect,
+                      'كل الأدوات مترابطة في بيئة عمل واحدة وسلسة',
+                      'كل المميزات دي شغالة مع بعض بسلاسة في حساب واحد',
+                      'All assessment engines operate seamlessly inside one unified workspace'
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('guide')}
+                    className="font-semibold text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <span>{pickDialect(dialect, 'استعرض الدليل الكامل', 'اقرأ شرح الأدوات بالكامل', 'Read Full Guide')}</span>
+                    <ArrowIcon className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isAr
-                  ? 'قفل المجلدات، رصد وحظر الأجهزة المهاجمة فورياً، فحص أصالة الورقة عبر HMAC QR في الإدارة، وتصدير PDF A4 و Word (.docx).'
-                  : 'Lock finalized exams, auto-ban offending devices, verify authenticity via HMAC QR seal, and export A4 PDF or DOCX.'}
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Specialized Libraries Showcase */}
-      <section id="libraries" className="bg-white dark:bg-[#0B1120] border-y border-slate-200 dark:border-slate-800 py-16">
+      {/* Progressive Expansive Stage 3: Specialized Libraries & CAD Studios */}
+      <section id="libraries" className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 py-20">
         <div className="max-w-7xl mx-auto px-6 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
+            <div className="space-y-2.5 max-w-2xl">
               <div className="text-xs font-mono font-semibold tracking-wider text-blue-700 dark:text-blue-400">
-                {isAr ? '03. متجر الاستوديوهات والمكتبات التخصصية' : '03. Specialized CAD & Publishing Libraries'}
+                {pickDialect(
+                  dialect,
+                  'متجر الاستوديوهات والمكتبات التخصصية',
+                  'مكتبات واستوديوهات رسم وتصميم مدمجة',
+                  'Specialized CAD & Publishing Libraries'
+                )}
               </div>
               <h2
-                className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white"
+                className="font-display text-2xl sm:text-4xl font-bold text-slate-950 dark:text-white leading-tight"
                 style={{ textWrap: 'balance' }}
               >
-                {isAr
-                  ? 'مكتبات هندسية وفيزيائية قابلة للتعديل الكامل والرسم السريع من الصفر'
-                  : 'Modular Specialized Libraries & Rapid From-Scratch CAD'}
+                {pickDialect(
+                  dialect,
+                  'مكتبات هندسية وفيزيائية قابلة للتعديل الكامل والرسم السريع من الصفر',
+                  'ارسم وعدّل الأشكال الهندسية والدوائر الفيزيائية والمعادلات بكل حرية',
+                  'Modular Specialized Libraries & Rapid From-Scratch CAD'
+                )}
               </h2>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-                {isAr
-                  ? 'كل ما تنشئه داخل المنصة قابل للتعديل الحر — من القيم والأرقام والنصوص داخل الرسومات، إلى ألوان الأسلاك والأقواس، إلى كل مربع في ترويسة الورقة.'
-                  : 'Everything across our specialized libraries is 100% editable — labels, numeric values, node coordinates, wire colors, and every header cell.'}
+                {pickDialect(
+                  dialect,
+                  'كل ما تنشئه داخل المنصة قابل للتعديل الحر — من القيم والأرقام والنصوص داخل الرسومات، إلى ألوان الأسلاك والأقواس، إلى كل مربع في ترويسة الورقة.',
+                  'ثبّت من متجر المنصة المكتبات اللي تناسب مادتك فقط عشان تفضل مساحة شغلك خفيفة وسريعة.',
+                  'Everything across our specialized libraries is 100% editable — labels, numeric values, node coordinates, wire colors, and every header cell.'
+                )}
               </p>
             </div>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs font-semibold shrink-0">
@@ -1255,7 +1602,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Library 1: Plane Geometry CAD */}
-            <div className="p-6 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 sm:p-7 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4 hover:border-blue-500/60 transition-colors">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-3 rounded-xl bg-blue-700 text-white">
@@ -1295,7 +1642,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             </div>
 
             {/* Library 2: Physics & Circuits CAD */}
-            <div className="p-6 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 sm:p-7 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4 hover:border-amber-500/60 transition-colors">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-3 rounded-xl bg-amber-600 text-white">
@@ -1335,7 +1682,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             </div>
 
             {/* Library 3: Official A4 Designer */}
-            <div className="p-6 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 sm:p-7 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4 hover:border-teal-500/60 transition-colors">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-3 rounded-xl bg-teal-700 text-white">
@@ -1368,7 +1715,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             </div>
 
             {/* Library 4: Bulk CSV & OMR Suite */}
-            <div className="p-6 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="p-6 sm:p-7 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-4 hover:border-blue-500/60 transition-colors">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-3 rounded-xl bg-slate-800 dark:bg-blue-700 text-white">
@@ -1408,15 +1755,15 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* 4-Step Educator Workflow */}
-      <section id="workflow" className="bg-blueprint-grid py-16">
+      {/* Progressive Expansive Stage 4: 4-Step Educator Workflow */}
+      <section id="workflow" className="bg-blueprint-grid py-20">
         <div className="max-w-7xl mx-auto px-6">
           <div className="mb-10 space-y-2">
             <div className="text-xs font-mono font-semibold tracking-wider text-blue-700 dark:text-blue-400">
-              {isAr ? '04. مسار العمل السريع للمعلم' : '04. 4-Step Educator Workflow'}
+              {pickDialect(dialect, 'مسار العمل السريع للمعلم', 'خطوات الشغل جوه المنصة', '4-Step Educator Workflow')}
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white">
-              {isAr ? 'كيف تبدأ العمل في المنصة؟' : 'How Exam Store Works'}
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-slate-950 dark:text-white">
+              {pickDialect(dialect, 'كيف تبدأ العمل في المنصة؟', 'بتبدأ إزاي في 4 خطوات سهلة؟', 'How Exam Store Works')}
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
@@ -1424,55 +1771,75 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               {
                 num: '01',
                 arT: 'التسجيل والتحقق الأكاديمي',
+                egT: 'تسجيل حسابك واعتماده',
                 enT: 'Verified Registration',
                 arD: 'سجّل باسمك الرباعي العربي وصورة الهوية، وتراجع الإدارة طلبك لتفعيل الحساب.',
+                egD: 'سجّل باسمك الرباعي وصورة الهوية، والإدارة بتراجع الطلب وتفعّل حسابك بسرعة.',
                 enD: 'Register with verified academic profile and ID image for fast admin approval.',
               },
               {
                 num: '02',
                 arT: 'إنشاء مجلد أو بنك أسئلة',
+                egT: 'مجلد امتحان أو بنك أسئلة',
                 enT: 'Create Folder or Bank',
-                arD: 'افتح مجلداً مستقلاً لكل امتحان أو ابْنِ بنوك أسئلة حسب المادة وحوّلها لامتحان لاحقاً.',
+                arD: 'افتح مجلداً مستقلاً لكل امتحان أو ابنِ بنوك أسئلة حسب المادة وحوّلها لامتحان لاحقاً.',
+                egD: 'اعمل مجلد مستقل لكل امتحان أو جمّع أسئلتك في بنك وحوله لامتحان في أي وقت.',
                 enD: 'Organize each exam inside its own folder or build subject banks convertible to exams.',
               },
               {
                 num: '03',
                 arT: 'تحرير الأسئلة والرسومات',
+                egT: 'كتابة الأسئلة وتصميم الورقة',
                 enT: 'Author Questions & CAD Figures',
                 arD: 'أضف أسئلتك وصورك مع تحكم بـ 4 مقاسات واستوديوهات الهندسة والفيزياء وتصميم القالب A4.',
+                egD: 'اكتب أسئلتك وارفع صور بأحجام مختلفة واستخدم استوديو الهندسة والفيزياء ومصمم A4.',
                 enD: 'Add rich questions, 4-size images, Geometry/Physics CAD visuals, and your A4 template.',
               },
               {
                 num: '04',
                 arT: 'توليد النماذج والطباعة',
+                egT: 'توليد النماذج والتصدير',
                 enT: 'Generate Forms & Print',
                 arD: 'أنشئ عدة نماذج متكافئة مع مفاتيح إجابتها وأوراق OMR واطبعها بصيغة PDF أو Word.',
+                egD: 'طلّع نماذج مختلفة بنفس الدرجات ومعاها نموذج الإجابة والبابل شيت واطبع PDF أو Word.',
                 enD: 'Generate parallel forms with matched answer keys & OMR sheets and export A4 PDF or DOCX.',
               },
             ].map((step) => (
-              <div key={step.num} className="p-6 rounded-2xl surface-card space-y-2.5">
-                <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-700 text-white font-mono text-xs font-bold tabular-nums">
+              <div key={step.num} className="p-6 rounded-2xl surface-card space-y-3 hover:border-blue-500/60 transition-colors">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-700 text-white font-mono text-xs font-bold tabular-nums">
                   {step.num}
                 </div>
-                <h3 className="font-bold text-base text-slate-950 dark:text-white">{isAr ? step.arT : step.enT}</h3>
-                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{isAr ? step.arD : step.enD}</p>
+                <h3 className="font-bold text-base text-slate-950 dark:text-white">
+                  {pickDialect(dialect, step.arT, step.egT, step.enT)}
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {pickDialect(dialect, step.arD, step.egD, step.enD)}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section id="pricing" className="bg-white dark:bg-[#0B1120] border-t border-slate-200 dark:border-slate-800 py-16">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-2xl mb-10">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white">
-              {isAr ? 'الخطط والباقات (مجانية في المرحلة التأسيسية)' : 'Plans & Institutional Tiers'}
+      {/* Progressive Expansive Stage 5: Plans & Institutional Call to Action */}
+      <section id="pricing" className="bg-white dark:bg-[#0B1120] border-t border-slate-200 dark:border-slate-800 py-20">
+        <div className="max-w-7xl mx-auto px-6 space-y-14">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-slate-950 dark:text-white">
+              {pickDialect(
+                dialect,
+                'الخطط والباقات (مجانية في المرحلة التأسيسية)',
+                'الباقات والخطط (مفتوحة مجاناً حالياً)',
+                'Plans & Institutional Tiers'
+              )}
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
-              {isAr
-                ? 'جميع المزايا الأساسية متاحة مجاناً للمعلمين الجدد لتجربة المنصة وبناء امتحاناتهم الرسمية.'
-                : 'Free launch access is active for individual educators, with expandable quotas for departments.'}
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-2.5">
+              {pickDialect(
+                dialect,
+                'جميع المزايا الأساسية متاحة مجاناً للمعلمين الجدد لتجربة المنصة وبناء امتحاناتهم الرسمية.',
+                'كل الأدوات الأساسية شغالة مجاناً دلوقتي للمعلمين عشان تجرب المنصة وتعمل امتحاناتك.',
+                'Free launch access is active for individual educators, with expandable quotas for departments.'
+              )}
             </p>
           </div>
 
@@ -1482,7 +1849,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               return (
                 <div
                   key={plan.id}
-                  className={`p-6 rounded-2xl border flex flex-col justify-between space-y-6 transition-colors ${
+                  className={`p-6 sm:p-7 rounded-2xl border flex flex-col justify-between space-y-6 transition-colors ${
                     featured
                       ? 'bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border-blue-700 shadow-lg'
                       : 'surface-card'
@@ -1527,7 +1894,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                         : 'border border-blue-700 text-blue-700 dark:text-blue-400 dark:border-blue-500 hover:bg-blue-700 hover:text-white'
                     }`}
                   >
-                    {isAr ? 'ابدأ بهذه الخطة' : 'Start with this plan'}
+                    {pickDialect(dialect, 'ابدأ بهذه الخطة', 'ابدأ بالباقة دي', 'Start with this plan')}
                   </button>
                 </div>
               );
@@ -1535,7 +1902,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
           </div>
 
           {/* Clearly labeled demo scenarios */}
-          <div className="mt-14 pt-10 border-t border-slate-200 dark:border-slate-800">
+          <div className="pt-10 border-t border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-slate-950 dark:text-white">
                 {isAr ? 'نماذج تجريبية لاستخدام أعضاء هيئة التدريس' : 'Illustrative Educator Use Cases (Demo Examples)'}
@@ -1567,24 +1934,49 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               </div>
             </div>
           </div>
+
+          {/* Final Onboarding Stage CTA */}
+          <div className="rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-950 text-white p-7 sm:p-10 border border-blue-700/60 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-blue-200">
+                <Sparkles className="w-4 h-4 text-teal-300" />
+                <span>{isAr ? 'جاهز للبدء في مساحة عملك؟' : 'READY TO AUTHOR YOUR NEXT EXAM?'}</span>
+              </div>
+              <h3 className="font-display text-xl sm:text-3xl font-bold text-white">
+                {pickDialect(
+                  dialect,
+                  'أنشئ حسابك الأكاديمي وابدأ بتصميم أول ورقة رسمية A4 اليوم',
+                  'افتح حساب معلم جديد وابدأ جهّز امتحاناتك الرسمية دلوقتي',
+                  'Open Your Educator Workspace & Publish Official A4 Exams Today'
+                )}
+              </h3>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate(user ? (user.role === 'admin' ? 'admin' : 'dashboard') : 'register')}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white text-blue-900 hover:bg-blue-50 text-sm font-bold shadow-sm transition-colors whitespace-nowrap"
+              >
+                <span>{user ? copy.dashboard : copy.heroCtaPrimary}</span>
+                <ArrowIcon className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('login')}
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-white/25 text-white hover:bg-white/10 text-sm font-semibold transition-colors whitespace-nowrap"
+              >
+                <Layers className="w-4 h-4" />
+                <span>{copy.login}</span>
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Quiet Institutional Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#070B14] text-slate-600 dark:text-slate-400 py-8">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/assets/aistudio/image_23b4a220.png"
-              alt="Exam Store"
-              referrerPolicy="no-referrer"
-              className="w-6 h-6 rounded object-contain bg-white p-0.5 border border-slate-200 dark:border-slate-700"
-            />
-            <span className="font-semibold text-slate-950 dark:text-white">Exam Store</span>
-            <span aria-hidden="true">·</span>
-            <span>{isAr ? 'منصة صناعة الامتحانات الورقية الرسمية المحمية' : 'Official Protected A4 Exam Authoring Platform'}</span>
-          </div>
-          <div className="flex items-center gap-6">
+      <PlatformFooter
+        variant="full"
+        links={
+          <>
             <button type="button" onClick={() => onNavigate('guide')} className="hover:text-blue-700 dark:hover:text-white whitespace-nowrap">
               {copy.navGuide}
             </button>
@@ -1594,9 +1986,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             <button type="button" onClick={() => onNavigate('register')} className="hover:text-blue-700 dark:hover:text-white whitespace-nowrap">
               {copy.register}
             </button>
-          </div>
-        </div>
-      </footer>
+          </>
+        }
+      />
     </div>
   );
 }

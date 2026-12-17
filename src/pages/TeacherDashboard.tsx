@@ -59,6 +59,7 @@ import { DialectSwitcher } from '../components/DialectSwitcher';
 import { GeometrySvgRenderer } from '../components/GeometrySvgRenderer';
 import { LibraryIcon } from '../components/LibraryIcon';
 import { PhysicsSvgRenderer } from '../components/PhysicsSvgRenderer';
+import { PlatformFooter } from '../components/PlatformFooter';
 import { PresetThumbnail } from '../components/PresetThumbnail';
 import { SafeRichContent } from '../components/SafeRichContent';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
@@ -1819,16 +1820,17 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
     }
   };
 
-  const navItems: Array<{ id: TeacherView; labelAr: string; labelEn: string; icon: React.ReactNode }> = [
-    { id: 'overview', labelAr: 'الصفحة الرئيسية', labelEn: 'Home', icon: <Home className="w-4 h-4" /> },
-    { id: 'folders', labelAr: 'مجلدات الامتحانات', labelEn: 'Exam Folders', icon: <FolderOpen className="w-4 h-4" /> },
-    { id: 'bank', labelAr: 'بنوك الأسئلة', labelEn: 'Question Banks', icon: <Database className="w-4 h-4" /> },
-    { id: 'libraries_store', labelAr: 'متجر المكتبات والإضافات', labelEn: 'Add-on Libraries Store', icon: <Store className="w-4 h-4" /> },
+  const navItems: Array<{ id: TeacherView; labelAr: string; labelEg: string; labelEn: string; icon: React.ReactNode }> = [
+    { id: 'overview', labelAr: 'الصفحة الرئيسية', labelEg: 'الرئيسية', labelEn: 'Home', icon: <Home className="w-4 h-4" /> },
+    { id: 'folders', labelAr: 'مجلدات الامتحانات', labelEg: 'فولدرات الامتحانات', labelEn: 'Exam Folders', icon: <FolderOpen className="w-4 h-4" /> },
+    { id: 'bank', labelAr: 'بنوك الأسئلة', labelEg: 'بنوك الأسئلة', labelEn: 'Question Banks', icon: <Database className="w-4 h-4" /> },
+    { id: 'libraries_store', labelAr: 'متجر المكتبات والإضافات', labelEg: 'متجر المكتبات والإضافات', labelEn: 'Add-on Libraries Store', icon: <Store className="w-4 h-4" /> },
     ...(hasPlaneGeometry
       ? [
           {
             id: 'geometry_studio' as TeacherView,
             labelAr: 'مكتبة الهندسة المستوية',
+            labelEg: 'استوديو الهندسة المستوية',
             labelEn: 'Plane Geometry Studio',
             icon: <LibraryIcon lib={{ slug: 'plane_geometry', iconName: 'Compass' }} className="w-4 h-4" />,
           },
@@ -1839,6 +1841,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           {
             id: 'physics_studio' as TeacherView,
             labelAr: 'استوديو الفيزياء والدوائر',
+            labelEg: 'استوديو الفيزياء والدوائر',
             labelEn: 'Physics & Circuits Studio',
             icon: <LibraryIcon lib={{ slug: 'physics_circuits', iconName: 'Cpu' }} className="w-4 h-4" />,
           },
@@ -1849,6 +1852,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           {
             id: 'chemistry_studio' as TeacherView,
             labelAr: 'استوديو الكيمياء والتفاعلات',
+            labelEg: 'استوديو الكيمياء والتفاعلات',
             labelEn: 'Organic Chemistry Studio',
             icon: <LibraryIcon lib={{ slug: 'chemistry_organic', iconName: 'FlaskConical' }} className="w-4 h-4" />,
           },
@@ -1859,14 +1863,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           {
             id: 'algebra_studio' as TeacherView,
             labelAr: 'مكتبة الجبر الشاملة',
+            labelEg: 'استوديو الجبر الشامل',
             labelEn: 'Complete Algebra Studio',
             icon: <LibraryIcon lib={{ slug: 'algebra_studio', iconName: 'Calculator' }} className="w-4 h-4" />,
           },
         ]
       : []),
-    { id: 'settings', labelAr: 'الإعدادات والتفضيلات', labelEn: 'Presets & Settings', icon: <Settings className="w-4 h-4" /> },
-    { id: 'billing', labelAr: 'الملف والاشتراك', labelEn: 'Profile & Plan', icon: <CreditCard className="w-4 h-4" /> },
-    { id: 'guide', labelAr: 'دليل الاستخدام', labelEn: 'User Guide', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'settings', labelAr: 'الإعدادات والتفضيلات', labelEg: 'الإعدادات والقوالب', labelEn: 'Presets & Settings', icon: <Settings className="w-4 h-4" /> },
+    { id: 'billing', labelAr: 'الملف والاشتراك', labelEg: 'حسابك وباقتك', labelEn: 'Profile & Plan', icon: <CreditCard className="w-4 h-4" /> },
+    { id: 'guide', labelAr: 'دليل الاستخدام', labelEg: 'دليل الاستخدام', labelEn: 'User Guide', icon: <BookOpen className="w-4 h-4" /> },
   ];
 
   const CollapseRailIcon = isAr ? PanelRightClose : PanelLeftClose;
@@ -1972,7 +1977,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   }`}
                 >
                   <span className={isActive ? 'text-white' : 'text-slate-400 dark:text-slate-500'}>{item.icon}</span>
-                  <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
+                  <span className="truncate">{pickDialect(dialect, item.labelAr, item.labelEg, item.labelEn)}</span>
                 </button>
               );
             })}
@@ -2054,7 +2059,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
             </button>
             <div className="text-xs sm:text-sm text-slate-500 flex items-center gap-2 truncate">
               <span className="font-display font-bold text-slate-950 dark:text-white">
-                {isAr ? 'لوحة المعلم' : 'Educator Workspace'}
+                {pickDialect(dialect, 'لوحة المعلم', 'مساحة شغلك', 'Educator Workspace')}
               </span>
               {activeExam && view !== 'folders' && view !== 'overview' && view !== 'bank' && view !== 'billing' && view !== 'guide' && (
                 <>
@@ -2096,23 +2101,35 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
             </div>
           ) : (
             <>
-              {/* HOME COMMAND CENTER ("الصفحة الرئيسية") */}
+              {/* HOME COMMAND CENTER */}
               {view === 'overview' && (
                 <div className="space-y-8">
                   {/* Refined Institutional Home Banner */}
-                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/60 shadow-lg">
+                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-950 text-white border border-blue-700/60 shadow-lg">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-teal-400/15 blur-3xl"
+                    />
                     <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                       <div className="space-y-2 max-w-2xl">
                         <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-blue-200">
                           <ShieldCheck className="w-4 h-4 text-teal-300" />
                           <span>
-                            {isAr
-                              ? 'الصفحة الرئيسية · مركز القيادة وتصميم الامتحانات الرسمية'
-                              : 'HOME · EDUCATOR COMMAND & EXAM STUDIO'}
+                            {pickDialect(
+                              dialect,
+                              'الصفحة الرئيسية · مركز القيادة وتصميم الامتحانات الرسمية',
+                              'الرئيسية · مساحة تصميم الامتحانات وبنك الأسئلة',
+                              'HOME · EDUCATOR COMMAND & EXAM STUDIO'
+                            )}
                           </span>
                         </div>
                         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                          {isAr ? `مرحباً، ${user?.fullName}` : `Welcome, ${user?.fullName}`}
+                          {pickDialect(
+                            dialect,
+                            `مرحباً، ${user?.fullName}`,
+                            `أهلاً بك يا ${user?.fullName}`,
+                            `Welcome, ${user?.fullName}`
+                          )}
                         </h1>
                         <p className="text-sm text-blue-100/85 leading-relaxed">
                           {user?.institution} · {user?.specialization} ·{' '}
@@ -2121,7 +2138,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           </span>
                           {' · '}
                           <span className="font-mono text-teal-300 tabular-nums">
-                            {exams.length} {isAr ? 'امتحان' : 'exams'} · {questionBanks.length} {isAr ? 'بنوك' : 'banks'}
+                            {exams.length} {pickDialect(dialect, 'امتحان', 'امتحان', 'exams')} · {questionBanks.length}{' '}
+                            {pickDialect(dialect, 'بنوك', 'بنوك', 'banks')}
                           </span>
                         </p>
                       </div>
@@ -2133,7 +2151,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-white text-blue-900 hover:bg-blue-50 shadow-sm transition-colors whitespace-nowrap"
                         >
                           <FolderPlus className="w-4 h-4" />
-                          <span>{isAr ? 'إنشاء مجلد امتحان' : 'New Exam Folder'}</span>
+                          <span>{pickDialect(dialect, 'إنشاء مجلد امتحان', 'اعمل امتحان جديد', 'New Exam Folder')}</span>
                         </button>
                         <button
                           type="button"
@@ -2144,7 +2162,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors whitespace-nowrap"
                         >
                           <Database className="w-4 h-4 text-blue-200" />
-                          <span>{isAr ? 'بنك أسئلة جديد' : 'New Question Bank'}</span>
+                          <span>{pickDialect(dialect, 'بنك أسئلة جديد', 'افتح بنك أسئلة جديد', 'New Question Bank')}</span>
                         </button>
                         {hasPlaneGeometry && (
                           <button
@@ -2153,7 +2171,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-white/20 bg-slate-950/35 hover:bg-slate-950/55 text-white transition-colors whitespace-nowrap"
                           >
                             <Compass className="w-4 h-4 text-teal-300" />
-                            <span>{isAr ? 'الهندسة المستوية' : 'Geometry CAD'}</span>
+                            <span>{pickDialect(dialect, 'الهندسة المستوية', 'استوديو الهندسة', 'Geometry CAD')}</span>
                           </button>
                         )}
                       </div>
@@ -2165,17 +2183,18 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     <button
                       type="button"
                       onClick={() => setView('folders')}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 transition-all space-y-2"
+                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 hover:-translate-y-0.5 transition-all space-y-2"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{isAr ? 'مجلدات الامتحانات' : 'Exam Folders'}</span>
+                        <span>{pickDialect(dialect, 'مجلدات الامتحانات', 'فولدرات الامتحانات', 'Exam Folders')}</span>
                         <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-400">
                           <FolderOpen className="w-4 h-4" />
                         </div>
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{exams.length}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {exams.filter((e) => e.isLocked).length} {isAr ? 'مقفول ومختوم' : 'locked & sealed'}
+                        {exams.filter((e) => e.isLocked).length}{' '}
+                        {pickDialect(dialect, 'مقفول ومختوم', 'مقفول ومختوم', 'locked & sealed')}
                       </div>
                     </button>
 
@@ -2185,17 +2204,17 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setActiveBankId(null);
                         setView('bank');
                       }}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 transition-all space-y-2"
+                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 hover:-translate-y-0.5 transition-all space-y-2"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{isAr ? 'بنوك الأسئلة المتخصصة' : 'Dedicated Question Banks'}</span>
+                        <span>{pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة المتخصصة', 'Dedicated Question Banks')}</span>
                         <div className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-400">
                           <Layers className="w-4 h-4" />
                         </div>
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{questionBanks.length}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {isAr ? 'جاهزة للتحويل لامتحانات A4' : 'Ready to convert to A4 exams'}
+                        {pickDialect(dialect, 'جاهزة للتحويل لامتحانات A4', 'جاهزة تتحول لامتحان A4', 'Ready to convert to A4 exams')}
                       </div>
                     </button>
 
@@ -2206,10 +2225,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setBankDirectoryTab('all_questions');
                         setView('bank');
                       }}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 transition-all space-y-2"
+                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 hover:-translate-y-0.5 transition-all space-y-2"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{isAr ? 'إجمالي الأسئلة المحفوظة' : 'Total Saved Questions'}</span>
+                        <span>{pickDialect(dialect, 'إجمالي الأسئلة المحفوظة', 'كل الأسئلة اللي حفظتها', 'Total Saved Questions')}</span>
                         <div className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-400">
                           <Database className="w-4 h-4" />
                         </div>
@@ -2217,24 +2236,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{allQuestions.length}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {allQuestions.filter((q) => Boolean(q.imageUrl || q.geometryScene || q.physicsScene || q.chemistryScene || q.algebraScene)).length}{' '}
-                        {isAr ? 'مزود بصور أو رسوم CAD' : 'with media / CAD visuals'}
+                        {pickDialect(dialect, 'مزود بصور أو رسوم CAD', 'فيها صور أو رسوم هندسية', 'with media / CAD visuals')}
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setView('libraries_store')}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-teal-500 transition-all space-y-2"
+                      className="text-start p-5 rounded-2xl surface-card hover:border-teal-500 hover:-translate-y-0.5 transition-all space-y-2"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{isAr ? 'المكتبات والاستوديوهات المثبتة' : 'Installed Add-on Studios'}</span>
+                        <span>{pickDialect(dialect, 'المكتبات والاستوديوهات المثبتة', 'المكتبات اللي مفعّلها', 'Installed Add-on Studios')}</span>
                         <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400">
                           <Store className="w-4 h-4" />
                         </div>
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{installedSlugs.length}</div>
                       <div className="text-[11px] text-teal-700 dark:text-teal-400 font-semibold">
-                        {isAr ? 'فتح متجر الإضافات' : 'Open Add-on Store'}
+                        {pickDialect(dialect, 'فتح متجر الإضافات', 'افتح متجر المكتبات', 'Open Add-on Store')}
                       </div>
                     </button>
                   </div>
@@ -2246,10 +2265,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                            {isAr ? 'بطاقات مجلدات الامتحانات النشطة' : 'Active Exam Folder Cards'}
+                            {pickDialect(dialect, 'بطاقات مجلدات الامتحانات النشطة', 'امتحاناتك النشطة دلوقتي', 'Active Exam Folder Cards')}
                           </h2>
                           <p className="text-xs text-slate-500">
-                            {isAr ? 'انتقل فوراً لتعديل الأسئلة أو تصميم A4 أو توليد النماذج' : 'Jump straight into questions, A4 design, or version generation'}
+                            {pickDialect(
+                              dialect,
+                              'انتقل فوراً لتعديل الأسئلة أو تصميم A4 أو توليد النماذج',
+                              'ادخل على طول عدّل الأسئلة أو صمّم ورقة A4 أو طلّع النماذج',
+                              'Jump straight into questions, A4 design, or version generation'
+                            )}
                           </p>
                         </div>
                         <button
@@ -2257,7 +2281,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           onClick={() => setView('folders')}
                           className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap"
                         >
-                          {isAr ? `عرض الكل (${exams.length})` : `View All (${exams.length})`}
+                          {pickDialect(dialect, `عرض الكل (${exams.length})`, `عرض الكل (${exams.length})`, `View All (${exams.length})`)}
                         </button>
                       </div>
 
@@ -2647,20 +2671,25 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <div className="space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
                     <div>
-                      <h1 className="font-display text-2xl font-bold">{isAr ? 'فولدر الامتحانات' : 'Exam Folders'}</h1>
+                      <h1 className="font-display text-2xl font-bold">
+                        {pickDialect(dialect, 'مجلدات الامتحانات', 'فولدرات الامتحانات', 'Exam Folders')}
+                      </h1>
                       <p className="text-sm text-slate-600 dark:text-slate-400">
-                        {isAr
-                          ? 'لكل امتحان مجلد مستقل يحتوي على أسئلته، تصميمه الرسمي، ونماذجه المتكافئة.'
-                          : 'Each exam lives in its own dedicated folder with questions, official A4 template, and generated forms.'}
+                        {pickDialect(
+                          dialect,
+                          'لكل امتحان مجلد مستقل يحتوي على أسئلته، تصميمه الرسمي، ونماذجه المتكافئة.',
+                          'كل امتحان له مجلد لوحده بأسئلته وتصميمه الرسمي ونماذجه المتكافئة.',
+                          'Each exam lives in its own dedicated folder with questions, official A4 template, and generated forms.'
+                        )}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setView('create_folder')}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white shadow-xs transition-colors"
                     >
                       <FolderPlus className="w-4 h-4" />
-                      <span>{isAr ? 'إضافة امتحان جديد' : 'Create New Exam'}</span>
+                      <span>{pickDialect(dialect, 'إضافة امتحان جديد', 'اعمل امتحان جديد', 'Create New Exam')}</span>
                     </button>
                   </div>
 
@@ -4992,18 +5021,26 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           <span>{isAr ? 'العودة لجميع بنوك الأسئلة' : 'Back to Question Banks Directory'}</span>
                         </button>
                       )}
-                      <h1 className="text-2xl font-bold">
+                      <h1 className="font-display text-2xl font-bold">
                         {view === 'import_from_bank'
-                          ? isAr ? `سحب أسئلة من البنوك إلى: ${activeExam?.title}` : `Extract Questions from Banks to: ${activeExam?.title}`
+                          ? pickDialect(
+                              dialect,
+                              `سحب أسئلة من البنوك إلى: ${activeExam?.title}`,
+                              `استيراد أسئلة من البنوك إلى: ${activeExam?.title}`,
+                              `Extract Questions from Banks to: ${activeExam?.title}`
+                            )
                           : activeBankObj
                           ? activeBankObj.title
-                          : isAr ? 'بنوك الأسئلة المتخصصة' : 'Specialized Question Banks'}
+                          : pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة المتخصصة', 'Specialized Question Banks')}
                       </h1>
                       <p className="text-sm text-slate-500">
                         {view === 'import_from_bank'
-                          ? isAr
-                            ? 'تصفح أي بنك أسئلة وحدد الأسئلة من بنك واحد أو عدة بنوك لاستيرادها دفعة واحدة لمجلد الامتحان.'
-                            : 'Filter across any Question Bank, pick questions from one or more banks, and import them together.'
+                          ? pickDialect(
+                              dialect,
+                              'تصفح أي بنك أسئلة وحدد الأسئلة من بنك واحد أو عدة بنوك لاستيرادها دفعة واحدة لمجلد الامتحان.',
+                              'اختار الأسئلة من بنك واحد أو كذا بنك واضفهم مرة واحدة لمجلد الامتحان.',
+                              'Filter across any Question Bank, pick questions from one or more banks, and import them together.'
+                            )
                           : activeBankObj
                           ? [
                               activeBankObj.subject,
@@ -5012,10 +5049,19 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                               activeBankObj.institution,
                             ]
                               .filter(Boolean)
-                              .join(' · ') || (isAr ? 'بنك أسئلة مستقل قابل للتحويل الفوري إلى امتحان A4' : 'Dedicated bank convertible to A4 exam')
-                          : isAr
-                          ? 'أنشئ بنوكاً مستقلة لكل مادة أو فرقة دراسية، واحفظ بها الأسئلة بالصور أو حوّل أي بنك لامتحان ورقي A4.'
-                          : 'Organize dedicated banks per subject or unit, attach sized images, and convert any bank into an A4 exam.'}
+                              .join(' · ') ||
+                            pickDialect(
+                              dialect,
+                              'بنك أسئلة مستقل قابل للتحويل الفوري إلى امتحان A4',
+                              'بنك أسئلة مستقل جاهز يتحول لامتحان A4',
+                              'Dedicated bank convertible to A4 exam'
+                            )
+                          : pickDialect(
+                              dialect,
+                              'أنشئ بنوكاً مستقلة لكل مادة أو فرقة دراسية، واحفظ بها الأسئلة بالصور أو حوّل أي بنك لامتحان ورقي A4.',
+                              'اعمل بنك مستقل لكل مادة أو صف، واحفظ فيه الأسئلة بالصور وحوّله لامتحان A4 في ثانية.',
+                              'Organize dedicated banks per subject or unit, attach sized images, and convert any bank into an A4 exam.'
+                            )}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -6970,6 +7016,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
             </>
           )}
         </main>
+        <PlatformFooter variant="compact" />
       </div>
 
       {/* CREATE / EDIT QUESTION BANK MODAL */}

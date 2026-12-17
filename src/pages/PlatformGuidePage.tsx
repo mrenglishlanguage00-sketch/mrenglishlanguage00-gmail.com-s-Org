@@ -6,7 +6,6 @@ import {
   CheckSquare,
   FileSpreadsheet,
   FileText,
-  Globe,
   Grid,
   HelpCircle,
   Layers,
@@ -14,8 +13,11 @@ import {
   Search,
   Settings,
 } from 'lucide-react';
+import { DialectSwitcher } from '../components/DialectSwitcher';
+import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
+import { pickDialect } from '../i18n/translations';
 import { ACADEMIC_PRESETS } from '../lib/templatePresets';
 import type { AppRoute } from './LandingPage';
 
@@ -37,7 +39,7 @@ export function PlatformGuidePage({
   onNavigate?: (r: AppRoute) => void;
   embedded?: boolean;
 }) {
-  const { language, toggleLanguage } = useApp();
+  const { language, dialect } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
 
@@ -307,7 +309,7 @@ export function PlatformGuidePage({
   }, [chapters, activeChapterId, searchQuery]);
 
   return (
-    <div className={embedded ? 'space-y-8' : 'min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] bg-blueprint-grid text-slate-900 dark:text-slate-100'}>
+    <div className={embedded ? 'space-y-8' : 'min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] bg-blueprint-grid text-slate-900 dark:text-slate-100 flex flex-col'}>
       {!embedded && onNavigate && (
         <header className="sticky top-0 z-20 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/92 dark:bg-[#070B14]/92 backdrop-blur-xl px-6 py-3.5">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
@@ -317,28 +319,23 @@ export function PlatformGuidePage({
               className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
             >
               <BackIcon className="w-4 h-4" />
-              <span>{isAr ? 'العودة للرئيسية' : 'Back to Home'}</span>
+              <span>{pickDialect(dialect, 'العودة للرئيسية', 'رجوع للرئيسية', 'Back to Home')}</span>
             </button>
             <div className="hidden sm:flex items-center gap-2.5 font-bold">
               <img src="/assets/aistudio/image_23b4a220.png" alt="Exam Store" className="w-7 h-7 rounded-lg bg-white p-0.5 border border-slate-200 object-contain" />
-              <span className="font-display">{isAr ? 'دليل المعلم — Exam Store' : 'Exam Store — Educator Guide'}</span>
+              <span className="font-display">
+                {pickDialect(dialect, 'دليل المعلم — Exam Store', 'دليل الاستخدام — Exam Store', 'Exam Store — Educator Guide')}
+              </span>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={toggleLanguage}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-              >
-                <Globe className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-                <span>{isAr ? 'English' : 'العربية'}</span>
-              </button>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <DialectSwitcher />
               <ThemeToggleSwitch size="sm" />
             </div>
           </div>
         </header>
       )}
 
-      <div className={embedded ? 'space-y-8' : 'max-w-6xl mx-auto px-6 py-10 space-y-8'}>
+      <div className={embedded ? 'space-y-8' : 'flex-1 max-w-6xl w-full mx-auto px-6 py-10 space-y-8'}>
         {/* Institutional Guide Header & Interactive Index */}
         <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/60 space-y-5 shadow-lg">
           <div className="flex items-start gap-3.5">
@@ -347,12 +344,15 @@ export function PlatformGuidePage({
             </div>
             <div className="space-y-1">
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                {isAr ? 'دليل الاستخدام التفاعلي للمعلمين' : 'Interactive Educator User Guide'}
+                {pickDialect(dialect, 'دليل الاستخدام التفاعلي للمعلمين', 'شرح تفاعلي لكل أدوات المنصة', 'Interactive Educator User Guide')}
               </h1>
               <p className="text-sm text-blue-100/85 leading-relaxed">
-                {isAr
-                  ? 'شرح عملي ومبسّط لكل أداة في المنصة من إنشاء الحساب وضبط إعداداتك الافتراضية حتى طباعة النماذج وأوراق التظليل.'
-                  : 'Clear, step-by-step guidance for every tool in Exam Store — from smart presets to A4 booklets and OMR bubble sheets.'}
+                {pickDialect(
+                  dialect,
+                  'شرح عملي ومبسّط لكل أداة في المنصة من إنشاء الحساب وضبط إعداداتك الافتراضية حتى طباعة النماذج وأوراق التظليل.',
+                  'شرح واضح وبسيط لكل أداة من أول فتح الحساب والإعدادات لحد طباعة النماذج والبابل شيت.',
+                  'Clear, step-by-step guidance for every tool in Exam Store — from smart presets to A4 booklets and OMR bubble sheets.'
+                )}
               </p>
             </div>
           </div>
@@ -457,6 +457,8 @@ export function PlatformGuidePage({
           </div>
         )}
       </div>
+
+      {!embedded && <PlatformFooter variant="compact" />}
     </div>
   );
 }

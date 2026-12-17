@@ -827,6 +827,11 @@ app.post('/api/auth/login', authLimiter, (req, res) => {
   }
 
   clearFailedLogins(clientIp, normalizedEmail);
+  if (user.role === 'teacher' && user.status === 'banned' && user.preferences?.isSandbox) {
+    appendAudit({ id: user.id, email: user.email }, 'SANDBOX_LOGIN_BLOCKED', 'teacher', user.id, 'Blocked login attempt on closed sandbox account.');
+    res.status(403).json({ error: 'تم إغلاق هذا الحساب التجريبي المؤقت ولا يمكن تسجيل الدخول به حالياً.' });
+    return;
+  }
   if (typeof user.sessionVersion !== 'number') user.sessionVersion = 1;
   user.lastLoginAt = new Date().toISOString();
   saveDb(db);

@@ -45,8 +45,10 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { DialectSwitcher } from '../components/DialectSwitcher';
+import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
+import { pickDialect } from '../i18n/translations';
 import { GEOMETRY_PRESETS } from '../lib/geometryEngine';
 import { PHYSICS_PRESETS } from '../lib/physicsEngine';
 import { ACADEMIC_PRESETS } from '../lib/templatePresets';
@@ -163,7 +165,7 @@ interface AdminStats {
 }
 
 export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => void }) {
-  const { user, setUser, authToken, setAuthToken, language, apiFetch, logout, notify } = useApp();
+  const { user, setUser, authToken, setAuthToken, language, dialect, apiFetch, logout, notify } = useApp();
   const isAr = language === 'ar';
 
   const [view, setView] = useState<AdminView>('overview');
@@ -1251,22 +1253,23 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
     }
   };
 
-  const navItems: Array<{ id: AdminView; labelAr: string; labelEn: string; icon: React.ReactNode; badge?: number }> = [
-    { id: 'overview', labelAr: 'الإحصاءات العامة', labelEn: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'applications', labelAr: 'طلبات التسجيل', labelEn: 'Applications', icon: <UserCheck className="w-4 h-4" />, badge: pendingTeachers.length },
-    { id: 'teachers', labelAr: 'إدارة المعلمين', labelEn: 'Educators', icon: <Users className="w-4 h-4" /> },
-    { id: 'libraries', labelAr: 'متجر المكتبات والإضافات', labelEn: 'Add-on Libraries', icon: <Boxes className="w-4 h-4" /> },
-    { id: 'plans', labelAr: 'الخطط والأسعار', labelEn: 'Plans', icon: <CreditCard className="w-4 h-4" /> },
-    { id: 'purchases', labelAr: 'المشتريات والفواتير', labelEn: 'Purchases', icon: <ShieldCheck className="w-4 h-4" /> },
-    { id: 'database', labelAr: 'قواعد البيانات والنسخ', labelEn: 'Database & Backups', icon: <Database className="w-4 h-4" /> },
+  const navItems: Array<{ id: AdminView; labelAr: string; labelEg: string; labelEn: string; icon: React.ReactNode; badge?: number }> = [
+    { id: 'overview', labelAr: 'الإحصاءات العامة', labelEg: 'ملخص المنصة', labelEn: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'applications', labelAr: 'طلبات التسجيل', labelEg: 'طلبات المعلمين', labelEn: 'Applications', icon: <UserCheck className="w-4 h-4" />, badge: pendingTeachers.length },
+    { id: 'teachers', labelAr: 'إدارة المعلمين', labelEg: 'حسابات المعلمين', labelEn: 'Educators', icon: <Users className="w-4 h-4" /> },
+    { id: 'libraries', labelAr: 'متجر المكتبات والإضافات', labelEg: 'متجر المكتبات', labelEn: 'Add-on Libraries', icon: <Boxes className="w-4 h-4" /> },
+    { id: 'plans', labelAr: 'الخطط والأسعار', labelEg: 'الباقات والأسعار', labelEn: 'Plans', icon: <CreditCard className="w-4 h-4" /> },
+    { id: 'purchases', labelAr: 'المشتريات والفواتير', labelEg: 'المدفوعات والفواتير', labelEn: 'Purchases', icon: <ShieldCheck className="w-4 h-4" /> },
+    { id: 'database', labelAr: 'قواعد البيانات والنسخ', labelEg: 'قاعدة البيانات والنسخ', labelEn: 'Database & Backups', icon: <Database className="w-4 h-4" /> },
     {
       id: 'audit',
       labelAr: 'درع الحماية والتدقيق',
+      labelEg: 'الأمان وسجل التدقيق',
       labelEn: 'Security Shield & Audit',
       icon: <ShieldAlert className="w-4 h-4" />,
       badge: securitySummary?.activeBanCount || 0,
     },
-    { id: 'settings', labelAr: 'إعدادات المنصة', labelEn: 'Settings', icon: <Settings className="w-4 h-4" /> },
+    { id: 'settings', labelAr: 'إعدادات المنصة', labelEg: 'إعدادات المنصة', labelEn: 'Settings', icon: <Settings className="w-4 h-4" /> },
   ];
 
   const CollapseRailIcon = isAr ? PanelRightClose : PanelLeftClose;
@@ -1351,7 +1354,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <span className={active ? 'text-white' : 'text-slate-400 dark:text-slate-500'}>{item.icon}</span>
-                    <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
+                    <span className="truncate">{pickDialect(dialect, item.labelAr, item.labelEg, item.labelEn)}</span>
                   </span>
                   {typeof item.badge === 'number' && item.badge > 0 && (
                     <span
@@ -1440,7 +1443,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
               )}
             </button>
             <span className="font-display text-sm font-bold text-slate-950 dark:text-white truncate">
-              {isAr ? 'مركز القيادة والرقابة الأمنية' : 'Platform Governance & Security Console'}
+              {pickDialect(dialect, 'مركز القيادة والرقابة الأمنية', 'لوحة تحكم الإدارة والأمان', 'Platform Governance & Security Console')}
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -1455,9 +1458,12 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span className="tabular-nums">
-                {isAr
-                  ? `درع الحماية (${securitySummary?.activeBanCount || 0} محظور)`
-                  : `Shield (${securitySummary?.activeBanCount || 0} banned)`}
+                {pickDialect(
+                  dialect,
+                  `درع الحماية (${securitySummary?.activeBanCount || 0} محظور)`,
+                  `درع الأمان (${securitySummary?.activeBanCount || 0} محظور)`,
+                  `Shield (${securitySummary?.activeBanCount || 0} banned)`
+                )}
               </span>
             </button>
             <DialectSwitcher compact />
@@ -1468,27 +1474,46 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
         <main className="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
           {loading ? (
             <div className="p-10 rounded-2xl surface-card text-center text-sm text-slate-500">
-              {isAr ? 'جاري تحميل بيانات الإدارة...' : 'Loading administration metrics...'}
+              {pickDialect(dialect, 'جاري تحميل بيانات الإدارة...', 'بنحمّل بيانات الإدارة...', 'Loading administration metrics...')}
             </div>
           ) : (
             <>
               {/* OVERVIEW */}
               {view === 'overview' && stats && (
                 <div className="space-y-7">
-                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/60 shadow-lg">
+                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-950 text-white border border-blue-700/60 shadow-lg">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-teal-400/15 blur-3xl"
+                    />
                     <div className="relative flex flex-wrap items-center justify-between gap-5">
                       <div className="space-y-2 max-w-2xl">
                         <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-blue-200">
                           <ShieldCheck className="w-4 h-4 text-teal-300" />
-                          <span>{isAr ? 'الرقابة الإدارية والتحكم المركزي' : 'Platform Governance & Active Defense'}</span>
+                          <span>
+                            {pickDialect(
+                              dialect,
+                              'الرقابة الإدارية والتحكم المركزي',
+                              'إدارة المنصة والتحكم الكامل',
+                              'Platform Governance & Active Defense'
+                            )}
+                          </span>
                         </div>
                         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                          {isAr ? 'ملخص المنصة والأمان والإيرادات' : 'Platform Overview, Security & Analytics'}
+                          {pickDialect(
+                            dialect,
+                            'ملخص المنصة والأمان والإيرادات',
+                            'ملخص المنصة والحماية والإيرادات',
+                            'Platform Overview, Security & Analytics'
+                          )}
                         </h1>
                         <p className="text-xs sm:text-sm text-blue-100/85 leading-relaxed">
-                          {isAr
-                            ? 'متابعة فورية لطلبات المعلمين، المكتبات الهندسية والفيزيائية، صحة قواعد البيانات، ورادار صد محاولات السرقة وحظر الأجهزة.'
-                            : 'Real-time oversight across educator onboarding, specialized STEM engines, database health, and automated device-banning intrusion defense.'}
+                          {pickDialect(
+                            dialect,
+                            'متابعة فورية لطلبات المعلمين، المكتبات الهندسية والفيزيائية، صحة قواعد البيانات، ورادار صد محاولات السرقة وحظر الأجهزة.',
+                            'متابعة مباشرة لطلبات المعلمين والمكتبات وحالة قاعدة البيانات ورادار الحماية وحظر الأجهزة المخالفة.',
+                            'Real-time oversight across educator onboarding, specialized STEM engines, database health, and automated device-banning intrusion defense.'
+                          )}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -4313,6 +4338,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
             </>
           )}
         </main>
+        <PlatformFooter variant="compact" />
       </div>
 
       {/* ID PHOTO VERIFICATION LIGHTBOX */}

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { AppLanguage, AppTheme, Plan, PlatformSettings, UiDialect, UserProfile } from '../types/exam';
 
 interface ToastMessage {
@@ -86,7 +86,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authToken, setAuthTokenState] = useState<string | null>(null);
+  const authTokenRef = useRef<string | null>(null);
+  const setAuthToken = useCallback((token: string | null) => {
+    authTokenRef.current = token;
+    setAuthTokenState(token);
+  }, []);
   const [authLoading, setAuthLoading] = useState(true);
   const [deviceBlocked, setDeviceBlocked] = useState<DeviceBlockedState | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -159,8 +164,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (options.body && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
       }
-      if (authToken) {
-        headers.set('Authorization', `Bearer ${authToken}`);
+      const currentToken = authTokenRef.current;
+      if (currentToken) {
+        headers.set('Authorization', `Bearer ${currentToken}`);
       }
       const res = await fetch(url, {
         ...options,
@@ -171,12 +177,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (res.status === 403 && handleBanResponse(data)) {
         throw new Error(typeof data.error === 'string' ? data.error : 'Device access blocked.');
       }
+      if (res.status === 401 && !url.startsWith('/api/auth/')) {
+        try {
+          const sessRes = await fetch('/api/auth/session', {
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-Device-Fingerprint': getOrCreateDeviceFingerprint(),
+            },
+            credentials: 'include',
+          });
+          const sessData = (await sessRes.json().catch(() => ({}))) as {
+            authenticated?: boolean;
+            user?: UserProfile;
+            token?: string;
+          };
+          if (sessRes.ok && sessData.authenticated && sessData.user) {
+            setUser(sessData.user);
+            if (sessData.token) {
+              setAuthToken(sessData.token);
+              headers.set('Authorization', `Bearer ${sessData.token}`);
+            } else {
+              headers.delete('Authorization');
+            }
+            const retryRes = await fetch(url, { ...options, headers, credentials: 'include' });
+            const retryData = (await retryRes.json().catch(() => ({}))) as Record<string, unknown>;
+            if (retryRes.ok) {
+              return retryData as T;
+            }
+            throw new Error((retryData as { error?: string }).error || `Request failed (${retryRes.status})`);
+          }
+          setAuthToken(null);
+          setUser(null);
+        } catch (retryErr) {
+          if (retryErr instanceof Error && !retryErr.message.startsWith('Request failed')) {
+            throw retryErr;
+          }
+          setAuthToken(null);
+          setUser(null);
+        }
+      }
       if (!res.ok) {
         throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
       }
       return data as T;
     },
-    [authToken, handleBanResponse]
+    [handleBanResponse, setAuthToken]
   );
 
   const refreshBootstrap = useCallback(async () => {
@@ -209,8 +254,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'X-Requested-With': 'XMLHttpRequest',
         'X-Device-Fingerprint': getOrCreateDeviceFingerprint(),
       };
-      if (authToken) {
-        headers.Authorization = `Bearer ${authToken}`;
+      const currentToken = authTokenRef.current;
+      if (currentToken) {
+        headers.Authorization = `Bearer ${currentToken}`;
       }
       const res = await fetch('/api/auth/session', {
         headers,
@@ -222,6 +268,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (res.ok && data.authenticated && data.user) {
         setUser((data as { user: UserProfile }).user);
+        if (typeof data.token === 'string' && data.token && authTokenRef.current !== data.token) {
+          setAuthToken(data.token);
+        }
       } else {
         setUser(null);
       }
@@ -230,7 +279,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setAuthLoading(false);
     }
-  }, [authToken, handleBanResponse]);
+  }, [handleBanResponse, setAuthToken]);
 
   useEffect(() => {
     refreshBootstrap();
