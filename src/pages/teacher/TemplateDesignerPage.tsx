@@ -24,6 +24,7 @@ import { A4ExamRenderer } from '../../components/A4PaperRenderer';
 import { PresetThumbnail } from '../../components/PresetThumbnail';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { useApp } from '../../context/AppContext';
+import { pickDialect } from '../../i18n/translations';
 import { buildExamBarcodeCode } from '../../lib/barcode';
 import { exportExamVersionToDocx } from '../../lib/docxExport';
 import { exportA4ContainerToPdf } from '../../lib/pdfExport';
@@ -60,7 +61,7 @@ export function TemplateDesignerPage({
   onBack: () => void;
   onUpdated: (exam: ExamFolder) => void;
 }) {
-  const { user, language, apiFetch, uploadImage, notify } = useApp();
+  const { user, language, dialect, apiFetch, uploadImage, notify } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
 
@@ -240,39 +241,35 @@ export function TemplateDesignerPage({
     );
   });
 
-  const tabs: Array<{ id: DesignerTab; labelAr: string; labelEn: string; icon: React.ReactNode }> = [
-    { id: 'forms', labelAr: 'القوالب والنظام', labelEn: 'Forms & Mode', icon: <Sparkles className="w-3.5 h-3.5" /> },
-    { id: 'header', labelAr: 'الترويسة والطالب', labelEn: 'Header & Student', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
-    { id: 'paper', labelAr: 'تنسيق الورقة', labelEn: 'Paper Format', icon: <Sliders className="w-3.5 h-3.5" /> },
-    { id: 'security', labelAr: 'الحماية والتذييل', labelEn: 'Security & Footer', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
+  const tabs: Array<{ id: DesignerTab; labelFusha: string; labelEg: string; labelEn: string; icon: React.ReactNode }> = [
+    { id: 'forms', labelFusha: 'القوالب والنظام', labelEg: 'الفورمات والنظام', labelEn: 'Forms & Mode', icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { id: 'header', labelFusha: 'الترويسة والطالب', labelEg: 'الترويسة وبيانات الطالب', labelEn: 'Header & Student', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+    { id: 'paper', labelFusha: 'تنسيق الورقة', labelEg: 'تنسيق الورقة A4', labelEn: 'Paper Format', icon: <Sliders className="w-3.5 h-3.5" /> },
+    { id: 'security', labelFusha: 'الحماية والتذييل', labelEg: 'الحماية والتذييل', labelEn: 'Security & Footer', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="no-print native-toolbar rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      {/* Open Architectural Command Header */}
+      <div className="no-print pb-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
           >
             <BackIcon className="w-4 h-4" />
-            <span>{isAr ? 'العودة للمجلد' : 'Back to Folder'}</span>
+            <span>{pickDialect(dialect, 'العودة للمجلد', 'رجوع للمجلد', 'Back to Folder')}</span>
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-950 dark:text-white">
-              {isAr ? 'مصمم القالب الرسمي للامتحان الورقي A4' : 'Official A4 Exam Template Designer'}
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+              {pickDialect(dialect, 'مصمم القالب الرسمي للامتحان الورقي A4', 'مصمم ورقة الامتحان الرسمية A4', 'Official A4 Exam Template Designer')}
             </h1>
-            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
               {exam.title} ·{' '}
               {isExternalSheet
-                ? isAr
-                  ? 'ورقة أسئلة فقط (كراسة إجابة خارجية)'
-                  : 'Questions-Only (External Answer Sheet)'
-                : isAr
-                ? 'التصحيح في نفس الورقة'
-                : 'In-Paper Grading'}
+                ? pickDialect(dialect, 'ورقة أسئلة فقط (كراسة إجابة خارجية)', 'ورقة أسئلة بس (كراسة إجابة منفصلة)', 'Questions-Only (External Answer Sheet)')
+                : pickDialect(dialect, 'التصحيح في نفس الورقة', 'التصحيح في نفس الورقة', 'In-Paper Grading')}
             </div>
           </div>
         </div>
@@ -340,32 +337,35 @@ export function TemplateDesignerPage({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left/Right Controls Panel */}
         <div className="no-print xl:col-span-5 space-y-4 max-h-[82vh] overflow-y-auto pe-1">
-          {/* 4-Tab Segmented Switcher */}
-          <div className="native-segmented grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl sticky top-0 z-10">
-            {tabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
-                    active ? 'native-seg-active' : 'native-seg-idle'
-                  }`}
-                >
-                  {tab.icon}
-                  <span>{isAr ? tab.labelAr : tab.labelEn}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Unified Architectural Tabs & Quick Sheet Controls */}
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden sticky top-0 z-10 shadow-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 bg-slate-50/80 dark:bg-slate-950/70">
+              {tabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-900'
+                        : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{pickDialect(dialect, tab.labelFusha, tab.labelEg, tab.labelEn)}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Always-Accessible Quick Control Strip (Zero-Manual Intuitive Controls) */}
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-slate-900 dark:text-white">
-                {isAr ? 'التحكم السريع بالورقة A4' : 'Quick Sheet Controls'}
-              </span>
+            {/* Always-Accessible Quick Control Strip */}
+            <div className="p-3.5 space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {pickDialect(dialect, 'التحكم السريع بالورقة A4', 'التحكم السريع في الورقة A4', 'Quick Sheet Controls')}
+                </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
@@ -479,17 +479,21 @@ export function TemplateDesignerPage({
             {/* Smart Multi-Page Summary */}
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
               <span className="truncate font-medium">
-                {isAr
-                  ? 'الصفحة ١ فقط: الترويسة وبيانات الطالب · الصفحة الأخيرة فقط: التمنيات والتوقيعات'
-                  : 'Page 1 Only: Header & Student Box · Last Page Only: Wishes & Signatures'}
+                {pickDialect(
+                  dialect,
+                  'الصفحة ١ فقط: الترويسة وبيانات الطالب · الصفحة الأخيرة فقط: التمنيات والتوقيعات',
+                  'الصفحة الأولى بس: الترويسة والبيانات · الأخيرة بس: التمنيات والتوقيعات',
+                  'Page 1 Only: Header & Student Box · Last Page Only: Wishes & Signatures'
+                )}
               </span>
               <button
                 type="button"
                 onClick={() => setActiveTab('security')}
                 className="text-blue-700 dark:text-blue-400 font-semibold hover:underline whitespace-nowrap shrink-0"
               >
-                {isAr ? 'تخصيص التذييل' : 'Customize'}
+                {pickDialect(dialect, 'تخصيص التذييل', 'ظبّط التذييل', 'Customize')}
               </button>
+            </div>
             </div>
           </div>
 

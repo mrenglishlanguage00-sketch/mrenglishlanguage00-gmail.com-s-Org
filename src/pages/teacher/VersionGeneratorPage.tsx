@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookmarkCheck, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Download, FileDown, FileKey2, FileText, Grid, Layers, Lock, Pin, Printer, RefreshCw, ShieldCheck, Shuffle, Sparkles, X, XCircle } from 'lucide-react';
 import { A4AnswerKeyRenderer, A4BubbleSheetRenderer, A4EssayBookletRenderer, A4ExamRenderer } from '../../components/A4PaperRenderer';
 import { useApp } from '../../context/AppContext';
+import { pickDialect } from '../../i18n/translations';
 import { exportExamVersionToDocx } from '../../lib/docxExport';
 import { exportA4ContainerToPdf } from '../../lib/pdfExport';
 import { analyzeExamComposition, generateExamVersions } from '../../lib/examEngine';
@@ -36,7 +37,7 @@ export function VersionGeneratorPage({
   onToggleLockExam?: (exam: ExamFolder) => Promise<void> | void;
   onBack: () => void;
 }) {
-  const { language, apiFetch, notify } = useApp();
+  const { language, dialect, apiFetch, notify } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
 
@@ -46,6 +47,9 @@ export function VersionGeneratorPage({
   );
   const [customLabelsText, setCustomLabelsText] = useState('نموذج 1، نموذج 2، نموذج 3');
   const [strategy, setStrategy] = useState<GenerationStrategy>('hybrid');
+  const [shuffleQuestions, setShuffleQuestions] = useState(true);
+  const [shuffleOptions, setShuffleOptions] = useState(true);
+  const [shufflePassageSubQuestions, setShufflePassageSubQuestions] = useState(true);
   const [preserveDifficulty, setPreserveDifficulty] = useState(true);
   const [preserveTotalMarks, setPreserveTotalMarks] = useState(true);
   const [preventRepeats, setPreventRepeats] = useState(true);
@@ -91,10 +95,30 @@ export function VersionGeneratorPage({
     if (!composition.hasChoices && strategy === 'shuffle_options') {
       setStrategy('shuffle_questions');
     }
+    if (!composition.hasChoices) {
+      setShuffleOptions(false);
+    }
     if (!composition.hasObjective && viewMode === 'bubble') {
       setViewMode('exam');
     }
   }, [composition.hasChoices, composition.hasObjective, strategy, viewMode]);
+
+  const handleStrategySelect = (nextStrategy: GenerationStrategy) => {
+    setStrategy(nextStrategy);
+    if (nextStrategy === 'hybrid') {
+      setShuffleQuestions(true);
+      if (composition.hasChoices) setShuffleOptions(true);
+    } else if (nextStrategy === 'shuffle_questions') {
+      setShuffleQuestions(true);
+      setShuffleOptions(false);
+    } else if (nextStrategy === 'shuffle_options') {
+      setShuffleQuestions(false);
+      if (composition.hasChoices) setShuffleOptions(true);
+    } else if (nextStrategy === 'parallel_bank') {
+      setShuffleQuestions(false);
+      setShuffleOptions(false);
+    }
+  };
 
   const logSecurityEvent = (
     action: 'EXAM_PRINTED' | 'EXAM_EXPORTED_DOCX' | 'EXAM_EXPORTED_PDF' | 'ANSWER_KEY_VIEWED' | 'OMR_SHEET_PRINTED',
@@ -212,6 +236,9 @@ export function VersionGeneratorPage({
           .map((s) => s.trim())
           .filter(Boolean),
         strategy,
+        shuffleQuestions,
+        shuffleOptions: composition.hasChoices ? shuffleOptions : false,
+        shufflePassageSubQuestions,
         preserveDifficulty,
         preserveTotalMarks,
         preventRepeats,
@@ -256,6 +283,9 @@ export function VersionGeneratorPage({
         namingScheme: 'custom',
         customLabels: [targetVer.versionLabel],
         strategy,
+        shuffleQuestions,
+        shuffleOptions: composition.hasChoices ? shuffleOptions : false,
+        shufflePassageSubQuestions,
         preserveDifficulty,
         preserveTotalMarks,
         preventRepeats,
@@ -290,22 +320,22 @@ export function VersionGeneratorPage({
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Toolbar */}
-      <div className="no-print native-toolbar rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      {/* Open Architectural Command Header */}
+      <div className="no-print pb-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <BackIcon className="w-4 h-4" />
-            <span>{isAr ? 'العودة للمجلد' : 'Back to Folder'}</span>
+            <span>{pickDialect(dialect, 'العودة للمجلد', 'رجوع للمجلد', 'Back to Folder')}</span>
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-950 dark:text-white">
-              {isAr ? 'مولّد النماذج المتكافئة ومفاتيح الإجابة' : 'Balanced Multi-Form Generator & Answer Keys'}
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+              {pickDialect(dialect, 'مولّد النماذج المتكافئة ومفاتيح الإجابة', 'مولّد النماذج المتكافئة ومفاتيح الإجابة', 'Balanced Multi-Form Generator & Answer Keys')}
             </h1>
-            <div className="text-xs text-slate-500">{exam.title}</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{exam.title}</div>
           </div>
         </div>
 
@@ -545,30 +575,22 @@ export function VersionGeneratorPage({
         </div>
       )}
 
-      {/* Smart Exam Composition Banner */}
+      {/* Smart Exam Composition Architectural Callout */}
       {examQuestions.length > 0 && (
-        <div className="no-print p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="no-print border-s-2 border-blue-700 dark:border-blue-400 ps-4 py-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <div className="font-bold text-slate-900 dark:text-white">
                 {composition.mode === 'essay_only'
-                  ? isAr
-                    ? 'تكيّف ذكي: امتحان مقالي / تطبيقي بالكامل'
-                    : 'Smart Adaptation: Essay / Applied Exam Only'
+                  ? pickDialect(dialect, 'تكيّف ذكي: امتحان مقالي / تطبيقي بالكامل', 'تكيّف ذكي: الامتحان مقالي / تطبيقي بالكامل', 'Smart Adaptation: Essay / Applied Exam Only')
                   : composition.mode === 'tf_only'
-                  ? isAr
-                    ? 'تكيّف ذكي: امتحان صح وخطأ'
-                    : 'Smart Adaptation: True / False Exam'
+                  ? pickDialect(dialect, 'تكيّف ذكي: امتحان صح وخطأ', 'تكيّف ذكي: امتحان صح وغلط بس', 'Smart Adaptation: True / False Exam')
                   : composition.mode === 'objective_only'
-                  ? isAr
-                    ? 'تكيّف ذكي: امتحان موضوعي / اختياري بالكامل'
-                    : 'Smart Adaptation: Fully Objective Exam'
-                  : isAr
-                  ? 'تكيّف ذكي: امتحان مختلط (اختياري + مقالي)'
-                  : 'Smart Adaptation: Mixed Exam (Objective + Essay)'}
+                  ? pickDialect(dialect, 'تكيّف ذكي: امتحان موضوعي / اختياري بالكامل', 'تكيّف ذكي: الامتحان موضوعي / اختيارات بالكامل', 'Smart Adaptation: Fully Objective Exam')
+                  : pickDialect(dialect, 'تكيّف ذكي: امتحان مختلط (اختياري + مقالي)', 'تكيّف ذكي: امتحان مختلط (اختيارات + مقالي)', 'Smart Adaptation: Mixed Exam (Objective + Essay)')}
               </div>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                 {composition.mode === 'essay_only'
                   ? isAr
                     ? 'تم رصد أن هذا الامتحان لا يحتوي على اختيارات — تم إخفاء خيارات تشتيت الاختيارات وكسر النمط وورقة التظليل OMR تلقائياً للتركيز على ترتيب الأسئلة والاستبدال المكافئ.'
@@ -588,19 +610,22 @@ export function VersionGeneratorPage({
             </div>
           </div>
           <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums shrink-0">
-            {isAr
-              ? `اختياري: ${composition.mcqCount} · صح/خطأ: ${composition.tfCount} · مقالي: ${composition.essayCount}`
-              : `MCQ: ${composition.mcqCount} · T/F: ${composition.tfCount} · Essay: ${composition.essayCount}`}
+            {pickDialect(
+              dialect,
+              `اختياري: ${composition.mcqCount} · صح/خطأ: ${composition.tfCount} · مقالي: ${composition.essayCount}`,
+              `اختياري: ${composition.mcqCount} · صح/غلط: ${composition.tfCount} · مقالي: ${composition.essayCount}`,
+              `MCQ: ${composition.mcqCount} · T/F: ${composition.tfCount} · Essay: ${composition.essayCount}`
+            )}
           </div>
         </div>
       )}
 
-      {/* Configuration Panel */}
-      <div className="no-print p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+      {/* Architectural Configuration Ledger */}
+      <div className="no-print rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
         {/* 1-Click Fast Form Bundles */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="px-6 py-4 bg-slate-50/70 dark:bg-slate-950/50 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-            {isAr ? 'حزم التوليد السريع بنقرة واحدة:' : 'One-Click Quick Form Bundles:'}
+            {pickDialect(dialect, 'حزم التوليد السريع بنقرة واحدة:', 'ولّد حزم نماذج بضغطة واحدة:', 'One-Click Quick Form Bundles:')}
           </span>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {(
@@ -632,9 +657,10 @@ export function VersionGeneratorPage({
           </div>
         </div>
 
+        <div className="p-6 space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <label className="space-y-1.5">
-            <span className="font-semibold">{isAr ? 'عدد النماذج المطلوب توليدها' : 'Number of Forms'}</span>
+            <span className="font-semibold">{pickDialect(dialect, 'عدد النماذج المطلوب توليدها', 'عدد النماذج المطلوبة', 'Number of Forms')}</span>
             <input
               type="number"
               min={1}
@@ -646,45 +672,41 @@ export function VersionGeneratorPage({
           </label>
 
           <label className="space-y-1.5">
-            <span className="font-semibold">{isAr ? 'نظام تسمية النماذج' : 'Version Naming Scheme'}</span>
+            <span className="font-semibold">{pickDialect(dialect, 'نظام تسمية النماذج', 'تسمية النماذج', 'Version Naming Scheme')}</span>
             <select
               value={namingScheme}
               onChange={(e) => setNamingScheme(e.target.value as VersionNamingScheme)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
-              <option value="arabic_letters">{isAr ? 'أ، ب، ج، د، هـ، و...' : 'Arabic Letters (أ، ب، ج)'}</option>
+              <option value="arabic_letters">{pickDialect(dialect, 'أ، ب، ج، د، هـ، و...', 'أ، ب، ج، د، هـ، و...', 'Arabic Letters (أ، ب، ج)')}</option>
               <option value="latin_letters">A, B, C, D, E, F...</option>
               <option value="numbers">1, 2, 3, 4...</option>
-              <option value="custom">{isAr ? 'تسمية مخصصة' : 'Custom Labels'}</option>
+              <option value="custom">{pickDialect(dialect, 'تسمية مخصصة', 'تسمية مخصصة', 'Custom Labels')}</option>
             </select>
           </label>
 
           <label className="space-y-1.5">
-            <span className="font-semibold">{isAr ? 'خوارزمية التوليد' : 'Generation Strategy'}</span>
+            <span className="font-semibold">{pickDialect(dialect, 'خوارزمية التوليد', 'نظام خلط النماذج', 'Generation Strategy')}</span>
             <select
               value={strategy}
-              onChange={(e) => setStrategy(e.target.value as GenerationStrategy)}
+              onChange={(e) => handleStrategySelect(e.target.value as GenerationStrategy)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
               <option value="hybrid">
                 {composition.hasChoices
-                  ? isAr
-                    ? 'هجين متقدم (أسئلة + اختيارات + بنك مكافئ)'
-                    : 'Hybrid (Bank + Questions + Options)'
-                  : isAr
-                  ? 'هجين متقدم (ترتيب الأسئلة + استبدال مكافئ من البنك)'
-                  : 'Hybrid (Question Order + Bank Substitution)'}
+                  ? pickDialect(dialect, 'هجين متقدم (أسئلة + اختيارات + بنك مكافئ)', 'شامل (أسئلة + اختيارات + بنك بديل)', 'Hybrid (Bank + Questions + Options)')
+                  : pickDialect(dialect, 'هجين متقدم (ترتيب الأسئلة + استبدال مكافئ من البنك)', 'شامل (ترتيب الأسئلة + استبدال من البنك)', 'Hybrid (Question Order + Bank Substitution)')}
               </option>
-              <option value="shuffle_questions">{isAr ? 'تبديل ترتيب الأسئلة داخل الأقسام' : 'Shuffle Questions Within Sections'}</option>
+              <option value="shuffle_questions">{pickDialect(dialect, 'تبديل ترتيب الأسئلة داخل الأقسام', 'تغيير ترتيب الأسئلة جوه الأقسام', 'Shuffle Questions Within Sections')}</option>
               {composition.hasChoices && (
-                <option value="shuffle_options">{isAr ? 'تبديل ترتيب الاختيارات وإعادة تعيين المفتاح' : 'Shuffle Options & Remap Keys'}</option>
+                <option value="shuffle_options">{pickDialect(dialect, 'تبديل ترتيب الاختيارات وإعادة تعيين المفتاح', 'تغيير ترتيب الاختيارات وتحديث المفتاح', 'Shuffle Options & Remap Keys')}</option>
               )}
-              <option value="parallel_bank">{isAr ? 'استبدال بأسئلة مكافئة من البنك' : 'Parallel Substitution from Bank'}</option>
+              <option value="parallel_bank">{pickDialect(dialect, 'استبدال بأسئلة مكافئة من البنك', 'تبديل بأسئلة مكافئة من البنك', 'Parallel Substitution from Bank')}</option>
             </select>
           </label>
 
           <label className="space-y-1.5">
-            <span className="font-semibold">{isAr ? 'بذرة التوليد (Seed - اختياري)' : 'Custom Seed (Optional)'}</span>
+            <span className="font-semibold">{pickDialect(dialect, 'بذرة التوليد (Seed - اختياري)', 'كود التوليد (Seed - اختياري)', 'Custom Seed (Optional)')}</span>
             <input
               type="text"
               dir="ltr"
@@ -698,7 +720,7 @@ export function VersionGeneratorPage({
 
         {namingScheme === 'custom' && (
           <div className="text-xs space-y-1">
-            <span className="font-semibold">{isAr ? 'الأسماء المخصصة (مفصولة بفاصلة):' : 'Custom Labels (comma separated):'}</span>
+            <span className="font-semibold">{pickDialect(dialect, 'الأسماء المخصصة (مفصولة بفاصلة):', 'الأسماء المخصصة (افصل بينها بفاصلة):', 'Custom Labels (comma separated):')}</span>
             <input
               type="text"
               value={customLabelsText}
@@ -708,28 +730,126 @@ export function VersionGeneratorPage({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-5 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        {/* Precision Shuffling & Passage Integrity Matrix */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">
+          <label
+            className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+              shuffleQuestions
+                ? 'border-blue-600/60 bg-blue-50/60 dark:bg-blue-950/25'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={shuffleQuestions}
+              onChange={(e) => setShuffleQuestions(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-blue-700 shrink-0"
+            />
+            <div className="space-y-0.5">
+              <div className="font-bold text-slate-900 dark:text-white">
+                {pickDialect(dialect, 'ترتيب الأسئلة عشوائياً داخل الأقسام', 'لخبطة ترتيب الأسئلة جوه الأقسام', 'Shuffle Questions Across Forms')}
+              </div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                {pickDialect(
+                  dialect,
+                  'إعادة ترتيب الأسئلة الرئيسية في كل نموذج مع احترام الأسئلة المثبتة.',
+                  'تغيير ترتيب الأسئلة الرئيسية في كل نموذج مع الحفاظ على الأسئلة المثبتة.',
+                  'Randomizes top-level question order per version while respecting pinned slots.'
+                )}
+              </div>
+            </div>
+          </label>
+
+          {composition.hasChoices && (
+            <label
+              className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                shuffleOptions
+                  ? 'border-blue-600/60 bg-blue-50/60 dark:bg-blue-950/25'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={shuffleOptions}
+                onChange={(e) => setShuffleOptions(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-blue-700 shrink-0"
+              />
+              <div className="space-y-0.5">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {pickDialect(dialect, 'ترتيب الاختيارات عشوائياً في النماذج', 'لخبطة ترتيب الاختيارات في النماذج', 'Shuffle Choice Options')}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  {composition.lockedOptionCount > 0
+                    ? pickDialect(
+                        dialect,
+                        `مُفعّل مع استثناء ${composition.lockedOptionCount} سؤالاً مُثبّت الاختيارات (مثل «جميع ما سبق»).`,
+                        `شغّال مع تثبيت ${composition.lockedOptionCount} سؤال اختياراتهم مقفولة (زي «جميع ما سبق»).`,
+                        `Active — automatically preserves ${composition.lockedOptionCount} locked question(s) (e.g. "All of the above").`
+                      )
+                    : pickDialect(
+                        dialect,
+                        'يعيد توزيع (أ، ب، ج، د) وتحديث مفتاح الإجابة والـ OMR تلقائياً.',
+                        'يعيد ترتيب (أ، ب، ج، د) ويحدّث مفتاح الإجابة تلقائياً.',
+                        'Shuffles choices & remaps answer keys automatically.'
+                      )}
+                </div>
+              </div>
+            </label>
+          )}
+
+          {composition.passageCount > 0 && (
+            <label
+              className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                shufflePassageSubQuestions
+                  ? 'border-indigo-600/60 bg-indigo-50/60 dark:bg-indigo-950/25'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={shufflePassageSubQuestions}
+                onChange={(e) => setShufflePassageSubQuestions(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-indigo-700 shrink-0"
+              />
+              <div className="space-y-0.5">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {pickDialect(dialect, 'ترتيب الأسئلة الفرعية داخل القطعة عشوائياً', 'لخبطة أسئلة القطعة بين بعضها فقط', 'Shuffle Sub-Questions Inside Passages')}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  {pickDialect(
+                    dialect,
+                    `تبقى القطعة (${composition.passageCount}) ثابتة أعلى أسئلتها دائماً وتترتب الفروع تحتها فقط.`,
+                    `القطعة (${composition.passageCount}) دايماً تفضل فوق أسئلتها ومفيش فرع يسبقها أبداً.`,
+                    `Passages (${composition.passageCount}) always stay anchored above their sub-questions.`
+                  )}
+                </div>
+              </div>
+            </label>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={preserveDifficulty} onChange={(e) => setPreserveDifficulty(e.target.checked)} className="w-4 h-4 accent-blue-700" />
-            <span>{isAr ? 'تطابق توزيع الصعوبة' : 'Preserve Difficulty Balance'}</span>
+            <span>{pickDialect(dialect, 'تطابق توزيع الصعوبة', 'تطابق توزيع الصعوبة', 'Preserve Difficulty Balance')}</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={preserveTotalMarks} onChange={(e) => setPreserveTotalMarks(e.target.checked)} className="w-4 h-4 accent-blue-700" />
-            <span>{isAr ? 'تطابق الدرجة الكلية' : 'Preserve Total Marks'}</span>
+            <span>{pickDialect(dialect, 'تطابق الدرجة الكلية', 'تطابق الدرجة النهائية', 'Preserve Total Marks')}</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={preventRepeats} onChange={(e) => setPreventRepeats(e.target.checked)} className="w-4 h-4 accent-blue-700" />
-            <span>{isAr ? 'منع تكرار الأسئلة داخل النموذج' : 'Prevent Duplicate Questions'}</span>
+            <span>{pickDialect(dialect, 'منع تكرار الأسئلة داخل النموذج', 'منع تكرار الأسئلة في النموذج', 'Prevent Duplicate Questions')}</span>
           </label>
-          {composition.hasChoices && (
+          {composition.hasChoices && shuffleOptions && (
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={antiStreakGuard} onChange={(e) => setAntiStreakGuard(e.target.checked)} className="w-4 h-4 accent-blue-700" />
-              <span>{isAr ? 'منع الأنماط المتوقعة للإجابات (Anti-Streak)' : 'Anti-Streak Answer Guard'}</span>
+              <span>{pickDialect(dialect, 'منع الأنماط المتوقعة للإجابات (Anti-Streak)', 'منع تكرار نفس حرف الإجابة ورا بعض', 'Anti-Streak Answer Guard')}</span>
             </label>
           )}
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={keepPassageGroupsTogether} onChange={(e) => setKeepPassageGroupsTogether(e.target.checked)} className="w-4 h-4 accent-blue-700" />
-            <span>{isAr ? 'إبقاء قطع الفهم مع أسئلتها' : 'Keep Passage Groups Intact'}</span>
+            <span>{pickDialect(dialect, 'إبقاء قطع الفهم مع أسئلتها', 'تثبيت قطع الفهم مع أسئلتها', 'Keep Passage Groups Intact')}</span>
           </label>
           {examQuestions.length > 0 && (
             <button
@@ -743,9 +863,12 @@ export function VersionGeneratorPage({
             >
               <Pin className="w-3.5 h-3.5" />
               <span className="tabular-nums">
-                {isAr
-                  ? `تثبيت مواقع أسئلة (${lockedQuestionIds.length})`
-                  : `Pin Question Positions (${lockedQuestionIds.length})`}
+                {pickDialect(
+                  dialect,
+                  `تثبيت مواقع أسئلة (${lockedQuestionIds.length})`,
+                  `تثبيت مكان أسئلة (${lockedQuestionIds.length})`,
+                  `Pin Question Positions (${lockedQuestionIds.length})`
+                )}
               </span>
               {pinPanelOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
@@ -756,9 +879,12 @@ export function VersionGeneratorPage({
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-semibold text-slate-700 dark:text-slate-200">
-                {isAr
-                  ? 'اختر الأسئلة التي تريد تثبيت رقمها وموقعها في جميع النماذج (بينما تُخلط بقية الأسئلة حولها):'
-                  : 'Pin questions to keep their exact position across all forms while other questions shuffle around them:'}
+                {pickDialect(
+                  dialect,
+                  'اختر الأسئلة التي تريد تثبيت رقمها وموقعها في جميع النماذج (بينما تُخلط بقية الأسئلة حولها):',
+                  'اختار الأسئلة اللي عايز تثبت رقمها ومكانها في كل النماذج:',
+                  'Pin questions to keep their exact position across all forms while other questions shuffle around them:'
+                )}
               </div>
               {lockedQuestionIds.length > 0 && (
                 <button
@@ -766,7 +892,7 @@ export function VersionGeneratorPage({
                   onClick={() => setLockedQuestionIds([])}
                   className="text-blue-700 dark:text-blue-400 font-semibold hover:underline"
                 >
-                  {isAr ? 'إلغاء تثبيت الكل' : 'Unpin All'}
+                  {pickDialect(dialect, 'إلغاء تثبيت الكل', 'فك تثبيت الكل', 'Unpin All')}
                 </button>
               )}
             </div>
@@ -816,14 +942,11 @@ export function VersionGeneratorPage({
               {generating
                 ? '...'
                 : exam.isLocked
-                ? isAr
-                  ? 'الامتحان مقفل (فك القفل للتوليد)'
-                  : 'Exam Locked'
-                : isAr
-                ? 'توليد النماذج ومفاتيح الإجابة الآن'
-                : 'Generate Forms & Answer Keys'}
+                ? pickDialect(dialect, 'الامتحان مقفل (فك القفل للتوليد)', 'الامتحان مقفول (فك القفل الأول)', 'Exam Locked')
+                : pickDialect(dialect, 'توليد النماذج ومفاتيح الإجابة الآن', 'ولّد النماذج ومفاتيح الإجابة دلوقتي', 'Generate Forms & Answer Keys')}
             </span>
           </button>
+        </div>
         </div>
       </div>
 
@@ -985,10 +1108,10 @@ export function VersionGeneratorPage({
             )}
           </div>
 
-          {/* Version & Document Mode Switcher */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
+          {/* Version & Document Mode Architectural Bar */}
+          <div className="no-print rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 pt-3 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2 pb-3">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-700/80">
                 {versions.map((v, idx) => (
                   <button
                     key={v.id}
@@ -996,11 +1119,11 @@ export function VersionGeneratorPage({
                     onClick={() => setSelectedIdx(idx)}
                     className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                       idx === selectedIdx
-                        ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400'
+                        ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
-                    {isAr ? `نموذج (${v.versionLabel})` : `Form (${v.versionLabel})`}
+                    {pickDialect(dialect, `نموذج (${v.versionLabel})`, `نموذج (${v.versionLabel})`, `Form (${v.versionLabel})`)}
                   </button>
                 ))}
               </div>
@@ -1012,23 +1135,23 @@ export function VersionGeneratorPage({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${reseedingIdx === selectedIdx ? 'animate-spin' : ''}`} />
-                  <span>{isAr ? 'إعادة خلط هذا النموذج' : 'Re-seed Form'}</span>
+                  <span>{pickDialect(dialect, 'إعادة خلط هذا النموذج', 'أعد خلط النموذج ده', 'Re-seed Form')}</span>
                 </button>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
+            <div className="flex flex-wrap items-center gap-1 overflow-x-auto -mb-px">
               <button
                 type="button"
                 onClick={() => setViewMode('exam')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   viewMode === 'exam'
-                    ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>{isAr ? 'ورقة الأسئلة A4' : 'Exam Paper A4'}</span>
+                <span>{pickDialect(dialect, 'ورقة الأسئلة A4', 'ورقة الأسئلة A4', 'Exam Paper A4')}</span>
               </button>
               <button
                 type="button"
@@ -1041,52 +1164,52 @@ export function VersionGeneratorPage({
                     );
                   }
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   viewMode === 'key'
-                    ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <FileKey2 className="w-3.5 h-3.5" />
-                <span>{isAr ? 'مفتاح الإجابة المنفصل A4' : 'Separate Answer Key A4'}</span>
+                <span>{pickDialect(dialect, 'مفتاح الإجابة المنفصل A4', 'مفتاح الإجابة المنفصل A4', 'Separate Answer Key A4')}</span>
               </button>
               {composition.hasObjective && (
                 <button
                   type="button"
                   onClick={() => setViewMode('bubble')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                     viewMode === 'bubble'
-                      ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300'
+                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
-                  <span>{isAr ? 'ورقة التظليل Bubble Sheet A4' : 'Bubble Sheet OMR A4'}</span>
+                  <span>{pickDialect(dialect, 'ورقة التظليل Bubble Sheet A4', 'ورقة التظليل البابل شيت A4', 'Bubble Sheet OMR A4')}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setViewMode('essay_booklet')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   viewMode === 'essay_booklet'
-                    ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>{isAr ? 'ورق الإجابة المقالية المنفصل A4' : 'Essay Answer Booklet A4'}</span>
+                <span>{pickDialect(dialect, 'ورق الإجابة المقالية المنفصل A4', 'كراسة إجابة المقالي A4', 'Essay Answer Booklet A4')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('bundle')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   viewMode === 'bundle'
-                    ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>{isAr ? 'الحزمة الشاملة (كل النماذج)' : 'Full Bundle (All Forms)'}</span>
+                <span>{pickDialect(dialect, 'الحزمة الشاملة (كل النماذج)', 'الملف الشامل (كل النماذج)', 'Full Bundle (All Forms)')}</span>
               </button>
             </div>
           </div>

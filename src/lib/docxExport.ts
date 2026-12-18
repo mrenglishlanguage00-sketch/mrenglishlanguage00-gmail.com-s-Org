@@ -3383,6 +3383,146 @@ export async function buildExamDocxDocument(
               ],
             })
           );
+          if (sq.type === 'true_false_justify' && !isExternalSheet) {
+            questionsChildren.push(
+              new Paragraph({
+                bidirectional: isRtl,
+                alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+                indent: { start: 500 },
+                spacing: { after: 25 },
+                children: [
+                  new TextRun({
+                    text: isRtl
+                      ? 'التعليل / التصويب: ..................................................................'
+                      : 'Justification / Correction: .......................................................',
+                    size: 18,
+                    font: baseFont,
+                    color: '475569',
+                  }),
+                ],
+              })
+            );
+          }
+        }
+
+        if ((sq.type === 'word_bank_fill' || sq.type === 'cloze_passage') && sq.wordBankWords && sq.wordBankWords.length > 0) {
+          questionsChildren.push(
+            new Paragraph({
+              bidirectional: isRtl,
+              alignment: AlignmentType.CENTER,
+              indent: { start: 400 },
+              spacing: { after: 35 },
+              children: [
+                new TextRun({
+                  text: `( ${sq.wordBankWords.join('   |   ')} )`,
+                  bold: true,
+                  size: 19,
+                  font: baseFont,
+                }),
+              ],
+            })
+          );
+        }
+
+        if (sq.type === 'matching' && sq.matchingPairs && sq.matchingPairs.length > 0) {
+          questionsChildren.push(
+            new Table({
+              width: { size: 92, type: WidthType.PERCENTAGE },
+              visuallyRightToLeft: isRtl,
+              borders: SUBTLE_GRID_BORDERS,
+              rows: [
+                new TableRow({
+                  cantSplit: true,
+                  children: [
+                    new TableCell({
+                      width: { size: 50, type: WidthType.PERCENTAGE },
+                      shading: { fill: softShadeHex, type: ShadingType.CLEAR, color: 'auto' },
+                      children: [
+                        new Paragraph({
+                          bidirectional: isRtl,
+                          children: [new TextRun({ text: isRtl ? 'العمود (أ)' : 'Column A', bold: true, size: 19, font: baseFont })],
+                        }),
+                      ],
+                    }),
+                    new TableCell({
+                      width: { size: 50, type: WidthType.PERCENTAGE },
+                      shading: { fill: softShadeHex, type: ShadingType.CLEAR, color: 'auto' },
+                      children: [
+                        new Paragraph({
+                          bidirectional: isRtl,
+                          children: [new TextRun({ text: isRtl ? 'العمود (ب)' : 'Column B', bold: true, size: 19, font: baseFont })],
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                ...sq.matchingPairs.map(
+                  (mp, mIdx) =>
+                    new TableRow({
+                      cantSplit: true,
+                      children: [
+                        new TableCell({
+                          width: { size: 50, type: WidthType.PERCENTAGE },
+                          children: [
+                            new Paragraph({
+                              bidirectional: isRtl,
+                              children: [
+                                new TextRun({ text: `${mIdx + 1}. `, bold: true, size: 19, font: baseFont }),
+                                ...htmlToDocxTextRuns(mp.promptHtml, { size: 19, font: baseFont }),
+                              ],
+                            }),
+                          ],
+                        }),
+                        new TableCell({
+                          width: { size: 50, type: WidthType.PERCENTAGE },
+                          children: [
+                            new Paragraph({
+                              bidirectional: isRtl,
+                              children: [
+                                new TextRun({ text: `(${getOptionLabel(mIdx, exam.language)}) `, bold: true, size: 19, font: baseFont }),
+                                ...htmlToDocxTextRuns(mp.matchHtml, { size: 19, font: baseFont }),
+                              ],
+                            }),
+                          ],
+                        }),
+                      ],
+                    })
+                ),
+              ],
+            })
+          );
+        }
+
+        if (sq.type === 'ordering' && sq.orderingItems && sq.orderingItems.length > 0) {
+          questionsChildren.push(
+            new Paragraph({
+              bidirectional: isRtl,
+              alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+              indent: { start: 500 },
+              spacing: { after: 35 },
+              children: [
+                new TextRun({
+                  text: sq.orderingItems.map((it) => `[ ${it} ]`).join('   —   '),
+                  size: 19,
+                  font: baseFont,
+                }),
+              ],
+            })
+          );
+        }
+
+        if (!isExternalSheet && sq.answerSpaceLines && sq.answerSpaceLines > 0) {
+          for (let l = 0; l < sq.answerSpaceLines; l++) {
+            questionsChildren.push(
+              new Paragraph({
+                bidirectional: isRtl,
+                indent: { start: 500 },
+                spacing: { after: 45 },
+                border: { bottom: { style: BorderStyle.DOTTED, size: 4, color: '94A3B8' } },
+                children: [new TextRun({ text: ' ', size: 18 })],
+              })
+            );
+          }
         }
       });
     }
@@ -3698,7 +3838,7 @@ export async function buildExamDocxDocument(
                 correctLabel:
                   sCorrectIdx >= 0
                     ? getOptionLabel(sCorrectIdx, exam.language)
-                    : sq.type === 'true_false'
+                    : sq.type === 'true_false' || sq.type === 'true_false_justify'
                     ? sq.correctBoolean
                       ? isRtl
                         ? 'صح'

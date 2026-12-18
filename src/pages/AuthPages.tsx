@@ -44,17 +44,17 @@ function AuthPortalSwitcher({
     <div
       role="tablist"
       aria-label={pickDialect(dialect, 'وضع البوابة', 'اختيار الدخول أو التسجيل', 'Portal Mode')}
-      className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+      className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800"
     >
       <button
         type="button"
         role="tab"
         aria-selected={active === 'login'}
         onClick={() => onNavigate('login')}
-        className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+        className={`py-2.5 px-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
           active === 'login'
-            ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            ? 'border-blue-700 dark:border-blue-400 text-slate-950 dark:text-white'
+            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
         {pickDialect(dialect, 'تسجيل الدخول', 'دخول المعلمين', 'Sign In')}
@@ -64,10 +64,10 @@ function AuthPortalSwitcher({
         role="tab"
         aria-selected={active === 'register'}
         onClick={() => onNavigate('register')}
-        className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+        className={`py-2.5 px-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
           active === 'register'
-            ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-sm'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            ? 'border-blue-700 dark:border-blue-400 text-slate-950 dark:text-white'
+            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
         {pickDialect(dialect, 'إنشاء حساب معلم جديد', 'تسجيل معلم جديد', 'Create Teacher Account')}
@@ -91,8 +91,7 @@ function AuthShell({
   onHiddenPortalTrigger?: () => void;
   children: React.ReactNode;
 }) {
-  const { language, dialect } = useApp();
-  const isAr = language === 'ar';
+  const { dialect } = useApp();
   const tapCountRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
 
   const handleSecretPortalTap = () => {
@@ -111,7 +110,7 @@ function AuthShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-300">
+    <div className="min-h-screen bg-[#F4F7FB] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-300">
       {/* Strict 3-Zone Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-6">
@@ -159,9 +158,9 @@ function AuthShell({
       </header>
 
       <main className="flex-1 bg-blueprint-grid py-7 sm:py-12 px-4 sm:px-6 flex items-center">
-        <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* 50% Split: Clean Architectural Exam Store Emblem Showcase (Appropriately Proportioned) */}
-          <aside className="lg:col-span-6 rounded-2xl bg-gradient-to-br from-slate-950 via-[#0B152A] to-blue-950 text-white border border-slate-800/90 p-8 sm:p-10 flex flex-col justify-between gap-8 shadow-xl relative overflow-hidden">
+        <div className="max-w-6xl w-full mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] shadow-[0_18px_50px_-28px_rgba(15,23,42,0.18)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* 50% Split: Unified Architectural Exam Store Emblem Showcase */}
+          <aside className="lg:col-span-6 bg-[#0B152A] text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 relative overflow-hidden border-b lg:border-b-0 lg:border-e border-slate-200 dark:border-slate-800">
             {/* Subtle Architectural Drafting Lines */}
             <div
               aria-hidden="true"
@@ -174,21 +173,19 @@ function AuthShell({
             />
 
             <div className="relative z-10 flex items-center justify-between gap-3 text-[11px] font-mono text-blue-300/90">
-              <span>EXAM STORE PLATFORM</span>
-              <span className="tabular-nums">A4 · OMR · CAD</span>
+              <span>EXAM STORE</span>
+              <span className="tabular-nums">A4 · OMR · DOCX</span>
             </div>
 
             {/* Centered Gracefully Sized Platform Logo Emblem */}
             <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center py-6 space-y-5">
-              <div className="p-2.5 rounded-3xl border border-white/15 bg-white/5 shadow-lg">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-3.5 shadow-inner border border-slate-200 flex items-center justify-center">
-                  <img
-                    src="/assets/aistudio/image_23b4a220.png"
-                    alt="Exam Store"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xl flex items-center justify-center">
+                <img
+                  src="/assets/aistudio/image_23b4a220.png"
+                  alt="Exam Store"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
               </div>
 
               <div className="space-y-2 max-w-sm">
@@ -244,14 +241,14 @@ function AuthShell({
             </div>
           </aside>
 
-          {/* 50% Split: Elevated Form Surface */}
-          <div className="lg:col-span-6 bg-white dark:bg-[#0E1525] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 lg:p-9 shadow-sm flex flex-col justify-between gap-6">
-            <div className="space-y-5">
+          {/* 50% Split: Open Architectural Form Half */}
+          <div className="lg:col-span-6 p-6 sm:p-8 lg:p-11 flex flex-col justify-center">
+            <div className="space-y-6">
               {topSlot}
               <div className="space-y-1.5 border-b border-slate-100 dark:border-slate-800 pb-5">
                 <h1
                   onClick={handleSecretPortalTap}
-                  className="font-display text-2xl sm:text-[1.7rem] font-bold text-slate-950 dark:text-white"
+                  className="font-display text-2xl sm:text-[1.75rem] font-bold text-slate-950 dark:text-white tracking-tight"
                 >
                   {title}
                 </h1>
@@ -315,7 +312,11 @@ export function LoginPage({ onNavigate }: { onNavigate: (r: AppRoute) => void })
       );
       onNavigate(res.user.role === 'admin' ? 'admin' : 'dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : isAr ? 'تعذر تسجيل الدخول' : 'Login failed');
+      setError(
+        err instanceof Error
+          ? err.message
+          : pickDialect(dialect, 'تعذر تسجيل الدخول', 'حصلت مشكلة أثناء تسجيل الدخول', 'Login failed')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -568,7 +569,11 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
         'success'
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : isAr ? 'فشل رفع الصورة' : 'Upload failed');
+      setError(
+        err instanceof Error
+          ? err.message
+          : pickDialect(dialect, 'فشل رفع الصورة', 'حصلت مشكلة في رفع الصورة', 'Upload failed')
+      );
     } finally {
       setUploadingId(false);
     }
@@ -748,7 +753,11 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
       );
       onNavigate('dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : isAr ? 'فشل إرسال الطلب' : 'Registration failed');
+      setError(
+        err instanceof Error
+          ? err.message
+          : pickDialect(dialect, 'فشل إرسال الطلب', 'حصلت مشكلة أثناء إرسال الطلب', 'Registration failed')
+      );
       loadChallenge();
       setChallengeAnswer('');
     } finally {
@@ -786,8 +795,8 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
       onNavigate={onNavigate}
       topSlot={<AuthPortalSwitcher active="register" onNavigate={onNavigate} />}
     >
-      {/* Clean 3-Step Interactive Progress Bar */}
-      <nav aria-label="Registration steps" className="grid grid-cols-3 gap-2">
+      {/* Clean Hairline 3-Step Interactive Progress Ledger */}
+      <nav aria-label="Registration steps" className="grid grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden bg-slate-50/60 dark:bg-slate-900/50">
         {stepsMeta.map((s) => {
           const isCurrent = step === s.num;
           const isDone =
@@ -798,12 +807,12 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
               key={s.num}
               type="button"
               onClick={() => goToStep(s.num)}
-              className={`text-start p-2.5 rounded-xl border transition-all ${
+              className={`text-start px-3 py-2.5 transition-colors border-b-2 ${
                 isCurrent
-                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 dark:border-blue-500 text-slate-950 dark:text-white'
+                  ? 'border-b-blue-700 dark:border-b-blue-400 bg-white dark:bg-[#0D1526] text-slate-950 dark:text-white'
                   : isDone
-                  ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-300'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900'
+                  ? 'border-b-emerald-600 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300'
+                  : 'border-b-transparent text-slate-500 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900'
               }`}
             >
               <div className="flex items-center justify-between gap-1 text-[11px] font-mono tabular-nums">
@@ -876,14 +885,17 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                   }`}
                 >
                   <span>
-                    {isAr
-                      ? `الأسماء العربية الصحيحة: ${Math.min(arabicWords.length, 4)} من 4`
-                      : `Arabic name segments: ${Math.min(arabicWords.length, 4)} of 4`}
+                    {pickDialect(
+                      dialect,
+                      `الأسماء العربية الصحيحة: ${Math.min(arabicWords.length, 4)} من 4`,
+                      `مقاطع الاسم العربي: ${Math.min(arabicWords.length, 4)} من 4`,
+                      `Arabic name segments: ${Math.min(arabicWords.length, 4)} of 4`
+                    )}
                   </span>
                   {isNameValid && (
                     <span className="inline-flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{isAr ? 'مكتمل' : 'Complete'}</span>
+                      <span>{pickDialect(dialect, 'مكتمل', 'تمام كده', 'Complete')}</span>
                     </span>
                   )}
                 </div>
@@ -941,7 +953,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                     required
                     value={institution}
                     onChange={(e) => setInstitution(e.target.value)}
-                    placeholder={isAr ? 'جامعة القاهرة / مدرسة النور الثانوية' : 'Cairo University'}
+                    placeholder={pickDialect(dialect, 'جامعة القاهرة / مدرسة النور الثانوية', 'اسم المدرسة أو الجامعة', 'Cairo University')}
                     className="w-full ps-10 pe-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>
@@ -959,7 +971,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                     required
                     value={specialization}
                     onChange={(e) => setSpecialization(e.target.value)}
-                    placeholder={isAr ? 'الفيزياء / الرياضيات / اللغة العربية' : 'Physics / Mathematics'}
+                    placeholder={pickDialect(dialect, 'الفيزياء / الرياضيات / اللغة العربية', 'مثلاً: الفيزياء أو الرياضيات', 'Physics / Mathematics')}
                     className="w-full ps-10 pe-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>
@@ -1053,19 +1065,19 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                   <span className={pwdHasMin ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
                     {pwdHasMin ? '✓ ' : ''}
-                    {isAr ? '8+ أحرف' : '8+ chars'}
+                    {pickDialect(dialect, '8+ أحرف', '8+ خانات', '8+ chars')}
                   </span>
                   <span className={pwdHasCase ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
                     {pwdHasCase ? '✓ ' : ''}
-                    {isAr ? 'أحرف كبيرة وصغيرة' : 'Upper & lower'}
+                    {pickDialect(dialect, 'أحرف كبيرة وصغيرة', 'حرف كبير وصغير', 'Upper & lower')}
                   </span>
                   <span className={pwdHasNum ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
                     {pwdHasNum ? '✓ ' : ''}
-                    {isAr ? 'أرقام' : 'Number'}
+                    {pickDialect(dialect, 'أرقام', 'رقم', 'Number')}
                   </span>
                   <span className={pwdHasSym ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
                     {pwdHasSym ? '✓ ' : ''}
-                    {isAr ? 'رمز خاص' : 'Symbol'}
+                    {pickDialect(dialect, 'رمز خاص', 'رمز خاص', 'Symbol')}
                   </span>
                 </div>
               </div>
@@ -1150,7 +1162,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                   className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loadingChallenge ? 'animate-spin' : ''}`} />
-                  <span>{isAr ? 'تبديل السؤال' : 'New Challenge'}</span>
+                  <span>{pickDialect(dialect, 'تبديل السؤال', 'تغيير المسألة', 'New Challenge')}</span>
                 </button>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -1168,7 +1180,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                   dir="ltr"
                   value={challengeAnswer}
                   onChange={(e) => setChallengeAnswer(e.target.value)}
-                  placeholder={isAr ? 'اكتب ناتج الجمع هنا' : 'Enter numeric answer'}
+                  placeholder={pickDialect(dialect, 'اكتب ناتج الجمع هنا', 'اكتب الناتج هنا', 'Enter numeric answer')}
                   className="flex-1 px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
                 />
               </div>
@@ -1214,7 +1226,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                   <div className="space-y-0.5">
                     <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                       {uploadingId
-                        ? isAr ? 'جاري رفع الصورة والتحقق منها...' : 'Uploading and verifying image...'
+                        ? pickDialect(dialect, 'جاري رفع الصورة والتحقق منها...', 'جاري رفع الصورة ومراجعتها...', 'Uploading and verifying image...')
                         : pickDialect(
                             dialect,
                             'اسحب الصورة إلى هنا أو اضغط للاختيار من جهازك',
@@ -1223,7 +1235,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                           )}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {isAr ? 'PNG أو JPEG أو WEBP · بحد أقصى 5 ميجابايت' : 'PNG, JPEG, or WEBP · Max 5 MB'}
+                      {pickDialect(dialect, 'PNG أو JPEG أو WEBP · بحد أقصى 5 ميجابايت', 'صيغة PNG أو JPEG أو WEBP · حتى 5 ميجا', 'PNG, JPEG, or WEBP · Max 5 MB')}
                     </div>
                   </div>
                   <input
@@ -1246,7 +1258,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                     <div className="min-w-0 space-y-0.5">
                       <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
-                        <span>{isAr ? 'تم رفع الصورة وفحصها بنجاح' : 'Photo uploaded and verified'}</span>
+                        <span>{pickDialect(dialect, 'تم رفع الصورة وفحصها بنجاح', 'اترفعت الصورة واتأكدنا منها', 'Photo uploaded and verified')}</span>
                       </div>
                       {(idFileName || idFileSizeKb > 0) && (
                         <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate tabular-nums">
@@ -1259,7 +1271,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
 
                   <div className="flex items-center gap-2 shrink-0">
                     <label className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
-                      <span>{isAr ? 'تغيير' : 'Replace'}</span>
+                      <span>{pickDialect(dialect, 'تغيير', 'تبديل', 'Replace')}</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -1276,7 +1288,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                         setIdFileSizeKb(0);
                       }}
                       className="p-1.5 rounded-lg border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
-                      aria-label={isAr ? 'إزالة الصورة' : 'Remove photo'}
+                      aria-label={pickDialect(dialect, 'إزالة الصورة', 'حذف الصورة', 'Remove photo')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1352,8 +1364,7 @@ function generateRandomTag(bytesLen = 4): string {
 }
 
 export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) => void }) {
-  const { language, apiFetch, setAuthToken, setUser, refreshBootstrap, notify } = useApp();
-  const isAr = language === 'ar';
+  const { dialect, apiFetch, setAuthToken, setUser, refreshBootstrap, notify } = useApp();
   const [fullName, setFullName] = useState('مدير منصة Exam Store');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -1378,9 +1389,12 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
     setShowPassword(true);
     setError('');
     notify(
-      isAr
-        ? 'تم توليد بريد إدارة (غير .com) وكلمة مرور فائقة القوة — انسخهما واحفظهما في مكان آمن!'
-        : 'Generated hardened non-.com email & 20-char password — save them securely!',
+      pickDialect(
+        dialect,
+        'تم توليد بريد إدارة (غير .com) وكلمة مرور فائقة القوة — انسخهما واحفظهما في مكان آمن!',
+        'تم توليد إيميل إدارة وباسورد قوي جداً — انسخهم واحفظهم!',
+        'Generated hardened non-.com email & 20-char password — save them securely!'
+      ),
       'info'
     );
   };
@@ -1389,9 +1403,9 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
     if (!email || !password) return;
     try {
       await navigator.clipboard.writeText(`Admin Email: ${email}\nAdmin Password: ${password}`);
-      notify(isAr ? 'تم نسخ بيانات الإدارة إلى الحافظة' : 'Admin credentials copied', 'success');
+      notify(pickDialect(dialect, 'تم نسخ بيانات الإدارة إلى الحافظة', 'تم نسخ بيانات الإدارة', 'Admin credentials copied'), 'success');
     } catch {
-      notify(isAr ? 'تعذر النسخ التلقائي — انسخ الحقول يدوياً' : 'Copy manually from the fields', 'error');
+      notify(pickDialect(dialect, 'تعذر النسخ التلقائي — انسخ الحقول يدوياً', 'انسخ البيانات من الخانات يدوياً', 'Copy manually from the fields'), 'error');
     }
   };
 
@@ -1400,17 +1414,23 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
     setError('');
     if (!isNonCom) {
       setError(
-        isAr
-          ? 'لأسباب أمنية، لا يُسمح بنهاية .com لحساب الإدارة. استخدم نطاقاً مثل .academy أو .org أو .net.'
-          : 'Admin email cannot end in .com. Please use .academy, .org, .net, etc.'
+        pickDialect(
+          dialect,
+          'لأسباب أمنية، لا يُسمح بنهاية .com لحساب الإدارة. استخدم نطاقاً مثل .academy أو .org أو .net.',
+          'ممنوع استخدام .com لحساب الإدارة — استخدم .academy أو .org.',
+          'Admin email cannot end in .com. Please use .academy, .org, .net, etc.'
+        )
       );
       return;
     }
     if (!isStrongPwd) {
       setError(
-        isAr
-          ? 'كلمة مرور الإدارة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.'
-          : 'Admin password must be at least 12 chars with uppercase, lowercase, number, and symbol.'
+        pickDialect(
+          dialect,
+          'كلمة مرور الإدارة يجب أن تكون 12 حرفاً على الأقل وتحتوي أحرفاً كبيرة وصغيرة وأرقاماً ورموزاً خاصة.',
+          'كلمة مرور الإدارة لازم تكون 12 خانة على الأقل وتجمع بين حروف كبيرة وصغيرة وأرقام ورموز.',
+          'Admin password must be at least 12 chars with uppercase, lowercase, number, and symbol.'
+        )
       );
       return;
     }
@@ -1423,7 +1443,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
       setAuthToken(res.token);
       setUser(res.user);
       await refreshBootstrap();
-      notify(isAr ? 'تم تفعيل حساب الإدارة بنجاح' : 'Administrator account configured', 'success');
+      notify(pickDialect(dialect, 'تم تفعيل حساب الإدارة بنجاح', 'اتفعّل حساب الإدارة بنجاح', 'Administrator account configured'), 'success');
       onNavigate('admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Setup failed');
@@ -1434,24 +1454,28 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
 
   return (
     <AuthShell
-      title={isAr ? 'إعداد حساب الإدارة الأولي المحصّن' : 'Hardened First-Run Administrator Setup'}
-      subtitle={
-        isAr
-          ? 'عيّن بريداً إدارياً بغير نهاية (.com) وكلمة مرور فائقة القوة. يُقفل هذا المسار تلقائياً فور التفعيل.'
-          : 'Configure a non-.com administrator email and high-entropy password. This route locks permanently once claimed.'
-      }
+      title={pickDialect(dialect, 'إعداد حساب الإدارة الأولي المحصّن', 'تجهيز حساب الإدارة الأول', 'Hardened First-Run Administrator Setup')}
+      subtitle={pickDialect(
+        dialect,
+        'عيّن بريداً إدارياً بغير نهاية (.com) وكلمة مرور فائقة القوة. يُقفل هذا المسار تلقائياً فور التفعيل.',
+        'حدد إيميل إداري مش منتهي بـ (.com) وباسورد قوي، والمسار بيتقفل لوحده بعد التفعيل.',
+        'Configure a non-.com administrator email and high-entropy password. This route locks permanently once claimed.'
+      )}
       onNavigate={onNavigate}
     >
       <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-blue-900 dark:text-blue-200">
           <div className="font-bold flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-            <span>{isAr ? 'توليد فوري لبيانات إدارة صعبة الاختراق' : 'Instant High-Entropy Credential Generator'}</span>
+            <span>{pickDialect(dialect, 'توليد فوري لبيانات إدارة صعبة الاختراق', 'توليد سريع لحساب إدارة محصّن', 'Instant High-Entropy Credential Generator')}</span>
           </div>
           <div className="mt-0.5 text-[11px] opacity-85">
-            {isAr
-              ? 'ينشئ بريداً بنطاق .academy (غير .com) وكلمة مرور عشوائية من 20 خانة مشفّرة.'
-              : 'Generates a .academy email (non-.com) and a random 20-character mixed password.'}
+            {pickDialect(
+              dialect,
+              'ينشئ بريداً بنطاق .academy (غير .com) وكلمة مرور عشوائية من 20 خانة مشفّرة.',
+              'بيعملك إيميل بنطاق .academy وباسورد عشوائي من 20 خانة.',
+              'Generates a .academy email (non-.com) and a random 20-character mixed password.'
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -1461,7 +1485,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isAr ? 'توليد حساب صعب' : 'Generate Strong'}</span>
+            <span>{pickDialect(dialect, 'توليد حساب صعب', 'توليد بيانات قوية', 'Generate Strong')}</span>
           </button>
           {email && password && (
             <button
@@ -1470,7 +1494,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200 text-xs font-semibold hover:bg-blue-100 dark:hover:bg-blue-900/40"
             >
               <Copy className="w-3.5 h-3.5" />
-              <span>{isAr ? 'نسخ' : 'Copy'}</span>
+              <span>{pickDialect(dialect, 'نسخ', 'نسخ', 'Copy')}</span>
             </button>
           )}
         </div>
@@ -1483,7 +1507,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
       )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="block text-sm font-medium">{isAr ? 'اسم المدير' : 'Admin Name'}</label>
+          <label className="block text-sm font-medium">{pickDialect(dialect, 'اسم المدير', 'اسم مسؤول النظام', 'Admin Name')}</label>
           <input
             type="text"
             required
@@ -1494,7 +1518,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
         </div>
         <div className="space-y-1.5">
           <label className="block text-sm font-medium">
-            {isAr ? 'بريد الإدارة (بدون .com)' : 'Admin Email (non-.com required)'}
+            {pickDialect(dialect, 'بريد الإدارة (بدون .com)', 'إيميل الإدارة (غير .com)', 'Admin Email (non-.com required)')}
           </label>
           <input
             type="email"
@@ -1508,14 +1532,14 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
           {email && (
             <div className={`text-[11px] font-semibold ${isNonCom ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
               {isNonCom
-                ? isAr ? '✓ بريد إداري متوافق (لا ينتهي بـ .com)' : '✓ Valid non-.com admin domain'
-                : isAr ? '✗ ممنوع استخدام .com — استبدله بنطاق مثل .academy أو .org أو .net' : '✗ .com is blocked — use .academy, .org, or .net'}
+                ? pickDialect(dialect, '✓ بريد إداري متوافق (لا ينتهي بـ .com)', '✓ إيميل متوافق ومسموح', '✓ Valid non-.com admin domain')
+                : pickDialect(dialect, '✗ ممنوع استخدام .com — استبدله بنطاق مثل .academy أو .org أو .net', '✗ .com مرفوض — استخدم .academy أو .org', '✗ .com is blocked — use .academy, .org, or .net')}
             </div>
           )}
         </div>
         <div className="space-y-1.5">
           <label className="block text-sm font-medium">
-            {isAr ? 'كلمة مرور فائقة القوة (12+ خانة مختلطة)' : 'High-Entropy Password (12+ mixed chars)'}
+            {pickDialect(dialect, 'كلمة مرور فائقة القوة (12+ خانة مختلطة)', 'كلمة مرور قوية (12+ خانة)', 'High-Entropy Password (12+ mixed chars)')}
           </label>
           <div className="relative">
             <input
@@ -1538,11 +1562,11 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1 text-[11px]">
             {[
-              [hasMinLen, isAr ? '12+ خانة' : '12+ chars'],
-              [hasUpper, isAr ? 'حرف كبير' : 'Uppercase'],
-              [hasLower, isAr ? 'حرف صغير' : 'Lowercase'],
-              [hasDigit, isAr ? 'أرقام' : 'Digit'],
-              [hasSymbol, isAr ? 'رمز خاص' : 'Symbol'],
+              [hasMinLen, pickDialect(dialect, '12+ خانة', '12+ خانة', '12+ chars')],
+              [hasUpper, pickDialect(dialect, 'حرف كبير', 'حرف كبير', 'Uppercase')],
+              [hasLower, pickDialect(dialect, 'حرف صغير', 'حرف صغير', 'Lowercase')],
+              [hasDigit, pickDialect(dialect, 'أرقام', 'رقم', 'Digit')],
+              [hasSymbol, pickDialect(dialect, 'رمز خاص', 'رمز خاص', 'Symbol')],
             ].map(([ok, label], i) => (
               <div
                 key={i}
@@ -1563,7 +1587,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
           disabled={submitting}
           className="w-full py-3 text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
         >
-          {submitting ? '...' : isAr ? 'حفظ وتفعيل حساب الإدارة المحصّن' : 'Claim Hardened Administrator Account'}
+          {submitting ? '...' : pickDialect(dialect, 'حفظ وتفعيل حساب الإدارة المحصّن', 'حفظ وتفعيل حساب الإدارة', 'Claim Hardened Administrator Account')}
         </button>
       </form>
     </AuthShell>
@@ -1577,8 +1601,7 @@ export function ResetPasswordPage({
   onNavigate: (r: AppRoute) => void;
   initialRecoveryToken?: string;
 }) {
-  const { language, dialect, apiFetch, notify } = useApp();
-  const isAr = language === 'ar';
+  const { dialect, apiFetch, notify } = useApp();
   const [step, setStep] = useState<'request' | 'email_link_sent' | 'confirm' | 'token_reset' | 'done'>(() =>
     initialRecoveryToken ? 'token_reset' : 'request'
   );
@@ -1639,7 +1662,7 @@ export function ResetPasswordPage({
       });
       setInfoMsg(res.message);
       setStep('done');
-      notify(isAr ? 'تم تعيين كلمة المرور الجديدة بنجاح' : 'Password updated successfully', 'success');
+      notify(pickDialect(dialect, 'تم تعيين كلمة المرور الجديدة بنجاح', 'اتعملت كلمة المرور الجديدة بنجاح', 'Password updated successfully'), 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification failed');
     } finally {
@@ -1651,11 +1674,11 @@ export function ResetPasswordPage({
     e.preventDefault();
     setError('');
     if (newPassword.length < 8) {
-      setError(isAr ? 'كلمة المرور الجديدة يجب أن تكون 8 أحرف فأكثر.' : 'Password must be at least 8 characters.');
+      setError(pickDialect(dialect, 'كلمة المرور الجديدة يجب أن تكون 8 أحرف فأكثر.', 'كلمة المرور الجديدة لازم تكون 8 خانات فأكثر.', 'Password must be at least 8 characters.'));
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setError(isAr ? 'كلمة المرور وتأكيدها غير متطابقتين.' : 'Passwords do not match.');
+      setError(pickDialect(dialect, 'كلمة المرور وتأكيدها غير متطابقتين.', 'كلمتا المرور مش متطابقتين.', 'Passwords do not match.'));
       return;
     }
     setBusy(true);
@@ -1666,7 +1689,7 @@ export function ResetPasswordPage({
       });
       setInfoMsg(res.message);
       setStep('done');
-      notify(isAr ? 'تم تعيين كلمة المرور الجديدة بنجاح' : 'Password updated successfully', 'success');
+      notify(pickDialect(dialect, 'تم تعيين كلمة المرور الجديدة بنجاح', 'اتعملت كلمة المرور الجديدة بنجاح', 'Password updated successfully'), 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Recovery failed');
     } finally {
@@ -1716,13 +1739,16 @@ export function ResetPasswordPage({
           <div className="p-5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 space-y-2.5 text-sm text-blue-950 dark:text-blue-100">
             <div className="flex items-center gap-2 font-bold">
               <Mail className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
-              <span>{isAr ? 'تحقق من صندوق بريدك الإلكتروني' : 'Check Your Email Inbox'}</span>
+              <span>{pickDialect(dialect, 'تحقق من صندوق بريدك الإلكتروني', 'افتح صندوق بريدك الإلكتروني', 'Check Your Email Inbox')}</span>
             </div>
             <p className="text-xs leading-relaxed opacity-90">{infoMsg}</p>
             <p className="text-[11px] opacity-75">
-              {isAr
-                ? 'افتح الرسالة واضغط على رابط تعيين كلمة المرور، وسيتم توجيهك لإدخال كلمة مرور جديدة مباشرة.'
-                : 'Open the recovery email and follow the secure link to set a new password.'}
+              {pickDialect(
+                dialect,
+                'افتح الرسالة واضغط على رابط تعيين كلمة المرور، وسيتم توجيهك لإدخال كلمة مرور جديدة مباشرة.',
+                'افتح الرسالة واضغط على الرابط عشان تكتب كلمة مرور جديدة.',
+                'Open the recovery email and follow the secure link to set a new password.'
+              )}
             </p>
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -1734,14 +1760,14 @@ export function ResetPasswordPage({
               }}
               className="text-xs text-slate-600 dark:text-slate-400 hover:underline"
             >
-              {isAr ? 'تجربة بريد إلكتروني آخر' : 'Try another email'}
+              {pickDialect(dialect, 'تجربة بريد إلكتروني آخر', 'جرب إيميل تاني', 'Try another email')}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('login')}
               className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white"
             >
-              {isAr ? 'العودة لتسجيل الدخول' : 'Back to Sign In'}
+              {pickDialect(dialect, 'العودة لتسجيل الدخول', 'رجوع لتسجيل الدخول', 'Back to Sign In')}
             </button>
           </div>
         </div>
@@ -1781,7 +1807,7 @@ export function ResetPasswordPage({
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap"
             >
               <Mail className="w-4 h-4" />
-              <span>{busy ? '...' : isAr ? 'إرسال رابط / رمز الاستعادة' : 'Send Recovery'}</span>
+              <span>{busy ? '...' : pickDialect(dialect, 'إرسال رابط الاستعادة', 'إرسال رابط الاستعادة', 'Send Recovery')}</span>
             </button>
           </div>
         </form>
@@ -1798,15 +1824,18 @@ export function ResetPasswordPage({
                 </div>
                 {!emailConfigured && (
                   <div className="text-amber-700 dark:text-amber-400">
-                    {isAr
-                      ? 'ملاحظة: خدمة إرسال البريد غير مفعّلة في هذا الخادم حالياً؛ تواصل مع الدعم الفني عند الحاجة.'
-                      : 'Note: Automated email delivery is not configured on this instance yet.'}
+                    {pickDialect(
+                      dialect,
+                      'ملاحظة: خدمة إرسال البريد غير مفعّلة في هذا الخادم حالياً؛ تواصل مع الدعم الفني عند الحاجة.',
+                      'ملحوظة: خدمة إرسال الإيميلات مش متفعلة حالياً على السيرفر ده؛ تواصل مع الإدارة.',
+                      'Note: Automated email delivery is not configured on this instance yet.'
+                    )}
                   </div>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium">{isAr ? 'رمز التحقق (6 أرقام)' : '6-Digit Verification Code'}</label>
+                <label className="block text-sm font-medium">{pickDialect(dialect, 'رمز التحقق (6 أرقام)', 'كود التأكيد (6 أرقام)', '6-Digit Verification Code')}</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1823,7 +1852,7 @@ export function ResetPasswordPage({
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium">{isAr ? 'كلمة المرور الجديدة (8 أحرف فأكثر)' : 'New Password (min 8 chars)'}</label>
+            <label className="block text-sm font-medium">{pickDialect(dialect, 'كلمة المرور الجديدة (8 أحرف فأكثر)', 'كلمة المرور الجديدة (8 خانات فأكثر)', 'New Password (min 8 chars)')}</label>
             <div className="relative">
               <input
                 type={showNewPassword ? 'text' : 'password'}
@@ -1847,7 +1876,7 @@ export function ResetPasswordPage({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium">{isAr ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'}</label>
+            <label className="block text-sm font-medium">{pickDialect(dialect, 'تأكيد كلمة المرور الجديدة', 'تأكيد كلمة المرور الجديدة', 'Confirm New Password')}</label>
             <div className="relative">
               <input
                 type={showConfirmPassword ? 'text' : 'password'}
@@ -1880,14 +1909,14 @@ export function ResetPasswordPage({
               }}
               className="text-xs text-slate-600 dark:text-slate-400 hover:underline"
             >
-              {isAr ? 'تغيير البريد أو طلب رابط جديد' : 'Change Email / Request Again'}
+              {pickDialect(dialect, 'تغيير البريد أو طلب رابط جديد', 'تغيير الإيميل أو طلب رابط تاني', 'Change Email / Request Again')}
             </button>
             <button
               type="submit"
               disabled={busy || (step === 'confirm' && otpCode.length !== 6)}
               className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap"
             >
-              {busy ? '...' : isAr ? 'تحديث كلمة المرور' : 'Update Password'}
+              {busy ? '...' : pickDialect(dialect, 'تحديث كلمة المرور', 'حفظ كلمة المرور الجديدة', 'Update Password')}
             </button>
           </div>
         </form>
@@ -1897,8 +1926,7 @@ export function ResetPasswordPage({
 }
 
 export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute) => void }) {
-  const { user, language, dialect, logout, refreshUser, apiFetch, notify } = useApp();
-  const isAr = language === 'ar';
+  const { user, dialect, logout, refreshUser, apiFetch, notify } = useApp();
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [sendBusy, setSendBusy] = useState(false);
@@ -1933,7 +1961,7 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
       });
       setVerifyCode('');
       await refreshUser();
-      notify(isAr ? 'تم تأكيد البريد الإلكتروني بنجاح' : 'Email verified successfully', 'success');
+      notify(pickDialect(dialect, 'تم تأكيد البريد الإلكتروني بنجاح', 'اتأكد البريد الإلكتروني بنجاح', 'Email verified successfully'), 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Verification failed', 'error');
     } finally {
@@ -1985,13 +2013,13 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
               <span aria-hidden="true">·</span>
               <span>
                 {user.emailVerified
-                  ? isAr ? 'البريد الإلكتروني مؤكّد' : 'Email verified'
-                  : isAr ? 'بانتظار تأكيد البريد' : 'Email unverified'}
+                  ? pickDialect(dialect, 'البريد الإلكتروني مؤكّد', 'الإيميل مؤكّد', 'Email verified')
+                  : pickDialect(dialect, 'بانتظار تأكيد البريد', 'مستني تأكيد الإيميل', 'Email unverified')}
               </span>
             </div>
             {user.statusReason && (
               <div className="pt-2 text-xs font-semibold">
-                {isAr ? 'السبب / الملاحظة:' : 'Review Note:'} {user.statusReason}
+                {pickDialect(dialect, 'السبب / الملاحظة:', 'السبب / الملاحظة:', 'Review Note:')} {user.statusReason}
               </div>
             )}
           </div>
@@ -2002,7 +2030,7 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Mail className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-                <span>{isAr ? 'تأكيد ملكية البريد الإلكتروني' : 'Verify Email Ownership'}</span>
+                <span>{pickDialect(dialect, 'تأكيد ملكية البريد الإلكتروني', 'تأكيد ملكية الإيميل', 'Verify Email Ownership')}</span>
               </div>
               <button
                 type="button"
@@ -2010,7 +2038,7 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
                 onClick={handleSendVerifyOtp}
                 className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-60"
               >
-                {sendBusy ? '...' : isAr ? 'إرسال / إعادة إرسال التأكيد' : 'Send / Resend Verification'}
+                {sendBusy ? '...' : pickDialect(dialect, 'إرسال / إعادة إرسال التأكيد', 'إرسال كود التأكيد', 'Send / Resend Verification')}
               </button>
             </div>
             {verifyHint && <p className="text-xs text-slate-600 dark:text-slate-400">{verifyHint}</p>}
@@ -2030,7 +2058,7 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
                 disabled={verifyBusy || verifyCode.length !== 6}
                 className="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-900 dark:bg-blue-700 text-white disabled:opacity-50 whitespace-nowrap"
               >
-                {verifyBusy ? '...' : isAr ? 'تأكيد البريد' : 'Verify Email'}
+                {verifyBusy ? '...' : pickDialect(dialect, 'تأكيد البريد', 'تأكيد الإيميل', 'Verify Email')}
               </button>
             </form>
           </div>
@@ -2043,7 +2071,7 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-blue-700 text-white hover:bg-blue-800 whitespace-nowrap"
           >
             <RefreshCw className="w-4 h-4" />
-            <span>{isAr ? 'تحديث حالة الطلب' : 'Refresh Approval Status'}</span>
+            <span>{pickDialect(dialect, 'تحديث حالة الطلب', 'تحديث حالة الطلب', 'Refresh Approval Status')}</span>
           </button>
           <button
             type="button"
@@ -2053,7 +2081,7 @@ export function AccountStatusGatePage({ onNavigate }: { onNavigate: (r: AppRoute
             }}
             className="px-4 py-2.5 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
           >
-            {isAr ? 'تسجيل الخروج' : 'Sign Out'}
+            {pickDialect(dialect, 'تسجيل الخروج', 'خروج', 'Sign Out')}
           </button>
         </div>
       </div>

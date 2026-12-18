@@ -1531,7 +1531,36 @@ function sanitizeSubQuestions(raw: unknown): SubQuestion[] | undefined {
       imagePlacement: sq?.imageUrl ? sanitizeMediaPlacement(sq?.imagePlacement) : undefined,
       marks: Number.isFinite(Number(sq?.marks)) ? Math.max(0.25, Math.min(500, Number(sq.marks))) : 1,
       options: sanitizeQuestionOptions(sq?.options),
+      lockOptionOrder: typeof sq?.lockOptionOrder === 'boolean' ? sq.lockOptionOrder : undefined,
       correctBoolean: typeof sq?.correctBoolean === 'boolean' ? sq.correctBoolean : undefined,
+      matchingPairs: Array.isArray(sq?.matchingPairs)
+        ? sq.matchingPairs.slice(0, 20).map((mp: { id?: unknown; promptHtml?: unknown; matchHtml?: unknown }, mIdx: number) => ({
+            id: sanitizePlainString(mp?.id, 40) || `mp_${mIdx + 1}`,
+            promptHtml: sanitizeRichHtmlServer(mp?.promptHtml || '', 4000),
+            matchHtml: sanitizeRichHtmlServer(mp?.matchHtml || '', 4000),
+          }))
+        : undefined,
+      orderingItems: Array.isArray(sq?.orderingItems)
+        ? sq.orderingItems.slice(0, 20).map((x: unknown) => sanitizePlainString(x, 300)).filter(Boolean)
+        : undefined,
+      classificationItems: Array.isArray(sq?.classificationItems)
+        ? sq.classificationItems.slice(0, 30).map((ci: { id?: unknown; itemHtml?: unknown; category?: unknown }, cIdx: number) => ({
+            id: sanitizePlainString(ci?.id, 40) || `ci_${cIdx + 1}`,
+            itemHtml: sanitizeRichHtmlServer(ci?.itemHtml || '', 4000),
+            category: sanitizePlainString(ci?.category, 80),
+          }))
+        : undefined,
+      wordBankWords: Array.isArray(sq?.wordBankWords)
+        ? sq.wordBankWords.slice(0, 24).map((w: unknown) => sanitizePlainString(w, 80)).filter(Boolean)
+        : undefined,
+      answerSpaceLines:
+        sq?.answerSpaceLines !== undefined && Number.isFinite(Number(sq.answerSpaceLines))
+          ? Math.max(0, Math.min(30, Math.round(Number(sq.answerSpaceLines))))
+          : undefined,
+      drawingBoxHeightMm:
+        sq?.drawingBoxHeightMm !== undefined && Number.isFinite(Number(sq.drawingBoxHeightMm))
+          ? Math.max(0, Math.min(200, Math.round(Number(sq.drawingBoxHeightMm))))
+          : undefined,
       modelAnswerHtml: sanitizeRichHtmlServer(sq?.modelAnswerHtml || '', 15000),
       rubricHtml: sq?.rubricHtml ? sanitizeRichHtmlServer(sq.rubricHtml, 8000) : undefined,
     };
@@ -1609,6 +1638,7 @@ export function sanitizeQuestionUpdates(body: Partial<Question>): Partial<Questi
     out.learningObjective = sanitizePlainString(body.learningObjective, 300);
   }
   if (body.options !== undefined) out.options = sanitizeQuestionOptions(body.options);
+  if (typeof body.lockOptionOrder === 'boolean') out.lockOptionOrder = body.lockOptionOrder;
   if (typeof body.correctBoolean === 'boolean') out.correctBoolean = body.correctBoolean;
   if (Array.isArray(body.matchingPairs)) {
     out.matchingPairs = body.matchingPairs.slice(0, 20).map((mp, idx) => ({

@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   CheckCircle2,
   CheckSquare,
   ClipboardPaste,
@@ -11,13 +13,16 @@ import {
   EyeOff,
   FolderPlus,
   ImagePlus,
+  Lock,
   Palette,
   Plus,
   Save,
   Search,
+  Shuffle,
   Sparkles,
   Table2,
   Trash2,
+  Unlock,
   Wand2,
   X,
 } from 'lucide-react';
@@ -35,7 +40,7 @@ import {
   resolveMediaScalePct,
   resolveQuestionImageSize,
 } from '../../lib/examEngine';
-import { BLOOM_LABELS, DIFFICULTY_LABELS, QUESTION_TYPES } from '../../i18n/translations';
+import { BLOOM_LABELS, DIFFICULTY_LABELS, pickDialect, QUESTION_TYPES } from '../../i18n/translations';
 import type {
   BloomLevel,
   ClassificationItem,
@@ -75,6 +80,13 @@ function createFreshMcqOptions(count: number): QuestionOption[] {
     textHtml: '',
     isCorrect: false,
   }));
+}
+
+function hasFixedOrderChoicePhrase(opts?: QuestionOption[]): boolean {
+  if (!opts || opts.length === 0) return false;
+  const pattern =
+    /(جميع ما سبق|كل ما سبق|كلّ ما سبق|لا شيء مما سبق|ليس أياً مما سبق|ليس ايا مما سبق|كلا من|كلاهما|الإجابتين|معاً|أ\s*[،,و]\s*ب|all of the above|all the above|none of the above|both [a-d1-4] and [a-d1-4]|both of the above|neither [a-d1-4] nor [a-d1-4])/i;
+  return opts.some((o) => pattern.test((o.textHtml || '').replace(/<[^>]+>/g, ' ').trim()));
 }
 
 const NO_RUBRIC_TYPES: QuestionType[] = ['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'];
@@ -164,7 +176,7 @@ export function QuestionEditorPage({
   onSaved,
   onSavedAndAddAnother,
 }: QuestionEditorPageProps) {
-  const { language, apiFetch, uploadImage, notify, user } = useApp();
+  const { language, dialect, apiFetch, uploadImage, notify, user } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
   const prefs = user?.preferences;
@@ -275,6 +287,9 @@ export function QuestionEditorPage({
 
   const [options, setOptions] = useState<QuestionOption[]>(
     initialQuestion?.options || createFreshMcqOptions(defaultMcqOptionCount)
+  );
+  const [lockOptionOrder, setLockOptionOrder] = useState<boolean>(
+    Boolean(initialQuestion?.lockOptionOrder)
   );
 
   const [correctBoolean, setCorrectBoolean] = useState<boolean>(
@@ -756,6 +771,7 @@ export function QuestionEditorPage({
       isCorrect: o.isCorrect,
     }));
     setOptions(nextOpts);
+    setLockOptionOrder(hasFixedOrderChoicePhrase(nextOpts));
     const markedOpts = nextOpts
       .map((opt, idx) => ({ opt, idx }))
       .filter(({ opt }) => opt.isCorrect);
@@ -821,6 +837,7 @@ export function QuestionEditorPage({
       language: qLang,
       tags: [],
       options: isMcq ? options : undefined,
+      lockOptionOrder: isMcq ? lockOptionOrder : undefined,
       correctBoolean: type === 'true_false' || type === 'true_false_justify' ? correctBoolean : undefined,
       matchingPairs: type === 'matching' ? matchingPairs : undefined,
       orderingItems: type === 'ordering' ? orderingItems : undefined,
@@ -877,6 +894,7 @@ export function QuestionEditorPage({
       qLang,
       isMcq,
       options,
+      lockOptionOrder,
       correctBoolean,
       matchingPairs,
       orderingItems,
@@ -1047,6 +1065,7 @@ export function QuestionEditorPage({
     setAttachedAlgebraScene(undefined);
     setAlgebraScalePct(55);
     setOptions(createFreshMcqOptions(defaultMcqOptionCount));
+    setLockOptionOrder(false);
     setCorrectBoolean(true);
     setMatchingPairs([
       { id: makeId('mp'), promptHtml: '', matchHtml: '' },
@@ -1146,6 +1165,7 @@ export function QuestionEditorPage({
         tags,
         learningObjective: learningObjective.trim() || undefined,
         options: isMcq ? options : undefined,
+        lockOptionOrder: isMcq ? lockOptionOrder : undefined,
         correctBoolean: type === 'true_false' || type === 'true_false_justify' ? correctBoolean : undefined,
         matchingPairs: type === 'matching' ? matchingPairs : undefined,
         orderingItems: type === 'ordering' ? orderingItems : undefined,
@@ -1217,32 +1237,37 @@ export function QuestionEditorPage({
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-16">
-      {/* Full-page sticky header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-3">
+      {/* Open Architectural Command Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
           >
             <BackIcon className="w-4 h-4" />
-            <span>{isAr ? 'رجوع' : 'Back'}</span>
+            <span>{pickDialect(dialect, 'رجوع', 'رجوع', 'Back')}</span>
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-950 dark:text-white">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
               {initialQuestion
-                ? isAr ? 'تحرير السؤال الأكاديمي' : 'Edit Academic Question'
-                : isAr ? 'إنشاء سؤال جديد في المنصة' : 'Create New Question'}
+                ? pickDialect(dialect, 'تحرير السؤال الأكاديمي', 'تعديل السؤال', 'Edit Academic Question')
+                : pickDialect(dialect, 'إنشاء سؤال جديد في المنصة', 'إضافة سؤال جديد', 'Create New Question')}
             </h1>
-            <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 tabular-nums">
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 tabular-nums mt-0.5">
               {exam && (
                 <span>
-                  {isAr ? 'مجلد الامتحان:' : 'Exam Folder:'} {exam.title}
+                  {pickDialect(dialect, 'مجلد الامتحان:', 'مجلد الامتحان:', 'Exam Folder:')} {exam.title}
                 </span>
               )}
               {sessionSavedCount > 0 && (
                 <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                  {isAr ? `· تم حفظ ${sessionSavedCount} أسئلة في هذه الجلسة` : `· ${sessionSavedCount} saved this session`}
+                  {pickDialect(
+                    dialect,
+                    `· تم حفظ ${sessionSavedCount} أسئلة في هذه الجلسة`,
+                    `· اتحفظ ${sessionSavedCount} أسئلة في الجلسة دي`,
+                    `· ${sessionSavedCount} saved this session`
+                  )}
                 </span>
               )}
             </div>
@@ -1253,100 +1278,101 @@ export function QuestionEditorPage({
           <button
             type="button"
             onClick={() => setPasteModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
           >
             <ClipboardPaste className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-            <span>{isAr ? 'لصق ذكي لسؤال اختياري' : 'Smart Paste MCQ'}</span>
+            <span>{pickDialect(dialect, 'لصق ذكي لسؤال اختياري', 'لصق ذكي لسؤال اختيارات', 'Smart Paste MCQ')}</span>
           </button>
           <button
             type="button"
             onClick={() => setShowLivePreview((p) => !p)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 transition-colors ${
               showLivePreview
                 ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
-                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {showLivePreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            <span>{isAr ? 'معاينة A4 حية' : 'Live A4 Preview'}</span>
+            <span>{pickDialect(dialect, 'معاينة A4 حية', 'معاينة A4 لايف', 'Live A4 Preview')}</span>
           </button>
           {!initialQuestion && onSavedAndAddAnother && (
             <button
               type="button"
               disabled={saving}
               onClick={() => submitQuestion(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
             >
               <Plus className="w-4 h-4" />
-              <span>{saving ? '...' : isAr ? 'حفظ وإضافة سؤال آخر' : 'Save & Add Another'}</span>
+              <span>{saving ? '...' : pickDialect(dialect, 'حفظ وإضافة سؤال آخر', 'احفظ وضيف سؤال تاني', 'Save & Add Another')}</span>
             </button>
           )}
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? '...' : isAr ? 'حفظ السؤال ونموذج الإجابة' : 'Save Question & Key'}</span>
+            <span>{saving ? '...' : pickDialect(dialect, 'حفظ السؤال ونموذج الإجابة', 'احفظ السؤال ومفتاح الإجابة', 'Save Question & Key')}</span>
           </button>
         </div>
       </div>
 
-      {/* Inline Pre-Save Readiness Strip */}
-      <div className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-4 text-xs">
-        <span className="font-bold text-slate-700 dark:text-slate-200">
-          {isAr ? 'تحقق الجاهزية:' : 'Readiness:'}
-        </span>
-        {!exam && !initialQuestion?.examId && (
-          <span className={`inline-flex items-center gap-1 font-medium ${hasBankSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-            {hasBankSelected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-            <span>{isAr ? 'بنك الأسئلة (إلزامي)' : 'Question Bank (Required)'}</span>
+      {/* Unified Architectural Readiness & 1-Click Blueprints Bar */}
+      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+        <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-slate-950/50 flex flex-wrap items-center gap-4 text-xs">
+          <span className="font-bold text-slate-700 dark:text-slate-200">
+            {pickDialect(dialect, 'تحقق الجاهزية:', 'جاهزية الحفظ:', 'Readiness:')}
           </span>
-        )}
-        <span className={`inline-flex items-center gap-1 font-medium ${hasStemContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-          {hasStemContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-          <span>{isAr ? 'رأس السؤال' : 'Question Stem'}</span>
-        </span>
-        {isMcq && (
-          <span className={`inline-flex items-center gap-1 font-medium ${hasMcqChoiceMarked ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-            {hasMcqChoiceMarked ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-            <span>{isAr ? 'تحديد الاختيار الصحيح' : 'Correct Option Marked'}</span>
+          {!exam && !initialQuestion?.examId && (
+            <span className={`inline-flex items-center gap-1 font-medium ${hasBankSelected ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+              {hasBankSelected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+              <span>{pickDialect(dialect, 'بنك الأسئلة (إلزامي)', 'بنك الأسئلة (مطلوب)', 'Question Bank (Required)')}</span>
+            </span>
+          )}
+          <span className={`inline-flex items-center gap-1 font-medium ${hasStemContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+            {hasStemContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+            <span>{pickDialect(dialect, 'رأس السؤال', 'نص السؤال', 'Question Stem')}</span>
           </span>
-        )}
-        <span className={`inline-flex items-center gap-1 font-medium ${hasModelAnsContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-          {hasModelAnsContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-          <span>{isAr ? 'نموذج الإجابة (إلزامي)' : 'Model Answer (Required)'}</span>
-        </span>
-      </div>
+          {isMcq && (
+            <span className={`inline-flex items-center gap-1 font-medium ${hasMcqChoiceMarked ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+              {hasMcqChoiceMarked ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+              <span>{pickDialect(dialect, 'تحديد الاختيار الصحيح', 'تحديد الإجابة الصح', 'Correct Option Marked')}</span>
+            </span>
+          )}
+          <span className={`inline-flex items-center gap-1 font-medium ${hasModelAnsContent ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+            {hasModelAnsContent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+            <span>{pickDialect(dialect, 'نموذج الإجابة (إلزامي)', 'نموذج الإجابة (مطلوب)', 'Model Answer (Required)')}</span>
+          </span>
+        </div>
 
-      {/* 1-Click Question Blueprints Bar */}
-      <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 me-1">
-          <Sparkles className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-          <span>{isAr ? 'قوالب تأليف بنقرة:' : '1-Click Blueprints:'}</span>
-        </span>
-        {[
-          { key: 'mcq4' as const, ar: 'اختيار من متعدد (4)', en: '4-Option MCQ' },
-          { key: 'tf_justify' as const, ar: 'صح/خطأ مع التعليل', en: 'T/F + Justification' },
-          { key: 'word_bank' as const, ar: 'أكمل من بنك الكلمات', en: 'Word Bank Fill' },
-          { key: 'sci_term' as const, ar: 'المصطلح العلمي', en: 'Scientific Term' },
-          { key: 'error_correct' as const, ar: 'صوّب ما تحته خط', en: 'Error Correction' },
-          { key: 'blank' as const, ar: 'أكمل الفراغ', en: 'Fill-in-Blank' },
-          { key: 'formal_proof' as const, ar: 'برهان هندسي رسمي', en: 'Formal Proof' },
-          { key: 'proof_lines' as const, ar: 'مسألة + أسطر ورسم', en: 'Problem + Lines' },
-          { key: 'passage2' as const, ar: 'قطعة فهم + فرعيان', en: 'Passage + 2 Sub' },
-          { key: 'table_fill' as const, ar: 'جدول إكمال تفاعلي', en: 'Interactive Table' },
-          { key: 'compare_table' as const, ar: 'جدول مقارنة', en: 'Comparison Table' },
-        ].map((bp) => (
-          <button
-            key={bp.key}
-            type="button"
-            onClick={() => applyBlueprint(bp.key)}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-600 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 transition-colors whitespace-nowrap shrink-0"
-          >
-            {isAr ? bp.ar : bp.en}
-          </button>
-        ))}
+        <div className="p-3.5 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 me-1">
+            <Sparkles className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+            <span>{pickDialect(dialect, 'قوالب تأليف بنقرة:', 'قوالب سريعة بضغطة:', '1-Click Blueprints:')}</span>
+          </span>
+          {[
+            { key: 'mcq4' as const, ar: 'اختيار من متعدد (4)', en: '4-Option MCQ' },
+            { key: 'tf_justify' as const, ar: 'صح/خطأ مع التعليل', en: 'T/F + Justification' },
+            { key: 'word_bank' as const, ar: 'أكمل من بنك الكلمات', en: 'Word Bank Fill' },
+            { key: 'sci_term' as const, ar: 'المصطلح العلمي', en: 'Scientific Term' },
+            { key: 'error_correct' as const, ar: 'صوّب ما تحته خط', en: 'Error Correction' },
+            { key: 'blank' as const, ar: 'أكمل الفراغ', en: 'Fill-in-Blank' },
+            { key: 'formal_proof' as const, ar: 'برهان هندسي رسمي', en: 'Formal Proof' },
+            { key: 'proof_lines' as const, ar: 'مسألة + أسطر ورسم', en: 'Problem + Lines' },
+            { key: 'passage2' as const, ar: 'قطعة فهم + فرعيان', en: 'Passage + 2 Sub' },
+            { key: 'table_fill' as const, ar: 'جدول إكمال تفاعلي', en: 'Interactive Table' },
+            { key: 'compare_table' as const, ar: 'جدول مقارنة', en: 'Comparison Table' },
+          ].map((bp) => (
+            <button
+              key={bp.key}
+              type="button"
+              onClick={() => applyBlueprint(bp.key)}
+              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-600 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 transition-colors whitespace-nowrap shrink-0"
+            >
+              {isAr ? bp.ar : bp.en}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Live A4 Paper Question Preview */}
@@ -1660,7 +1686,7 @@ export function QuestionEditorPage({
                       </div>
                       <span className="text-xs text-slate-600 tabular-nums shrink-0">[{sq.marks}]</span>
                     </div>
-                    {(sq.type === 'mcq_single' || sq.type === 'mcq_justify') && sq.options && (
+                    {(sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify') && sq.options && (
                       <div className="space-y-1 ps-4">
                         <div className="grid grid-cols-2 gap-1.5 text-xs">
                           {sq.options.map((so, soIdx) => (
@@ -1675,6 +1701,32 @@ export function QuestionEditorPage({
                             {qLang === 'ar' ? 'التعليل:' : 'Justification:'}
                           </div>
                         )}
+                      </div>
+                    )}
+                    {(sq.type === 'true_false' || sq.type === 'true_false_justify') && (
+                      <div className="ps-4 text-xs text-slate-700">
+                        {qLang === 'ar' ? '(   ) صح      (   ) خطأ' : '(   ) True      (   ) False'}
+                      </div>
+                    )}
+                    {sq.type === 'matching' && sq.matchingPairs && sq.matchingPairs.length > 0 && (
+                      <div className="ps-4 grid grid-cols-2 gap-2 text-xs border border-slate-300 p-1.5 rounded">
+                        <div className="space-y-0.5">
+                          {sq.matchingPairs.map((mp, mIdx) => (
+                            <div key={mp.id}>{mIdx + 1}. {mp.promptHtml.replace(/<[^>]+>/g, '')}</div>
+                          ))}
+                        </div>
+                        <div className="space-y-0.5">
+                          {sq.matchingPairs.map((mp, mIdx) => (
+                            <div key={mp.id}>({getOptionLabel(mIdx, qLang)}) {mp.matchHtml.replace(/<[^>]+>/g, '')}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {sq.type === 'ordering' && sq.orderingItems && sq.orderingItems.length > 0 && (
+                      <div className="ps-4 flex flex-wrap gap-1.5 text-xs">
+                        {sq.orderingItems.map((it, oIdx) => (
+                          <span key={oIdx} className="border border-slate-300 px-1.5 py-0.5 rounded">{it}</span>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -2954,6 +3006,91 @@ export function QuestionEditorPage({
             </button>
           </div>
 
+          {/* Per-Question Option Order Lock Control */}
+          <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+            <div className="flex items-start gap-2.5">
+              {lockOptionOrder ? (
+                <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+              ) : (
+                <Shuffle className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
+              )}
+              <div>
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {pickDialect(
+                    dialect,
+                    'ترتيب الاختيارات عند توليد النماذج المتعددة',
+                    'ترتيب الاختيارات جوه النماذج المختلفة',
+                    'Option Order Behavior in Multi-Form Generation'
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  {lockOptionOrder
+                    ? pickDialect(
+                        dialect,
+                        'مُثبَّت: ستبقى اختيارات هذا السؤال بنفس ترتيبها الحالي في جميع النماذج (مثالي لـ "جميع ما سبق" أو "كلا من أ و ب").',
+                        'متثبت: الاختيارات هتفضل بنفس ترتيبها ده في كل النماذج (ممتاز لأسئلة "جميع ما سبق" أو "كلا من أ و ب").',
+                        'Locked: Options preserve this exact order across all forms (ideal for "All of the above" / "Both A & B").'
+                      )
+                    : pickDialect(
+                        dialect,
+                        'مرن: يُسمح لمولّد النماذج بخلط ترتيب الاختيارات وإعادة تعيين رمز الإجابة تلقائياً.',
+                        'مرن: المولد يقدر يخلط ترتيب الاختيارات ويحدث رمز الإجابة تلقائي.',
+                        'Shuffleable: Version Generator may randomize choice order and auto-remap the answer key.'
+                      )}
+                </div>
+              </div>
+            </div>
+            <div className="inline-flex items-center p-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0 self-start lg:self-center">
+              <button
+                type="button"
+                onClick={() => setLockOptionOrder(false)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors whitespace-nowrap ${
+                  !lockOptionOrder
+                    ? 'bg-blue-700 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Unlock className="w-3.5 h-3.5" />
+                <span>{pickDialect(dialect, 'السماح بترتيب عشوائي', 'ترتيب عشوائي في النماذج', 'Allow Random Order')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLockOptionOrder(true)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors whitespace-nowrap ${
+                  lockOptionOrder
+                    ? 'bg-amber-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>{pickDialect(dialect, 'تثبيت الترتيب الحالي', 'تثبيت ترتيب الاختيارات', 'Lock Option Order')}</span>
+              </button>
+            </div>
+          </div>
+
+          {!lockOptionOrder && hasFixedOrderChoicePhrase(options) && (
+            <div className="px-3.5 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <span>
+                  {pickDialect(
+                    dialect,
+                    'تنبيه ذكي: يبدو أن أحد الاختيارات يعتمد على موضعه مثل («جميع ما سبق» أو «كلا من...»). يُنصح بتثبيت ترتيب الاختيارات لهذا السؤال.',
+                    'تنبيه ذكي: فيه اختيار زي («جميع ما سبق» أو «كلا من...») ماينفعش يتلخبط مكانه. يفضل تثبيت ترتيب الاختيارات.',
+                    'Smart Hint: An option like "All of the above" or "Both A & B" was detected. Locking option order is recommended.'
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLockOptionOrder(true)}
+                className="px-3 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold whitespace-nowrap"
+              >
+                {pickDialect(dialect, 'تثبيت الترتيب الآن', 'ثبّت الترتيب دلوقتي', 'Lock Order Now')}
+              </button>
+            </div>
+          )}
+
           {!hasMcqChoiceMarked && (
             <div className="px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -3402,168 +3539,630 @@ export function QuestionEditorPage({
 
       {isParentPassage && (
         <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold">
-                {isAr ? 'الأسئلة الفرعية التابعة للقطعة' : 'Nested Sub-Questions Linked to Passage'}
+                {pickDialect(
+                  dialect,
+                  'الأسئلة الفرعية التابعة للقطعة (كل الأنواع مدعومة)',
+                  'الأسئلة الفرعية التابعة للقطعة (اختياري، مقالي، توصيل، صح وغلط...)',
+                  'Nested Sub-Questions Linked to Passage (All Question Types)'
+                )}
               </h2>
-              <p className="text-xs text-slate-500">
-                {isAr
-                  ? 'تُكتب القطعة مرة واحدة بالأعلى وتبقى كل الأسئلة الفرعية مرتبطة بها عند توليد النماذج.'
-                  : 'Passage stays anchored above its sub-questions during version generation.'}
+              <p className="text-xs text-slate-500 mt-0.5">
+                {pickDialect(
+                  dialect,
+                  'تبقى القطعة ثابتة أعلى جميع أسئلتها دائماً؛ وعند توليد النماذج تترتب الفروع فيما بينها تحت القطعة فقط دون أن يسبق أي فرع نصَّ القطعة.',
+                  'القطعة هتفضل دايماً فوق أسئلتها، وفي النماذج الأسئلة الفرعية تترتب عشوائي بينها وبين بعضيها تحت القطعة بس.',
+                  'Passage stays anchored above its sub-questions; sub-questions can shuffle safely among themselves beneath the passage without ever preceding it.'
+                )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setSubQuestions((prev) => [
-                  ...prev,
-                  {
-                    id: makeId('sq'),
-                    type: 'short_essay',
-                    stemHtml: '',
-                    marks: 2,
-                    modelAnswerHtml: '',
-                  },
-                ])
-              }
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white"
-            >
-              + {isAr ? 'إضافة سؤال فرعي' : 'Add Sub-Question'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const totalSubMarks = subQuestions.reduce((acc, s) => acc + (Number(s.marks) || 0), 0);
+                  if (totalSubMarks > 0) setMarks(totalSubMarks);
+                  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                  const combined = subQuestions
+                    .map((s, idx) => {
+                      const plain = (s.modelAnswerHtml || '').replace(/<[^>]+>/g, ' ').trim();
+                      return `<p><strong>(${idx + 1})</strong> ${esc(plain || '-')}</p>`;
+                    })
+                    .join('');
+                  if (combined) setModelAnswerHtml(combined);
+                  notify(
+                    isAr
+                      ? `تم تحديث الدرجة الكلية للقطعة (${totalSubMarks}) وتجميع نموذج الإجابة`
+                      : `Synced total marks (${totalSubMarks}) & compiled model answer`,
+                    'success'
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                <span>{isAr ? 'مزامنة الدرجات والإجابة النموذجية' : 'Sync Total Marks & Key'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSubQuestions((prev) => [
+                    ...prev,
+                    {
+                      id: makeId('sq'),
+                      type: 'mcq_single',
+                      stemHtml: '',
+                      marks: 2,
+                      options: [
+                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                      ],
+                      modelAnswerHtml: '',
+                    },
+                  ])
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isAr ? 'إضافة سؤال فرعي' : 'Add Sub-Question'}</span>
+              </button>
+            </div>
           </div>
 
-          {subQuestions.map((sq, sIdx) => (
-            <div key={sq.id} className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold">
-                  {isAr ? `السؤال الفرعي ${sIdx + 1}` : `Sub-Question ${sIdx + 1}`}
-                </span>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={sq.type}
-                    onChange={(e) => {
-                      const nextType = e.target.value as SubQuestion['type'];
-                      setSubQuestions((prev) =>
-                        prev.map((x) =>
-                          x.id === sq.id
-                            ? {
-                                ...x,
-                                type: nextType,
-                                options:
-                                  (nextType === 'mcq_single' || nextType === 'mcq_justify') && !x.options
-                                    ? [
-                                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
-                                        { id: makeId('sqo'), textHtml: '', isCorrect: false },
-                                      ]
-                                    : x.options,
-                              }
-                            : x
-                        )
-                      );
-                    }}
-                    className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                  >
-                    <option value="mcq_single">{isAr ? 'اختيار من متعدد' : 'MCQ'}</option>
-                    <option value="mcq_justify">{isAr ? 'اختر مع التعليل' : 'MCQ + Justify'}</option>
-                    <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Essay'}</option>
-                    <option value="true_false">{isAr ? 'صح أم خطأ' : 'True/False'}</option>
-                  </select>
-                  <input
-                    type="number"
-                    min={0.5}
-                    step={0.5}
-                    value={sq.marks}
-                    onChange={(e) =>
-                      setSubQuestions((prev) =>
-                        prev.map((x) => (x.id === sq.id ? { ...x, marks: Number(e.target.value) } : x))
-                      )
-                    }
-                    className="w-16 px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
-                  />
-                  {subQuestions.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setSubQuestions((prev) => prev.filter((x) => x.id !== sq.id))}
-                      className="text-red-600 p-1"
+          {subQuestions.map((sq, sIdx) => {
+            const sqIsMcq = sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify';
+            const sqIsTf = sq.type === 'true_false' || sq.type === 'true_false_justify';
+            const sqHasFixedPhrase = sqIsMcq && hasFixedOrderChoicePhrase(sq.options);
+
+            const updateSq = (patch: Partial<SubQuestion>) => {
+              setSubQuestions((prev) => prev.map((x) => (x.id === sq.id ? { ...x, ...patch } : x)));
+            };
+
+            const moveSubQuestion = (dir: -1 | 1) => {
+              const target = sIdx + dir;
+              if (target < 0 || target >= subQuestions.length) return;
+              setSubQuestions((prev) => {
+                const copy = [...prev];
+                [copy[sIdx], copy[target]] = [copy[target], copy[sIdx]];
+                return copy;
+              });
+            };
+
+            return (
+              <div key={sq.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950/50 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-blue-700 text-white text-xs font-bold tabular-nums">
+                      {isAr ? `الفرع ${sIdx + 1}` : `Sub-Q ${sIdx + 1}`}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={sIdx === 0}
+                        onClick={() => moveSubQuestion(-1)}
+                        className="p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-35"
+                        title={isAr ? 'تحريك لأعلى' : 'Move Up'}
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sIdx === subQuestions.length - 1}
+                        onClick={() => moveSubQuestion(1)}
+                        className="p-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-35"
+                        title={isAr ? 'تحريك لأسفل' : 'Move Down'}
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={sq.type}
+                      onChange={(e) => {
+                        const nextType = e.target.value as SubQuestion['type'];
+                        const patch: Partial<SubQuestion> = { type: nextType };
+                        if ((nextType === 'mcq_single' || nextType === 'mcq_multi' || nextType === 'mcq_justify') && (!sq.options || sq.options.length < 2)) {
+                          patch.options = [
+                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                          ];
+                        }
+                        if ((nextType === 'true_false' || nextType === 'true_false_justify') && sq.correctBoolean === undefined) {
+                          patch.correctBoolean = true;
+                        }
+                        if (nextType === 'matching' && (!sq.matchingPairs || sq.matchingPairs.length === 0)) {
+                          patch.matchingPairs = [
+                            { id: makeId('sqmp'), promptHtml: '', matchHtml: '' },
+                            { id: makeId('sqmp'), promptHtml: '', matchHtml: '' },
+                          ];
+                        }
+                        if (nextType === 'ordering' && (!sq.orderingItems || sq.orderingItems.length === 0)) {
+                          patch.orderingItems = ['', '', ''];
+                        }
+                        if (nextType === 'classification' && (!sq.classificationItems || sq.classificationItems.length === 0)) {
+                          patch.classificationItems = [
+                            { id: makeId('sqci'), itemHtml: '', category: isAr ? 'المجموعة أ' : 'Group A' },
+                            { id: makeId('sqci'), itemHtml: '', category: isAr ? 'المجموعة ب' : 'Group B' },
+                          ];
+                        }
+                        if ((nextType === 'word_bank_fill' || nextType === 'cloze_passage') && (!sq.wordBankWords || sq.wordBankWords.length === 0)) {
+                          patch.wordBankWords = ['', '', '', ''];
+                        }
+                        updateSq(patch);
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <option value="mcq_single">{isAr ? 'اختيار من متعدد (مفرد)' : 'MCQ (Single)'}</option>
+                      <option value="mcq_multi">{isAr ? 'اختيار متعدد الإجابات' : 'MCQ (Multi)'}</option>
+                      <option value="mcq_justify">{isAr ? 'اختر مع التعليل' : 'MCQ + Justify'}</option>
+                      <option value="true_false">{isAr ? 'صح أم خطأ' : 'True / False'}</option>
+                      <option value="true_false_justify">{isAr ? 'صح أم خطأ مع التعليل' : 'True / False + Justify'}</option>
+                      <option value="short_answer">{isAr ? 'إجابة قصيرة / استخرج' : 'Short Answer / Extract'}</option>
+                      <option value="short_essay">{isAr ? 'مقالي قصير' : 'Short Essay'}</option>
+                      <option value="long_essay">{isAr ? 'مقالي تحليلي / شرح' : 'Long / Analytical Essay'}</option>
+                      <option value="fill_blank">{isAr ? 'أكمل الفراغ' : 'Fill in the Blank'}</option>
+                      <option value="word_bank_fill">{isAr ? 'بنك الكلمات' : 'Word Bank Fill'}</option>
+                      <option value="matching">{isAr ? 'التوصيل (العمود أ ↔ ب)' : 'Matching Pairs'}</option>
+                      <option value="ordering">{isAr ? 'الترتيب التسلسلي' : 'Ordering / Sequence'}</option>
+                      <option value="classification">{isAr ? 'التصنيف في مجموعات' : 'Classification'}</option>
+                      <option value="grammar_parsing">{isAr ? 'قواعد وإعراب' : 'Grammar / Parsing'}</option>
+                      <option value="translation">{isAr ? 'ترجمة' : 'Translation'}</option>
+                      <option value="scientific_term">{isAr ? 'المصطلح العلمي' : 'Scientific Term'}</option>
+                      <option value="cause_effect">{isAr ? 'علل / بم تفسر / ما النتائج' : 'Cause & Effect'}</option>
+                      <option value="error_correction">{isAr ? 'صوّب الخطأ' : 'Error Correction'}</option>
+                      <option value="math_problem">{isAr ? 'مسألة حسابية / تطبيقية' : 'Math / Applied Problem'}</option>
+                      <option value="proof_geometry">{isAr ? 'برهان / إثبات' : 'Formal Proof'}</option>
+                    </select>
+                    <label className="flex items-center gap-1 text-xs">
+                      <span className="text-slate-500">{isAr ? 'الدرجة:' : 'Pts:'}</span>
+                      <input
+                        type="number"
+                        min={0.25}
+                        step={0.5}
+                        value={sq.marks}
+                        onChange={(e) => updateSq({ marks: Number(e.target.value) || 0.5 })}
+                        className="w-16 px-2 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 tabular-nums"
+                      />
+                    </label>
+                    {subQuestions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setSubQuestions((prev) => prev.filter((x) => x.id !== sq.id))}
+                        className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950 p-1.5 rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  value={sq.stemHtml}
+                  onChange={(e) => updateSq({ stemHtml: e.target.value })}
+                  placeholder={isAr ? 'اكتب نص السؤال الفرعي...' : 'Sub-question prompt...'}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+
+                {/* Sub-Question: MCQ Options + Per-SubQuestion Shuffle Lock */}
+                {sqIsMcq && sq.options && (
+                  <div className="space-y-2.5 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-slate-700 dark:text-slate-200">
+                        {isAr ? 'اختيارات السؤال الفرعي:' : 'Sub-Question Options:'}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateSq({ lockOptionOrder: !sq.lockOptionOrder })}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold transition-colors ${
+                            sq.lockOptionOrder
+                              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                              : 'border-blue-300 dark:border-blue-700 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300'
+                          }`}
+                        >
+                          {sq.lockOptionOrder ? <Lock className="w-3 h-3" /> : <Shuffle className="w-3 h-3" />}
+                          <span>
+                            {sq.lockOptionOrder
+                              ? isAr ? 'الاختيارات مُثبّتة (لن تُخلط)' : 'Options Locked'
+                              : isAr ? 'يُسمح بترتيب عشوائي للاختيارات' : 'Shuffleable Options'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSq({
+                              options: [...(sq.options || []), { id: makeId('sqo'), textHtml: '', isCorrect: false }],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>{isAr ? 'اختيار' : 'Option'}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {!sq.lockOptionOrder && sqHasFixedPhrase && (
+                      <div className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+                        <span>
+                          {isAr
+                            ? 'رُصد خيار يعتمد على الترتيب (مثل: جميع ما سبق) — يُفضل تثبيت ترتيب الاختيارات.'
+                            : 'Detected order-sensitive choice (e.g. All of the above). Lock order recommended.'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateSq({ lockOptionOrder: true })}
+                          className="px-2 py-0.5 rounded bg-amber-600 text-white font-bold whitespace-nowrap"
+                        >
+                          {isAr ? 'تثبيت' : 'Lock'}
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {sq.options.map((opt, oIdx) => (
+                        <div key={opt.id} className="flex items-center gap-2">
+                          <input
+                            type={sq.type === 'mcq_multi' ? 'checkbox' : 'radio'}
+                            name={`sq_corr_${sq.id}`}
+                            checked={opt.isCorrect}
+                            onChange={() => {
+                              const nextOpts =
+                                sq.type === 'mcq_multi'
+                                  ? sq.options!.map((o) => (o.id === opt.id ? { ...o, isCorrect: !o.isCorrect } : o))
+                                  : sq.options!.map((o) => ({ ...o, isCorrect: o.id === opt.id }));
+                              const corrSummary = nextOpts
+                                .map((o, i) =>
+                                  o.isCorrect
+                                    ? `(${getOptionLabel(i, qLang)}) ${o.textHtml.replace(/<[^>]+>/g, '').trim()}`.trim()
+                                    : null
+                                )
+                                .filter(Boolean)
+                                .join(' — ');
+                              updateSq({
+                                options: nextOpts,
+                                modelAnswerHtml: corrSummary || sq.modelAnswerHtml,
+                              });
+                            }}
+                            className="accent-blue-700 shrink-0"
+                          />
+                          <span className="text-[11px] font-bold text-slate-500 shrink-0">
+                            ({getOptionLabel(oIdx, qLang)})
+                          </span>
+                          <input
+                            type="text"
+                            value={opt.textHtml}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const nextOpts = sq.options!.map((o) =>
+                                o.id === opt.id ? { ...o, textHtml: val } : o
+                              );
+                              const corrSummary = nextOpts
+                                .map((o, i) =>
+                                  o.isCorrect
+                                    ? `(${getOptionLabel(i, qLang)}) ${o.textHtml.replace(/<[^>]+>/g, '').trim()}`.trim()
+                                    : null
+                                )
+                                .filter(Boolean)
+                                .join(' — ');
+                              updateSq({
+                                options: nextOpts,
+                                ...(opt.isCorrect && corrSummary ? { modelAnswerHtml: corrSummary } : {}),
+                              });
+                            }}
+                            placeholder={`${isAr ? 'اختيار' : 'Option'} ${oIdx + 1}`}
+                            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                          />
+                          {sq.options!.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSq({
+                                  options: sq.options!.filter((o) => o.id !== opt.id),
+                                })
+                              }
+                              className="p-1 text-red-600 hover:bg-red-50 rounded shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Sub-Question: True / False */}
+                {sqIsTf && (
+                  <div className="flex flex-wrap items-center gap-5 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs">
+                    <span className="font-bold text-slate-700 dark:text-slate-200">
+                      {isAr ? 'الإجابة الصحيحة:' : 'Correct Answer:'}
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                      <input
+                        type="radio"
+                        name={`sq_tf_${sq.id}`}
+                        checked={sq.correctBoolean !== false}
+                        onChange={() =>
+                          updateSq({
+                            correctBoolean: true,
+                            modelAnswerHtml: qLang === 'en' ? 'True (✓)' : 'صح (✓)',
+                          })
+                        }
+                        className="accent-blue-700"
+                      />
+                      <span>{isAr ? 'صح (True)' : 'True'}</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                      <input
+                        type="radio"
+                        name={`sq_tf_${sq.id}`}
+                        checked={sq.correctBoolean === false}
+                        onChange={() =>
+                          updateSq({
+                            correctBoolean: false,
+                            modelAnswerHtml: qLang === 'en' ? 'False (✗)' : 'خطأ (✗)',
+                          })
+                        }
+                        className="accent-blue-700"
+                      />
+                      <span>{isAr ? 'خطأ (False)' : 'False'}</span>
+                    </label>
+                  </div>
+                )}
+
+                {/* Sub-Question: Matching */}
+                {sq.type === 'matching' && (
+                  <div className="space-y-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold">{isAr ? 'أزواج التوصيل (العمود أ ↔ العمود ب)' : 'Matching Pairs'}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSq({
+                            matchingPairs: [
+                              ...(sq.matchingPairs || []),
+                              { id: makeId('sqmp'), promptHtml: '', matchHtml: '' },
+                            ],
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-semibold"
+                      >
+                        + {isAr ? 'إضافة صف' : 'Add Pair'}
+                      </button>
+                    </div>
+                    {(sq.matchingPairs || []).map((mp, mIdx) => (
+                      <div key={mp.id} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                        <input
+                          type="text"
+                          value={mp.promptHtml}
+                          onChange={(e) =>
+                            updateSq({
+                              matchingPairs: (sq.matchingPairs || []).map((p) =>
+                                p.id === mp.id ? { ...p, promptHtml: e.target.value } : p
+                              ),
+                            })
+                          }
+                          placeholder={`${isAr ? 'العمود أ' : 'Col A'} #${mIdx + 1}`}
+                          className="px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={mp.matchHtml}
+                            onChange={(e) =>
+                              updateSq({
+                                matchingPairs: (sq.matchingPairs || []).map((p) =>
+                                  p.id === mp.id ? { ...p, matchHtml: e.target.value } : p
+                                ),
+                              })
+                            }
+                            placeholder={`${isAr ? 'المطابق بالعمود ب' : 'Col B Match'} #${mIdx + 1}`}
+                            className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                          />
+                          {(sq.matchingPairs || []).length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSq({
+                                  matchingPairs: (sq.matchingPairs || []).filter((p) => p.id !== mp.id),
+                                })
+                              }
+                              className="p-1 text-red-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Sub-Question: Ordering */}
+                {sq.type === 'ordering' && (
+                  <div className="space-y-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold">{isAr ? 'عناصر الترتيب الصحيح' : 'Sequence Items'}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateSq({ orderingItems: [...(sq.orderingItems || []), ''] })}
+                        className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-semibold"
+                      >
+                        + {isAr ? 'عنصر' : 'Step'}
+                      </button>
+                    </div>
+                    {(sq.orderingItems || []).map((item, oIdx) => (
+                      <div key={oIdx} className="flex items-center gap-2">
+                        <span className="text-xs font-bold tabular-nums w-5">{oIdx + 1}.</span>
+                        <input
+                          type="text"
+                          value={item}
+                          onChange={(e) =>
+                            updateSq({
+                              orderingItems: (sq.orderingItems || []).map((it, idx) =>
+                                idx === oIdx ? e.target.value : it
+                              ),
+                            })
+                          }
+                          placeholder={`${isAr ? 'الخطوة' : 'Step'} ${oIdx + 1}`}
+                          className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                        {(sq.orderingItems || []).length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSq({
+                                orderingItems: (sq.orderingItems || []).filter((_, idx) => idx !== oIdx),
+                              })
+                            }
+                            className="p-1 text-red-600"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Sub-Question: Classification */}
+                {sq.type === 'classification' && (
+                  <div className="space-y-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold">{isAr ? 'عناصر التصنيف والفئات' : 'Classification Items'}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSq({
+                            classificationItems: [
+                              ...(sq.classificationItems || []),
+                              { id: makeId('sqci'), itemHtml: '', category: '' },
+                            ],
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-semibold"
+                      >
+                        + {isAr ? 'عنصر' : 'Item'}
+                      </button>
+                    </div>
+                    {(sq.classificationItems || []).map((ci) => (
+                      <div key={ci.id} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                        <input
+                          type="text"
+                          value={ci.itemHtml}
+                          onChange={(e) =>
+                            updateSq({
+                              classificationItems: (sq.classificationItems || []).map((x) =>
+                                x.id === ci.id ? { ...x, itemHtml: e.target.value } : x
+                              ),
+                            })
+                          }
+                          placeholder={isAr ? 'العنصر' : 'Item'}
+                          className="px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={ci.category}
+                            onChange={(e) =>
+                              updateSq({
+                                classificationItems: (sq.classificationItems || []).map((x) =>
+                                  x.id === ci.id ? { ...x, category: e.target.value } : x
+                                ),
+                              })
+                            }
+                            placeholder={isAr ? 'اسم المجموعة' : 'Category'}
+                            className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                          />
+                          {(sq.classificationItems || []).length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSq({
+                                  classificationItems: (sq.classificationItems || []).filter((x) => x.id !== ci.id),
+                                })
+                              }
+                              className="p-1 text-red-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Sub-Question: Word Bank */}
+                {(sq.type === 'word_bank_fill' || sq.type === 'cloze_passage') && (
+                  <div className="space-y-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold">{isAr ? 'كلمات بنك الكلمات للفرع' : 'Word Bank List'}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateSq({ wordBankWords: [...(sq.wordBankWords || []), ''] })}
+                        className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-semibold"
+                      >
+                        + {isAr ? 'كلمة' : 'Word'}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {(sq.wordBankWords || []).map((w, wIdx) => (
+                        <input
+                          key={wIdx}
+                          type="text"
+                          value={w}
+                          onChange={(e) =>
+                            updateSq({
+                              wordBankWords: (sq.wordBankWords || []).map((x, i) =>
+                                i === wIdx ? e.target.value : x
+                              ),
+                            })
+                          }
+                          placeholder={`${isAr ? 'كلمة' : 'Word'} ${wIdx + 1}`}
+                          className="px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Optional Answer Lines for non-objective sub-questions + Model Answer */}
+                <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                  <input
+                    type="text"
+                    value={sq.modelAnswerHtml}
+                    onChange={(e) => updateSq({ modelAnswerHtml: e.target.value })}
+                    placeholder={isAr ? 'الإجابة النموذجية للسؤال الفرعي (تُدرج في مفتاح الإجابة)...' : 'Model answer for sub-question...'}
+                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  {!sqIsMcq && !sqIsTf && (
+                    <label className="flex items-center gap-1.5 text-[11px] shrink-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <span className="text-slate-600 dark:text-slate-400">
+                        {isAr ? 'أسطر الإجابة:' : 'Lines:'}
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={12}
+                        value={sq.answerSpaceLines || 0}
+                        onChange={(e) => updateSq({ answerSpaceLines: Math.max(0, Math.min(12, Number(e.target.value) || 0)) })}
+                        className="w-12 px-1.5 py-0.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 tabular-nums text-center"
+                      />
+                    </label>
                   )}
                 </div>
               </div>
-
-              <input
-                type="text"
-                value={sq.stemHtml}
-                onChange={(e) =>
-                  setSubQuestions((prev) =>
-                    prev.map((x) => (x.id === sq.id ? { ...x, stemHtml: e.target.value } : x))
-                  )
-                }
-                placeholder={isAr ? 'نص السؤال الفرعي...' : 'Sub-question prompt...'}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-              />
-
-              {(sq.type === 'mcq_single' || sq.type === 'mcq_justify') && sq.options && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {sq.options.map((opt, oIdx) => (
-                    <div key={opt.id} className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={`sq_corr_${sq.id}`}
-                        checked={opt.isCorrect}
-                        onChange={() =>
-                          setSubQuestions((prev) =>
-                            prev.map((x) =>
-                              x.id === sq.id
-                                ? {
-                                    ...x,
-                                    options: x.options?.map((o) => ({ ...o, isCorrect: o.id === opt.id })),
-                                  }
-                                : x
-                            )
-                          )
-                        }
-                      />
-                      <input
-                        type="text"
-                        value={opt.textHtml}
-                        onChange={(e) =>
-                          setSubQuestions((prev) =>
-                            prev.map((x) =>
-                              x.id === sq.id
-                                ? {
-                                    ...x,
-                                    options: x.options?.map((o) =>
-                                      o.id === opt.id ? { ...o, textHtml: e.target.value } : o
-                                    ),
-                                  }
-                                : x
-                            )
-                          )
-                        }
-                        placeholder={`${isAr ? 'اختيار' : 'Option'} ${oIdx + 1}`}
-                        className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <input
-                type="text"
-                value={sq.modelAnswerHtml}
-                onChange={(e) =>
-                  setSubQuestions((prev) =>
-                    prev.map((x) => (x.id === sq.id ? { ...x, modelAnswerHtml: e.target.value } : x))
-                  )
-                }
-                placeholder={isAr ? 'الإجابة النموذجية للسؤال الفرعي...' : 'Model answer for sub-question...'}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

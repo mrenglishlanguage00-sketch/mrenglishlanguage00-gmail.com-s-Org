@@ -1982,9 +1982,9 @@ export function A4ExamRenderer({
 
                       {/* Reading Passage / Case Study Sub-questions */}
                       {hasSubQuestions && q.subQuestions && (
-                        <div className="mt-1.5 ms-6 space-y-1.5 border-s-2 border-slate-300 ps-3">
+                        <div className="mt-2 ms-6 space-y-2.5 border-s-2 border-slate-300 ps-3">
                           {q.subQuestions.map((sq, sIdx) => (
-                            <div key={sq.id} className="text-[0.95em]">
+                            <div key={sq.id} className="text-[0.95em] space-y-1">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-start gap-1.5 flex-1">
                                   <span className="font-bold tabular-nums">{displayNumber}.{sIdx + 1})</span>
@@ -1996,6 +1996,15 @@ export function A4ExamRenderer({
                                   </span>
                                 )}
                               </div>
+
+                              {(sq.type === 'word_bank_fill' || sq.type === 'cloze_passage') &&
+                                sq.wordBankWords &&
+                                sq.wordBankWords.length > 0 && (
+                                  <div className="ms-4 border border-slate-700 rounded-xs px-2.5 py-1 bg-slate-50 text-center text-xs font-bold text-slate-900">
+                                    ( {sq.wordBankWords.join('   |   ')} )
+                                  </div>
+                                )}
+
                               {sq.options && sq.options.length > 0 && (
                                 <div className="mt-1 ms-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
                                   {sq.options.map((opt, oIdx) => (
@@ -2006,9 +2015,88 @@ export function A4ExamRenderer({
                                   ))}
                                 </div>
                               )}
+
                               {sq.type === 'mcq_justify' && !isExternalSheet && (
                                 <div className="mt-1 ms-4 text-[11px] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
                                   {isRtl ? 'التعليل / التفسير:' : 'Justification / Reason:'}
+                                </div>
+                              )}
+
+                              {(sq.type === 'true_false' || sq.type === 'true_false_justify') && (
+                                <div className="ms-4 space-y-1 text-xs">
+                                  <div className="flex items-center gap-6">
+                                    <span>( &nbsp; ) {isRtl ? 'صح' : 'True'}</span>
+                                    <span>( &nbsp; ) {isRtl ? 'خطأ' : 'False'}</span>
+                                  </div>
+                                  {sq.type === 'true_false_justify' && !isExternalSheet && (
+                                    <div className="text-[11px] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                                      {isRtl ? 'التعليل / التصويب:' : 'Justification / Correction:'}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              {sq.type === 'matching' && sq.matchingPairs && sq.matchingPairs.length > 0 && (
+                                <div className="ms-4 grid grid-cols-2 gap-3 text-xs border border-slate-300 p-2 bg-white">
+                                  <div className="space-y-0.5">
+                                    <div className="font-bold border-b border-slate-300 pb-0.5">
+                                      {isRtl ? 'العمود (أ)' : 'Column A'}
+                                    </div>
+                                    {sq.matchingPairs.map((mp, mIdx) => (
+                                      <div key={mp.id} className="flex items-start gap-1">
+                                        <span className="font-bold tabular-nums">{mIdx + 1}.</span>
+                                        <SafeRichContent html={mp.promptHtml} />
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <div className="space-y-0.5">
+                                    <div className="font-bold border-b border-slate-300 pb-0.5">
+                                      {isRtl ? 'العمود (ب)' : 'Column B'}
+                                    </div>
+                                    {sq.matchingPairs.map((mp, mIdx) => (
+                                      <div key={mp.id} className="flex items-start gap-1">
+                                        <span className="font-bold">({getOptionLabel(mIdx, exam.language)})</span>
+                                        <SafeRichContent html={mp.matchHtml} />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {sq.type === 'ordering' && sq.orderingItems && sq.orderingItems.length > 0 && (
+                                <div className="ms-4 flex flex-wrap gap-1.5 text-xs">
+                                  {sq.orderingItems.map((it, oIdx) => (
+                                    <span key={oIdx} className="border border-slate-400 px-2 py-0.5 rounded-xs">
+                                      {it}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              {sq.type === 'classification' && sq.classificationItems && sq.classificationItems.length > 0 && (
+                                <div className="ms-4 space-y-1.5 text-xs">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {sq.classificationItems.map((ci) => (
+                                      <span key={ci.id} className="border border-slate-400 px-2 py-0.5">
+                                        <SafeRichContent html={ci.itemHtml} />
+                                      </span>
+                                    ))}
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    {Array.from(new Set(sq.classificationItems.map((c) => c.category))).map((cat) => (
+                                      <div key={cat} className="border border-slate-500 p-1 min-h-[28px]">
+                                        <div className="font-bold border-b border-slate-300 pb-0.5">{cat}</div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {!isExternalSheet && sq.answerSpaceLines && sq.answerSpaceLines > 0 && (
+                                <div className="ms-4 space-y-1.5 pt-0.5">
+                                  {Array.from({ length: sq.answerSpaceLines }).map((_, lineIdx) => (
+                                    <div key={lineIdx} className="border-b border-dotted border-slate-400 h-3.5" />
+                                  ))}
                                 </div>
                               )}
                             </div>

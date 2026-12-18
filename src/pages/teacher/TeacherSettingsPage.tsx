@@ -32,6 +32,7 @@ import {
   getBloomLabel,
   getDifficultyLabel,
   getQuestionTypeLabel,
+  pickDialect,
   QUESTION_TYPES,
 } from '../../i18n/translations';
 import {
@@ -429,66 +430,73 @@ export function TeacherSettingsPage() {
 
   const installedLibrariesList = librariesCatalog.filter((lib) => installedSlugs.includes(lib.slug));
 
-  const tabs: Array<{ id: SettingsTab; labelAr: string; labelEn: string; icon: React.ReactNode; badge?: number }> = [
+  const tabs: Array<{ id: SettingsTab; labelFusha: string; labelEg: string; labelEn: string; icon: React.ReactNode; badge?: number }> = [
     {
       id: 'presets',
-      labelAr: 'قوالب الامتحانات الرسمية',
+      labelFusha: 'قوالب الامتحانات الرسمية',
+      labelEg: 'فورمات الامتحانات الرسمية',
       labelEn: 'Exam Presets',
       icon: <FileText className="w-4 h-4" />,
       badge: ACADEMIC_PRESETS.length,
     },
     {
       id: 'paper_defaults',
-      labelAr: 'إعدادات الورقة والترويسة',
+      labelFusha: 'إعدادات الورقة والترويسة',
+      labelEg: 'إعدادات الورقة والترويسة',
       labelEn: 'A4 Paper & Header',
       icon: <Sliders className="w-4 h-4" />,
     },
     {
       id: 'libraries',
-      labelAr: 'المكتبات المثبتة',
+      labelFusha: 'المكتبات المثبتة',
+      labelEg: 'المكتبات المتسطبة',
       labelEn: 'Installed Libraries',
       icon: <Store className="w-4 h-4" />,
       badge: installedLibrariesList.length,
     },
     {
       id: 'account',
-      labelAr: 'الملف الشخصي والأمان',
+      labelFusha: 'الملف الشخصي والأمان',
+      labelEg: 'حسابي والأمان',
       labelEn: 'Profile & Security',
       icon: <UserCog className="w-4 h-4" />,
     },
   ];
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header + Sub-Page Navigation Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 text-white flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-[11px] font-mono font-bold text-blue-300 mb-1">
-              {isAr ? 'لوحة الإعدادات الذكية والمكتبات' : 'SMART PREFERENCES & MODULAR SETTINGS'}
+    <div className="space-y-8 pb-12">
+      {/* Open Light-Mode-First Architectural Header & Hairline Tabs */}
+      <div className="border-b border-slate-200 dark:border-slate-800 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-700 dark:text-blue-400">
+              {pickDialect(dialect, 'الإعدادات الذكية والمكتبات', 'إعداداتك الذكية والمكتبات', 'SMART PREFERENCES & MODULAR SETTINGS')}
             </div>
-            <h1 className="font-display text-2xl font-extrabold text-white">
-              {isAr ? 'الإعدادات والتفضيلات الذكية' : 'Smart Settings & Defaults'}
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+              {pickDialect(dialect, 'الإعدادات والتفضيلات الذكية', 'الإعدادات والتفضيلات الذكية', 'Smart Settings & Defaults')}
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
-              {isAr
-                ? 'تم تقسيم الإعدادات إلى صفحات متخصصة لسهولة الوصول السريع إلى القوالب، الورقة A4، المكتبات المثبتة، وأمان الحساب.'
-                : 'Organized into dedicated settings views for exam presets, A4 formatting, installed libraries, and account security.'}
+            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+              {pickDialect(
+                dialect,
+                'ضبط القوالب الرسمية الافتراضية، مواصفات الورقة A4، إعدادات المكتبات العلمية المثبتة، وأمان الحساب.',
+                'ظبط فورم الامتحان الافتراضي، شكل الورقة A4، إعدادات المكتبات المتسطبة، وأمان حسابك.',
+                'Configure default A4 presets, paper rules, installed subject studios, and account security.'
+              )}
             </p>
           </div>
           <button
             type="button"
             disabled={saving}
             onClick={() => handleSaveSettings()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors shadow-md"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? '...' : isAr ? 'حفظ الإعدادات' : 'Save Settings'}</span>
+            <span>{saving ? '...' : pickDialect(dialect, 'حفظ الإعدادات', 'احفظ الإعدادات', 'Save Settings')}</span>
           </button>
         </div>
 
-        {/* Clean Segmented Sub-Page Tabs */}
-        <div className="flex items-center gap-1 px-4 sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 overflow-x-auto">
+        {/* Hairline Architectural Tabs */}
+        <div className="flex items-center gap-1 overflow-x-auto -mb-px">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -496,16 +504,16 @@ export function TeacherSettingsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-3.5 text-xs sm:text-sm font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-900'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-300'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 {tab.icon}
-                <span>{isAr ? tab.labelAr : tab.labelEn}</span>
+                <span>{pickDialect(dialect, tab.labelFusha, tab.labelEg, tab.labelEn)}</span>
                 {tab.badge !== undefined && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                  <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
                     {tab.badge}
                   </span>
                 )}
@@ -517,7 +525,7 @@ export function TeacherSettingsPage() {
 
       {/* TAB 1: EXAM PRESETS */}
       {activeTab === 'presets' && (
-        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-bold text-base text-blue-700 dark:text-blue-400">
               <Sparkles className="w-5 h-5" />
@@ -2274,23 +2282,25 @@ export function TeacherSettingsPage() {
         </div>
       )}
 
-      {/* TAB 4: ACCOUNT PROFILE, PASSWORD & SECURITY ACTIVITY */}
+      {/* TAB 4: ACCOUNT PROFILE, PASSWORD & SECURITY ACTIVITY (Unified Hairline Architectural Ledger) */}
       {activeTab === 'account' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-            <h2 className="text-base font-bold">{isAr ? 'البيانات الشخصية والأكاديمية' : 'Educator Profile'}</h2>
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+        <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x rtl:lg:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
+          <div className="lg:col-span-5 p-6 space-y-4">
+            <h2 className="text-base font-bold text-slate-950 dark:text-white">
+              {pickDialect(dialect, 'البيانات الشخصية والأكاديمية', 'بياناتك الشخصية والأكاديمية', 'Educator Profile')}
+            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                {isAr ? 'لغة ولهجة واجهة المنصة:' : 'Interface Dialect:'}
+                {pickDialect(dialect, 'لغة ولهجة واجهة المنصة:', 'لغة ولهجة واجهة المنصة:', 'Interface Dialect:')}
               </span>
               <DialectSwitcher />
             </div>
             <div className="text-xs text-slate-500">
-              {isAr ? 'الاسم الرباعي المعتمد:' : 'Verified Name:'}{' '}
+              {pickDialect(dialect, 'الاسم الرباعي المعتمد:', 'الاسم الرباعي المعتمد:', 'Verified Name:')}{' '}
               <strong className="text-slate-900 dark:text-white">{user?.fullName}</strong>
             </div>
             <label className="block space-y-1 text-xs">
-              <span>{isAr ? 'المؤسسة / الجهة التعليمية' : 'Institution'}</span>
+              <span>{pickDialect(dialect, 'المؤسسة / الجهة التعليمية', 'المدرسة / الجامعة / الجهة', 'Institution')}</span>
               <input
                 type="text"
                 value={institution}
@@ -2299,7 +2309,7 @@ export function TeacherSettingsPage() {
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span>{isAr ? 'التخصص / المادة' : 'Specialization'}</span>
+              <span>{pickDialect(dialect, 'التخصص / المادة', 'التخصص / المادة', 'Specialization')}</span>
               <input
                 type="text"
                 value={specialization}
@@ -2308,7 +2318,7 @@ export function TeacherSettingsPage() {
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span>{isAr ? 'رقم الهاتف' : 'Phone'}</span>
+              <span>{pickDialect(dialect, 'رقم الهاتف', 'رقم الموبايل', 'Phone')}</span>
               <input
                 type="text"
                 dir="ltr"
@@ -2324,17 +2334,17 @@ export function TeacherSettingsPage() {
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
-              <span>{saving ? '...' : isAr ? 'حفظ البيانات الأكاديمية' : 'Save Academic Profile'}</span>
+              <span>{saving ? '...' : pickDialect(dialect, 'حفظ البيانات الأكاديمية', 'احفظ البيانات الأكاديمية', 'Save Academic Profile')}</span>
             </button>
           </div>
 
-          <div className="lg:col-span-3 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="lg:col-span-3 p-6 space-y-3">
             <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
               <KeyRound className="w-4 h-4 text-blue-600" />
-              <h2>{isAr ? 'أمان الحساب وتدوير الجلسات' : 'Account Security & Sessions'}</h2>
+              <h2>{pickDialect(dialect, 'أمان الحساب وتدوير الجلسات', 'أمان الحساب والجلسات', 'Account Security & Sessions')}</h2>
             </div>
             <label className="block space-y-1 text-xs">
-              <span>{isAr ? 'كلمة المرور الحالية' : 'Current Password'}</span>
+              <span>{pickDialect(dialect, 'كلمة المرور الحالية', 'كلمة المرور الحالية', 'Current Password')}</span>
               <input
                 type="password"
                 value={currentPassword}
@@ -2343,7 +2353,7 @@ export function TeacherSettingsPage() {
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span>{isAr ? 'كلمة المرور الجديدة (8+ أحرف)' : 'New Password (8+ chars)'}</span>
+              <span>{pickDialect(dialect, 'كلمة المرور الجديدة (8+ أحرف)', 'كلمة المرور الجديدة (8+ حروف)', 'New Password (8+ chars)')}</span>
               <input
                 type="password"
                 value={newPassword}
@@ -2359,7 +2369,7 @@ export function TeacherSettingsPage() {
                 className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 text-white disabled:opacity-60"
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                <span>{changingPassword ? '...' : isAr ? 'تحديث كلمة المرور' : 'Update Password'}</span>
+                <span>{changingPassword ? '...' : pickDialect(dialect, 'تحديث كلمة المرور', 'حدّث كلمة المرور', 'Update Password')}</span>
               </button>
               <button
                 type="button"
@@ -2367,20 +2377,23 @@ export function TeacherSettingsPage() {
                 className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>{isAr ? 'إنهاء الجلسات على جميع الأجهزة' : 'Sign Out All Devices'}</span>
+                <span>{pickDialect(dialect, 'إنهاء الجلسات على جميع الأجهزة', 'اقفل الجلسات من كل الأجهزة', 'Sign Out All Devices')}</span>
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-4 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="lg:col-span-4 p-6 space-y-3">
             <div className="flex items-center gap-2 font-bold text-sm">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <h2>{isAr ? 'سجل الأمان وسرية الامتحانات' : 'Security Activity Log'}</h2>
+              <h2>{pickDialect(dialect, 'سجل الأمان وسرية الامتحانات', 'سجل الأمان والسرية', 'Security Activity Log')}</h2>
             </div>
             <p className="text-[11px] text-slate-500">
-              {isAr
-                ? 'جميع أسئلتك وملفات الهوية معزولة ومحمية لحسابك فقط. يظهر هنا أحدث عملياتك.'
-                : 'Your exams, questions, and ID files are strictly isolated to your account.'}
+              {pickDialect(
+                dialect,
+                'جميع أسئلتك وملفات الهوية معزولة ومحمية لحسابك فقط. يظهر هنا أحدث عملياتك.',
+                'كل أسئلتك وملفاتك معزولة ومحمية لحسابك بس. هنا بتظهر آخر العمليات.',
+                'Your exams, questions, and ID files are strictly isolated to your account.'
+              )}
             </p>
 
             {loadingLogs ? (

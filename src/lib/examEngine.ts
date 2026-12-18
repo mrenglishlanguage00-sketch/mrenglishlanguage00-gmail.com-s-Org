@@ -9,6 +9,7 @@ import {
   Question,
   QuestionImageSize,
   QuestionOption,
+  SubQuestion,
 } from '../types/exam';
 
 export const IMAGE_SIZE_SPECS: Record<
@@ -119,6 +120,7 @@ export interface ExamCompositionProfile {
   hasChoices: boolean;
   hasObjective: boolean;
   hasEssay: boolean;
+  lockedOptionCount: number;
   mode: 'empty' | 'essay_only' | 'tf_only' | 'objective_only' | 'mixed';
 }
 
@@ -128,6 +130,7 @@ export function analyzeExamComposition(questions: Question[]): ExamCompositionPr
   let tfCount = 0;
   let essayCount = 0;
   let passageCount = 0;
+  let lockedOptionCount = 0;
 
   questions.forEach((q) => {
     if ((q.type === 'reading_passage' || q.type === 'case_study') && q.subQuestions && q.subQuestions.length > 0) {
@@ -139,6 +142,7 @@ export function analyzeExamComposition(questions: Question[]): ExamCompositionPr
           mcqCount++;
           objectiveCount++;
           hasObjSub = true;
+          if (sq.lockOptionOrder) lockedOptionCount++;
         } else if (sq.type === 'true_false' || sq.type === 'true_false_justify') {
           tfCount++;
           objectiveCount++;
@@ -152,6 +156,7 @@ export function analyzeExamComposition(questions: Question[]): ExamCompositionPr
     } else if (q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify' || q.type === 'assertion_reason') {
       mcqCount++;
       objectiveCount++;
+      if (q.lockOptionOrder) lockedOptionCount++;
     } else if (q.type === 'true_false' || q.type === 'true_false_justify') {
       tfCount++;
       objectiveCount++;
@@ -181,6 +186,7 @@ export function analyzeExamComposition(questions: Question[]): ExamCompositionPr
     hasChoices,
     hasObjective,
     hasEssay,
+    lockedOptionCount,
     mode,
   };
 }
@@ -265,9 +271,15 @@ export function getOptionLabel(index: number, language: AppLanguage): string {
  * (e.g. A, A, A) by rotating/re-indexing the options of the offending question when safe.
  */
 function applyAntiStreakGuard(questions: Question[], rng: () => number): Question[] {
-  const result = questions.map((q) => ({
+  const result: Question[] = questions.map((q) => ({
     ...q,
     options: q.options ? q.options.map((o) => ({ ...o })) : undefined,
+    subQuestions: q.subQuestions
+      ? q.subQuestions.map((sq) => ({
+          ...sq,
+          options: sq.options ? sq.options.map((o) => ({ ...o })) : undefined,
+        }))
+      : undefined,
   }));
 
   let prevCorrectIdx = -1;
@@ -283,7 +295,7 @@ function applyAntiStreakGuard(questions: Question[], rng: () => number): Questio
         streak = 1;
       }
 
-      if (streak >= 3) {
+      if (streak >= 3 && !q.lockOptionOrder) {
         // Rotate or swap correct option to a different valid index
         const candidates = q.options
           .map((_, idx) => idx)
@@ -300,6 +312,39 @@ function applyAntiStreakGuard(questions: Question[], rng: () => number): Questio
     } else {
       prevCorrectIdx = -1;
       streak = 0;
+    }
+
+    // Also break consecutive answer streaks inside Passage / Case Study sub-questions (respecting sq.lockOptionOrder)
+    const subList: SubQuestion[] | undefined = q.subQuestions;
+    if (subList && subList.length >= 3) {
+      let subPrevIdx = -1;
+      let subStreak = 0;
+      for (let s = 0; s < subList.length; s++) {
+        const sq: SubQuestion = subList[s];
+        const sqOpts: QuestionOption[] | undefined = sq.options;
+        if ((sq.type === 'mcq_single' || sq.type === 'mcq_justify') && sqOpts && sqOpts.length >= 3) {
+          const sCorr = sqOpts.findIndex((o: QuestionOption) => o.isCorrect);
+          if (sCorr === subPrevIdx && sCorr !== -1) {
+            subStreak++;
+          } else {
+            subStreak = 1;
+          }
+          if (subStreak >= 3 && !sq.lockOptionOrder) {
+            const cands: number[] = sqOpts.map((_: QuestionOption, idx: number) => idx).filter((idx: number) => idx !== sCorr);
+            const targetIdx = cands[Math.floor(rng() * cands.length)];
+            const tmp = sqOpts[sCorr];
+            sqOpts[sCorr] = sqOpts[targetIdx];
+            sqOpts[targetIdx] = tmp;
+            subPrevIdx = targetIdx;
+            subStreak = 1;
+          } else {
+            subPrevIdx = sCorr;
+          }
+        } else {
+          subPrevIdx = -1;
+          subStreak = 0;
+        }
+      }
     }
   }
 
@@ -358,6 +403,19 @@ export function generateExamVersions(
 
   const lockedSet = new Set(config.lockedQuestionIds || []);
 
+  const shouldShuffleQuestions =
+    config.shuffleQuestions !== undefined
+      ? config.shuffleQuestions
+      : config.strategy === 'shuffle_questions' || config.strategy === 'hybrid';
+  const shouldShuffleOptions =
+    config.shuffleOptions !== undefined
+      ? config.shuffleOptions
+      : config.strategy === 'shuffle_options' || config.strategy === 'hybrid';
+  const shouldShuffleSubQuestions =
+    config.shufflePassageSubQuestions !== undefined
+      ? config.shufflePassageSubQuestions
+      : shouldShuffleQuestions;
+
   for (let vIdx = 0; vIdx < labels.length; vIdx++) {
     const label = labels[vIdx];
     const seed = hashStringToSeed(`${baseSeedInput}::${label}::${vIdx}`);
@@ -400,7 +458,8 @@ export function generateExamVersions(
       });
 
       // Step 2: Question order shuffling within section while pinning locked questions
-      if (config.strategy === 'shuffle_questions' || config.strategy === 'hybrid') {
+      // Reading passages & case studies remain single cohesive blocks (sub-questions NEVER move before or outside their passage).
+      if (shouldShuffleQuestions) {
         if (lockedSet.size > 0 && sectionQs.some((q) => lockedSet.has(q.id))) {
           const pinnedFlags = sectionQs.map((q) => lockedSet.has(q.id));
           const unlockedItems = workingQs.filter((_, idx) => !pinnedFlags[idx]);
@@ -409,30 +468,45 @@ export function generateExamVersions(
           workingQs = workingQs.map((q, idx) =>
             pinnedFlags[idx] ? q : shuffledUnlocked[uCursor++]
           );
-        } else if (config.keepPassageGroupsTogether) {
-          // Keep questions marked isolateOnOwnPage or reading passages intact while shuffling blocks
-          workingQs = seededFisherYates(workingQs, rng);
         } else {
           workingQs = seededFisherYates(workingQs, rng);
         }
       }
 
-      // Step 3: Option shuffling with answer tracking
-      if (config.strategy === 'shuffle_options' || config.strategy === 'hybrid') {
-        workingQs = workingQs.map((q) => {
-          const cloned: Question = {
-            ...q,
-            options: q.options ? seededFisherYates(q.options.map((o) => ({ ...o })), rng) : undefined,
-            subQuestions: q.subQuestions
-              ? q.subQuestions.map((sq) => ({
-                  ...sq,
-                  options: sq.options ? seededFisherYates(sq.options.map((o) => ({ ...o })), rng) : undefined,
-                }))
-              : undefined,
-          };
-          return cloned;
-        });
-      }
+      // Step 2B + Step 3: Internal sub-question shuffling (strictly within each passage) + option shuffling (respecting lockOptionOrder)
+      workingQs = workingQs.map((q) => {
+        const nextOptions = q.options
+          ? shouldShuffleOptions && !q.lockOptionOrder && q.options.length > 1
+            ? seededFisherYates(q.options.map((o) => ({ ...o })), rng)
+            : q.options.map((o) => ({ ...o }))
+          : undefined;
+
+        let nextSubQuestions = q.subQuestions
+          ? q.subQuestions.map((sq) => ({
+              ...sq,
+              options: sq.options
+                ? shouldShuffleOptions && !sq.lockOptionOrder && sq.options.length > 1
+                  ? seededFisherYates(sq.options.map((o) => ({ ...o })), rng)
+                  : sq.options.map((o) => ({ ...o }))
+                : undefined,
+            }))
+          : undefined;
+
+        if (
+          shouldShuffleSubQuestions &&
+          (q.type === 'reading_passage' || q.type === 'case_study') &&
+          nextSubQuestions &&
+          nextSubQuestions.length > 1
+        ) {
+          nextSubQuestions = seededFisherYates(nextSubQuestions, rng);
+        }
+
+        return {
+          ...q,
+          options: nextOptions,
+          subQuestions: nextSubQuestions,
+        };
+      });
 
       orderedQuestions = orderedQuestions.concat(workingQs);
     }
@@ -442,14 +516,12 @@ export function generateExamVersions(
     const remaining = examQuestions.filter((q) => !includedIds.has(q.id));
     if (remaining.length > 0) {
       orderedQuestions = orderedQuestions.concat(
-        config.strategy === 'shuffle_questions' || config.strategy === 'hybrid'
-          ? seededFisherYates(remaining, rng)
-          : remaining
+        shouldShuffleQuestions ? seededFisherYates(remaining, rng) : remaining
       );
     }
 
-    // Step 4: Anti-streak constraint solver
-    if (config.antiStreakGuard) {
+    // Step 4: Anti-streak constraint solver (only when option shuffling is enabled; respects lockOptionOrder)
+    if (config.antiStreakGuard && shouldShuffleOptions) {
       orderedQuestions = applyAntiStreakGuard(orderedQuestions, rng);
     }
 
@@ -612,7 +684,18 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
   if (hasSubQuestions && q.subQuestions) {
     height += q.subQuestions.reduce((acc, sq) => {
       const sqLines = Math.max(1, Math.ceil((sq.stemHtml || '').replace(/<[^>]+>/g, '').length / 70));
-      return acc + 9 + sqLines * 5.2 + (sq.options ? sq.options.length * 6.5 : 8);
+      let extra = 0;
+      if (sq.options && sq.options.length > 0) extra += sq.options.length * 5.8;
+      if (sq.type === 'mcq_justify' || sq.type === 'true_false_justify') extra += 7;
+      if (sq.type === 'true_false' || sq.type === 'true_false_justify') extra += 6;
+      if (sq.matchingPairs && sq.matchingPairs.length > 0) extra += sq.matchingPairs.length * 7.5 + 8;
+      if (sq.orderingItems && sq.orderingItems.length > 0) extra += sq.orderingItems.length * 6.5 + 6;
+      if (sq.classificationItems && sq.classificationItems.length > 0) extra += sq.classificationItems.length * 6.5 + 11;
+      if (sq.wordBankWords && sq.wordBankWords.length > 0) extra += 10;
+      if (sq.answerSpaceLines && sq.answerSpaceLines > 0) extra += sq.answerSpaceLines * 6;
+      if (sq.drawingBoxHeightMm && sq.drawingBoxHeightMm > 0) extra += sq.drawingBoxHeightMm + 4;
+      if (extra === 0) extra = 8;
+      return acc + 8 + sqLines * 5.2 + extra;
     }, 6);
   }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Database, Download, FileSpreadsheet, FolderPlus, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { pickDialect } from '../../i18n/translations';
 import type {
   BloomLevel,
   DifficultyLevel,
@@ -84,7 +85,7 @@ export function BulkImportPage({
   onImported: (questions: Question[]) => void;
   onBack: () => void;
 }) {
-  const { language, apiFetch, notify, user } = useApp();
+  const { language, dialect, apiFetch, notify, user } = useApp();
   const isAr = language === 'ar';
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
   const requireBank = user?.preferences?.requireBankSelection !== false;
@@ -321,29 +322,27 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-3">
+      {/* Open Architectural Command Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <BackIcon className="w-4 h-4" />
-            <span>{isAr ? 'رجوع' : 'Back'}</span>
+            <span>{pickDialect(dialect, 'رجوع', 'رجوع', 'Back')}</span>
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-950 dark:text-white">
-              {isAr ? 'الاستيراد الجماعي للأسئلة (CSV / Excel)' : 'Bulk Question Import (CSV / Excel)'}
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+              {pickDialect(dialect, 'الاستيراد الجماعي للأسئلة (CSV / Excel)', 'استيراد أسئلة بالجملة (CSV / Excel)', 'Bulk Question Import (CSV / Excel)')}
             </h1>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {exam
-                ? `${isAr ? 'الوجهة: مجلد امتحان' : 'Target Exam:'} ${exam.title}`
+                ? `${pickDialect(dialect, 'الوجهة: مجلد امتحان', 'هيتحفظ في امتحان:', 'Target Exam:')} ${exam.title}`
                 : selectedBank
-                ? `${isAr ? 'الوجهة: بنك الأسئلة' : 'Target Bank:'} ${selectedBank.title}`
-                : isAr
-                ? 'الوجهة: أرشيف الأسئلة العام'
-                : 'Target: General Question Archive'}
+                ? `${pickDialect(dialect, 'الوجهة: بنك الأسئلة', 'هيتحفظ في بنك:', 'Target Bank:')} ${selectedBank.title}`
+                : pickDialect(dialect, 'الوجهة: أرشيف الأسئلة العام', 'هيتحفظ في الأرشيف العام', 'Target: General Question Archive')}
             </div>
           </div>
         </div>
@@ -352,173 +351,186 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
           <button
             type="button"
             onClick={handleDownloadSampleCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <Download className="w-4 h-4" />
-            <span>{isAr ? 'تحميل ملف نموذج CSV جاهز' : 'Download Sample CSV'}</span>
+            <span>{pickDialect(dialect, 'تحميل ملف نموذج CSV جاهز', 'نزّل نموذج CSV جاهز', 'Download Sample CSV')}</span>
           </button>
-          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-800 text-white cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-800 text-white cursor-pointer hover:bg-slate-800 transition-colors">
             <Upload className="w-4 h-4" />
-            <span>{isAr ? 'رفع ملف CSV' : 'Upload CSV File'}</span>
+            <span>{pickDialect(dialect, 'رفع ملف CSV', 'ارفع ملف CSV', 'Upload CSV File')}</span>
             <input type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
           </label>
         </div>
       </div>
 
-      {/* Target Question Bank Selector (mandatory when importing to Question Banks) */}
-      {!exam && (
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
-              <Database className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+      {/* Unified Architectural Import Workbench */}
+      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+        {/* Target Question Bank Selector */}
+        {!exam && (
+          <div className="p-5 bg-slate-50/70 dark:bg-slate-950/50 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                <Database className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <span>
+                  {requireBank
+                    ? pickDialect(
+                        dialect,
+                        'حفظ الأسئلة المستوردة داخل بنك الأسئلة (إلزامي):',
+                        'احفظ الأسئلة المستوردة جوه بنك الأسئلة (مطلوب):',
+                        'Target Question Bank (Required):'
+                      )
+                    : pickDialect(dialect, 'حفظ الأسئلة المستوردة داخل بنك:', 'احفظ الأسئلة جوه بنك:', 'Assign Imported Questions to Bank:')}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={selectedBankId}
+                  onChange={(e) => setSelectedBankId(e.target.value)}
+                  className={`px-3 py-2 text-xs rounded-lg border bg-white dark:bg-slate-950 min-w-[240px] ${
+                    requireBank && !selectedBankId
+                      ? 'border-amber-500 ring-1 ring-amber-400/40'
+                      : 'border-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  <option value="">
+                    {requireBank
+                      ? pickDialect(dialect, '— اختر بنك الأسئلة (إلزامي) —', '— اختار بنك الأسئلة (مطلوب) —', '— Select a Question Bank (Required) —')
+                      : pickDialect(dialect, 'الأرشيف العام (بدون ربط ببنك محدد)', 'الأرشيف العام (من غير بنك معين)', 'General Archive (Unassigned)')}
+                  </option>
+                  {localBanks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.title} {b.subject ? `— ${b.subject}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setQuickBankOpen((p) => !p)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                  <span>{pickDialect(dialect, 'بنك جديد', 'بنك جديد', 'New Bank')}</span>
+                </button>
+              </div>
+            </div>
+
+            {quickBankOpen && (
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <input
+                  type="text"
+                  value={quickBankTitle}
+                  onChange={(e) => setQuickBankTitle(e.target.value)}
+                  placeholder={pickDialect(dialect, 'اسم بنك الأسئلة الجديد...', 'اكتب اسم بنك الأسئلة الجديد...', 'New question bank name...')}
+                  className="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+                <button
+                  type="button"
+                  disabled={creatingBank}
+                  onClick={handleQuickCreateBank}
+                  className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
+                >
+                  {creatingBank ? '...' : pickDialect(dialect, 'إنشاء واختيار', 'أنشئ واختاره', 'Create & Select')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Paste / Edit CSV Area */}
+        <div className="p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white">
+              <FileSpreadsheet className="w-4 h-4 text-blue-700 dark:text-blue-400" />
               <span>
-                {requireBank
-                  ? isAr
-                    ? 'حفظ الأسئلة المستوردة داخل بنك الأسئلة (إلزامي):'
-                    : 'Target Question Bank (Required):'
-                  : isAr
-                  ? 'حفظ الأسئلة المستوردة داخل بنك:'
-                  : 'Assign Imported Questions to Bank:'}
+                {pickDialect(
+                  dialect,
+                  'الصق بيانات الأسئلة أو حمّل ملف CSV (UTF-8)',
+                  'الزق بيانات الأسئلة أو ارفع ملف CSV (UTF-8)',
+                  'Paste CSV Rows or Upload UTF-8 CSV File'
+                )}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={selectedBankId}
-                onChange={(e) => setSelectedBankId(e.target.value)}
-                className={`px-3 py-2 text-xs rounded-lg border bg-slate-50 dark:bg-slate-950 min-w-[240px] ${
-                  requireBank && !selectedBankId
-                    ? 'border-amber-500 ring-1 ring-amber-400/40'
-                    : 'border-slate-300 dark:border-slate-700'
-                }`}
-              >
-                <option value="">
-                  {requireBank
-                    ? isAr
-                      ? '— اختر بنك الأسئلة (إلزامي) —'
-                      : '— Select a Question Bank (Required) —'
-                    : isAr
-                    ? 'الأرشيف العام (بدون ربط ببنك محدد)'
-                    : 'General Archive (Unassigned)'}
-                </option>
-                {localBanks.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.title} {b.subject ? `— ${b.subject}` : ''}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setQuickBankOpen((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
-              >
-                <FolderPlus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-                <span>{isAr ? 'بنك جديد' : 'New Bank'}</span>
-              </button>
-            </div>
-          </div>
-
-          {quickBankOpen && (
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <input
-                type="text"
-                value={quickBankTitle}
-                onChange={(e) => setQuickBankTitle(e.target.value)}
-                placeholder={isAr ? 'اسم بنك الأسئلة الجديد...' : 'New question bank name...'}
-                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-              <button
-                type="button"
-                disabled={creatingBank}
-                onClick={handleQuickCreateBank}
-                className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
-              >
-                {creatingBank ? '...' : isAr ? 'إنشاء واختيار' : 'Create & Select'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Paste / Edit Area */}
-      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <FileSpreadsheet className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-            <span>{isAr ? 'الصق بيانات الأسئلة أو حمّل ملف CSV (UTF-8)' : 'Paste CSV Rows or Upload UTF-8 CSV File'}</span>
-          </div>
-          <span className="text-[11px] text-slate-500 font-mono">
-            type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
-          </span>
-        </div>
-        <textarea
-          dir="auto"
-          rows={8}
-          value={rawText}
-          onChange={(e) => setRawText(e.target.value)}
-          className="w-full p-3.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 leading-relaxed"
-        />
-      </div>
-
-      {/* Live Preview Table */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm font-bold tabular-nums">
-            {isAr
-              ? `معاينة الأسئلة الجاهزة للاستيراد (${validRows.length} صالح من ${parsedRows.length})`
-              : `Import Preview (${validRows.length} valid of ${parsedRows.length})`}
-          </div>
-          <button
-            type="button"
-            disabled={submitting || validRows.length === 0 || (!exam && requireBank && !selectedBankId)}
-            onClick={handleImportSubmit}
-            className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>
-              {submitting
-                ? '...'
-                : isAr
-                ? `استيراد ${validRows.length} سؤالاً الآن`
-                : `Import ${validRows.length} Questions`}
+            <span className="text-[11px] text-slate-500 font-mono">
+              type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
             </span>
-          </button>
+          </div>
+          <textarea
+            dir="auto"
+            rows={8}
+            value={rawText}
+            onChange={(e) => setRawText(e.target.value)}
+            className="w-full p-3.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 leading-relaxed"
+          />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <tr>
-                <th className="p-3 text-start w-12">#</th>
-                <th className="p-3 text-start">{isAr ? 'النوع' : 'Type'}</th>
-                <th className="p-3 text-start">{isAr ? 'رأس السؤال' : 'Question Stem'}</th>
-                <th className="p-3 text-start">{isAr ? 'الاختيارات / الإجابة' : 'Options / Key'}</th>
-                <th className="p-3 text-start">{isAr ? 'بلوم' : 'Bloom'}</th>
-                <th className="p-3 text-start">{isAr ? 'الدرجة' : 'Marks'}</th>
-                <th className="p-3 text-start">{isAr ? 'الحالة' : 'Status'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {parsedRows.map((row) => (
-                <tr key={row.rowNum}>
-                  <td className="p-3 font-mono tabular-nums">{row.rowNum}</td>
-                  <td className="p-3 font-mono">{row.type}</td>
-                  <td className="p-3 max-w-xs truncate">{row.stem}</td>
-                  <td className="p-3 max-w-xs truncate text-slate-500">
-                    {row.options.length > 0 ? `${row.options.length} opts (${row.correctRaw})` : row.correctRaw || 'Essay'}
-                  </td>
-                  <td className="p-3 font-mono text-slate-500">{row.bloomLevel}</td>
-                  <td className="p-3 tabular-nums">{row.marks}</td>
-                  <td className="p-3">
-                    {row.valid ? (
-                      <span className="text-emerald-600 font-semibold">{isAr ? 'جاهز' : 'Valid'}</span>
-                    ) : (
-                      <span className="text-red-600 font-semibold">{row.errorMsg}</span>
+        {/* Live Preview Ledger */}
+        <div>
+          <div className="px-6 py-4 bg-slate-50/70 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm font-bold text-slate-950 dark:text-white tabular-nums">
+              {pickDialect(
+                dialect,
+                `معاينة الأسئلة الجاهزة للاستيراد (${validRows.length} صالح من ${parsedRows.length})`,
+                `معاينة الأسئلة الجاهزة للاستيراد (${validRows.length} سليم من ${parsedRows.length})`,
+                `Import Preview (${validRows.length} valid of ${parsedRows.length})`
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={submitting || validRows.length === 0 || (!exam && requireBank && !selectedBankId)}
+              onClick={handleImportSubmit}
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>
+                {submitting
+                  ? '...'
+                  : pickDialect(
+                      dialect,
+                      `استيراد ${validRows.length} سؤالاً الآن`,
+                      `استورد ${validRows.length} سؤال دلوقتي`,
+                      `Import ${validRows.length} Questions`
                     )}
-                  </td>
+              </span>
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-start">
+              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th className="p-3 text-start w-12">#</th>
+                  <th className="p-3 text-start">{pickDialect(dialect, 'النوع', 'النوع', 'Type')}</th>
+                  <th className="p-3 text-start">{pickDialect(dialect, 'رأس السؤال', 'نص السؤال', 'Question Stem')}</th>
+                  <th className="p-3 text-start">{pickDialect(dialect, 'الاختيارات / الإجابة', 'الاختيارات / المفتاح', 'Options / Key')}</th>
+                  <th className="p-3 text-start">{pickDialect(dialect, 'بلوم', 'بلوم', 'Bloom')}</th>
+                  <th className="p-3 text-start">{pickDialect(dialect, 'الدرجة', 'الدرجة', 'Marks')}</th>
+                  <th className="p-3 text-start">{pickDialect(dialect, 'الحالة', 'الحالة', 'Status')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {parsedRows.map((row) => (
+                  <tr key={row.rowNum} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                    <td className="p-3 font-mono tabular-nums">{row.rowNum}</td>
+                    <td className="p-3 font-mono">{row.type}</td>
+                    <td className="p-3 max-w-xs truncate">{row.stem}</td>
+                    <td className="p-3 max-w-xs truncate text-slate-500">
+                      {row.options.length > 0 ? `${row.options.length} opts (${row.correctRaw})` : row.correctRaw || 'Essay'}
+                    </td>
+                    <td className="p-3 font-mono text-slate-500">{row.bloomLevel}</td>
+                    <td className="p-3 tabular-nums">{row.marks}</td>
+                    <td className="p-3">
+                      {row.valid ? (
+                        <span className="text-emerald-600 font-semibold">{pickDialect(dialect, 'جاهز', 'تمام', 'Valid')}</span>
+                      ) : (
+                        <span className="text-red-600 font-semibold">{row.errorMsg}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

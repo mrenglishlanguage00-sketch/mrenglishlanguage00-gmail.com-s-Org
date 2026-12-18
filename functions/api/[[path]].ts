@@ -811,6 +811,7 @@ function buildQuestionPayload(body: Record<string, unknown>, existingPayload?: R
   const next: Record<string, unknown> = { ...prev };
   const keys = [
     'options',
+    'lockOptionOrder',
     'correctBoolean',
     'matchingPairs',
     'orderingItems',
@@ -877,6 +878,7 @@ function mapQuestionRow(row: Record<string, unknown>) {
     tags: Array.isArray(row.tags) ? row.tags : [],
     learningObjective: row.learning_objective ? String(row.learning_objective) : undefined,
     options: Array.isArray(payload.options) ? payload.options : undefined,
+    lockOptionOrder: typeof payload.lockOptionOrder === 'boolean' ? payload.lockOptionOrder : undefined,
     correctBoolean: typeof payload.correctBoolean === 'boolean' ? payload.correctBoolean : undefined,
     matchingPairs: Array.isArray(payload.matchingPairs) ? payload.matchingPairs : undefined,
     orderingItems: Array.isArray(payload.orderingItems) ? payload.orderingItems : undefined,

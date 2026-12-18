@@ -89,7 +89,14 @@ export interface SubQuestion {
   imagePlacement?: QuestionMediaPlacement;
   marks: number;
   options?: QuestionOption[];
+  lockOptionOrder?: boolean;
   correctBoolean?: boolean;
+  matchingPairs?: MatchingPair[];
+  orderingItems?: string[];
+  classificationItems?: ClassificationItem[];
+  wordBankWords?: string[];
+  answerSpaceLines?: number;
+  drawingBoxHeightMm?: number;
   modelAnswerHtml: string;
   rubricHtml?: string;
 }
@@ -132,6 +139,7 @@ export interface Question {
   tags: string[];
   learningObjective?: string;
   options?: QuestionOption[];
+  lockOptionOrder?: boolean;
   correctBoolean?: boolean;
   matchingPairs?: MatchingPair[];
   orderingItems?: string[];
@@ -1085,6 +1093,9 @@ export interface GenerationConfig {
   namingScheme: VersionNamingScheme;
   customLabels?: string[];
   strategy: GenerationStrategy;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  shufflePassageSubQuestions?: boolean;
   preserveDifficulty: boolean;
   preserveTotalMarks: boolean;
   preventRepeats: boolean;

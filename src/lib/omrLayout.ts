@@ -141,7 +141,7 @@ export function computeOmrSheetLayout(
             stemPreview: stripTags(sq.stemHtml).slice(0, 90),
           });
           objectiveMaxMarks += marks;
-        } else if (sq.type === 'true_false') {
+        } else if (sq.type === 'true_false' || sq.type === 'true_false_justify') {
           const tLabel = isRtl ? 'صح' : 'T';
           const fLabel = isRtl ? 'خطأ' : 'F';
           rawRows.push({

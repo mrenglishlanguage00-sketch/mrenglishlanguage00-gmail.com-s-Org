@@ -75,6 +75,7 @@ import {
 } from '../i18n/translations';
 import {
   analyzeExamComposition,
+  getOptionLabel,
   IMAGE_SIZE_SPECS,
   isSideMediaPlacement,
   paginateExamToA4,
@@ -2104,92 +2105,84 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               {/* HOME COMMAND CENTER */}
               {view === 'overview' && (
                 <div className="space-y-8">
-                  {/* Refined Institutional Home Banner */}
-                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-950 text-white border border-blue-700/60 shadow-lg">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-teal-400/15 blur-3xl"
-                    />
-                    <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                      <div className="space-y-2 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-blue-200">
-                          <ShieldCheck className="w-4 h-4 text-teal-300" />
-                          <span>
-                            {pickDialect(
-                              dialect,
-                              'الصفحة الرئيسية · مركز القيادة وتصميم الامتحانات الرسمية',
-                              'الرئيسية · مساحة تصميم الامتحانات وبنك الأسئلة',
-                              'HOME · EDUCATOR COMMAND & EXAM STUDIO'
-                            )}
-                          </span>
-                        </div>
-                        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  {/* Open Architectural Educator Command Header (Zero Heavy Gradient Boxes) */}
+                  <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>
                           {pickDialect(
                             dialect,
-                            `مرحباً، ${user?.fullName}`,
-                            `أهلاً بك يا ${user?.fullName}`,
-                            `Welcome, ${user?.fullName}`
+                            'الصفحة الرئيسية · مركز القيادة وتصميم الامتحانات الرسمية',
+                            'الرئيسية · مساحة تصميم الامتحانات وبنك الأسئلة',
+                            'HOME · EDUCATOR COMMAND & EXAM STUDIO'
                           )}
-                        </h1>
-                        <p className="text-sm text-blue-100/85 leading-relaxed">
-                          {user?.institution} · {user?.specialization} ·{' '}
-                          <span className="font-semibold text-white">
-                            {currentPlan ? (isAr ? currentPlan.nameAr : currentPlan.nameEn) : 'Starter'}
-                          </span>
-                          {' · '}
-                          <span className="font-mono text-teal-300 tabular-nums">
-                            {exams.length} {pickDialect(dialect, 'امتحان', 'امتحان', 'exams')} · {questionBanks.length}{' '}
-                            {pickDialect(dialect, 'بنوك', 'بنوك', 'banks')}
-                          </span>
-                        </p>
+                        </span>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setView('create_folder')}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-white text-blue-900 hover:bg-blue-50 shadow-sm transition-colors whitespace-nowrap"
-                        >
-                          <FolderPlus className="w-4 h-4" />
-                          <span>{pickDialect(dialect, 'إنشاء مجلد امتحان', 'اعمل امتحان جديد', 'New Exam Folder')}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            openCreateBankModal();
-                            setView('bank');
-                          }}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors whitespace-nowrap"
-                        >
-                          <Database className="w-4 h-4 text-blue-200" />
-                          <span>{pickDialect(dialect, 'بنك أسئلة جديد', 'افتح بنك أسئلة جديد', 'New Question Bank')}</span>
-                        </button>
-                        {hasPlaneGeometry && (
-                          <button
-                            type="button"
-                            onClick={() => setView('geometry_studio')}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-white/20 bg-slate-950/35 hover:bg-slate-950/55 text-white transition-colors whitespace-nowrap"
-                          >
-                            <Compass className="w-4 h-4 text-teal-300" />
-                            <span>{pickDialect(dialect, 'الهندسة المستوية', 'استوديو الهندسة', 'Geometry CAD')}</span>
-                          </button>
+                      <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+                        {pickDialect(
+                          dialect,
+                          `مرحباً، ${user?.fullName}`,
+                          `أهلاً بك يا ${user?.fullName}`,
+                          `Welcome, ${user?.fullName}`
                         )}
-                      </div>
+                      </h1>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {user?.institution} · {user?.specialization} ·{' '}
+                        <span className="font-semibold text-slate-950 dark:text-white">
+                          {currentPlan ? (dialect === 'en' ? currentPlan.nameEn : currentPlan.nameAr) : 'Starter'}
+                        </span>
+                        {' · '}
+                        <span className="font-mono text-blue-700 dark:text-blue-400 tabular-nums">
+                          {exams.length} {pickDialect(dialect, 'مجلد امتحان', 'امتحان', 'exams')} · {questionBanks.length}{' '}
+                          {pickDialect(dialect, 'بنك أسئلة', 'بنك أسئلة', 'banks')}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setView('create_folder')}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white transition-colors whitespace-nowrap"
+                      >
+                        <FolderPlus className="w-4 h-4" />
+                        <span>{pickDialect(dialect, 'إنشاء مجلد امتحان', 'اعمل امتحان جديد', 'New Exam Folder')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openCreateBankModal();
+                          setView('bank');
+                        }}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1526] hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-900 dark:text-white transition-colors whitespace-nowrap"
+                      >
+                        <Database className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                        <span>{pickDialect(dialect, 'بنك أسئلة جديد', 'افتح بنك أسئلة جديد', 'New Question Bank')}</span>
+                      </button>
+                      {hasPlaneGeometry && (
+                        <button
+                          type="button"
+                          onClick={() => setView('geometry_studio')}
+                          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1526] hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-900 dark:text-white transition-colors whitespace-nowrap"
+                        >
+                          <Compass className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                          <span>{pickDialect(dialect, 'الهندسة المستوية', 'استوديو الهندسة', 'Geometry CAD')}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* 4 Crisp KPI Summary Cards */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Unified 4-Column Hairline KPI Ledger (Zero Square Card Grid) */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] overflow-hidden divide-y lg:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800">
                     <button
                       type="button"
                       onClick={() => setView('folders')}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 hover:-translate-y-0.5 transition-all space-y-2"
+                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'مجلدات الامتحانات', 'فولدرات الامتحانات', 'Exam Folders')}</span>
-                        <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-400">
-                          <FolderOpen className="w-4 h-4" />
-                        </div>
+                        <FolderOpen className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{exams.length}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
@@ -2204,17 +2197,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setActiveBankId(null);
                         setView('bank');
                       }}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 hover:-translate-y-0.5 transition-all space-y-2"
+                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة المتخصصة', 'Dedicated Question Banks')}</span>
-                        <div className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-400">
-                          <Layers className="w-4 h-4" />
-                        </div>
+                        <span>{pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة المتخصصة', 'Dedicated Banks')}</span>
+                        <Layers className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{questionBanks.length}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {pickDialect(dialect, 'جاهزة للتحويل لامتحانات A4', 'جاهزة تتحول لامتحان A4', 'Ready to convert to A4 exams')}
+                        {pickDialect(dialect, 'جاهزة للتحويل لامتحانات A4', 'جاهزة تتحول لامتحان A4', 'Ready for A4 exam conversion')}
                       </div>
                     </button>
 
@@ -2225,47 +2216,43 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setBankDirectoryTab('all_questions');
                         setView('bank');
                       }}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-blue-500 hover:-translate-y-0.5 transition-all space-y-2"
+                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{pickDialect(dialect, 'إجمالي الأسئلة المحفوظة', 'كل الأسئلة اللي حفظتها', 'Total Saved Questions')}</span>
-                        <div className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-400">
-                          <Database className="w-4 h-4" />
-                        </div>
+                        <span>{pickDialect(dialect, 'إجمالي الأسئلة المحفوظة', 'كل الأسئلة اللي حفظتها', 'Saved Questions')}</span>
+                        <Database className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{allQuestions.length}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {allQuestions.filter((q) => Boolean(q.imageUrl || q.geometryScene || q.physicsScene || q.chemistryScene || q.algebraScene)).length}{' '}
-                        {pickDialect(dialect, 'مزود بصور أو رسوم CAD', 'فيها صور أو رسوم هندسية', 'with media / CAD visuals')}
+                        {pickDialect(dialect, 'مزود بصور أو رسوم علمية', 'فيها صور أو رسوم هندسية', 'with media / diagrams')}
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setView('libraries_store')}
-                      className="text-start p-5 rounded-2xl surface-card hover:border-teal-500 hover:-translate-y-0.5 transition-all space-y-2"
+                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{pickDialect(dialect, 'المكتبات والاستوديوهات المثبتة', 'المكتبات اللي مفعّلها', 'Installed Add-on Studios')}</span>
-                        <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400">
-                          <Store className="w-4 h-4" />
-                        </div>
+                        <span>{pickDialect(dialect, 'المكتبات المثبتة', 'المكتبات المفعّلة', 'Active Studios')}</span>
+                        <Store className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                       </div>
                       <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{installedSlugs.length}</div>
-                      <div className="text-[11px] text-teal-700 dark:text-teal-400 font-semibold">
-                        {pickDialect(dialect, 'فتح متجر الإضافات', 'افتح متجر المكتبات', 'Open Add-on Store')}
+                      <div className="text-[11px] text-blue-700 dark:text-blue-400 font-semibold">
+                        {pickDialect(dialect, 'فتح متجر الإضافات', 'افتح متجر المكتبات', 'Browse Add-on Store')}
                       </div>
                     </button>
                   </div>
 
-                  {/* Live Split Showcase: Exam Folder Cards + Specialized Question Bank Cards */}
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                    {/* Exam Folder Cards (7 cols) */}
-                    <div className="xl:col-span-7 space-y-4">
+                  {/* Live Split Showcase: Exam Folders & Question Banks */}
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+                    {/* Exam Folders Ledger (7 cols) */}
+                    <div className="xl:col-span-7 space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                            {pickDialect(dialect, 'بطاقات مجلدات الامتحانات النشطة', 'امتحاناتك النشطة دلوقتي', 'Active Exam Folder Cards')}
+                            {pickDialect(dialect, 'مجلدات الامتحانات النشطة', 'امتحاناتك النشطة دلوقتي', 'Active Exam Folders')}
                           </h2>
                           <p className="text-xs text-slate-500">
                             {pickDialect(
@@ -2286,10 +2273,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       </div>
 
                       {exams.length === 0 ? (
-                        <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
+                        <div className="p-8 rounded-xl bg-white dark:bg-[#0D1526] border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
                           <FolderOpen className="w-8 h-8 mx-auto text-slate-400" />
                           <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            {isAr ? 'لم تنشئ أي مجلد امتحان بعد — ابدأ بأول امتحان الآن' : 'No exam folders yet — create your first exam folder'}
+                            {pickDialect(
+                              dialect,
+                              'لم تنشئ أي مجلد امتحان بعد — ابدأ بأول امتحان الآن',
+                              'لسه معملتش أي امتحان — ابدأ بأول امتحان دلوقتي',
+                              'No exam folders yet — create your first exam folder'
+                            )}
                           </div>
                           <button
                             type="button"
@@ -2297,90 +2289,80 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 text-white"
                           >
                             <FolderPlus className="w-4 h-4" />
-                            <span>{isAr ? 'إنشاء أول مجلد' : 'Create First Folder'}</span>
+                            <span>{pickDialect(dialect, 'إنشاء أول مجلد', 'اعمل أول مجلد', 'Create First Folder')}</span>
                           </button>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
                           {exams.slice(0, 4).map((ex) => {
                             const exQs = allQuestions.filter((q) => q.examId === ex.id);
                             const currentMarks = exQs.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
                             const pct = Math.min(100, Math.round((currentMarks / Math.max(1, ex.totalMarks || 1)) * 100));
                             return (
-                              <div
-                                key={ex.id}
-                                className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs hover:border-blue-500/70 transition-all flex flex-col justify-between"
-                              >
-                                <div className="h-1.5 w-full" style={{ backgroundColor: ex.folderColor || '#1d4ed8' }} />
-                                <div className="p-4 space-y-3.5 flex-1 flex flex-col justify-between">
-                                  <div className="space-y-2">
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="min-w-0">
-                                        <div className="font-bold text-sm sm:text-base text-slate-950 dark:text-white truncate">{ex.title}</div>
-                                        <div className="text-xs text-slate-500 truncate mt-0.5">
-                                          {ex.subject} · {ex.gradeLevel || (isAr ? 'عام' : 'General')}
-                                        </div>
+                              <div key={ex.id} className="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex items-start gap-3 min-w-0">
+                                    <span
+                                      className="w-1.5 h-10 rounded-full shrink-0 mt-0.5"
+                                      style={{ backgroundColor: ex.folderColor || '#1d4ed8' }}
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white truncate">{ex.title}</span>
+                                        {ex.isLocked && <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />}
                                       </div>
-                                      {ex.isLocked && (
-                                        <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                                      )}
-                                    </div>
-
-                                    <div className="space-y-1 pt-1">
-                                      <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-                                        <span>{exQs.length} {isAr ? 'سؤالاً' : 'questions'}</span>
-                                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                                          {currentMarks} / {ex.totalMarks} {isAr ? 'درجة' : 'pts'}
+                                      <div className="text-xs text-slate-500 truncate mt-0.5">
+                                        {ex.subject} · {ex.gradeLevel || pickDialect(dialect, 'عام', 'عام', 'General')} ·{' '}
+                                        <span className="tabular-nums">
+                                          {exQs.length} {pickDialect(dialect, 'سؤالاً', 'سؤال', 'questions')} · {currentMarks}/{ex.totalMarks}{' '}
+                                          {pickDialect(dialect, 'درجة', 'درجة', 'pts')}
                                         </span>
                                       </div>
-                                      <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                        <div
-                                          className="h-full rounded-full transition-all"
-                                          style={{ width: `${pct}%`, backgroundColor: ex.folderColor || '#1d4ed8' }}
-                                        />
-                                      </div>
                                     </div>
                                   </div>
+                                  <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
+                                    {pct}%
+                                  </span>
+                                </div>
 
-                                  <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                    <button
-                                      type="button"
-                                      onClick={() => openExamFolder(ex.id)}
-                                      className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-blue-700 text-white transition-colors whitespace-nowrap"
-                                    >
-                                      {isAr ? 'فتح المجلد' : 'Open Folder'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveExamId(ex.id);
-                                        setView('template_designer');
-                                      }}
-                                      className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-                                    >
-                                      {isAr ? 'مصمم A4' : 'A4 Layout'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveExamId(ex.id);
-                                        setView('version_generator');
-                                      }}
-                                      className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-                                    >
-                                      {isAr ? 'توليد النماذج' : 'Forms & Export'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveExamId(ex.id);
-                                        setView('objective_grader');
-                                      }}
-                                      className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-                                    >
-                                      {pickDialect(dialect, 'التصحيح الآلي', 'تصحيح البابل شيت', 'Auto Grade')}
-                                    </button>
-                                  </div>
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openExamFolder(ex.id)}
+                                    className="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 dark:bg-blue-700 hover:bg-blue-700 text-white transition-colors whitespace-nowrap"
+                                  >
+                                    {pickDialect(dialect, 'فتح المجلد', 'افتح المجلد', 'Open Folder')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveExamId(ex.id);
+                                      setView('template_designer');
+                                    }}
+                                    className="px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                                  >
+                                    {pickDialect(dialect, 'مصمم A4', 'تصميم A4', 'A4 Layout')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveExamId(ex.id);
+                                      setView('version_generator');
+                                    }}
+                                    className="px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                                  >
+                                    {pickDialect(dialect, 'توليد النماذج', 'توليد النماذج', 'Forms & Export')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveExamId(ex.id);
+                                      setView('objective_grader');
+                                    }}
+                                    className="px-3 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                                  >
+                                    {pickDialect(dialect, 'التصحيح الآلي', 'تصحيح البابل شيت', 'Auto Grade')}
+                                  </button>
                                 </div>
                               </div>
                             );
@@ -2389,15 +2371,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       )}
                     </div>
 
-                    {/* Dedicated Question Bank Cards (5 cols) */}
-                    <div className="xl:col-span-5 space-y-4">
+                    {/* Dedicated Question Banks Ledger (5 cols) */}
+                    <div className="xl:col-span-5 space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                            {isAr ? 'بطاقات بنوك الأسئلة' : 'Question Bank Cards'}
+                            {pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة بتاعتك', 'Question Banks')}
                           </h2>
                           <p className="text-xs text-slate-500">
-                            {isAr ? 'نظم أسئلتك حسب المادة وحوّلها لامتحان فوراً' : 'Organize by subject and convert directly into an exam'}
+                            {pickDialect(dialect, 'نظم أسئلتك حسب المادة وحوّلها لامتحان فوراً', 'رتّب أسئلتك وحوّلها لامتحان بضغطة', 'Organize by subject and convert directly into an exam')}
                           </p>
                         </div>
                         <button
@@ -2408,15 +2390,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           }}
                           className="text-xs font-bold text-indigo-700 dark:text-indigo-400 hover:underline whitespace-nowrap"
                         >
-                          {isAr ? `عرض الكل (${questionBanks.length})` : `View All (${questionBanks.length})`}
+                          {pickDialect(dialect, `عرض الكل (${questionBanks.length})`, `عرض الكل (${questionBanks.length})`, `View All (${questionBanks.length})`)}
                         </button>
                       </div>
 
                       {questionBanks.length === 0 ? (
-                        <div className="p-7 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
+                        <div className="p-7 rounded-xl bg-white dark:bg-[#0D1526] border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
                           <Database className="w-8 h-8 mx-auto text-indigo-500" />
                           <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            {isAr ? 'أنشئ بنك أسئلة خاصاً بكل مادة أو صف دراسي' : 'Create dedicated Question Banks per subject or grade'}
+                            {pickDialect(dialect, 'أنشئ بنك أسئلة خاصاً بكل مادة أو صف دراسي', 'اعمل بنك أسئلة لكل مادة أو صف', 'Create dedicated Question Banks per subject or grade')}
                           </div>
                           <button
                             type="button"
@@ -2427,39 +2409,36 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white"
                           >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>{isAr ? 'إنشاء أول بنك أسئلة' : 'Create Question Bank'}</span>
+                            <span>{pickDialect(dialect, 'إنشاء أول بنك أسئلة', 'اعمل أول بنك أسئلة', 'Create Question Bank')}</span>
                           </button>
                         </div>
                       ) : (
-                        <div className="space-y-3">
+                        <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
                           {questionBanks.slice(0, 4).map((bank) => {
                             const bQs = allQuestions.filter((q) => q.bankId === bank.id);
                             return (
-                              <div
-                                key={bank.id}
-                                className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/70 transition-all space-y-3"
-                              >
+                              <div key={bank.id} className="p-4 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors space-y-2.5">
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex items-start gap-2.5 min-w-0">
                                     <span
-                                      className="w-3 h-3 rounded-sm shrink-0 mt-1"
+                                      className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5"
                                       style={{ backgroundColor: bank.bankColor || '#4f46e5' }}
                                     />
                                     <div className="min-w-0">
                                       <div className="font-bold text-sm text-slate-950 dark:text-white truncate">{bank.title}</div>
                                       <div className="text-[11px] text-slate-500 truncate">
-                                        {bank.subject || (isAr ? 'عام' : 'General')}
+                                        {bank.subject || pickDialect(dialect, 'عام', 'عام', 'General')}
                                         {bank.gradeLevel ? ` · ${bank.gradeLevel}` : ''}
                                         {bank.chapter ? ` · ${bank.chapter}` : ''}
                                       </div>
                                     </div>
                                   </div>
                                   <span className="font-mono text-xs font-bold text-indigo-700 dark:text-indigo-400 tabular-nums shrink-0">
-                                    {bQs.length} {isAr ? 'س' : 'Q'}
+                                    {bQs.length} {pickDialect(dialect, 'س', 'س', 'Q')}
                                   </span>
                                 </div>
 
-                                <div className="flex items-center gap-2 pt-1">
+                                <div className="flex items-center gap-2">
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -2468,7 +2447,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     }}
                                     className="flex-1 px-3 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-indigo-700 text-white transition-colors"
                                   >
-                                    {isAr ? 'فتح وإضافة أسئلة' : 'Open & Author'}
+                                    {pickDialect(dialect, 'فتح وإضافة أسئلة', 'افتح وضيف أسئلة', 'Open & Author')}
                                   </button>
                                   <button
                                     type="button"
@@ -2479,7 +2458,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     }}
                                     className="px-3 py-1.5 text-[11px] font-bold rounded-lg border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-45 transition-colors whitespace-nowrap"
                                   >
-                                    {isAr ? 'تحويل لامتحان' : 'Convert to Exam'}
+                                    {pickDialect(dialect, 'تحويل لامتحان', 'حوّل لامتحان', 'Convert to Exam')}
                                   </button>
                                 </div>
                               </div>
@@ -2490,162 +2469,162 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     </div>
                   </div>
 
-                  {/* Specialized CAD Studios + Platform Utilities Deck */}
+                  {/* Unified Hairline Specialized Studios Matrix + Platform Navigation Strip */}
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                       <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                        {isAr ? 'استوديوهات الرسم الهندسي والفيزيائي والأدوات' : 'Specialized CAD Studios & Workspace Tools'}
+                        {pickDialect(
+                          dialect,
+                          'الاستوديوهات التخصصية وأدوات المنصة',
+                          'استوديوهات الرسم العلمي وأدواتك',
+                          'Specialized Studios & Workspace Utilities'
+                        )}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setView('libraries_store')}
                         className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
                       >
-                        {isAr ? 'إدارة متجر المكتبات' : 'Manage Add-on Store'}
+                        {pickDialect(dialect, 'إدارة متجر المكتبات', 'افتح متجر المكتبات', 'Manage Add-on Store')}
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      {/* Plane Geometry CAD Studio Highlight Card */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setView(hasPlaneGeometry ? 'geometry_studio' : 'libraries_store')}
-                        className="group text-start p-5 rounded-2xl surface-card hover:border-blue-500 transition-all flex items-center justify-between gap-4"
+                        className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-400">
-                              <LibraryIcon lib={{ slug: 'plane_geometry', iconName: 'Compass' }} className="w-5 h-5" />
-                            </div>
-                            <span className="font-bold text-base text-slate-950 dark:text-white">
-                              {isAr ? 'استوديو الهندسة المستوية CAD' : 'Plane Geometry CAD Studio'}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2.5">
+                            <LibraryIcon lib={{ slug: 'plane_geometry', iconName: 'Compass' }} className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
+                            <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
+                              {pickDialect(dialect, 'استوديو الهندسة المستوية CAD', 'استوديو الهندسة المستوية', 'Plane Geometry CAD Studio')}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                             {hasPlaneGeometry
-                              ? isAr
-                                ? 'مفعّل — أكثر من 330 قالباً هندسياً + أدوات الرسم السريع من الصفر وتحريك النصوص.'
-                                : 'Active — 330+ curriculum presets + fast scratch drawing & draggable labels.'
-                              : isAr
-                              ? 'متاح مجاناً في المتجر — أشكال هندسية وبراهين ونظريات قابلة للتعديل الكامل.'
-                              : 'Available free in Store — fully editable geometry diagrams & theorems.'}
+                              ? pickDialect(
+                                  dialect,
+                                  'مفعّل — أكثر من 330 قالباً هندسياً + أدوات الرسم السريع من الصفر وتحريك النصوص.',
+                                  'شغّال — أكتر من 330 قالب هندسي مع رسم حر وتحريك التسميات.',
+                                  'Active — 330+ curriculum presets + fast scratch drawing & draggable labels.'
+                                )
+                              : pickDialect(
+                                  dialect,
+                                  'متاح في متجر المكتبات — أشكال هندسية وبراهين ونظريات قابلة للتعديل الكامل.',
+                                  'موجود في متجر المكتبات — رسومات ونظريات هندسية جاهزة وقابلة للتعديل.',
+                                  'Available in Store — fully editable geometry diagrams & theorems.'
+                                )}
                           </p>
-                          <div className="text-[11px] font-mono font-semibold text-blue-700 dark:text-blue-400 pt-1">
-                            {hasPlaneGeometry ? (isAr ? 'افتح الاستوديو ←' : 'Launch Studio →') : isAr ? 'ثبّت من المتجر ←' : 'Install from Store →'}
-                          </div>
                         </div>
-                        <div className="w-20 h-16 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-1.5 shrink-0 hidden sm:block">
-                          <svg viewBox="0 0 100 70" className="w-full h-full">
-                            <circle cx="50" cy="35" r="24" fill="none" stroke="#94a3b8" strokeWidth="1.4" strokeDasharray="3 2" />
-                            <polygon points="24,52 50,12 78,52" fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2" />
-                            <line x1="50" y1="12" x2="50" y2="52" stroke="#0284c7" strokeWidth="1.5" strokeDasharray="2 2" />
-                          </svg>
+                        <div className="text-[11px] font-mono font-semibold text-blue-700 dark:text-blue-400">
+                          {hasPlaneGeometry
+                            ? pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')
+                            : pickDialect(dialect, 'عرض في المتجر ←', 'افتح من المتجر ←', 'View in Store →')}
                         </div>
                       </button>
 
-                      {/* Physics & Circuits CAD Studio Highlight Card */}
                       <button
                         type="button"
                         onClick={() => setView(hasPhysicsStudio ? 'physics_studio' : 'libraries_store')}
-                        className="group text-start p-5 rounded-2xl surface-card hover:border-amber-500 transition-all flex items-center justify-between gap-4"
+                        className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">
-                              <LibraryIcon lib={{ slug: 'physics_circuits', iconName: 'Cpu' }} className="w-5 h-5" />
-                            </div>
-                            <span className="font-bold text-base text-slate-950 dark:text-white">
-                              {isAr ? 'استوديو الفيزياء والدوائر والميكانيكا' : 'Physics & Circuits CAD Studio'}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2.5">
+                            <LibraryIcon lib={{ slug: 'physics_circuits', iconName: 'Cpu' }} className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
+                              {pickDialect(dialect, 'استوديو الفيزياء والدوائر', 'استوديو الفيزياء والدوائر', 'Physics & Circuits Studio')}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                             {hasPhysicsStudio
-                              ? isAr
-                                ? 'مفعّل — دوائر كهربائية IEC/IEEE، محلل لحظي، ميكانيكا، بصريات، وأسلاك ملونة.'
-                                : 'Active — IEC/IEEE circuits, live solver, forces, optics & colored wires.'
-                              : isAr
-                              ? 'متاح مجاناً في المتجر — بطاريات ومقاومات وقوى وبصريات برسم حر وقوالب جاهزة.'
-                              : 'Available free in Store — circuits, forces, optics & custom blocks.'}
+                              ? pickDialect(
+                                  dialect,
+                                  'مفعّل — دوائر كهربائية IEC/IEEE، محلل لحظي، ميكانيكا، بصريات، وأسلاك ملونة.',
+                                  'شغّال — دوائر كهربائية وقوى وبصريات ومحلل فوري.',
+                                  'Active — IEC/IEEE circuits, live solver, forces, optics & colored wires.'
+                                )
+                              : pickDialect(
+                                  dialect,
+                                  'متاح في متجر المكتبات — بطاريات ومقاومات وقوى وبصريات برسم حر وقوالب جاهزة.',
+                                  'موجود في متجر المكتبات — دوائر كهربائية وقوى وبصريات جاهزة للامتحان.',
+                                  'Available in Store — circuits, forces, optics & custom blocks.'
+                                )}
                           </p>
-                          <div className="text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-400 pt-1">
-                            {hasPhysicsStudio ? (isAr ? 'افتح الاستوديو ←' : 'Launch Studio →') : isAr ? 'ثبّت من المتجر ←' : 'Install from Store →'}
-                          </div>
                         </div>
-                        <div className="w-20 h-16 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-1.5 shrink-0 hidden sm:block">
-                          <svg viewBox="0 0 100 70" className="w-full h-full">
-                            <rect x="15" y="16" width="70" height="38" fill="none" stroke="#0f172a" strokeWidth="1.8" />
-                            <rect x="38" y="10" width="24" height="11" fill="#ffffff" stroke="#b45309" strokeWidth="1.6" />
-                            <circle cx="15" cy="35" r="8" fill="#ffffff" stroke="#1d4ed8" strokeWidth="1.6" />
-                            <text x="15" y="38.5" fontSize="8.5" textAnchor="middle" fill="#1d4ed8" fontWeight="700">A</text>
-                          </svg>
+                        <div className="text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-400">
+                          {hasPhysicsStudio
+                            ? pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')
+                            : pickDialect(dialect, 'عرض في المتجر ←', 'افتح من المتجر ←', 'View in Store →')}
                         </div>
                       </button>
 
-                      {/* Pure Algebra Highlight Card */}
                       <button
                         type="button"
                         onClick={() => setView(hasAlgebraStudio ? 'algebra_studio' : 'libraries_store')}
-                        className="group text-start p-5 rounded-2xl surface-card hover:border-indigo-500 transition-all flex items-center justify-between gap-4 lg:col-span-2"
+                        className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <div className="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
-                              <LibraryIcon lib={{ slug: 'algebra_studio', iconName: 'Calculator' }} className="w-5 h-5" />
-                            </div>
-                            <span className="font-bold text-base text-slate-950 dark:text-white">
-                              {isAr ? 'مكتبة الجبر الشاملة (من الابتدائي للجامعي)' : 'Complete Algebra Studio (Primary to University)'}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2.5">
+                            <LibraryIcon lib={{ slug: 'algebra_studio', iconName: 'Calculator' }} className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                            <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
+                              {pickDialect(dialect, 'مكتبة الجبر الشاملة', 'استوديو الجبر الشامل', 'Complete Algebra Studio')}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                             {hasAlgebraStudio
-                              ? isAr
-                                ? 'مفعّلة — خط الأعداد وميزان المعادلات، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة (أرجاند)، والمصفوفات بالعربية والإنجليزية.'
-                                : 'Active — number-line hops & balance scales, algebraic functions, inequalities, complex Argand plane, and matrices in full Arabic/English.'
-                              : isAr
-                              ? 'متاحة مجاناً في المتجر — ٤٥+ قالباً منهجياً للجبر فقط من الابتدائي للجامعي مع محلل معادلات وأعداد مركبة ومصفوفات.'
-                              : 'Available free in Store — 45+ pure Algebra presets (Primary to University) with complex & matrix solvers.'}
+                              ? pickDialect(
+                                  dialect,
+                                  'مفعّلة — خط الأعداد، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة، والمصفوفات.',
+                                  'شغّالة — خط الأعداد والدوال والمتباينات والأعداد المركبة والمصفوفات.',
+                                  'Active — number-line hops, functions, inequalities, Argand plane, and matrices.'
+                                )
+                              : pickDialect(
+                                  dialect,
+                                  'متاحة في متجر المكتبات — قوالب منهجية للجبر مع محلل معادلات وأعداد مركبة ومصفوفات.',
+                                  'موجودة في متجر المكتبات — قوالب جبر شاملة من الابتدائي للجامعي.',
+                                  'Available in Store — pure Algebra presets with complex & matrix solvers.'
+                                )}
                           </p>
-                          <div className="text-[11px] font-mono font-semibold text-indigo-700 dark:text-indigo-400 pt-1">
-                            {hasAlgebraStudio ? (isAr ? 'افتح الاستوديو ←' : 'Launch Studio →') : isAr ? 'ثبّت من المتجر ←' : 'Install from Store →'}
-                          </div>
                         </div>
-                        <div className="w-24 h-16 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-1.5 shrink-0 hidden sm:block">
-                          <svg viewBox="0 0 110 70" className="w-full h-full">
-                            <line x1="12" y1="35" x2="98" y2="35" stroke="#94a3b8" strokeWidth="1" />
-                            <line x1="55" y1="8" x2="55" y2="62" stroke="#94a3b8" strokeWidth="1" />
-                            <path d="M 24 14 Q 55 70 86 14" fill="none" stroke="#4f46e5" strokeWidth="2.2" />
-                            <line x1="34" y1="54" x2="88" y2="26" stroke="#dc2626" strokeWidth="1.4" strokeDasharray="3 2" />
-                            <circle cx="55" cy="42" r="3" fill="#4f46e5" />
-                          </svg>
+                        <div className="text-[11px] font-mono font-semibold text-indigo-700 dark:text-indigo-400">
+                          {hasAlgebraStudio
+                            ? pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')
+                            : pickDialect(dialect, 'عرض في المتجر ←', 'افتح من المتجر ←', 'View in Store →')}
                         </div>
                       </button>
                     </div>
 
-                    {/* Compact Utility Dock */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {/* Unified Hairline Quick Links Strip */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y sm:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
                       {[
                         {
                           id: 'libraries_store' as TeacherView,
-                          titleAr: 'متجر المكتبات والإضافات',
-                          titleEn: 'Add-on Libraries Store',
+                          ar: 'متجر المكتبات والإضافات',
+                          eg: 'متجر المكتبات',
+                          en: 'Add-on Libraries Store',
                           icon: <Store className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
                         },
                         {
                           id: 'settings' as TeacherView,
-                          titleAr: 'الإعدادات والصور والقوالب',
-                          titleEn: 'Settings, Images & Presets',
+                          ar: 'الإعدادات والقوالب',
+                          eg: 'الإعدادات والفورمات',
+                          en: 'Settings & Presets',
                           icon: <Settings className="w-4 h-4 text-blue-600 dark:text-blue-400" />,
                         },
                         {
                           id: 'billing' as TeacherView,
-                          titleAr: 'الملف الأكاديمي والاشتراك',
-                          titleEn: 'Academic Profile & Plan',
+                          ar: 'الملف الأكاديمي والاشتراك',
+                          eg: 'حسابك وباقتك',
+                          en: 'Profile & Plan',
                           icon: <CreditCard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
                         },
                         {
                           id: 'guide' as TeacherView,
-                          titleAr: 'دليل الاستخدام التفاعلي',
-                          titleEn: 'Interactive User Guide',
+                          ar: 'دليل الاستخدام التفاعلي',
+                          eg: 'دليل الاستخدام',
+                          en: 'Interactive User Guide',
                           icon: <BookOpen className="w-4 h-4 text-slate-600 dark:text-slate-300" />,
                         },
                       ].map((tool) => (
@@ -2653,11 +2632,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           key={tool.id}
                           type="button"
                           onClick={() => setView(tool.id)}
-                          className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 flex items-center gap-3 text-start transition-colors shadow-2xs"
+                          className="px-4 py-3.5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 flex items-center gap-2.5 text-start transition-colors"
                         >
-                          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 shrink-0">{tool.icon}</div>
-                          <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {isAr ? tool.titleAr : tool.titleEn}
+                          {tool.icon}
+                          <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                            {pickDialect(dialect, tool.ar, tool.eg, tool.en)}
                           </span>
                         </button>
                       ))}
@@ -2694,93 +2673,82 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   </div>
 
                   {exams.length === 0 ? (
-                    <div className="p-12 rounded-xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4">
+                    <div className="py-14 px-6 border-y border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4">
                       <FolderOpen className="w-10 h-10 mx-auto text-slate-400" />
                       <div className="space-y-1">
-                        <h2 className="text-lg font-bold">{isAr ? 'لا توجد مجلدات امتحانات بعد' : 'No Exam Folders Yet'}</h2>
+                        <h2 className="text-lg font-bold text-slate-950 dark:text-white">
+                          {pickDialect(dialect, 'لا توجد مجلدات امتحانات بعد', 'لسه مفيش مجلدات امتحانات', 'No Exam Folders Yet')}
+                        </h2>
                         <p className="text-sm text-slate-500">
-                          {isAr
-                            ? 'أنشئ أول مجلد امتحان الآن لتبدأ كتابة الأسئلة وتصميم الورقة الرسمية.'
-                            : 'Create your first exam folder to start authoring questions and designing your A4 sheet.'}
+                          {pickDialect(
+                            dialect,
+                            'أنشئ أول مجلد امتحان الآن لتبدأ كتابة الأسئلة وتصميم الورقة الرسمية.',
+                            'اعمل أول مجلد امتحان دلوقتي عشان تبدأ تكتب الأسئلة وتصمم الورقة الرسمية.',
+                            'Create your first exam folder to start authoring questions and designing your A4 sheet.'
+                          )}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setView('create_folder')}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-blue-700 text-white"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white"
                       >
                         <FolderPlus className="w-4 h-4" />
-                        <span>{isAr ? 'إنشاء أول امتحان' : 'Create First Exam'}</span>
+                        <span>{pickDialect(dialect, 'إنشاء أول امتحان', 'اعمل أول امتحان', 'Create First Exam')}</span>
                       </button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden divide-y divide-slate-200 dark:divide-slate-800">
                       {exams.map((ex) => {
                         const qCount = allQuestions.filter((q) => q.examId === ex.id).length;
                         return (
                           <div
                             key={ex.id}
-                            className="surface-card p-5 rounded-2xl flex flex-col justify-between space-y-4 hover:border-blue-300 dark:hover:border-blue-700/70 transition-colors"
+                            className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                           >
-                            <div className="space-y-2">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                  <FolderOpen className="w-6 h-6 shrink-0" style={{ color: ex.folderColor || '#1d4ed8' }} />
+                            <div className="flex items-start gap-3.5 min-w-0">
+                              <div className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 flex items-center justify-center shrink-0 mt-0.5">
+                                <FolderOpen className="w-5 h-5" style={{ color: ex.folderColor || '#1d4ed8' }} />
+                              </div>
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="text-base font-bold text-slate-950 dark:text-white leading-snug">
+                                    {ex.title}
+                                  </h3>
                                   {ex.isLocked && (
-                                    <Lock
-                                      className="w-4 h-4 text-amber-600 dark:text-amber-400"
-                                      aria-label={isAr ? 'امتحان مقفول' : 'Locked Exam'}
-                                    />
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                                      <Lock className="w-3.5 h-3.5" />
+                                      <span>{pickDialect(dialect, 'مقفل', 'مقفول', 'Locked')}</span>
+                                    </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDuplicateExam(ex.id)}
-                                    className="p-1 text-slate-400 hover:text-blue-700 dark:hover:text-blue-400"
-                                    title={isAr ? 'نسخ المجلد بالكامل' : 'Duplicate Exam Folder'}
-                                  >
-                                    <Copy className="w-4 h-4" />
-                                  </button>
-                                  {!ex.isLocked && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteExam(ex.id)}
-                                      className="p-1 text-slate-400 hover:text-red-600"
-                                      title={isAr ? 'حذف المجلد' : 'Delete Folder'}
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                                  <span className="font-semibold text-slate-700 dark:text-slate-300">{ex.subject}</span>
+                                  <span>·</span>
+                                  <span>{ex.gradeLevel}</span>
+                                  <span>·</span>
+                                  <span>{qCount} {pickDialect(dialect, 'سؤال', 'سؤال', 'questions')}</span>
+                                  <span>·</span>
+                                  <span>{ex.totalMarks} {pickDialect(dialect, 'درجة', 'درجة', 'marks')}</span>
+                                  <span>·</span>
+                                  <span>{ex.durationMinutes} {pickDialect(dialect, 'دقيقة', 'دقيقة', 'min')}</span>
+                                  <span>·</span>
+                                  <span>
+                                    {ex.template?.paperGradingMode === 'external_sheet'
+                                      ? pickDialect(dialect, 'كراسة خارجية', 'كراسة خارجية', 'External Sheet')
+                                      : pickDialect(dialect, 'تصحيح بالورقة', 'تصحيح في نفس الورقة', 'In-Paper')}
+                                  </span>
                                 </div>
-                              </div>
-                              <h3 className="text-base font-bold text-slate-950 dark:text-white leading-snug">
-                                {ex.title}
-                              </h3>
-                              <div className="text-xs text-slate-500 space-x-1 rtl:space-x-reverse">
-                                <span>{ex.subject}</span>
-                                <span>·</span>
-                                <span>{ex.gradeLevel}</span>
-                              </div>
-                              <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                                {qCount} {isAr ? 'سؤال' : 'questions'} · {ex.totalMarks} {isAr ? 'درجة' : 'marks'} · {ex.durationMinutes} {isAr ? 'دقيقة' : 'min'} ·{' '}
-                                {ex.template?.paperGradingMode === 'external_sheet'
-                                  ? isAr
-                                    ? 'كراسة خارجية'
-                                    : 'External Sheet'
-                                  : isAr
-                                  ? 'تصحيح بالورقة'
-                                  : 'In-Paper'}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
                               <button
                                 type="button"
                                 onClick={() => openExamFolder(ex.id)}
-                                className="flex-1 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white transition-colors shadow-xs"
+                                className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white transition-colors"
                               >
-                                {isAr ? 'فتح مجلد الامتحان' : 'Open Exam Folder'}
+                                {pickDialect(dialect, 'فتح مجلد الامتحان', 'افتح مجلد الامتحان', 'Open Exam Folder')}
                               </button>
                               <button
                                 type="button"
@@ -2788,10 +2756,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   setActiveExamId(ex.id);
                                   setView('template_designer');
                                 }}
-                                title={isAr ? 'مصمم الورقة A4' : 'A4 Template Designer'}
-                                className="px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                title={pickDialect(dialect, 'مصمم الورقة A4', 'مصمم الورقة A4', 'A4 Template Designer')}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                               >
                                 <Sliders className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">{pickDialect(dialect, 'التصميم', 'التصميم', 'Design')}</span>
                               </button>
                               <button
                                 type="button"
@@ -2799,11 +2768,30 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   setActiveExamId(ex.id);
                                   setView('version_generator');
                                 }}
-                                title={isAr ? 'توليد النماذج' : 'Version Generator'}
-                                className="px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                title={pickDialect(dialect, 'توليد النماذج', 'توليد النماذج', 'Version Generator')}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                               >
                                 <Shuffle className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">{pickDialect(dialect, 'النماذج', 'النماذج', 'Forms')}</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateExam(ex.id)}
+                                className="p-2 text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                                title={pickDialect(dialect, 'نسخ المجلد بالكامل', 'انسخ المجلد كله', 'Duplicate Exam Folder')}
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+                              {!ex.isLocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteExam(ex.id)}
+                                  className="p-2 text-slate-400 hover:text-red-600 rounded-lg border border-transparent hover:border-red-200 dark:hover:border-red-900/50"
+                                  title={pickDialect(dialect, 'حذف المجلد', 'امسح المجلد', 'Delete Folder')}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
@@ -3109,33 +3097,36 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
 
                 return (
                 <div className="space-y-6 pb-24">
-                  {/* Top Folder Banner */}
-                  <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="text-xs text-slate-500">
-                        {activeExam.subject} · {activeExam.gradeLevel} · {activeExam.durationMinutes} {isAr ? 'دقيقة' : 'min'} ·{' '}
+                  {/* Open Folder Command Header */}
+                  <div className="pb-6 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                        {activeExam.subject} · {activeExam.gradeLevel} · {activeExam.durationMinutes}{' '}
+                        {pickDialect(dialect, 'دقيقة', 'دقيقة', 'min')} ·{' '}
                         {activeExam.template?.paperGradingMode === 'external_sheet'
-                          ? isAr
-                            ? 'كراسة إجابة خارجية'
-                            : 'External Sheet'
-                          : isAr
-                          ? 'التصحيح بالورقة'
-                          : 'In-Paper Grading'}
+                          ? pickDialect(dialect, 'كراسة إجابة خارجية', 'كراسة إجابة خارجية', 'External Sheet')
+                          : pickDialect(dialect, 'التصحيح بالورقة', 'التصحيح في نفس الورقة', 'In-Paper Grading')}
                       </div>
-                      <h1 className="text-2xl font-bold text-slate-950 dark:text-white">{activeExam.title}</h1>
+                      <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+                        {activeExam.title}
+                      </h1>
                       <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                        {isAr ? 'مجموع درجات الأسئلة الحالية:' : 'Current Question Marks Sum:'}{' '}
+                        {pickDialect(dialect, 'مجموع درجات الأسئلة الحالية:', 'مجموع درجات الأسئلة الحالية:', 'Current Question Marks Sum:')}{' '}
                         <strong className="text-slate-900 dark:text-white">{currentMarksSum}</strong>{' '}
-                        / {activeExam.totalMarks} · {activeExamQuestions.length} {isAr ? 'سؤال' : 'questions'} ·{' '}
-                        {estimatedPages} {isAr ? 'صفحة A4 تقديرية' : 'est. A4 pages'} ·{' '}
-                        {examVersions.length} {isAr ? 'نماذج محفوظة' : 'saved forms'} ·{' '}
-                        {examExports.length} {isAr ? 'نسخ مصدّرة على القوالب' : 'archived template exports'}
+                        / {activeExam.totalMarks} · {activeExamQuestions.length}{' '}
+                        {pickDialect(dialect, 'سؤال', 'سؤال', 'questions')} · {estimatedPages}{' '}
+                        {pickDialect(dialect, 'صفحة A4 تقديرية', 'ورقة A4 تقريباً', 'est. A4 pages')} · {examVersions.length}{' '}
+                        {pickDialect(dialect, 'نماذج محفوظة', 'نماذج محفوظة', 'saved forms')} · {examExports.length}{' '}
+                        {pickDialect(dialect, 'نسخ مصدّرة على القوالب', 'نسخ متصدّرة على القوالب', 'archived template exports')}
                         {activeExamQuestions.length > 0 && (
                           <>
                             {' · '}
-                            {isAr
-                              ? `موضوعي: ${composition.objectiveCount} · مقالي: ${composition.essayCount}`
-                              : `Objective: ${composition.objectiveCount} · Essay: ${composition.essayCount}`}
+                            {pickDialect(
+                              dialect,
+                              `موضوعي: ${composition.objectiveCount} · مقالي: ${composition.essayCount}`,
+                              `موضوعي: ${composition.objectiveCount} · مقالي: ${composition.essayCount}`,
+                              `Objective: ${composition.objectiveCount} · Essay: ${composition.essayCount}`
+                            )}
                           </>
                         )}
                       </div>
@@ -3148,75 +3139,71 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           onClick={() =>
                             folderEditOpen ? setFolderEditOpen(false) : openFolderEditDrawer(activeExam)
                           }
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 ${
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 transition-colors ${
                             folderEditOpen
                               ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
-                              : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
                           }`}
                         >
                           <Edit3 className="w-4 h-4" />
-                          <span>{isAr ? 'تعديل المجلد والأقسام' : 'Edit Folder & Sections'}</span>
+                          <span>{pickDialect(dialect, 'تعديل المجلد والأقسام', 'تعديل المجلد والأقسام', 'Edit Folder & Sections')}</span>
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => handleToggleLockExam(activeExam)}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border whitespace-nowrap shrink-0 transition-colors ${
                           activeExam.isLocked
                             ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
-                            : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
                         }`}
                       >
                         {activeExam.isLocked ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                         <span>
                           {activeExam.isLocked
-                            ? isAr
-                              ? 'فك قفل الامتحان'
-                              : 'Unlock Exam'
-                            : isAr
-                            ? 'قفل السرية'
-                            : 'Lock Exam'}
+                            ? pickDialect(dialect, 'فك قفل الامتحان', 'افتح قفل الامتحان', 'Unlock Exam')
+                            : pickDialect(dialect, 'قفل السرية', 'قفل السرية', 'Lock Exam')}
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDuplicateExam(activeExam.id)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <Copy className="w-4 h-4" />
-                        <span>{isAr ? 'نسخ المجلد' : 'Duplicate'}</span>
+                        <span>{pickDialect(dialect, 'نسخ المجلد', 'انسخ المجلد', 'Duplicate')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setView('template_designer')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <Sliders className="w-4 h-4" />
-                        <span>{isAr ? 'مصمم القالب والترويسة A4' : 'A4 Template Designer'}</span>
+                        <span>{pickDialect(dialect, 'مصمم القالب والترويسة A4', 'مصمم الورقة والترويسة A4', 'A4 Template Designer')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setView('master_preview')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <Printer className="w-4 h-4" />
-                        <span>{isAr ? 'معاينة وطباعة A4' : 'Preview & Print A4'}</span>
+                        <span>{pickDialect(dialect, 'معاينة وطباعة A4', 'معاينة وطباعة A4', 'Preview & Print A4')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setView('objective_grader')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 whitespace-nowrap shrink-0 transition-colors"
                       >
                         <CheckSquare className="w-4 h-4" />
-                        <span>{isAr ? 'التصحيح الآلي للاختياري' : 'Objective Auto-Grader'}</span>
+                        <span>{pickDialect(dialect, 'التصحيح الآلي للاختياري', 'التصحيح الآلي OMR', 'Objective Auto-Grader')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setView('version_generator')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap shrink-0 transition-colors"
                       >
                         <Shuffle className="w-4 h-4" />
-                        <span>{isAr ? 'توليد النماذج المختلفة' : 'Generate Forms'}</span>
+                        <span>{pickDialect(dialect, 'توليد النماذج المختلفة', 'ولّد النماذج المختلفة', 'Generate Forms')}</span>
                       </button>
                     </div>
                   </div>
@@ -4139,9 +4126,12 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             } else {
                               setView('libraries_store');
                               notify(
-                                isAr
-                                  ? 'ثبّت «مكتبة الهندسة المستوية» مجاناً من المتجر للبدء في رسم الأشكال.'
-                                  : 'Install Plane Geometry Studio from the store first.',
+                                pickDialect(
+                                  dialect,
+                                  'ثبّت «مكتبة الهندسة المستوية» من المتجر للبدء في رسم الأشكال.',
+                                  'ركّب «مكتبة الهندسة المستوية» من المتجر الأول عشان ترسم الأشكال.',
+                                  'Install Plane Geometry Studio from the store first.'
+                                ),
                                 'info'
                               );
                             }
@@ -5195,25 +5185,25 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     </div>
                   </div>
 
-                  {/* Question Bank Analytics Strip */}
+                  {/* Question Bank Hairline Analytics Ledger */}
                   {view === 'bank' && !activeBankObj && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                      <div className="p-4 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800">
-                        <div className="text-xs text-slate-500">{isAr ? 'بنوك الأسئلة المنشأة' : 'Question Banks'}</div>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y lg:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
+                      <div className="p-4">
+                        <div className="text-xs text-slate-500">{pickDialect(dialect, 'بنوك الأسئلة المنشأة', 'بنوك الأسئلة', 'Question Banks')}</div>
                         <div className="text-2xl font-bold tabular-nums mt-1 text-blue-700 dark:text-blue-400">{questionBanks.length}</div>
                       </div>
-                      <div className="p-4 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800">
-                        <div className="text-xs text-slate-500">{isAr ? 'إجمالي الأسئلة المحفوظة' : 'Total Questions'}</div>
+                      <div className="p-4">
+                        <div className="text-xs text-slate-500">{pickDialect(dialect, 'إجمالي الأسئلة المحفوظة', 'كل الأسئلة المحفوظة', 'Total Questions')}</div>
                         <div className="text-2xl font-bold tabular-nums mt-1">{allQuestions.length}</div>
                       </div>
-                      <div className="p-4 rounded-xl surface-card">
-                        <div className="text-xs text-slate-500">{isAr ? 'أسئلة برسوم ومخططات أو صور' : 'Visual, Geometry & Science'}</div>
+                      <div className="p-4">
+                        <div className="text-xs text-slate-500">{pickDialect(dialect, 'أسئلة برسوم ومخططات أو صور', 'أسئلة فيها رسوم أو صور', 'Visual & Diagram Items')}</div>
                         <div className="text-2xl font-bold tabular-nums mt-1 text-indigo-700 dark:text-indigo-400">
                           {allQuestions.filter((q) => Boolean(q.geometryScene || q.physicsScene || q.chemistryScene || q.algebraScene || q.imageUrl)).length}
                         </div>
                       </div>
-                      <div className="p-4 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800">
-                        <div className="text-xs text-slate-500">{isAr ? 'أسئلة اختيارية (تصحيح آلي)' : 'Objective (Auto-Gradable)'}</div>
+                      <div className="p-4">
+                        <div className="text-xs text-slate-500">{pickDialect(dialect, 'أسئلة اختيارية (تصحيح آلي)', 'أسئلة اختياري (تصحيح آلي)', 'Objective (Auto-Gradable)')}</div>
                         <div className="text-2xl font-bold tabular-nums mt-1 text-emerald-600 dark:text-emerald-400">
                           {
                             allQuestions.filter((q) =>
@@ -6688,11 +6678,28 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                               )}
                               {q.subQuestions && q.subQuestions.length > 0 && (
                                 <div className="space-y-1.5 text-slate-700 dark:text-slate-300">
-                                  <div className="font-semibold">{isAr ? 'الأسئلة الفرعية:' : 'Sub-questions:'}</div>
+                                  <div className="font-semibold">{isAr ? 'الأسئلة الفرعية التابعة للقطعة:' : 'Passage Sub-Questions:'}</div>
                                   {q.subQuestions.map((sq, sIdx) => (
-                                    <div key={sq.id} className="ps-3 border-s border-slate-300 dark:border-slate-700">
-                                      <span className="font-semibold">{sIdx + 1}. </span>
-                                      <SafeRichContent html={sq.stemHtml} className="inline" />
+                                    <div key={sq.id} className="ps-3 border-s border-slate-300 dark:border-slate-700 space-y-0.5">
+                                      <div>
+                                        <span className="font-semibold tabular-nums">{sIdx + 1}. </span>
+                                        <SafeRichContent html={sq.stemHtml} className="inline" />
+                                        <span className="text-[11px] text-slate-500 ms-1.5 tabular-nums">[{sq.marks}]</span>
+                                      </div>
+                                      {sq.options && sq.options.length > 0 && (
+                                        <div className="text-[11px] text-slate-500 flex flex-wrap gap-2">
+                                          {sq.options.map((o, oi) => (
+                                            <span key={o.id} className={o.isCorrect ? 'font-bold text-emerald-700 dark:text-emerald-400' : ''}>
+                                              ({getOptionLabel(oi, q.language)}) {o.textHtml.replace(/<[^>]+>/g, '')}
+                                            </span>
+                                          ))}
+                                          {sq.lockOptionOrder && (
+                                            <span className="text-amber-700 dark:text-amber-400 font-semibold">
+                                              [{isAr ? 'ترتيب الاختيارات مُثبّت' : 'Options Locked'}]
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
                                     </div>
                                   ))}
                                 </div>
@@ -6718,19 +6725,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               {/* PROFILE & BILLING */}
               {view === 'billing' && (
                 <div className="space-y-8">
-                  <h1 className="text-2xl font-bold">{isAr ? 'الملف الأكاديمي والاشتراكات' : 'Academic Profile & Subscription'}</h1>
+                  <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <h1 className="font-display text-2xl font-bold text-slate-950 dark:text-white">
+                      {pickDialect(dialect, 'الملف الأكاديمي والاشتراكات', 'ملفك الأكاديمي والباقات', 'Academic Profile & Subscription')}
+                    </h1>
+                  </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <form
                       onSubmit={handleSaveProfile}
-                      className="lg:col-span-5 p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"
+                      className="lg:col-span-5 p-6 rounded-xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-slate-800 space-y-4"
                     >
-                      <h2 className="text-base font-bold">{isAr ? 'البيانات الشخصية والأكاديمية' : 'Educator Profile'}</h2>
+                      <h2 className="text-base font-bold">{pickDialect(dialect, 'البيانات الشخصية والأكاديمية', 'بياناتك الأكاديمية', 'Educator Profile')}</h2>
                       <div className="text-xs text-slate-500">
-                        {isAr ? 'الاسم الرباعي المسجل:' : 'Verified Name:'} <strong className="text-slate-900 dark:text-white">{user?.fullName}</strong>
+                        {pickDialect(dialect, 'الاسم الرباعي المسجل:', 'الاسم المسجل:', 'Verified Name:')}{' '}
+                        <strong className="text-slate-900 dark:text-white">{user?.fullName}</strong>
                       </div>
                       <label className="block space-y-1 text-xs">
-                        <span>{isAr ? 'المؤسسة التعليمية' : 'Institution'}</span>
+                        <span>{pickDialect(dialect, 'المؤسسة التعليمية', 'المدرسة / الجامعة', 'Institution')}</span>
                         <input
                           type="text"
                           value={profileInstitution}
@@ -6739,7 +6751,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         />
                       </label>
                       <label className="block space-y-1 text-xs">
-                        <span>{isAr ? 'التخصص' : 'Specialization'}</span>
+                        <span>{pickDialect(dialect, 'التخصص', 'المادة / التخصص', 'Specialization')}</span>
                         <input
                           type="text"
                           value={profileSpec}
@@ -6748,7 +6760,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         />
                       </label>
                       <label className="block space-y-1 text-xs">
-                        <span>{isAr ? 'رقم الهاتف' : 'Phone'}</span>
+                        <span>{pickDialect(dialect, 'رقم الهاتف', 'رقم الموبايل', 'Phone')}</span>
                         <input
                           type="text"
                           dir="ltr"
@@ -6757,38 +6769,47 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                       </label>
-                      <button type="submit" className="px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 text-white">
-                        {isAr ? 'حفظ التعديلات' : 'Save Changes'}
+                      <button type="submit" className="px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white">
+                        {pickDialect(dialect, 'حفظ التعديلات', 'حفظ البيانات', 'Save Changes')}
                       </button>
                     </form>
 
                     <div className="lg:col-span-7 space-y-5">
-                      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h2 className="text-base font-bold">{isAr ? 'الخطط المتاحة (بوابة دفع تجريبية Mock)' : 'Available Plans (Mock Sandbox Checkout)'}</h2>
+                      <div className="rounded-xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                          <h2 className="text-base font-bold">
+                            {pickDialect(dialect, 'الخطط والباقات المتاحة', 'الباقات المتاحة في المنصة', 'Available Licensing Tiers')}
+                          </h2>
                           <span className="text-xs text-slate-500">
-                            {isAr ? 'بيئة تجربة قابلة للربط ببوابة دفع' : 'Replaceable payment adapter'}
+                            {pickDialect(dialect, 'نظام ترخيص مؤسسي وفردي', 'باقات مرنة', 'Flexible Licensing')}
                           </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800">
                           {plans.map((p) => {
                             const isCurrent = p.id === user?.planId;
                             return (
-                              <div key={p.id} className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
-                                <div className="font-bold text-sm">{isAr ? p.nameAr : p.nameEn}</div>
-                                <div className="text-xl font-bold tabular-nums">
-                                  {p.priceMonthly === 0 ? (isAr ? 'مجاناً' : 'Free') : `$${p.priceMonthly}/mo`}
-                                </div>
-                                <div className="text-[11px] text-slate-500 tabular-nums">
-                                  {p.maxExams} {isAr ? 'امتحان' : 'exams'} · {p.maxVersionsPerExam} {isAr ? 'نماذج' : 'forms'}
+                              <div key={p.id} className="p-5 flex flex-col justify-between gap-4">
+                                <div className="space-y-2">
+                                  <div className="font-bold text-sm">{dialect === 'en' ? p.nameEn : p.nameAr}</div>
+                                  <div className="text-xl font-bold tabular-nums text-slate-950 dark:text-white">
+                                    {p.priceMonthly === 0
+                                      ? pickDialect(dialect, '$0 / الأساسية', '$0 / الأساسية', '$0 / Starter')
+                                      : `$${p.priceMonthly}/mo`}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 tabular-nums">
+                                    {p.maxExams} {pickDialect(dialect, 'امتحان', 'امتحان', 'exams')} · {p.maxVersionsPerExam}{' '}
+                                    {pickDialect(dialect, 'نماذج', 'نماذج', 'forms')}
+                                  </div>
                                 </div>
                                 <button
                                   type="button"
                                   disabled={isCurrent}
                                   onClick={() => handleMockCheckout(p.id)}
-                                  className="w-full py-2 text-xs font-semibold rounded bg-blue-700 text-white disabled:bg-slate-300 dark:disabled:bg-slate-700"
+                                  className="w-full py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-500 transition-colors"
                                 >
-                                  {isCurrent ? (isAr ? 'الباقة الحالية' : 'Current Plan') : isAr ? 'ترقية (تجريبي)' : 'Select (Mock)'}
+                                  {isCurrent
+                                    ? pickDialect(dialect, 'الباقة الحالية', 'باقتك الحالية', 'Current Plan')
+                                    : pickDialect(dialect, 'ترقية الباقة', 'اختيار الباقة', 'Select Tier')}
                                 </button>
                               </div>
                             );

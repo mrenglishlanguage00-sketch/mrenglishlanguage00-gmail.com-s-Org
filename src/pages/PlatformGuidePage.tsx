@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckSquare,
   FileSpreadsheet,
   FileText,
@@ -21,15 +20,24 @@ import { pickDialect } from '../i18n/translations';
 import { ACADEMIC_PRESETS } from '../lib/templatePresets';
 import type { AppRoute } from './LandingPage';
 
+interface GuideStep {
+  title: string;
+  body: string;
+}
+
 interface GuideChapter {
   id: string;
+  code: string;
   titleAr: string;
+  titleEg: string;
   titleEn: string;
   summaryAr: string;
+  summaryEg: string;
   summaryEn: string;
   icon: React.ReactNode;
-  stepsAr: Array<{ title: string; body: string }>;
-  stepsEn: Array<{ title: string; body: string }>;
+  stepsAr: GuideStep[];
+  stepsEg: GuideStep[];
+  stepsEn: GuideStep[];
 }
 
 export function PlatformGuidePage({
@@ -50,23 +58,40 @@ export function PlatformGuidePage({
     () => [
       {
         id: 'presets',
-        titleAr: '1. الإعدادات الذكية وقوالب المعلم الثابتة',
-        titleEn: '1. Smart Presets & Default Teacher Settings',
+        code: '01',
+        titleAr: 'الإعدادات الذكية وقوالب المعلم الثابتة',
+        titleEg: 'الإعدادات الذكية والقوالب الجاهزة',
+        titleEn: 'Smart Presets & Default Settings',
         summaryAr: 'اضبط لغة امتحاناتك (عربي RTL أو إنجليزي LTR) وشعار المؤسسة والترويسة مرة واحدة لتُطبق تلقائياً على كل امتحان جديد.',
+        summaryEg: 'اضبط اتجاه ورقك وشعار مدرستك أو كليتك والترويسة مرة واحدة عشان يطبقوا تلقائياً على أي امتحان جديد.',
         summaryEn: 'Set your default exam direction (RTL/LTR), school/college naming, logo, and footer once so every new exam inherits them.',
-        icon: <Settings className="w-5 h-5" />,
+        icon: <Settings className="w-4 h-4" />,
         stepsAr: [
           {
             title: `اختيار النمط الأكاديمي الجاهز (${ACADEMIC_PRESETS.length} فورمة رسمية متنوعة)`,
-            body: 'من صفحة «الإعدادات والتفضيلات» أو مصمم القالب يمكنك اختيار أي شكل رسمي: المدرسة العربية، النموذج الوزاري المختوم بالباركود، الجامعة والكليات، كراسات STEM بشريط الثوابت، المدارس الدولية (LTR)، الاختبار المضغوط (نسختين بالصفحة)، كراسة الإجابة المسطرة، أو الكنترول المدمج.',
+            body: 'من صفحة «الإعدادات والتفضيلات» أو مصمم القالب اختر أي شكل رسمي: المدرسة العربية، النموذج الوزاري المختوم بالباركود، الجامعة والكليات، كراسات STEM، المدارس الدولية (LTR)، الاختبار المضغوط، أو كراسة الإجابة المسطرة.',
           },
           {
             title: 'تخصيص معلمي اللغة الإنجليزية والمواد الأجنبية',
-            body: 'عند اختيار أي قالب إنجليزي (LTR)، تصبح ورقة الامتحان من اليسار لليمين تلقائياً وتتحول مسميات الترويسة إلى Subject و Class و College/University مع دعم العمودين وتصميم الاختبارات الدولية.',
+            body: 'عند اختيار أي قالب إنجليزي (LTR)، تصبح ورقة الامتحان من اليسار لليمين تلقائياً وتتحول مسميات الترويسة إلى Subject و Class و College/University مع دعم العمودين.',
           },
           {
             title: 'حفظ الشعار والتذييل الافتراضي',
-            body: 'ارفع شعار مدرستك أو كليتك واكتب عبارة التذييل وتوقيع المصحح ليظهر آلياً في كل مجلد امتحان تنشئه لاحقاً.',
+            body: 'ارفع شعار مؤسستك واكتب عبارة التذييل وتوقيع المصحح ليظهر آلياً في كل مجلد امتحان تنشئه لاحقاً.',
+          },
+        ],
+        stepsEg: [
+          {
+            title: `اختيار الفورمة الرسمية (${ACADEMIC_PRESETS.length} فورمة متنوعة)`,
+            body: 'من الإعدادات أو مصمم الورقة تقدر تختار الفورمة المناسبة لمادتك: مدرسي عربي، وزاري بالباركود، جامعي، STEM، لغات LTR، أو كراسة مسطرة.',
+          },
+          {
+            title: 'قوالب معلمي الإنجليزي واللغات',
+            body: 'أول ما تختار قالب LTR الورقة بتقلب من الشمال لليمين والترويسة بتتغير لـ Subject و Class مع إمكانية العمودين.',
+          },
+          {
+            title: 'حفظ الشعار والتوقيع مرة واحدة',
+            body: 'ارفع شعار مدرستك أو كليتك واحفظ التذييل وتوقيع المصحح عشان ينزلوا أوتوماتيك في كل امتحان جديد.',
           },
         ],
         stepsEn: [
@@ -86,23 +111,40 @@ export function PlatformGuidePage({
       },
       {
         id: 'folders_bulk',
-        titleAr: '2. مجلدات الامتحانات والترتيب والاستكمال الذكي',
-        titleEn: '2. Exam Folders, Reordering & Smart Auto-Fill',
+        code: '02',
+        titleAr: 'مجلدات الامتحانات والترتيب والاستكمال الذكي',
+        titleEg: 'مجلدات الامتحانات والترتيب والاستيراد',
+        titleEn: 'Exam Folders, Reordering & Auto-Fill',
         summaryAr: 'نظّم كل امتحان في مجلد مستقل، واستنسخ أي مجلد، واستكمل الدرجة المتبقية من البنك بضغطة زر أو استورد من Excel / CSV.',
+        summaryEg: 'رتّب كل امتحان في مجلده الخاص، وانسخه أو كمّل درجاته الناقصة من البنك بضغطة زر، أو استورد أسئلتك من Excel.',
         summaryEn: 'Organize exams in folders, duplicate entire exams, auto-complete missing marks from your bank, or bulk import via CSV/Excel.',
-        icon: <FileSpreadsheet className="w-5 h-5" />,
+        icon: <FileSpreadsheet className="w-4 h-4" />,
         stepsAr: [
           {
             title: 'استنساخ المجلدات وإعادة ترتيب الأسئلة',
-            body: 'يمكنك نسخ أي مجلد امتحان بالكامل لعمل نسخة جديدة منه، كما يمكنك تغيير ترتيب الأسئلة داخل المجلد بالسحب والإفلات أو بأزرار التحريك لأعلى ولأسفل.',
+            body: 'انسخ أي مجلد امتحان بالكامل لعمل نسخة جديدة منه، وغيّر ترتيب الأسئلة داخل المجلد بالسحب والإفلات أو بأزرار التحريك.',
           },
           {
-            title: 'الاستكمال الذكي للدرجات والنسخ من البنك',
-            body: 'إذا بقي درجات ناقصة داخل المجلد عن الدرجة الكلية للامتحان، تقترح المنصة أسئلة مناسبة من بنكك لإضافتها أو إكمال الدرجة تلقائياً في ثانية.',
+            title: 'الاستكمال الذكي للدرجات من البنك',
+            body: 'إذا تبقّت درجات ناقصة عن الدرجة الكلية للامتحان، تقترح المنصة أسئلة مناسبة من بنكك لإضافتها أو إكمال الدرجة تلقائياً.',
           },
           {
             title: 'الاستيراد الجماعي (CSV / Excel)',
-            body: 'حمّل ملف النموذج الجاهز، اكتب أسئلتك في Excel أو انسخها مباشرة في صفحة الاستيراد الجماعي، وراجع المعاينة قبل إضافتها للمجلد بضغطة واحدة.',
+            body: 'حمّل نموذج Excel/CSV، اكتب أسئلتك أو الصقها في صفحة الاستيراد الجماعي، وراجع المعاينة قبل إضافتها للمجلد.',
+          },
+        ],
+        stepsEg: [
+          {
+            title: 'نسخ المجلد وترتيب الأسئلة',
+            body: 'تقدر تعمل نسخة كاملة من أي امتحان في ثانية، وترتّب الأسئلة جوه المجلد بالسحب أو بأسهم الترتيب.',
+          },
+          {
+            title: 'تكميل الدرجات الناقصة من البنك',
+            body: 'لو لسه باقي درجات عشان تكمل مجموع الامتحان، المنصة بترشحلك أسئلة من بنكك تقفّل الدرجة على طول.',
+          },
+          {
+            title: 'رفع أسئلة كتير مرة واحدة (Excel / CSV)',
+            body: 'نزّل الشيت الجاهز، اكتب الأسئلة في Excel وارفعها دفعة واحدة وراجعها قبل الإضافة.',
           },
         ],
         stepsEn: [
@@ -122,23 +164,40 @@ export function PlatformGuidePage({
       },
       {
         id: 'authoring',
-        titleAr: '3. محرر الأسئلة المتقدم والصور والمعادلات',
-        titleEn: '3. Rich Question Editor, Images & Equations',
+        code: '03',
+        titleAr: 'محرر الأسئلة المتقدم والصور والمعادلات',
+        titleEg: 'محرر الأسئلة والصور والمعادلات',
+        titleEn: 'Question Editor, Images & Equations',
         summaryAr: 'أنشئ أكثر من 26 نوعاً من الأسئلة مع الصور داخل رأس السؤال والاختيارات، والمعادلات العلمية، وقطع الفهم.',
+        summaryEg: 'اكتب أكتر من 26 نوع سؤال بالصور في السؤال والاختيارات، ومعادلات الرياضة والكيمياء وقطع القراءة.',
         summaryEn: 'Author 26+ question types with stem and per-option images, math equations, reading passages, and mandatory model answers.',
-        icon: <Layers className="w-5 h-5" />,
+        icon: <Layers className="w-4 h-4" />,
         stepsAr: [
           {
             title: 'صور في رأس السؤال وداخل كل اختيار',
-            body: 'يمكنك إرفاق صورة توضيحية في رأس السؤال، كما يمكنك في أسئلة الاختيار من متعدد رفع صورة مستقلة داخل كل اختيار (أ، ب، ج، د).',
+            body: 'أرفق صورة توضيحية في رأس السؤال، كما يمكنك في أسئلة الاختيار من متعدد رفع صورة مستقلة داخل كل اختيار.',
           },
           {
             title: 'كتابة المعادلات الرياضية والكيميائية',
-            body: 'استخدم محرر المعادلات المدمج مع لوحة الرموز السريعة لكتابة الكسور والجذور والتكامل والمعادلات الكيميائية ومعاينتها فوراً.',
+            body: 'استخدم محرر المعادلات المدمج مع لوحة الرموز السريعة لكتابة الكسور والجذور والتكامل والمعادلات ومعاينتها فوراً.',
           },
           {
-            title: 'قطع الفهم ودراسات الحالة ونموذج الإجابة',
-            body: 'اكتب القطعة مرة واحدة بالأعلى وأضف تحتها عدداً غير محدود من الأسئلة الفرعية، مع كتابة الإجابة النموذجية لكل سؤال لتجهيز كتيب التصحيح.',
+            title: 'قطع الفهم ونموذج الإجابة الإلزامي',
+            body: 'اكتب القطعة مرة واحدة بالأعلى وأضف تحتها عدداً غير محدود من الأسئلة الفرعية بدرجة وإجابة نموذجية لكل فرع.',
+          },
+        ],
+        stepsEg: [
+          {
+            title: 'صور للسؤال وكمان جوه كل اختيار',
+            body: 'ارفع صورة توضيحية في السؤال، وكمان تقدر تحط صورة مستقلة جوه كل اختيار من اختيارات أ و ب و ج و د.',
+          },
+          {
+            title: 'محرر معادلات بالمعاينة الفورية',
+            body: 'اكتب الكسور والجذور والتكامل ورموز الكيمياء من لوحة الرموز وشوف شكلها فوراً قبل الحفظ.',
+          },
+          {
+            title: 'قطع الفهم ونموذج الإجابة',
+            body: 'اكتب قطعة القراءة أو دراسة الحالة مرة واحدة وحط تحتها أي عدد من الأسئلة الفرعية بإجابتها النموذجية.',
           },
         ],
         stepsEn: [
@@ -158,23 +217,40 @@ export function PlatformGuidePage({
       },
       {
         id: 'a4_designer',
-        titleAr: '4. مصمم الورقة الرسمية A4 والترقيم التلقائي',
-        titleEn: '4. Official A4 Designer & Automatic Pagination',
+        code: '04',
+        titleAr: 'مصمم الورقة الرسمية A4 والترقيم التلقائي',
+        titleEg: 'مصمم ورقة A4 والترقيم التلقائي',
+        titleEn: 'Official A4 Designer & Pagination',
         summaryAr: 'تحكّم في الترويسة كمربعات مرنة وبيانات الطالب والإطار الخارجي وشاهد الورقة بحجم الطباعة الحقيقي A4.',
+        summaryEg: 'صمّم الترويسة وخانات الطالب والإطار والعلامة المائية وشوف صفحات A4 بتترقم لوحدها قدامك.',
         summaryEn: 'Customize flexible header boxes, student fields, page borders, watermarks, and watch A4 pages auto-paginate live.',
-        icon: <FileText className="w-5 h-5" />,
+        icon: <FileText className="w-4 h-4" />,
         stepsAr: [
           {
             title: 'أشكال الترويسة، الإطارات، ونظام العمودين',
-            body: 'اختر من 4 أشكال للترويسة الرسمية و8 إطارات ورقية، وبدّل بين نظام العمود الواحد أو العمودين للأسئلة مع التحكم في حجم الخط وشكل الترقيم.',
+            body: 'اختر من 4 أشكال للترويسة الرسمية و8 إطارات ورقية، وبدّل بين نظام العمود الواحد أو العمودين للأسئلة مع ضبط الخط.',
           },
           {
             title: 'استوديو العلامة المائية المتكامل',
-            body: 'أضف علامة مائية مائلة أو أفقية أو شبكة متكررة أو ختماً دائرياً مع ضبط الشفافية، أو ارفع صورة/شعاراً كعلامة مائية مخصصة للورقة.',
+            body: 'أضف علامة مائية مائلة أو أفقية أو شبكة متكررة أو ختماً دائرياً مع ضبط الشفافية، أو ارفع شعاراً كعلامة مائية.',
           },
           {
             title: 'توزيع الصفحات والترقيم التلقائي',
-            body: 'توزع المنصة الأسئلة على صفحات A4 تلقائياً مع ترقيم الصفحات أسفل كل ورقة، ويمكنك إجبار أي سؤال على البدء في صفحة جديدة.',
+            body: 'توزع المنصة الأسئلة على صفحات A4 تلقائياً مع ترقيم الصفحات أسفل كل ورقة والتحكم في فواصل الصفحات.',
+          },
+        ],
+        stepsEg: [
+          {
+            title: 'ترويسة وإطارات ونظام عمودين',
+            body: 'اختار شكل الترويسة والإطار الرسمي المناسب، وقدّر تقلب بين عمود واحد أو عمودين حسب نوع المادة.',
+          },
+          {
+            title: 'استوديو العلامة المائية واللوجو',
+            body: 'حط علامة مائية مايلة أو أفقية أو ختم دائري أو ارفع لوجو مؤسستك واضبط شفافيته براحتك.',
+          },
+          {
+            title: 'توزيع وترقيم أوتوماتيك على A4',
+            body: 'الأسئلة بتتوزع على صفحات A4 تلقائياً بالترقيم في آخر كل صفحة بدون أي ترحيل أو تنسيق متعب.',
           },
         ],
         stepsEn: [
@@ -194,23 +270,40 @@ export function PlatformGuidePage({
       },
       {
         id: 'versions_omr',
-        titleAr: '5. توليد النماذج الذكي التكيّفي والحزمة الشاملة',
-        titleEn: '5. Adaptive Multi-Version Generator & Full Bundle',
+        code: '05',
+        titleAr: 'توليد النماذج الذكي والحزمة الشاملة',
+        titleEg: 'توليد النماذج المختلفة وورق OMR',
+        titleEn: 'Adaptive Multi-Version Generator',
         summaryAr: 'تكيّف المنصة أدواتها تلقائياً مع نوع أسئلة امتحانك (مقالي أم اختياري أم مختلط) وتنتج النماذج ومفاتيح الإجابة وأوراق التظليل.',
+        summaryEg: 'المنصة بتفهم طبيعة امتحانك سواء مقالي أو اختياري وتطلعلك النماذج ومفاتيح الإجابة وأوراق التظليل في حزمة واحدة.',
         summaryEn: 'Controls automatically adapt to essay-only, objective, or mixed exams, generating balanced booklets, Answer Keys, and Bubble Sheets.',
-        icon: <Grid className="w-5 h-5" />,
+        icon: <Grid className="w-4 h-4" />,
         stepsAr: [
           {
             title: 'ذكاء تكيّفي حسب نوع الأسئلة',
-            body: 'إذا كان الامتحان مقالياً بالكامل، تُخفي المنصة تلقائياً خيارات تشتيت الاختيارات وأوراق التظليل غير المناسبة، وتركّز على ترتيب الأسئلة والاستبدال المكافئ فقط.',
+            body: 'في الامتحانات المقالية الكاملة تُخفى خيارات تشتيت الاختيارات وأوراق التظليل تلقائياً، ويُركّز على ترتيب الأسئلة والاستبدال المكافئ.',
           },
           {
             title: 'تسمية النماذج وضمان التكافؤ',
-            body: 'اختر عدد النماذج وتسميتها (أ، ب، ج أو A, B, C أو 1, 2, 3). تحافظ المنصة على الدرجة الكلية وتوزيع الصعوبة وتمنع تكرار نمط الإجابة 3 مرات متتالية.',
+            body: 'اختر عدد النماذج وتسميتها (أ، ب، ج أو A, B, C أو 1, 2, 3) مع منع تكرار الإجابة بنفس الرمز 3 مرات متتالية.',
           },
           {
             title: 'الحزمة الشاملة وورقة التظليل OMR',
-            body: 'اطبع كل النماذج ومفاتيح إجابتها وأوراق التظليل الخاصة بها في حزمة PDF واحدة متسلسلة بضغطة زر مع علامات الزوايا ورمز QR.',
+            body: 'اطبع كل النماذج ومفاتيح إجابتها وأوراق التظليل الخاصة بها في ملف PDF واحد أو صدّر نسخ Word (.docx).',
+          },
+        ],
+        stepsEg: [
+          {
+            title: 'أدوات ذكية حسب نوع الامتحان',
+            body: 'لو الامتحان مقالي بس، خيارات تبديل الاختيارات والبابل شيت بتختفي تلقائياً عشان الشاشة تفضل مركزة.',
+          },
+          {
+            title: 'تسمية النماذج وكسر النمط المتكرر',
+            body: 'حدد عدد النماذج وأسمائها والنظام يضمن تساوي الدرجات ويمنع تكرار نفس الحرف الصحيح 3 مرات ورا بعض.',
+          },
+          {
+            title: 'الحزمة الكاملة للطباعة',
+            body: 'اطبع النماذج ومفاتيح الإجابة وأوراق التظليل في مرة واحدة أو نزّل ملف Word قابل للتعديل.',
           },
         ],
         stepsEn: [
@@ -230,23 +323,40 @@ export function PlatformGuidePage({
       },
       {
         id: 'objective_grader',
-        titleAr: '6. التصحيح الآلي السريع للأسئلة الاختيارية',
-        titleEn: '6. Fast Objective Auto-Grader & OMR Scanner',
-        summaryAr: 'صحّح أسئلة الاختياري وصح/خطأ بسرعة البرق بالكيبورد أو بمسح ورقة التظليل، مع بقاء المقالي تحت التقدير البشري.',
+        code: '06',
+        titleAr: 'التصحيح الآلي السريع للأسئلة الاختيارية',
+        titleEg: 'التصحيح السريع للأسئلة الاختيارية',
+        titleEn: 'Objective Auto-Grader & OMR Scanner',
+        summaryAr: 'صحّح أسئلة الاختياري وصح/خطأ بسرعة عبر لوحة المفاتيح أو مسح ورقة التظليل، مع بقاء المقالي تحت التقدير البشري.',
+        summaryEg: 'صحّح الاختياري وصح وغلط بالكيبورد أو بتصوير ورقة التظليل في ثواني، والمقالي بتصححه إنت بنفسك.',
         summaryEn: 'Grade MCQ and True/False items instantly via keyboard tap or bubble-sheet photo scan, while keeping essay questions strictly under human scoring.',
-        icon: <CheckSquare className="w-5 h-5" />,
+        icon: <CheckSquare className="w-4 h-4" />,
         stepsAr: [
           {
             title: 'الاختياري آلياً — والمقالي تصحيح بشري',
-            body: 'تتولى المنصة تصحيح الاختيار من متعدد وصح/خطأ تلقائياً وفق نموذج الطالب (أ، ب، ج...)، بينما تُترك الأسئلة المقالية لتصحيح المعلم البشري مع خانة اختيارية لجمع درجة المقالي في المجموع النهائي.',
+            body: 'تصحح المنصة الاختيار من متعدد وصح/خطأ تلقائياً وفق نموذج الطالب، وتُترك الأسئلة المقالية لتصحيح المعلم البشري.',
           },
           {
-            title: 'النقر السريع واختصارات الكيبورد أو مسح OMR',
-            body: 'استخدم مفاتيح (1–4) أو (A–D) للتصحيح والانتقال للسؤال التالي تلقائياً، أو ارفع صورة ورقة التظليل لقراءة الإجابات ومراجعتها قبل الحفظ.',
+            title: 'النقر السريع بالكيبورد أو مسح OMR',
+            body: 'استخدم مفاتيح (1–4) أو (A–D) للانتقال السريع، أو ارفع صورة ورقة التظليل لقراءة الإجابات ومراجعتها قبل الحفظ.',
           },
           {
             title: 'تحليل الأخطاء وتصدير كشف الدرجات',
-            body: 'احفظ درجات الطلاب وشاهد نسبة النجاح والأسئلة الأكثر خطأً، ثم صدّر الكشف الكامل إلى ملف Excel / CSV بضغطة واحدة.',
+            body: 'احفظ درجات الطلاب وشاهد نسبة النجاح والأسئلة الأكثر خطأً، وصدّر الكشف الكامل إلى Excel / CSV.',
+          },
+        ],
+        stepsEg: [
+          {
+            title: 'الاختياري أوتوماتيك والمقالي تقدير بشري',
+            body: 'النظام يصحح أسئلة الاختياري وصح وغلط حسب نموذج الطالب، وفيه خانة تجمع فيها درجة المقالي بعد تصحيحه.',
+          },
+          {
+            title: 'سرعة الكيبورد أو مسح البابل شيت',
+            body: 'صحح بالأزرار (1-4) أو ارفع صورة ورقة التظليل عشان يقرأ الدوائر أوتوماتيك وتراجعها قبل الحفظ.',
+          },
+          {
+            title: 'تحليل النتائج وكشف Excel',
+            body: 'تابع متوسط الدرجات والأسئلة اللي الطلاب غلطوا فيها ونزّل كشف الدرجات Excel بضغطة زر.',
           },
         ],
         stepsEn: [
@@ -266,19 +376,32 @@ export function PlatformGuidePage({
       },
       {
         id: 'security_lock',
-        titleAr: '7. سرية الامتحانات وقفل المجلدات',
-        titleEn: '7. Exam Confidentiality & Folder Locking',
+        code: '07',
+        titleAr: 'سرية الامتحانات وقفل المجلدات',
+        titleEg: 'تأمين السرية وقفل المجلدات',
+        titleEn: 'Confidentiality & Folder Locking',
         summaryAr: 'احمِ أسئلتك من التعديل أو الحذف غير المقصود، وتابع سجل الأمان الخاص بحسابك في أي وقت.',
+        summaryEg: 'اقفل مجلد الامتحان بعد ما تخلصه عشان محدش يعدل فيه بالغلط، واطّمن على خصوصية بنك أسئلتك.',
         summaryEn: 'Lock finalized exams against accidental edits or deletion and monitor your private security activity log.',
-        icon: <Lock className="w-5 h-5" />,
+        icon: <Lock className="w-4 h-4" />,
         stepsAr: [
           {
             title: 'قفل مجلد الامتحان بعد المراجعة',
-            body: 'بعد اعتماد أسئلة الامتحان، اضغط «قفل السرية» داخل المجلد لمنع أي تعديل أو حذف عرضي للأسئلة حتى تقوم بفك القفل بنفسك.',
+            body: 'بعد اعتماد أسئلة الامتحان، اضغط «قفل السرية» داخل المجلد لمنع أي تعديل أو حذف عرضي للأسئلة حتى تفك القفل بنفسك.',
           },
           {
             title: 'عزل تام لحساب كل معلم',
-            body: 'لا يمكن لأي مستخدم آخر الاطلاع على بنوك أسئلتك أو امتحاناتك أو صور هويتك المرفوعة، مع سجل متابعة أمني متاح في صفحة الإعدادات.',
+            body: 'لا يمكن لأي مستخدم آخر الاطلاع على بنوك أسئلتك أو امتحاناتك أو صور هويتك المرفوعة، مع سجل متابعة أمني متاح في الإعدادات.',
+          },
+        ],
+        stepsEg: [
+          {
+            title: 'قفل المجلد بعد الاعتماد',
+            body: 'بعد ما تراجع امتحانك اضغط «قفل السرية» عشان محدش يقدر يعدل أو يمسح سؤال بالغلط لحد ما تفتحه تاني.',
+          },
+          {
+            title: 'خصوصية كاملة لحسابك',
+            body: 'كل أسئلتك ومجلداتك معزولة تماماً ومحدش يقدر يشوفها غيرك مع سجل أمان واضح في صفحة الإعدادات.',
           },
         ],
         stepsEn: [
@@ -301,18 +424,20 @@ export function PlatformGuidePage({
     return chapters.filter((ch) => {
       if (activeChapterId !== 'all' && ch.id !== activeChapterId) return false;
       if (!q) return true;
-      const hay = `${ch.titleAr} ${ch.titleEn} ${ch.summaryAr} ${ch.summaryEn} ${ch.stepsAr
+      const hay = `${ch.titleAr} ${ch.titleEg} ${ch.titleEn} ${ch.summaryAr} ${ch.summaryEg} ${ch.summaryEn} ${ch.stepsAr
         .map((s) => `${s.title} ${s.body}`)
-        .join(' ')} ${ch.stepsEn.map((s) => `${s.title} ${s.body}`).join(' ')}`.toLowerCase();
+        .join(' ')} ${ch.stepsEg.map((s) => `${s.title} ${s.body}`).join(' ')} ${ch.stepsEn
+        .map((s) => `${s.title} ${s.body}`)
+        .join(' ')}`.toLowerCase();
       return hay.includes(q);
     });
   }, [chapters, activeChapterId, searchQuery]);
 
   return (
-    <div className={embedded ? 'space-y-8' : 'min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] bg-blueprint-grid text-slate-900 dark:text-slate-100 flex flex-col'}>
+    <div className={embedded ? 'space-y-8' : 'min-h-screen bg-white dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col'}>
       {!embedded && onNavigate && (
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/92 dark:bg-[#070B14]/92 backdrop-blur-xl px-6 py-3.5">
-          <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-xl px-6 py-3.5">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => onNavigate('landing')}
@@ -335,18 +460,18 @@ export function PlatformGuidePage({
         </header>
       )}
 
-      <div className={embedded ? 'space-y-8' : 'flex-1 max-w-6xl w-full mx-auto px-6 py-10 space-y-8'}>
-        {/* Institutional Guide Header & Interactive Index */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-900 text-white border border-blue-700/60 space-y-5 shadow-lg">
-          <div className="flex items-start gap-3.5">
-            <div className="p-3 rounded-xl bg-white/10 border border-white/15 text-blue-200 shrink-0">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+      {/* Open Editorial Header Band */}
+      <div className={embedded ? 'space-y-6' : 'border-b border-slate-200 dark:border-slate-800 bg-[#F4F7FB] dark:bg-[#090F1D]'}>
+        <div className={embedded ? 'space-y-5' : 'max-w-7xl mx-auto px-6 py-10 space-y-6'}>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-2 max-w-3xl">
+              <div className="text-xs font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                {pickDialect(dialect, 'الوثائق التشغيلية للمنصة', 'دليل الاستخدام خطوة بخطوة', 'EDUCATOR DOCUMENTATION')}
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
                 {pickDialect(dialect, 'دليل الاستخدام التفاعلي للمعلمين', 'شرح تفاعلي لكل أدوات المنصة', 'Interactive Educator User Guide')}
               </h1>
-              <p className="text-sm text-blue-100/85 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 {pickDialect(
                   dialect,
                   'شرح عملي ومبسّط لكل أداة في المنصة من إنشاء الحساب وضبط إعداداتك الافتراضية حتى طباعة النماذج وأوراق التظليل.',
@@ -355,97 +480,100 @@ export function PlatformGuidePage({
                 )}
               </p>
             </div>
-          </div>
 
-          <div className="relative max-w-xl">
-            <Search className="w-4 h-4 absolute top-3.5 start-3.5 text-blue-200/70" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isAr
-                  ? 'ابحث في الدليل (مثال: معلم إنجليزية، صور، معادلات، تظليل، استيراد)...'
-                  : 'Search user guide (e.g. English LTR, images, equations, bubble sheet, CSV)...'
-              }
-              className="w-full ps-10 pe-4 py-2.5 text-sm rounded-xl border border-white/20 bg-slate-950/35 text-white placeholder:text-blue-200/65"
-            />
-          </div>
-
-          {/* Electronic Index (Clickable Chapters) */}
-          <div className="pt-3 border-t border-white/15">
-            <div className="text-xs font-semibold text-blue-200 mb-2.5">
-              {isAr ? 'الفهرس الإلكتروني السريع:' : 'Quick Interactive Index:'}
+            <div className="relative w-full lg:w-96 shrink-0">
+              <Search className="w-4 h-4 absolute top-3 start-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={pickDialect(
+                  dialect,
+                  'ابحث في الدليل (صور، معادلات، تظليل، Excel)...',
+                  'ابحث في الشرح (صور، معادلات، بابل شيت)...',
+                  'Search guide (LTR, images, equations, OMR)...'
+                )}
+                className="w-full ps-10 pe-4 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1526] text-slate-900 dark:text-white placeholder:text-slate-400"
+              />
             </div>
-            <div className="flex flex-wrap gap-2">
+          </div>
+
+          {/* Hairline Horizontal Chapter Filter Bar */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200/80 dark:border-slate-800 pt-4 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setActiveChapterId('all')}
+              className={`pb-1.5 border-b-2 transition-colors whitespace-nowrap ${
+                activeChapterId === 'all'
+                  ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-400'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+              }`}
+            >
+              {pickDialect(dialect, 'جميع الفصول', 'كل الفصول', 'All Chapters')}
+            </button>
+            {chapters.map((ch) => (
               <button
+                key={ch.id}
                 type="button"
-                onClick={() => setActiveChapterId('all')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                  activeChapterId === 'all'
-                    ? 'bg-white text-blue-900 border-white'
-                    : 'border-white/20 text-blue-100 hover:bg-white/10'
+                onClick={() => setActiveChapterId(ch.id)}
+                className={`pb-1.5 border-b-2 transition-colors whitespace-nowrap tabular-nums ${
+                  activeChapterId === ch.id
+                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-400'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
-                {isAr ? 'عرض كل الفصول' : 'All Chapters'}
+                {ch.code}. {pickDialect(dialect, ch.titleAr, ch.titleEg, ch.titleEn)}
               </button>
-              {chapters.map((ch) => (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => setActiveChapterId(ch.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                    activeChapterId === ch.id
-                      ? 'bg-white text-blue-900 border-white'
-                      : 'border-white/20 text-blue-100 hover:bg-white/10'
-                  }`}
-                >
-                  {isAr ? ch.titleAr : ch.titleEn}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* Chapters List */}
+      {/* Chapters Ledger */}
+      <div className={embedded ? 'space-y-8' : 'flex-1 max-w-7xl w-full mx-auto px-6 py-10'}>
         {filteredChapters.length === 0 ? (
-          <div className="p-12 rounded-2xl surface-card text-center space-y-2">
-            <HelpCircle className="w-8 h-8 mx-auto text-slate-400" />
-            <div className="text-sm font-semibold">
-              {isAr ? 'لا توجد نتائج مطابقة لبحثك في الدليل.' : 'No matching topics found in the guide.'}
+          <div className="py-16 border-y border-slate-200 dark:border-slate-800 text-center space-y-2">
+            <HelpCircle className="w-7 h-7 mx-auto text-slate-400" />
+            <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {pickDialect(
+                dialect,
+                'لا توجد نتائج مطابقة لبحثك في الدليل.',
+                'مفيش نتائج مطابقة لكلمة البحث في الدليل.',
+                'No matching topics found in the guide.'
+              )}
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
-            {filteredChapters.map((ch) => {
-              const steps = isAr ? ch.stepsAr : ch.stepsEn;
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+            {filteredChapters.map((ch, idx) => {
+              const steps = dialect === 'en' ? ch.stepsEn : dialect === 'ar_egyptian' ? ch.stepsEg : ch.stepsAr;
               return (
                 <section
                   key={ch.id}
-                  className="p-6 rounded-2xl surface-card space-y-4"
+                  className={idx === 0 ? 'pb-10 space-y-6' : 'py-10 space-y-6'}
                 >
-                  <div className="flex items-start gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 shrink-0">
+                  <div className="flex items-start gap-4">
+                    <div className="font-mono text-sm font-bold text-blue-700 dark:text-blue-400 pt-1 tabular-nums shrink-0 flex items-center gap-2">
+                      <span>{ch.code}</span>
+                      <span className="text-slate-300 dark:text-slate-700">/</span>
                       {ch.icon}
                     </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-                        {isAr ? ch.titleAr : ch.titleEn}
+                    <div className="space-y-1">
+                      <h2 className="font-display text-lg sm:text-xl font-bold text-slate-950 dark:text-white">
+                        {pickDialect(dialect, ch.titleAr, ch.titleEg, ch.titleEn)}
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                        {isAr ? ch.summaryAr : ch.summaryEn}
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+                        {pickDialect(dialect, ch.summaryAr, ch.summaryEg, ch.summaryEn)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Open Hairline-Separated Specification Strip (Zero Nested Boxes) */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y md:divide-y-0 md:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
                     {steps.map((step, sIdx) => (
-                      <div
-                        key={sIdx}
-                        className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-1.5"
-                      >
-                        <div className="text-xs font-bold text-blue-700 dark:text-blue-400">
-                          <span>{step.title}</span>
+                      <div key={sIdx} className="p-5 space-y-2">
+                        <div className="text-xs font-bold text-blue-700 dark:text-blue-400 leading-snug">
+                          {step.title}
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{step.body}</p>
                       </div>

@@ -1481,229 +1481,278 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
               {/* OVERVIEW */}
               {view === 'overview' && stats && (
                 <div className="space-y-7">
-                  <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-800 via-blue-900 to-slate-950 text-white border border-blue-700/60 shadow-lg">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-teal-400/15 blur-3xl"
-                    />
-                    <div className="relative flex flex-wrap items-center justify-between gap-5">
-                      <div className="space-y-2 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-blue-200">
-                          <ShieldCheck className="w-4 h-4 text-teal-300" />
-                          <span>
-                            {pickDialect(
-                              dialect,
-                              'الرقابة الإدارية والتحكم المركزي',
-                              'إدارة المنصة والتحكم الكامل',
-                              'Platform Governance & Active Defense'
-                            )}
-                          </span>
-                        </div>
-                        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  {/* Open Architectural Governance Command Header (Zero Gradient Box) */}
+                  <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-wrap items-end justify-between gap-5">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>
                           {pickDialect(
                             dialect,
-                            'ملخص المنصة والأمان والإيرادات',
-                            'ملخص المنصة والحماية والإيرادات',
-                            'Platform Overview, Security & Analytics'
+                            'الرقابة الإدارية والتحكم المركزي',
+                            'إدارة المنصة والتحكم الكامل',
+                            'PLATFORM GOVERNANCE & ACTIVE DEFENSE'
                           )}
-                        </h1>
-                        <p className="text-xs sm:text-sm text-blue-100/85 leading-relaxed">
-                          {pickDialect(
-                            dialect,
-                            'متابعة فورية لطلبات المعلمين، المكتبات الهندسية والفيزيائية، صحة قواعد البيانات، ورادار صد محاولات السرقة وحظر الأجهزة.',
-                            'متابعة مباشرة لطلبات المعلمين والمكتبات وحالة قاعدة البيانات ورادار الحماية وحظر الأجهزة المخالفة.',
-                            'Real-time oversight across educator onboarding, specialized STEM engines, database health, and automated device-banning intrusion defense.'
-                          )}
-                        </p>
+                        </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                        {settings?.freeLaunchMode && (
-                          <span className="px-3.5 py-2 rounded-xl bg-teal-500/20 border border-teal-300/30 text-xs font-bold text-teal-200">
-                            {isAr ? 'الوضع الحالي: الإطلاق المجاني التأسيسي' : 'Mode: Free Launch Phase'}
-                          </span>
+                      <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+                        {pickDialect(
+                          dialect,
+                          'ملخص المنصة والأمان والإيرادات',
+                          'ملخص المنصة والحماية والإيرادات',
+                          'Platform Overview, Security & Analytics'
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setView('teachers')}
-                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors"
-                        >
-                          <FlaskConical className="w-4 h-4 text-teal-300" />
-                          <span>{isAr ? `حساب التجربة (${sandboxTeachers.length})` : `Sandbox (${sandboxTeachers.length})`}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setView('settings')}
-                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors"
-                        >
-                          <KeyRound className="w-4 h-4 text-blue-200" />
-                          <span>{isAr ? 'تعديل حساب الإدارة' : 'Admin Account'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setView('audit')}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition-colors"
-                        >
-                          <ShieldAlert className="w-4 h-4 text-amber-300" />
-                          <span className="tabular-nums">
-                            {isAr
-                              ? `رادار الأمان (${securitySummary?.activeBanCount || 0} جهاز محظور)`
-                              : `Threat Radar (${securitySummary?.activeBanCount || 0} banned)`}
-                          </span>
-                        </button>
-                      </div>
+                      </h1>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {pickDialect(
+                          dialect,
+                          'متابعة فورية لطلبات المعلمين، المكتبات الهندسية والفيزيائية، صحة قواعد البيانات، ورادار صد محاولات السرقة وحظر الأجهزة.',
+                          'متابعة مباشرة لطلبات المعلمين والمكتبات وحالة قاعدة البيانات ورادار الحماية وحظر الأجهزة المخالفة.',
+                          'Real-time oversight across educator onboarding, specialized STEM engines, database health, and automated device-banning intrusion defense.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      {settings?.freeLaunchMode && (
+                        <span className="px-3.5 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs font-bold text-teal-800 dark:text-teal-300">
+                          {pickDialect(dialect, 'الإتاحة المفتوحة: مفعّلة', 'الإتاحة المفتوحة: شغّالة', 'Open Access Policy: Active')}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setView('teachers')}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1526] hover:bg-slate-50 dark:hover:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors"
+                      >
+                        <FlaskConical className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                        <span>{pickDialect(dialect, `حسابات التجربة (${sandboxTeachers.length})`, `حسابات التجربة (${sandboxTeachers.length})`, `Sandbox (${sandboxTeachers.length})`)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setView('settings')}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1526] hover:bg-slate-50 dark:hover:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors"
+                      >
+                        <KeyRound className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                        <span>{pickDialect(dialect, 'تعديل حساب الإدارة', 'حساب الإدارة', 'Admin Account')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setView('audit')}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-950 dark:bg-blue-700 hover:bg-blue-800 text-xs font-bold text-white transition-colors"
+                      >
+                        <ShieldAlert className="w-4 h-4 text-amber-300" />
+                        <span className="tabular-nums">
+                          {pickDialect(
+                            dialect,
+                            `رادار الأمان (${securitySummary?.activeBanCount || 0} محظور)`,
+                            `رادار الأمان (${securitySummary?.activeBanCount || 0} محظور)`,
+                            `Threat Radar (${securitySummary?.activeBanCount || 0} banned)`
+                          )}
+                        </span>
+                      </button>
                     </div>
                   </div>
 
                   {stats.pendingTeachers > 0 && (
-                    <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="px-4 py-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3 text-xs">
                       <span className="font-semibold text-amber-900 dark:text-amber-200 tabular-nums">
-                        {isAr
-                          ? `يوجد ${stats.pendingTeachers} طلبات انضمام لمعلمين جدد بانتظار فحص الهوية والموافقة.`
-                          : `${stats.pendingTeachers} educator applications are awaiting identity verification.`}
+                        {pickDialect(
+                          dialect,
+                          `يوجد ${stats.pendingTeachers} طلبات انضمام لمعلمين جدد بانتظار فحص الهوية والموافقة.`,
+                          `فيه ${stats.pendingTeachers} طلبات انضمام جديدة مستنية مراجعة الهوية والموافقة.`,
+                          `${stats.pendingTeachers} educator applications are awaiting identity verification.`
+                        )}
                       </span>
                       <button
                         type="button"
                         onClick={() => setView('applications')}
                         className="px-3.5 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold"
                       >
-                        {isAr ? 'مراجعة الطلبات الآن' : 'Review Applications'}
+                        {pickDialect(dialect, 'مراجعة الطلبات الآن', 'مراجعة الطلبات دلوقتي', 'Review Applications')}
                       </button>
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="p-5 rounded-2xl surface-card">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'إجمالي المعلمين' : 'Total Teachers'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">{stats.totalTeachers}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                        {isAr ? `مفعّل: ${stats.approvedTeachers} · مقيّد: ${stats.bannedOrRejected}` : `Approved: ${stats.approvedTeachers} · Restricted: ${stats.bannedOrRejected}`}
+                  {/* Unified Hairline KPI Specification Ledger (Zero 8-Square Grid) */}
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] overflow-hidden divide-y divide-slate-200 dark:divide-slate-800">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+                      <div className="p-5">
+                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {pickDialect(dialect, 'إجمالي المعلمين', 'عدد المعلمين', 'Total Teachers')}
+                        </div>
+                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">{stats.totalTeachers}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                          {pickDialect(
+                            dialect,
+                            `مفعّل: ${stats.approvedTeachers} · مقيّد: ${stats.bannedOrRejected}`,
+                            `مفعّل: ${stats.approvedTeachers} · مقيّد: ${stats.bannedOrRejected}`,
+                            `Approved: ${stats.approvedTeachers} · Restricted: ${stats.bannedOrRejected}`
+                          )}
+                        </div>
+                      </div>
+                      <div className="p-5">
+                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {pickDialect(dialect, 'طلبات بانتظار الموافقة', 'طلبات تحت المراجعة', 'Pending Approval')}
+                        </div>
+                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-amber-600 dark:text-amber-400">{stats.pendingTeachers}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                          {pickDialect(dialect, `حسابات مدفوعة/برصيد: ${stats.paidTeachers || 0}`, `حسابات برصيد: ${stats.paidTeachers || 0}`, `Paid/Credit: ${stats.paidTeachers || 0}`)}
+                        </div>
+                      </div>
+                      <div className="p-5">
+                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {pickDialect(dialect, 'المجلدات والأسئلة', 'الامتحانات والأسئلة', 'Exams & Questions')}
+                        </div>
+                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">
+                          {stats.totalExams} / {stats.totalQuestions}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                          {pickDialect(dialect, `مختومة ومقفولة: ${stats.totalLockedExams || 0}`, `مقفولة ومختومة: ${stats.totalLockedExams || 0}`, `Locked: ${stats.totalLockedExams || 0}`)}
+                        </div>
+                      </div>
+                      <div className="p-5">
+                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {pickDialect(dialect, 'إجمالي الإيرادات المسجلة', 'إجمالي الإيرادات', 'Total Recorded Revenue')}
+                        </div>
+                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-teal-700 dark:text-teal-400">${stats.totalRevenue}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                          {pickDialect(dialect, 'تشمل الاشتراكات وأرصدة الامتحانات', 'تشمل الباقات والأرصدة', 'Includes plans & credit grants')}
+                        </div>
                       </div>
                     </div>
-                    <div className="p-5 rounded-2xl surface-card">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'طلبات بانتظار الموافقة' : 'Pending Approval'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-amber-600 dark:text-amber-400">{stats.pendingTeachers}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                        {isAr ? `حسابات مدفوعة/برصيد: ${stats.paidTeachers || 0}` : `Paid/Credit: ${stats.paidTeachers || 0}`}
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 bg-[#F4F7FB]/60 dark:bg-slate-900/40">
+                      <div className="p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {pickDialect(dialect, 'النماذج والتصحيح الآلي', 'النماذج وأوراق التصحيح', 'Versions & Graded Sheets')}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                            {pickDialect(
+                              dialect,
+                              `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0}`,
+                              `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0}`,
+                              `Geo: ${stats.totalGeometryShapes || 0} · Phys: ${stats.totalPhysicsShapes || 0} · Chem: ${stats.totalChemistryShapes || 0} · Alg: ${stats.totalAlgebraShapes || 0}`
+                            )}
+                          </div>
+                        </div>
+                        <div className="font-display text-xl font-bold tabular-nums text-slate-950 dark:text-white shrink-0">
+                          {stats.totalVersions} / {stats.totalSubmissions || 0}
+                        </div>
                       </div>
-                    </div>
-                    <div className="p-5 rounded-2xl surface-card">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'المجلدات والأسئلة' : 'Exams & Questions'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">
-                        {stats.totalExams} / {stats.totalQuestions}
+                      <div className="p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {pickDialect(dialect, 'الفورمات الرسمية الجاهزة', 'فورمات الورق الرسمية', 'Official A4 Presets')}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            {pickDialect(dialect, 'عربي، جامعي، ودولي', 'عربي، جامعي، ودولي', 'Arab, University & International')}
+                          </div>
+                        </div>
+                        <div className="font-display text-xl font-bold tabular-nums text-blue-700 dark:text-blue-400 shrink-0">
+                          {ACADEMIC_PRESETS.length}
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                        {isAr ? `مختومة ومقفولة: ${stats.totalLockedExams || 0}` : `Locked: ${stats.totalLockedExams || 0}`}
-                      </div>
-                    </div>
-                    <div className="p-5 rounded-2xl surface-card">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'النماذج والتصحيح الآلي' : 'Versions & Graded Sheets'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">
-                        {stats.totalVersions} / {stats.totalSubmissions || 0}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                        {isAr
-                          ? `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0} · مقالي: ${stats.pendingEssaySubmissions || 0}`
-                          : `Geo: ${stats.totalGeometryShapes || 0} · Phys: ${stats.totalPhysicsShapes || 0} · Chem: ${stats.totalChemistryShapes || 0} · Alg: ${stats.totalAlgebraShapes || 0} · Essay: ${stats.pendingEssaySubmissions || 0}`}
-                      </div>
-                    </div>
-                    <div className="p-5 rounded-2xl surface-card">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'الفورمات الرسمية الجاهزة' : 'Official A4 Presets'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-blue-700 dark:text-blue-400">
-                        {ACADEMIC_PRESETS.length}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {isAr ? 'عربي، جامعي، ودولي' : 'Arab, University & International'}
-                      </div>
-                    </div>
-                    <div className="p-5 rounded-2xl surface-card">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'قوالب الهندسة والفيزياء' : 'Geometry & Physics Presets'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">
-                        {GEOMETRY_PRESETS.length} / {PHYSICS_PRESETS.length}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {isAr ? 'قوالب تفاعلية قابلة للتعديل' : 'Interactive editable templates'}
-                      </div>
-                    </div>
-                    <div className="p-5 rounded-2xl surface-card lg:col-span-2">
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{isAr ? 'إجمالي الإيرادات المسجلة' : 'Total Recorded Revenue'}</div>
-                      <div className="font-display text-3xl font-bold tabular-nums mt-1 text-teal-700 dark:text-teal-400">${stats.totalRevenue}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {isAr ? 'تشمل الاشتراكات المفعّلة وأرصدة الامتحانات' : 'Includes active plans & exam credit grants'}
+                      <div className="p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {pickDialect(dialect, 'قوالب الهندسة والفيزياء', 'قوالب الهندسة والفيزياء', 'Geometry & Physics Presets')}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            {pickDialect(dialect, 'قوالب تفاعلية قابلة للتعديل', 'قوالب قابلة للتعديل', 'Interactive editable templates')}
+                          </div>
+                        </div>
+                        <div className="font-display text-xl font-bold tabular-nums text-slate-950 dark:text-white shrink-0">
+                          {GEOMETRY_PRESETS.length} / {PHYSICS_PRESETS.length}
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Quick-Jump Governance Cards */}
+                  {/* Unified 2x3 Governance Matrix (Zero Rounded Square Cards Grid) */}
                   <div className="space-y-3">
                     <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                      {isAr ? 'بطاقات التحكم والإدارة السريعة' : 'Governance Quick-Jump Cards'}
+                      {pickDialect(dialect, 'وحدات التحكم والإدارة السريعة', 'أقسام الإدارة والتحكم السريع', 'Governance Controls')}
                     </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] overflow-hidden">
                       {[
                         {
                           id: 'applications' as AdminView,
                           titleAr: `مراجعة طلبات المعلمين (${pendingTeachers.length})`,
+                          titleEg: `طلبات المعلمين (${pendingTeachers.length})`,
                           titleEn: `Review Teacher Applications (${pendingTeachers.length})`,
                           descAr: 'فحص صور الهوية والأسماء الرباعية والقبول أو الرفض مع التوثيق.',
+                          descEg: 'راجع صور الهوية والأسماء الرباعية واقبل أو ارفض مع كتابة السبب.',
                           descEn: 'Inspect ID verification images, 4-part names, and approve or reject.',
                           icon: <UserCheck className="w-5 h-5" />,
                         },
                         {
                           id: 'teachers' as AdminView,
                           titleAr: 'دليل المعلمين والصلاحيات',
+                          titleEg: 'حسابات المعلمين والصلاحيات',
                           titleEn: 'Educators Directory & Access',
                           descAr: 'منح الباقات والأرصدة، حظر/تفعيل الحسابات، وإعادة تعيين كلمات المرور.',
+                          descEg: 'ادّي باقات أو رصيد، أو احظر وفعّل الحسابات وغير كلمات المرور.',
                           descEn: 'Grant plans/credits, suspend/activate accounts, and reset passwords.',
                           icon: <Users className="w-5 h-5" />,
                         },
                         {
                           id: 'libraries' as AdminView,
                           titleAr: 'متجر المكتبات التخصصية',
+                          titleEg: 'متجر المكتبات التخصصية',
                           titleEn: 'Add-on Libraries Catalog',
-                          descAr: 'تفعيل أو إخفاء مكتبات الهندسة والفيزياء والتحكم في مجانيتها.',
-                          descEn: 'Enable, price, or configure Geometry & Physics add-on libraries.',
+                          descAr: 'تفعيل أو إخفاء المكتبات التخصصية وضبط تسعيرها ودليلها.',
+                          descEg: 'تحكّم في إظهار وإخفاء وتسعير مكتبات الهندسة والفيزياء والكيمياء والجبر.',
+                          descEn: 'Enable, price, or configure specialized add-on libraries.',
                           icon: <Boxes className="w-5 h-5" />,
                         },
                         {
                           id: 'plans' as AdminView,
                           titleAr: 'إدارة الباقات والأسعار',
+                          titleEg: 'الباقات والأسعار',
                           titleEn: 'Plans & Pricing Controls',
                           descAr: 'تعديل حدود الامتحانات والنماذج والأسعار الشهرية للخطط.',
+                          descEg: 'عدّل حدود الامتحانات والنماذج والأسعار الشهرية لكل باقة.',
                           descEn: 'Edit monthly pricing, exam quotas, and form generation limits.',
                           icon: <CreditCard className="w-5 h-5" />,
                         },
                         {
                           id: 'database' as AdminView,
                           titleAr: 'قواعد البيانات والنسخ الاحتياطي',
+                          titleEg: 'قاعدة البيانات والنسخ',
                           titleEn: 'Database Health & Backups',
                           descAr: 'فحص سلامة الجداول، حجم المرفوعات، وإنشاء واستعادة النسخ الاحتياطية.',
+                          descEg: 'اتأكد من سلامة البيانات واعمل نسخ احتياطية واستعدها في أي وقت.',
                           descEn: 'Verify collection integrity, create snapshots, and restore backups.',
                           icon: <Database className="w-5 h-5" />,
                         },
                         {
                           id: 'audit' as AdminView,
                           titleAr: 'سجل التدقيق وفحص ختم QR',
+                          titleEg: 'سجل التدقيق وفحص QR',
                           titleEn: 'Audit Logs & HMAC Seal Verifier',
                           descAr: 'مراقبة الأحداث الأمنية والتحقق من أصالة أي ورقة امتحان عبر QR.',
+                          descEg: 'راقب سجل الأمان واتأكد من صحة وأصالة أي ورقة امتحان بالـ QR.',
                           descEn: 'Monitor security audit events and verify official HMAC paper seals.',
                           icon: <ShieldCheck className="w-5 h-5" />,
                         },
-                      ].map((card) => (
+                      ].map((card, cIdx) => (
                         <button
                           key={card.id}
                           type="button"
                           onClick={() => setView(card.id)}
-                          className="group text-start p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-600 dark:hover:border-blue-500 shadow-2xs transition-all flex items-start gap-3.5"
+                          className={`group text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex items-start gap-3.5 border-slate-200 dark:border-slate-800 ${
+                            cIdx % 3 !== 0 ? 'lg:border-s' : ''
+                          } ${cIdx % 2 === 1 ? 'sm:border-s lg:border-s-0' : ''} ${cIdx >= 3 ? 'border-t' : cIdx >= 2 ? 'border-t lg:border-t-0' : cIdx >= 1 ? 'border-t sm:border-t-0' : ''}`}
                         >
-                          <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 shrink-0 group-hover:scale-105 transition-transform">
+                          <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 shrink-0">
                             {card.icon}
                           </div>
                           <div className="space-y-1 min-w-0">
                             <div className="text-sm font-bold text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
-                              {isAr ? card.titleAr : card.titleEn}
+                              {pickDialect(dialect, card.titleAr, card.titleEg, card.titleEn)}
                             </div>
                             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                              {isAr ? card.descAr : card.descEn}
+                              {pickDialect(dialect, card.descAr, card.descEg, card.descEn)}
                             </p>
                           </div>
                         </button>
@@ -2569,8 +2618,15 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                   )}
 
                   {settings && (
-                    <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-                      <div className="font-bold text-sm">{isAr ? 'سياسة التشغيل والربحية (المجانية / الدفع لكل امتحان)' : 'Monetization & Pay-Per-Exam Policy'}</div>
+                    <div className="p-5 rounded-xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-slate-800 space-y-4">
+                      <div className="font-bold text-sm">
+                        {pickDialect(
+                          dialect,
+                          'سياسة التشغيل والربحية (الإتاحة المفتوحة / الدفع لكل امتحان)',
+                          'سياسة التشغيل والتسعير في المنصة',
+                          'Monetization & Pay-Per-Exam Policy'
+                        )}
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end text-xs">
                         <label className="flex items-center gap-2 cursor-pointer py-2">
                           <input
@@ -2579,7 +2635,14 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                             onChange={(e) => setSettings({ ...settings, freeLaunchMode: e.target.checked })}
                             className="w-4 h-4 accent-blue-700"
                           />
-                          <span>{isAr ? 'المرحلة التأسيسية المجانية (الجميع مجاني)' : 'Free Launch Phase (Open Free Access)'}</span>
+                          <span>
+                            {pickDialect(
+                              dialect,
+                              'وضع الإتاحة المفتوحة لجميع الأدوات',
+                              'فتح الأدوات لكل المعلمين',
+                              'Open Access Mode (All Studios Enabled)'
+                            )}
+                          </span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer py-2">
                           <input
@@ -3787,9 +3850,12 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                         {isAr ? 'إدارة متجر المكتبات والإضافات التخصصية' : 'Add-on Libraries Marketplace Control'}
                       </h1>
                       <p className="text-sm text-slate-500 mt-1">
-                        {isAr
-                          ? 'فعّل أو عطّل أي مكتبة تخصصية، وحدد كونها مجانية أو مدفوعة، وعدّل دليل الاستخدام الظاهر للمعلمين.'
-                          : 'Enable or disable specialized libraries, control free vs paid pricing, and review educator installs.'}
+                        {pickDialect(
+                          dialect,
+                          'فعّل أو عطّل أي مكتبة تخصصية، وحدد شمولها في الباقات أو تسعيرها المستقل، وعدّل دليل الاستخدام الظاهر للمعلمين.',
+                          'شغّل أو اخفي أي مكتبة وحدد سعرها أو شمولها في الباقة وعدّل شرحها للمعلمين.',
+                          'Enable or disable specialized libraries, configure plan inclusion or pricing, and review educator installs.'
+                        )}
                       </p>
                     </div>
                     <button
@@ -3904,7 +3970,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                             onChange={(e) => setNewLibDraft((d) => ({ ...d, isFree: e.target.checked }))}
                             className="w-4 h-4 accent-blue-700"
                           />
-                          <span>{isAr ? 'مجانية' : 'Free'}</span>
+                          <span>{pickDialect(dialect, 'مشمولة بدون رسوم إضافية', 'مشمولة في الباقة', 'Included in Plan')}</span>
                         </label>
                       </div>
                       <div className="flex justify-end gap-2">
@@ -3953,7 +4019,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                 {lib.isAvailable ? (isAr ? 'متاحة في المتجر' : 'Published') : isAr ? 'مخفية / قيد التجهيز' : 'Disabled'}
                               </span>
                               <span className={lib.isFree ? 'text-slate-500' : 'text-amber-700 dark:text-amber-400'}>
-                                {lib.isFree ? (isAr ? 'مجانية' : 'Free') : `$${lib.priceMonthly}/mo`}
+                                {lib.isFree ? pickDialect(dialect, 'مشمولة', 'مشمولة', 'Included') : `$${lib.priceMonthly}/mo`}
                               </span>
                             </div>
                           </div>
@@ -3972,7 +4038,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                 }
                                 className="w-4 h-4 accent-blue-700"
                               />
-                              <span>{isAr ? 'متاحة للتثبيت الآن' : 'Available to Teachers'}</span>
+                              <span>{pickDialect(dialect, 'متاحة للتثبيت الآن', 'ظاهرة للمعلمين', 'Available to Teachers')}</span>
                             </label>
                             <label className="flex items-center gap-2 font-semibold cursor-pointer">
                               <input
@@ -3987,7 +4053,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                 }
                                 className="w-4 h-4 accent-blue-700"
                               />
-                              <span>{isAr ? 'مجانية بالكامل' : 'Free Add-on'}</span>
+                              <span>{pickDialect(dialect, 'مشمولة في الحسابات', 'مشمولة بالباقة', 'Included Add-on')}</span>
                             </label>
                           </div>
 
@@ -4240,7 +4306,14 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                       onChange={(e) => setSettings({ ...settings, freeLaunchMode: e.target.checked })}
                       className="w-4 h-4 accent-blue-700"
                     />
-                    <span>{isAr ? 'المرحلة التأسيسية المجانية (إتاحة المميزات مجاناً)' : 'Free Launch Mode'}</span>
+                    <span>
+                      {pickDialect(
+                        dialect,
+                        'وضع الإتاحة المفتوحة (إتاحة جميع الأدوات للحسابات المعتمدة)',
+                        'وضع الإتاحة المفتوحة لكل الأدوات',
+                        'Open Access Mode (Unlock All Studios)'
+                      )}
+                    </span>
                   </label>
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
                     <input
