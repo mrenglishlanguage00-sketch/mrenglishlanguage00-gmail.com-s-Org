@@ -112,9 +112,28 @@ function cleanEnvValue(raw: unknown): string {
   return raw.trim().replace(/^["']|["']$/g, '').trim();
 }
 
+function normalizeSupabaseUrl(raw: string): string {
+  let cleaned = cleanEnvValue(raw).replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (!/^https?:\/\//i.test(cleaned) && /^[a-z0-9.-]+\.supabase\.(co|in|net)$/i.test(cleaned)) {
+    cleaned = `https://${cleaned}`;
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (
+      parsed.protocol === 'https:' ||
+      (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
+    ) {
+      return parsed.origin;
+    }
+  } catch {
+    return cleaned;
+  }
+  return cleaned;
+}
+
 function resolveSupabaseConfig(env: Env) {
-  const url = cleanEnvValue(env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL)
-    .replace(/\/+$/, '');
+  const url = normalizeSupabaseUrl(env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '');
   const serviceKey = cleanEnvValue(env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY);
   const anonKey =
     cleanEnvValue(
