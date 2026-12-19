@@ -1851,7 +1851,7 @@ export function PlaneGeometryStudioPage({
             <div className="flex items-center gap-2">
               <Compass className="w-5 h-5 text-blue-600 dark:text-blue-400" />
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                {isRtl ? 'مكتبة الهندسة المستوية — استوديو الأشكال والأسئلة الدقيق' : 'Plane Geometry Studio'}
+                {isRtl ? 'مكتبة الهندسة المستوية — مختبر الأشكال والأسئلة الدقيق' : 'Plane Geometry Lab'}
               </h1>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1869,7 +1869,7 @@ export function PlaneGeometryStudioPage({
             className={activeTab === 'studio' ? 'native-seg-active flex items-center gap-1.5' : 'native-seg-idle flex items-center gap-1.5'}
           >
             <Triangle className="w-3.5 h-3.5" />
-            {isRtl ? 'الاستوديو والرسم + السؤال' : 'Studio & Question'}
+            {isRtl ? 'المختبر والرسم + السؤال' : 'Lab & Question'}
           </button>
           <button
             type="button"
@@ -6147,7 +6147,7 @@ export function PlaneGeometryStudioPage({
                       onClick={() => loadSavedShapeIntoCanvas(rec)}
                       className="flex-1 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold"
                     >
-                      فتح في الاستوديو والتعديل
+                      فتح في المختبر والتعديل
                     </button>
                     <button
                       type="button"

@@ -20,10 +20,23 @@
 
   html {
     font-family: var(--font-sans-ui);
+    font-size: 16px;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 1600px) {
+    html {
+      font-size: 16.5px;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    html {
+      font-size: 17px;
+    }
   }
 
   body {
@@ -122,44 +135,40 @@
   }
 }
 
-/* Institutional Assessment Surface & Architectural Grid Textures */
+/* Luminous Contemporary Institutional Assessment Surfaces (Zero Graph-Paper Squares) */
 .bg-blueprint-grid {
   background-color: #ffffff;
   background-image:
-    radial-gradient(circle at 14% 0%, rgba(29, 78, 216, 0.045), transparent 44%),
-    radial-gradient(circle at 86% 12%, rgba(13, 148, 136, 0.035), transparent 40%),
-    linear-gradient(to right, rgba(15, 23, 42, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(ellipse 70% 55% at 15% -5%, rgba(29, 78, 216, 0.065), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 88% 8%, rgba(13, 148, 136, 0.055), transparent 62%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafd 100%);
 }
 
 .dark .bg-blueprint-grid {
   background-color: #070b14;
   background-image:
-    radial-gradient(circle at 14% 0%, rgba(59, 130, 246, 0.1), transparent 45%),
-    radial-gradient(circle at 86% 12%, rgba(20, 184, 166, 0.07), transparent 40%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    radial-gradient(ellipse 70% 55% at 15% -5%, rgba(59, 130, 246, 0.14), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 88% 8%, rgba(20, 184, 166, 0.09), transparent 62%),
+    linear-gradient(180deg, #070b14 0%, #09101f 100%);
 }
 
 .bg-blueprint-dots {
-  background-color: #f4f7fb;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: #f5f7fb;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 80% 0%, rgba(29, 78, 216, 0.045), transparent 65%);
 }
 
 .dark .bg-blueprint-dots {
-  background-color: #090f1d;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px);
+  background-color: #09101f;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 80% 0%, rgba(59, 130, 246, 0.08), transparent 65%);
 }
 
 .bg-drafting-board {
   background-color: #0b152a;
   background-image:
-    radial-gradient(circle at top center, rgba(37, 99, 235, 0.16), transparent 60%),
-    linear-gradient(to right, rgba(59, 130, 246, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
+    radial-gradient(ellipse 75% 55% at 50% 0%, rgba(37, 99, 235, 0.2), transparent 65%),
+    linear-gradient(180deg, #0d1a34 0%, #091224 100%);
 }
 
 .surface-card {
@@ -173,11 +182,11 @@
 }
 
 .band-alabaster {
-  background-color: #f4f7fb;
+  background-color: #f5f7fb;
 }
 
 .dark .band-alabaster {
-  background-color: #090f1d;
+  background-color: #09101f;
 }
 
 .native-toolbar {

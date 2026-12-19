@@ -1247,7 +1247,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             <div className="flex items-center gap-2">
               <Cpu className="w-5 h-5 text-sky-600 dark:text-sky-400" />
               <h1 className="text-lg sm:text-xl font-bold text-slate-950 dark:text-white">
-                {isAr ? 'استوديو الفيزياء والدوائر الكهربائية والبصريات' : 'Physics, Circuits & Optics Lab Studio'}
+                {isAr ? 'مختبر الفيزياء والدوائر الكهربائية والبصريات' : 'Physics, Circuits & Optics Lab'}
               </h1>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">

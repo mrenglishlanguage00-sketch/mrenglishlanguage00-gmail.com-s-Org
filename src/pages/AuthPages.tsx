@@ -113,7 +113,7 @@ function AuthShell({
     <div className="min-h-screen bg-[#F4F7FB] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-300">
       {/* Strict 3-Zone Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-6">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-3.5 flex items-center justify-between gap-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
@@ -158,7 +158,7 @@ function AuthShell({
       </header>
 
       <main className="flex-1 bg-blueprint-grid py-7 sm:py-12 px-4 sm:px-6 flex items-center">
-        <div className="max-w-6xl w-full mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] shadow-[0_18px_50px_-28px_rgba(15,23,42,0.18)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="max-w-[1280px] w-full mx-auto rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] shadow-[0_18px_50px_-28px_rgba(15,23,42,0.18)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* 50% Split: Unified Architectural Exam Store Emblem Showcase */}
           <aside className="lg:col-span-6 bg-[#0B152A] text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 relative overflow-hidden border-b lg:border-b-0 lg:border-e border-slate-200 dark:border-slate-800">
             {/* Subtle Architectural Drafting Lines */}

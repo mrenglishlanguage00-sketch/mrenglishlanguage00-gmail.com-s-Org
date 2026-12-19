@@ -1285,7 +1285,7 @@ export function AlgebraStudioPage({
             </div>
             <div>
               <h1 className="text-base font-bold text-slate-950 dark:text-white leading-tight">
-                {isAr ? 'استوديو الجبر الشامل (من الابتدائي للجامعي)' : 'Pure Algebra Studio (Primary to University)'}
+                {isAr ? 'مختبر الجبر الشامل (من الابتدائي للجامعي)' : 'Pure Algebra Lab (Primary to University)'}
               </h1>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {isAr
@@ -3593,7 +3593,7 @@ export function AlgebraStudioPage({
                           commitScene(cloneAlgebraScene(sh.scene));
                           setDiagramTitle(sh.title);
                           setCurrentShapeId(sh.id);
-                          notify(isAr ? 'تم فتح الرسم في الاستوديو.' : 'Loaded diagram.', 'info');
+                          notify(isAr ? 'تم فتح الرسم في المختبر.' : 'Loaded diagram.', 'info');
                         }}
                         className="px-2.5 py-1 rounded bg-indigo-700 text-white text-[11px] font-bold"
                       >

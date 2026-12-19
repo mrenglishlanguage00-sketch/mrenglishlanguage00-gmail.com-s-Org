@@ -594,7 +594,7 @@ export function TemplateDesignerPage({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold whitespace-nowrap shrink-0"
                     >
                       <Maximize2 className="w-3 h-3" />
-                      <span>{isAr ? 'معرض القوالب المكبّر' : 'Open Studio Gallery'}</span>
+                      <span>{isAr ? 'معرض القوالب المكبّر' : 'Open Template Gallery'}</span>
                     </button>
                     <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px]">
                       {(['all', 'ar', 'en'] as const).map((f) => (
@@ -1731,7 +1731,7 @@ export function TemplateDesignerPage({
           {activeTab === 'security' && (
             <div className="space-y-4">
               <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-                <h2 className="text-sm font-bold">{isAr ? 'حماية السرية والعلامة المائية والتذييل' : 'Confidentiality, Watermark Studio & Footer'}</h2>
+                <h2 className="text-sm font-bold">{isAr ? 'حماية السرية والعلامة المائية والتذييل' : 'Confidentiality, Watermark Designer & Footer'}</h2>
 
                 <div className="space-y-2.5 text-xs">
                   <label className="flex items-center gap-2 cursor-pointer text-emerald-700 dark:text-emerald-300 font-semibold">
@@ -1771,7 +1771,7 @@ export function TemplateDesignerPage({
                         onChange={(e) => setTpl((p) => ({ ...p, showWatermark: e.target.checked }))}
                         className="w-4 h-4 accent-blue-700"
                       />
-                      <span>{isAr ? 'استوديو العلامة المائية' : 'Watermark Studio'}</span>
+                      <span>{isAr ? 'مصمم العلامة المائية' : 'Watermark Designer'}</span>
                     </label>
                     <label className="flex items-center gap-2 font-bold cursor-pointer">
                       <input
@@ -2004,7 +2004,7 @@ export function TemplateDesignerPage({
       {/* Visual Template Studio Gallery Modal */}
       {galleryOpen && (
         <div className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[1360px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-950/50">
               <div>
                 <h2 className="text-base font-extrabold text-slate-950 dark:text-white tabular-nums">

@@ -1410,26 +1410,26 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   const installedPullSources = [
     {
       slug: 'plane_geometry',
-      nameAr: 'مكتبة الهندسة المستوية',
-      nameEn: 'Plane Geometry Studio',
+      nameAr: 'مختبر الهندسة المستوية',
+      nameEn: 'Plane Geometry Lab',
       studioView: 'geometry_studio' as TeacherView,
     },
     {
       slug: 'physics_circuits',
-      nameAr: 'استوديو الفيزياء والدوائر',
-      nameEn: 'Physics & Circuits Studio',
+      nameAr: 'مختبر الفيزياء والدوائر',
+      nameEn: 'Physics & Circuits Lab',
       studioView: 'physics_studio' as TeacherView,
     },
     {
       slug: 'chemistry_organic',
-      nameAr: 'استوديو الكيمياء والتفاعلات',
+      nameAr: 'مختبر الكيمياء والتفاعلات',
       nameEn: 'Organic Chemistry & Reactions',
       studioView: 'chemistry_studio' as TeacherView,
     },
     {
       slug: 'algebra_studio',
-      nameAr: 'مكتبة الجبر الشاملة',
-      nameEn: 'Complete Algebra Studio',
+      nameAr: 'مختبر الجبر الشامل',
+      nameEn: 'Complete Algebra Lab',
       studioView: 'algebra_studio' as TeacherView,
     },
   ].filter((src) => installedSlugs.includes(src.slug));
@@ -1880,9 +1880,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       ? [
           {
             id: 'geometry_studio' as TeacherView,
-            labelAr: 'مكتبة الهندسة المستوية',
-            labelEg: 'استوديو الهندسة المستوية',
-            labelEn: 'Plane Geometry Studio',
+            labelAr: 'مختبر الهندسة المستوية',
+            labelEg: 'معمل الهندسة المستوية',
+            labelEn: 'Plane Geometry Lab',
             icon: <LibraryIcon lib={{ slug: 'plane_geometry', iconName: 'Compass' }} className="w-4 h-4" />,
           },
         ]
@@ -1891,9 +1891,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       ? [
           {
             id: 'physics_studio' as TeacherView,
-            labelAr: 'استوديو الفيزياء والدوائر',
-            labelEg: 'استوديو الفيزياء والدوائر',
-            labelEn: 'Physics & Circuits Studio',
+            labelAr: 'مختبر الفيزياء والدوائر',
+            labelEg: 'معمل الفيزياء والدوائر',
+            labelEn: 'Physics & Circuits Lab',
             icon: <LibraryIcon lib={{ slug: 'physics_circuits', iconName: 'Cpu' }} className="w-4 h-4" />,
           },
         ]
@@ -1902,9 +1902,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       ? [
           {
             id: 'chemistry_studio' as TeacherView,
-            labelAr: 'استوديو الكيمياء والتفاعلات',
-            labelEg: 'استوديو الكيمياء والتفاعلات',
-            labelEn: 'Organic Chemistry Studio',
+            labelAr: 'مختبر الكيمياء والتفاعلات',
+            labelEg: 'معمل الكيمياء والتفاعلات',
+            labelEn: 'Organic Chemistry Lab',
             icon: <LibraryIcon lib={{ slug: 'chemistry_organic', iconName: 'FlaskConical' }} className="w-4 h-4" />,
           },
         ]
@@ -1913,9 +1913,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       ? [
           {
             id: 'algebra_studio' as TeacherView,
-            labelAr: 'مكتبة الجبر الشاملة',
-            labelEg: 'استوديو الجبر الشامل',
-            labelEn: 'Complete Algebra Studio',
+            labelAr: 'مختبر الجبر الشامل',
+            labelEg: 'معمل الجبر الشامل',
+            labelEn: 'Complete Algebra Lab',
             icon: <LibraryIcon lib={{ slug: 'algebra_studio', iconName: 'Calculator' }} className="w-4 h-4" />,
           },
         ]
@@ -1954,14 +1954,14 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       {/* Clean Light/Dark Adaptive Institutional Navigation Rail */}
       <aside
         className={`no-print fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 start-0 z-40 bg-white dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 border-e border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-200 shrink-0 ${
-          sidebarOpen ? 'translate-x-0 w-68' : 'max-lg:-translate-x-full rtl:max-lg:translate-x-full w-68'
+          sidebarOpen ? 'translate-x-0 w-72' : 'max-lg:-translate-x-full rtl:max-lg:translate-x-full w-72'
         } ${
           desktopSidebarCollapsed
             ? 'lg:w-0 lg:min-w-0 lg:overflow-hidden lg:border-0 lg:opacity-0 lg:pointer-events-none'
-            : 'lg:w-68 lg:opacity-100'
+            : 'lg:w-72 lg:opacity-100'
         }`}
       >
-        <div className="min-w-68 flex-1 overflow-y-auto">
+        <div className="min-w-72 flex-1 overflow-y-auto">
           <div className="px-4 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -1975,7 +1975,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               />
               <div className="text-start leading-tight min-w-0">
                 <span className="font-display block text-sm sm:text-base truncate">Exam Store</span>
-                <span className="text-[10px] font-mono text-blue-700 dark:text-blue-400 block truncate">EDUCATOR STUDIO</span>
+                <span className="text-[11px] font-medium text-blue-700 dark:text-blue-400 block truncate">
+                  {pickDialect(dialect, 'مساحة المعلم', 'حساب المعلم', 'Educator Workspace')}
+                </span>
               </div>
             </button>
             <div className="flex items-center gap-1 shrink-0">
@@ -2035,7 +2037,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           </nav>
         </div>
 
-        <div className="min-w-68 p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3 text-xs">
+        <div className="min-w-72 p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3 text-xs">
           {/* Embedded Quota & Identity Card */}
           <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2.5">
             <div className="space-y-0.5">
@@ -2135,7 +2137,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           </div>
         </header>
 
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-7 lg:py-9 max-w-[1600px] w-full mx-auto">
           {loading ? (
             <div className="space-y-4">
               <div className="h-12 w-72 rounded-xl surface-card flex items-center px-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -2165,7 +2167,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             dialect,
                             'الصفحة الرئيسية · مركز القيادة وتصميم الامتحانات الرسمية',
                             'الرئيسية · مساحة تصميم الامتحانات وبنك الأسئلة',
-                            'HOME · EDUCATOR COMMAND & EXAM STUDIO'
+                            'HOME · EDUCATOR COMMAND WORKSPACE'
                           )}
                         </span>
                       </div>
@@ -2217,25 +2219,25 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1526] hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-900 dark:text-white transition-colors whitespace-nowrap"
                         >
                           <Compass className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                          <span>{pickDialect(dialect, 'الهندسة المستوية', 'استوديو الهندسة', 'Geometry CAD')}</span>
+                          <span>{pickDialect(dialect, 'مختبر الهندسة', 'معمل الهندسة', 'Geometry Lab')}</span>
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {/* Unified 4-Column Hairline KPI Ledger (Zero Square Card Grid) */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] overflow-hidden divide-y lg:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800">
+                  {/* Balanced 4-Column KPI Summary Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <button
                       type="button"
                       onClick={() => setView('folders')}
-                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
+                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/50 hover:shadow-md transition-all space-y-2"
                     >
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'مجلدات الامتحانات', 'فولدرات الامتحانات', 'Exam Folders')}</span>
                         <FolderOpen className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                       </div>
-                      <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{exams.length}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{exams.length}</div>
+                      <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                         {exams.filter((e) => e.isLocked).length}{' '}
                         {pickDialect(dialect, 'مقفول ومختوم', 'مقفول ومختوم', 'locked & sealed')}
                       </div>
@@ -2247,14 +2249,14 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setActiveBankId(null);
                         setView('bank');
                       }}
-                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
+                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-sky-500/50 hover:shadow-md transition-all space-y-2"
                     >
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة المتخصصة', 'Dedicated Banks')}</span>
                         <Layers className="w-4 h-4 text-sky-700 dark:text-sky-400" />
                       </div>
-                      <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{questionBanks.length}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{questionBanks.length}</div>
+                      <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                         {pickDialect(dialect, 'جاهزة للتحويل لامتحانات A4', 'جاهزة تتحول لامتحان A4', 'Ready for A4 exam conversion')}
                       </div>
                     </button>
@@ -2266,14 +2268,14 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setBankDirectoryTab('all_questions');
                         setView('bank');
                       }}
-                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
+                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-teal-500/50 hover:shadow-md transition-all space-y-2"
                     >
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'إجمالي الأسئلة المحفوظة', 'كل الأسئلة اللي حفظتها', 'Saved Questions')}</span>
                         <Database className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                       </div>
-                      <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{allQuestions.length}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{allQuestions.length}</div>
+                      <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                         {allQuestions.filter((q) => Boolean(q.imageUrl || q.geometryScene || q.physicsScene || q.chemistryScene || q.algebraScene)).length}{' '}
                         {pickDialect(dialect, 'مزود بصور أو رسوم علمية', 'فيها صور أو رسوم هندسية', 'with media / diagrams')}
                       </div>
@@ -2282,14 +2284,14 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     <button
                       type="button"
                       onClick={() => setView('libraries_store')}
-                      className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
+                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 hover:shadow-md transition-all space-y-2"
                     >
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        <span>{pickDialect(dialect, 'المكتبات المثبتة', 'المكتبات المفعّلة', 'Active Studios')}</span>
+                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
+                        <span>{pickDialect(dialect, 'المكتبات المثبتة', 'المكتبات المفعّلة', 'Active Labs')}</span>
                         <Store className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                       </div>
-                      <div className="font-display text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{installedSlugs.length}</div>
-                      <div className="text-[11px] text-blue-700 dark:text-blue-400 font-semibold">
+                      <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{installedSlugs.length}</div>
+                      <div className="text-xs sm:text-sm text-blue-700 dark:text-blue-400 font-semibold">
                         {pickDialect(dialect, 'فتح متجر الإضافات', 'افتح متجر المكتبات', 'Browse Add-on Store')}
                       </div>
                     </button>
@@ -2519,21 +2521,21 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     </div>
                   </div>
 
-                  {/* Unified Hairline Specialized Studios Matrix + Platform Navigation Strip */}
+                  {/* Balanced Specialized Labs Row + Platform Navigation Strip */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                       <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
                         {pickDialect(
                           dialect,
-                          'الاستوديوهات التخصصية وأدوات المنصة',
-                          'استوديوهات الرسم العلمي وأدواتك',
-                          'Specialized Studios & Workspace Utilities'
+                          'المختبرات التخصصية وأدوات المنصة',
+                          'معامل الرسم العلمي وأدواتك',
+                          'Specialized Labs & Workspace Utilities'
                         )}
                       </h2>
                       <button
                         type="button"
                         onClick={() => setView('libraries_store')}
-                        className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
+                        className="text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-400 hover:underline"
                       >
                         {pickDialect(dialect, 'إدارة متجر المكتبات', 'افتح متجر المكتبات', 'Manage Add-on Store')}
                       </button>
@@ -2546,7 +2548,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           slug: 'plane_geometry',
                           icon: 'Compass',
                           accent: 'text-blue-700 dark:text-blue-400',
-                          title: pickDialect(dialect, 'استوديو الهندسة المستوية CAD', 'استوديو الهندسة المستوية', 'Plane Geometry CAD Studio'),
+                          title: pickDialect(dialect, 'مختبر الهندسة المستوية CAD', 'معمل الهندسة المستوية', 'Plane Geometry CAD Lab'),
                           desc: pickDialect(dialect, 'مفعّل — قوالب هندسية جاهزة ورسم حر من الصفر وتحريك النصوص.', 'شغّال — قوالب هندسية مع رسم حر وتحريك التسميات.', 'Active — curriculum presets + scratch drawing & draggable labels.'),
                         },
                         hasPhysicsStudio && {
@@ -2554,7 +2556,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           slug: 'physics_circuits',
                           icon: 'Cpu',
                           accent: 'text-amber-600 dark:text-amber-400',
-                          title: pickDialect(dialect, 'استوديو الفيزياء والدوائر', 'استوديو الفيزياء والدوائر', 'Physics & Circuits Studio'),
+                          title: pickDialect(dialect, 'مختبر الفيزياء والدوائر', 'معمل الفيزياء والدوائر', 'Physics & Circuits Lab'),
                           desc: pickDialect(dialect, 'مفعّل — دوائر كهربائية IEC/IEEE، محلل لحظي، ميكانيكا وبصريات.', 'شغّال — دوائر كهربائية وقوى وبصريات ومحلل فوري.', 'Active — IEC/IEEE circuits, live solver, forces & optics.'),
                         },
                         hasChemStudio && {
@@ -2562,7 +2564,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           slug: 'chemistry_organic',
                           icon: 'FlaskConical',
                           accent: 'text-emerald-600 dark:text-emerald-400',
-                          title: pickDialect(dialect, 'استوديو الكيمياء والتفاعلات', 'استوديو الكيمياء والتفاعلات', 'Organic Chemistry Studio'),
+                          title: pickDialect(dialect, 'مختبر الكيمياء والتفاعلات', 'معمل الكيمياء والتفاعلات', 'Organic Chemistry Lab'),
                           desc: pickDialect(dialect, 'مفعّل — حلقات عضوية، موازن معادلات، وحاسبة كتلة مولية.', 'شغّال — مركبات عضوية وموازن معادلات وأدوات معمل.', 'Active — molecular rings, equation balancer & molar mass tool.'),
                         },
                         hasAlgebraStudio && {
@@ -2570,8 +2572,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           slug: 'algebra_studio',
                           icon: 'Calculator',
                           accent: 'text-indigo-600 dark:text-indigo-400',
-                          title: pickDialect(dialect, 'مكتبة الجبر الشاملة', 'استوديو الجبر الشامل', 'Complete Algebra Studio'),
-                          desc: pickDialect(dialect, 'مفعّلة — خط الأعداد، الدوال، المتباينات، الأعداد المركبة، والمصفوفات.', 'شغّالة — خط الأعداد والدوال والمتباينات والأعداد المركبة والمصفوفات.', 'Active — number lines, functions, inequalities, Argand plane & matrices.'),
+                          title: pickDialect(dialect, 'مختبر الجبر الشامل', 'معمل الجبر الشامل', 'Complete Algebra Lab'),
+                          desc: pickDialect(dialect, 'مفعّل — خط الأعداد، الدوال، المتباينات، الأعداد المركبة، والمصفوفات.', 'شغّال — خط الأعداد والدوال والمتباينات والأعداد المركبة والمصفوفات.', 'Active — number lines, functions, inequalities, Argand plane & matrices.'),
                         },
                       ].filter(Boolean) as Array<{
                         id: TeacherView;
@@ -2584,24 +2586,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
 
                       if (installedStudios.length === 0) {
                         return (
-                          <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] flex flex-wrap items-center justify-between gap-4">
+                          <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] flex flex-wrap items-center justify-between gap-4">
                             <div className="space-y-1">
-                              <div className="font-bold text-sm text-slate-950 dark:text-white">
-                                {pickDialect(dialect, 'لم تقم بتثبيت أي مكتبة تخصصية بعد', 'لسه ما ثبّتش مكتبات تخصصية', 'No specialized studios installed yet')}
+                              <div className="font-bold text-base text-slate-950 dark:text-white">
+                                {pickDialect(dialect, 'لم تقم بتثبيت أي مكتبة تخصصية بعد', 'لسه ما ثبّتش مكتبات تخصصية', 'No specialized labs installed yet')}
                               </div>
-                              <p className="text-xs text-slate-600 dark:text-slate-400">
+                              <p className="text-sm text-slate-600 dark:text-slate-400">
                                 {pickDialect(
                                   dialect,
                                   'تبقى مساحة عملك نظيفة وخالية من الأدوات غير المرتبطة بمادتك. يمكنك تصفح المتجر إذا احتجت مكتبة رسم هندسي أو علمي.',
                                   'مساحة شغلك مركزة على مادتك فقط. افتح المتجر لو احتجت مكتبة رسم هندسي أو علمي.',
-                                  'Your workspace stays focused on your subject. Visit the Store anytime if you need a specialized diagram studio.'
+                                  'Your workspace stays focused on your subject. Visit the Store anytime if you need a specialized diagram lab.'
                                 )}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => setView('libraries_store')}
-                              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                             >
                               <Store className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                               <span>{pickDialect(dialect, 'تصفح متجر المكتبات', 'افتح متجر المكتبات', 'Browse Add-on Store')}</span>
@@ -2611,23 +2613,23 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       }
 
                       return (
-                        <div className={`grid grid-cols-1 ${installedStudios.length >= 3 ? 'lg:grid-cols-3' : installedStudios.length === 2 ? 'lg:grid-cols-2' : ''} border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden`}>
+                        <div className={`grid grid-cols-1 gap-4 ${installedStudios.length >= 3 ? 'md:grid-cols-2 xl:grid-cols-4' : installedStudios.length === 2 ? 'md:grid-cols-2' : ''}`}>
                           {installedStudios.map((st) => (
                             <button
                               key={st.slug}
                               type="button"
                               onClick={() => setView(st.id)}
-                              className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
+                              className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/50 hover:shadow-md transition-all flex flex-col justify-between gap-4"
                             >
                               <div className="space-y-2">
                                 <div className="flex items-center gap-2.5">
                                   <LibraryIcon lib={{ slug: st.slug, iconName: st.icon }} className={`w-5 h-5 ${st.accent} shrink-0`} />
-                                  <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">{st.title}</span>
+                                  <span className="font-bold text-base text-slate-950 dark:text-white">{st.title}</span>
                                 </div>
-                                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{st.desc}</p>
+                                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{st.desc}</p>
                               </div>
-                              <div className={`text-[11px] font-semibold ${st.accent}`}>
-                                {pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')}
+                              <div className={`text-xs font-semibold ${st.accent}`}>
+                                {pickDialect(dialect, 'افتح المختبر ←', 'افتح المعمل ←', 'Launch Lab →')}
                               </div>
                             </button>
                           ))}
@@ -4474,7 +4476,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       notify(
                                         isAr
                                           ? 'فعّل مكتبة الهندسة المستوية من المتجر لتعديل الرسم.'
-                                          : 'Enable Plane Geometry Studio from the store to edit.',
+                                          : 'Enable Plane Geometry Lab from the store to edit.',
                                         'info'
                                       );
                                     }
@@ -4497,8 +4499,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       setView('libraries_store');
                                       notify(
                                         isAr
-                                          ? 'فعّل استوديو الفيزياء والدوائر من المتجر لتعديل المخطط.'
-                                          : 'Enable Physics & Circuits Studio from the store to edit.',
+                                          ? 'فعّل مختبر الفيزياء والدوائر من المتجر لتعديل المخطط.'
+                                          : 'Enable Physics & Circuits Lab from the store to edit.',
                                         'info'
                                       );
                                     }
@@ -4521,8 +4523,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       setView('libraries_store');
                                       notify(
                                         isAr
-                                          ? 'فعّل استوديو الكيمياء والتفاعلات من المتجر لتعديل البنية.'
-                                          : 'Enable Organic Chemistry Studio from the store to edit.',
+                                          ? 'فعّل مختبر الكيمياء والتفاعلات من المتجر لتعديل البنية.'
+                                          : 'Enable Organic Chemistry Lab from the store to edit.',
                                         'info'
                                       );
                                     }
@@ -4545,8 +4547,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       setView('libraries_store');
                                       notify(
                                         isAr
-                                          ? 'فعّل استوديو الجبر والتفاضل والبيانيات من المتجر لتعديل الرسم.'
-                                          : 'Enable Algebra & Calculus Studio from the store to edit.',
+                                          ? 'فعّل مختبر الجبر والتفاضل والبيانيات من المتجر لتعديل الرسم.'
+                                          : 'Enable Algebra & Calculus Lab from the store to edit.',
                                         'info'
                                       );
                                     }
@@ -5472,7 +5474,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 whitespace-nowrap shrink-0"
                         >
                           <Compass className="w-4 h-4" />
-                          <span>{isAr ? 'فتح الاستوديو لرسم شكل جديد' : 'Open Studio for New Figure'}</span>
+                          <span>{isAr ? 'فتح المختبر لرسم شكل جديد' : 'Open Lab for New Figure'}</span>
                         </button>
                       </div>
 
@@ -5499,8 +5501,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 <Compass className="w-9 h-9 mx-auto text-slate-400" />
                                 <p className="text-sm text-slate-600 dark:text-slate-400">
                                   {isAr
-                                    ? 'لا توجد أشكال هندسية محفوظة في مكتبتك حتى الآن. افتح الاستوديو لحفظ أي شكل أو قالب واستيراده هنا.'
-                                    : 'No saved geometry shapes yet. Open the studio to save figures or presets for quick reuse.'}
+                                    ? 'لا توجد أشكال هندسية محفوظة في مكتبتك حتى الآن. افتح المختبر لحفظ أي شكل أو قالب واستيراده هنا.'
+                                    : 'No saved geometry shapes yet. Open the lab to save figures or presets for quick reuse.'}
                                 </p>
                               </div>
                             );
@@ -5557,7 +5559,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                         setView('geometry_studio');
                                       }}
                                       className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
-                                      title={isAr ? 'تعديل في الاستوديو قبل الإدراج' : 'Edit in Studio'}
+                                      title={isAr ? 'تعديل في المختبر قبل الإدراج' : 'Edit in Lab'}
                                     >
                                       {isAr ? 'تعديل أولاً' : 'Edit'}
                                     </button>
@@ -5617,7 +5619,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 whitespace-nowrap shrink-0"
                         >
                           <Cpu className="w-4 h-4" />
-                          <span>{isAr ? 'فتح استوديو الفيزياء لرسم مخطط جديد' : 'Open Physics Studio'}</span>
+                          <span>{isAr ? 'فتح مختبر الفيزياء لرسم مخطط جديد' : 'Open Physics Lab'}</span>
                         </button>
                       </div>
 
@@ -5645,8 +5647,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 <Cpu className="w-9 h-9 mx-auto text-slate-400" />
                                 <p className="text-sm text-slate-600 dark:text-slate-400">
                                   {isAr
-                                    ? 'لا توجد مخططات فيزيائية محفوظة في مكتبتك حتى الآن. افتح استوديو الفيزياء لحفظ أي دائرة أو مخطط واستيراده هنا.'
-                                    : 'No saved physics schematics yet. Open the Physics Studio to save schematics for reuse.'}
+                                    ? 'لا توجد مخططات فيزيائية محفوظة في مكتبتك حتى الآن. افتح مختبر الفيزياء لحفظ أي دائرة أو مخطط واستيراده هنا.'
+                                    : 'No saved physics schematics yet. Open the Physics Lab to save schematics for reuse.'}
                                 </p>
                               </div>
                             );
@@ -5703,7 +5705,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                         setView('physics_studio');
                                       }}
                                       className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
-                                      title={isAr ? 'تعديل في الاستوديو قبل الإدراج' : 'Edit in Studio'}
+                                      title={isAr ? 'تعديل في المختبر قبل الإدراج' : 'Edit in Lab'}
                                     >
                                       {isAr ? 'تعديل أولاً' : 'Edit'}
                                     </button>
@@ -5763,7 +5765,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 whitespace-nowrap shrink-0"
                         >
                           <FlaskConical className="w-4 h-4" />
-                          <span>{isAr ? 'فتح استوديو الكيمياء لرسم بنية جديدة' : 'Open Chemistry Studio'}</span>
+                          <span>{isAr ? 'فتح مختبر الكيمياء لرسم بنية جديدة' : 'Open Chemistry Lab'}</span>
                         </button>
                       </div>
 
@@ -5791,8 +5793,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 <FlaskConical className="w-9 h-9 mx-auto text-slate-400" />
                                 <p className="text-sm text-slate-600 dark:text-slate-400">
                                   {isAr
-                                    ? 'لا توجد تراكيب كيميائية محفوظة في مكتبتك حتى الآن. افتح استوديو الكيمياء لحفظ أي مركب أو تفاعل واستيراده هنا.'
-                                    : 'No saved chemistry structures yet. Open the Chemistry Studio to save structures for reuse.'}
+                                    ? 'لا توجد تراكيب كيميائية محفوظة في مكتبتك حتى الآن. افتح مختبر الكيمياء لحفظ أي مركب أو تفاعل واستيراده هنا.'
+                                    : 'No saved chemistry structures yet. Open the Chemistry Lab to save structures for reuse.'}
                                 </p>
                               </div>
                             );
@@ -5849,7 +5851,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                         setView('chemistry_studio');
                                       }}
                                       className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
-                                      title={isAr ? 'تعديل في الاستوديو قبل الإدراج' : 'Edit in Studio'}
+                                      title={isAr ? 'تعديل في المختبر قبل الإدراج' : 'Edit in Lab'}
                                     >
                                       {isAr ? 'تعديل أولاً' : 'Edit'}
                                     </button>
@@ -5909,7 +5911,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-800 dark:text-indigo-300 whitespace-nowrap shrink-0"
                         >
                           <Calculator className="w-4 h-4" />
-                          <span>{isAr ? 'فتح استوديو الجبر والتفاضل لرسم منحنى جديد' : 'Open Algebra Studio'}</span>
+                          <span>{isAr ? 'فتح مختبر الجبر والتفاضل لرسم منحنى جديد' : 'Open Algebra Lab'}</span>
                         </button>
                       </div>
 
@@ -5937,8 +5939,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 <Calculator className="w-9 h-9 mx-auto text-slate-400" />
                                 <p className="text-sm text-slate-600 dark:text-slate-400">
                                   {isAr
-                                    ? 'لا توجد رسوم رياضية محفوظة في مكتبتك حتى الآن. افتح استوديو الجبر والتفاضل لحفظ أي منحنى أو مخطط واستيراده هنا.'
-                                    : 'No saved math graphs yet. Open the Algebra Studio to save curves or charts for reuse.'}
+                                    ? 'لا توجد رسوم رياضية محفوظة في مكتبتك حتى الآن. افتح مختبر الجبر والتفاضل لحفظ أي منحنى أو مخطط واستيراده هنا.'
+                                    : 'No saved math graphs yet. Open the Algebra Lab to save curves or charts for reuse.'}
                                 </p>
                               </div>
                             );
@@ -5995,7 +5997,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                         setView('algebra_studio');
                                       }}
                                       className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
-                                      title={isAr ? 'تعديل في الاستوديو قبل الإدراج' : 'Edit in Studio'}
+                                      title={isAr ? 'تعديل في المختبر قبل الإدراج' : 'Edit in Lab'}
                                     >
                                       {isAr ? 'تعديل أولاً' : 'Edit'}
                                     </button>

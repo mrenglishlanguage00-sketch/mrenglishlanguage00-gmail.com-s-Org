@@ -15,7 +15,7 @@ export function PlatformFooter({ variant = 'compact', className = '', links }: P
         dir="ltr"
         className={`no-print border-t border-slate-200/90 dark:border-slate-800/90 bg-white dark:bg-[#070B14] text-slate-600 dark:text-slate-400 transition-colors ${className}`}
       >
-        <div className="max-w-7xl mx-auto px-6 py-10 space-y-8">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-10 space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-slate-200/70 dark:border-slate-800/70">
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 shadow-2xs flex items-center justify-center shrink-0">
@@ -31,7 +31,7 @@ export function PlatformFooter({ variant = 'compact', className = '', links }: P
                   Exam Store
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Institutional A4 Assessment Engineering &amp; Automated Evaluation Studio
+                  Institutional A4 Assessment Engineering &amp; Evaluation Platform
                 </div>
               </div>
             </div>
@@ -78,7 +78,7 @@ export function PlatformFooter({ variant = 'compact', className = '', links }: P
       dir="ltr"
       className={`no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#070B14]/85 backdrop-blur-md text-slate-600 dark:text-slate-400 ${className}`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"

@@ -12,7 +12,7 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       id: 'lib_plane_geometry',
       slug: 'plane_geometry',
       nameAr: 'مكتبة الهندسة المستوية والأشكال الرياضية',
-      nameEn: 'Plane Geometry & Math Diagrams Studio',
+      nameEn: 'Plane Geometry & Math Diagrams Lab',
       taglineAr: 'بيئة رسم هندسي تفاعلية بالرموز والأرقام العربية (أ، ب، جـ، ٠١٢٣) مع ربط مباشر بأسئلة الامتحان.',
       taglineEn: 'Interactive CAD & curriculum geometry presets with Arabic/English symbols and direct exam insertion.',
       usageGuideAr:
@@ -71,9 +71,9 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       id: 'lib_chemistry_organic',
       slug: 'chemistry_organic',
       nameAr: 'مكتبة الكيمياء العضوية والمعادلات والأدوات المخبرية',
-      nameEn: 'Organic Chemistry, Reactions & Lab Studio',
+      nameEn: 'Organic Chemistry, Reactions & Lab Module',
       taglineAr:
-        'استوديو كيمياء متكامل: حلقات البنزين والهيدروكربونات، موازن معادلات وحاسبة الكتلة المولية، خلايا جلفانية ومنحنيات الطاقة.',
+        'مختبر كيمياء متكامل: حلقات البنزين والهيدروكربونات، موازن معادلات وحاسبة الكتلة المولية، خلايا جلفانية ومنحنيات الطاقة.',
       taglineEn:
         'Complete Chemistry CAD: benzene & cyclic structures, automatic equation balancer & molar mass calculator, galvanic cells, and enthalpy diagrams.',
       usageGuideAr:
@@ -105,9 +105,9 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       id: 'lib_physics_circuits',
       slug: 'physics_circuits',
       nameAr: 'مكتبة الفيزياء المتقدمة والدوائر الكهربائية والبصريات',
-      nameEn: 'Advanced Physics, Circuits & Optics Lab Studio',
+      nameEn: 'Advanced Physics, Circuits & Optics Lab',
       taglineAr:
-        'استوديو فيزيائي وهندسي متكامل: دوائر تيار مستمر ومتردد، كيرشوف، بوابات منطقية، عدسات ومرايا، وميكانيكا القوى مع محلل قياسات لحظي.',
+        'مختبر فيزيائي وهندسي متكامل: دوائر تيار مستمر ومتردد، كيرشوف، بوابات منطقية، عدسات ومرايا، وميكانيكا القوى مع محلل قياسات لحظي.',
       taglineEn:
         'Full Physics & Electrical CAD lab: DC/AC/Kirchhoff circuits, logic gates, optics ray tracing, mechanics FBD, and live circuit solver.',
       usageGuideAr:
@@ -139,11 +139,11 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       id: 'lib_algebra_studio',
       slug: 'algebra_studio',
       nameAr: 'مكتبة الجبر الشاملة (من الابتدائي للجامعي)',
-      nameEn: 'Complete Algebra Studio (Primary to University)',
+      nameEn: 'Complete Algebra Lab (Primary to University)',
       taglineAr:
-        'استوديو متخصص بالكامل في الجبر فقط: خط الأعداد والميزان الجبري، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة ومستوى أرجاند، والمصفوفات والمحددات.',
+        'مختبر متخصص بالكامل في الجبر فقط: خط الأعداد والميزان الجبري، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة ومستوى أرجاند، والمصفوفات والمحددات.',
       taglineEn:
-        '100% Pure Algebra studio: primary number lines & balance scales, polynomials & functions, inequalities, complex Argand plane, and matrices & determinants.',
+        '100% Pure Algebra lab: primary number lines & balance scales, polynomials & functions, inequalities, complex Argand plane, and matrices & determinants.',
       usageGuideAr:
         'مخصصة حصرياً لمعلمي الرياضيات والجبر عبر جميع المراحل (الابتدائية والإعدادية والثانوية والجامعية). تتيح رسم الدوال الجبرية، تمثيل الأعداد المركبة على مستوى أرجاند والصورة القطبية، بناء المصفوفات والمحددات، وحل المعادلات التربيعية والمركبة والأنظمة والمصفوفات لحظياً بالعربية أو الإنجليزية.',
       usageGuideEn:
@@ -173,7 +173,7 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       id: 'lib_calculus_analysis',
       slug: 'calculus_analysis',
       nameAr: 'مكتبة التفاضل والتكامل والتحليل الرياضي',
-      nameEn: 'Calculus & Mathematical Analysis Studio',
+      nameEn: 'Calculus & Mathematical Analysis Lab',
       taglineAr:
         'مكتبة متخصصة مستقلة للنهايات، المشتقات، المماسات والعموديات، التقعر ونقاط الانقلاب، والتكامل المحدد والمساحات المحصورة.',
       taglineEn:
@@ -203,11 +203,11 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       id: 'lib_statistics_probability',
       slug: 'statistics_probability',
       nameAr: 'مكتبة الإحصاء والاحتمالات والتمثيل البياني',
-      nameEn: 'Statistics, Probability & Data Studio',
+      nameEn: 'Statistics, Probability & Data Lab',
       taglineAr:
         'مكتبة متخصصة مستقلة للمدرجات التكرارية، منحنى التوزيع الطبيعي (جاوس)، الصندوق وطرفيه، أشجار الاحتمالات، وأشكال فن والارتباط.',
       taglineEn:
-        'Dedicated Statistics & Probability studio for histograms, normal bell curves, box plots, probability trees, Venn diagrams, and regression.',
+        'Dedicated Statistics & Probability lab for histograms, normal bell curves, box plots, probability trees, Venn diagrams, and regression.',
       usageGuideAr:
         'مخصصة لمعلمي الإحصاء والاحتمالات في المراحل الإعدادية والثانوية والجامعية. تُفعّل عند جاهزية إطلاقها المستقل.',
       usageGuideEn:

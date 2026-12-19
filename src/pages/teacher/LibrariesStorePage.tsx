@@ -228,7 +228,7 @@ export function LibrariesStorePage({
                 dialect,
                 'مكتبات مساعدة متخصصة حسب مادتك الدراسية',
                 'مكتبات رسم وهندسة وعلوم مخصصة لمادتك',
-                'Subject-Specific Studio Libraries'
+                'Subject-Specific Lab Libraries'
               )}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -236,7 +236,7 @@ export function LibrariesStorePage({
                 dialect,
                 'أضف إلى مساحة عملك أدوات رسم وهندسة ودوائر ومخططات فيزيائية احترافية تندمج مباشرة مع محرر الأسئلة والورقة الرسمية A4.',
                 'ركّب الأدوات اللي محتاجها في مادتك عشان تدخل رسومات الهندسة والفيزياء والكيمياء والجبر مباشرة في ورق A4.',
-                'Extend your workspace with specialized diagram and studio libraries integrated directly into your A4 exams.'
+                'Extend your workspace with specialized diagram and lab libraries integrated directly into your A4 exams.'
               )}
             </p>
           </div>
@@ -280,16 +280,16 @@ export function LibrariesStorePage({
         </div>
       </div>
 
-      {/* Architectural 2x2 Matrix / Clean Divider Layout */}
+      {/* Balanced Responsive Card Grid (Zero Orphan Cell Holes) */}
       {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 bg-white dark:bg-[#0D1526]">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-64 p-7 animate-pulse bg-slate-50/40 dark:bg-slate-900/40" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-72 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] p-6 animate-pulse" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-[#0D1526]">
-          {filtered.map((lib, idx) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {filtered.map((lib) => {
             const isInstalled = installedSlugs.includes(lib.slug);
             const isBusy = busySlug === lib.slug;
             const savedCount =
@@ -304,14 +304,14 @@ export function LibrariesStorePage({
             return (
               <div
                 key={lib.id}
-                className={`p-6 sm:p-7 flex flex-col justify-between gap-6 border-slate-200 dark:border-slate-800 ${
-                  idx % 2 === 1 ? 'lg:border-s' : ''
-                } ${idx >= 2 ? 'border-t' : ''} ${
-                  isInstalled ? 'bg-blue-50/20 dark:bg-blue-950/15' : ''
+                className={`p-6 rounded-2xl border flex flex-col justify-between gap-6 transition-all bg-white dark:bg-[#0D1526] ${
+                  isInstalled
+                    ? 'border-blue-300 dark:border-blue-700/70 ring-1 ring-blue-100 dark:ring-blue-900/40'
+                    : 'border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="space-y-4">
-                  {/* Studio Header */}
+                  {/* Lab Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3.5">
                       <LibraryIconBadge lib={lib} size="lg" />
@@ -412,7 +412,7 @@ export function LibrariesStorePage({
                         className="flex-1 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
                       >
                         <LibraryIcon lib={lib} className="w-4 h-4 text-white dark:text-white" />
-                        <span>{pickDialect(dialect, 'فتح الاستوديو الآن', 'افتح المكتبة دلوقتي', 'Open Library Studio')}</span>
+                        <span>{pickDialect(dialect, 'فتح المختبر الآن', 'افتح المعمل دلوقتي', 'Open Lab')}</span>
                       </button>
                       {onOpenSettings && (
                         <button
@@ -490,7 +490,7 @@ export function LibrariesStorePage({
                     dialect,
                     `هذه المكتبة مفعّلة ضمن الباقة المتقدمة ($${unlockChoiceLib.priceMonthly}/شهرياً). يمكنك تفعيلها بخصم 1 رصيد (${user?.examCredits || 0} رصيد متاح) أو التفعيل الفوري.`,
                     `المكتبة دي ضمن الباقات المتقدمة ($${unlockChoiceLib.priceMonthly}/شهرياً). تقدر تفتحها بـ 1 رصيد (${user?.examCredits || 0} متاح) أو بالتفعيل الفوري.`,
-                    `This studio add-on is a paid tier ($${unlockChoiceLib.priceMonthly}/mo). Unlock using 1 credit (${user?.examCredits || 0} available), instant checkout, or request an admin grant.`
+                    `This lab add-on is a paid tier ($${unlockChoiceLib.priceMonthly}/mo). Unlock using 1 credit (${user?.examCredits || 0} available), instant checkout, or request an admin grant.`
                   )}
                 </p>
               </div>

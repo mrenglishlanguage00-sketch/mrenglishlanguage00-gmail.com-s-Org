@@ -1299,14 +1299,14 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
       {/* Light/Dark Adaptive Institutional Admin Navigation Rail */}
       <aside
         className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 start-0 z-40 bg-white dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 border-e border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-200 shrink-0 ${
-          sidebarOpen ? 'translate-x-0 w-68' : 'max-lg:-translate-x-full rtl:max-lg:translate-x-full w-68'
+          sidebarOpen ? 'translate-x-0 w-72' : 'max-lg:-translate-x-full rtl:max-lg:translate-x-full w-72'
         } ${
           desktopSidebarCollapsed
             ? 'lg:w-0 lg:min-w-0 lg:overflow-hidden lg:border-0 lg:opacity-0 lg:pointer-events-none'
-            : 'lg:w-68 lg:opacity-100'
+            : 'lg:w-72 lg:opacity-100'
         }`}
       >
-        <div className="min-w-68 flex-1 overflow-y-auto">
+        <div className="min-w-72 flex-1 overflow-y-auto">
           <div className="px-4 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
             <button type="button" onClick={() => onNavigate('landing')} className="flex items-center gap-2.5 font-bold text-start min-w-0">
               <div className="w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-center">
@@ -1377,7 +1377,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
           </nav>
         </div>
 
-        <div className="min-w-68 p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3 text-xs">
+        <div className="min-w-72 p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3 text-xs">
           <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
@@ -1442,7 +1442,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                 </>
               )}
             </button>
-            <span className="font-display text-sm font-bold text-slate-950 dark:text-white truncate">
+            <span className="font-display text-sm sm:text-base font-bold text-slate-950 dark:text-white truncate">
               {pickDialect(dialect, 'مركز القيادة والرقابة الأمنية', 'لوحة تحكم الإدارة والأمان', 'Platform Governance & Security Console')}
             </span>
           </div>
@@ -1471,20 +1471,20 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
           </div>
         </header>
 
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-7 lg:py-9 max-w-[1600px] w-full mx-auto space-y-7">
           {loading ? (
-            <div className="p-10 rounded-2xl surface-card text-center text-sm text-slate-500">
+            <div className="p-12 rounded-2xl surface-card text-center text-sm text-slate-500">
               {pickDialect(dialect, 'جاري تحميل بيانات الإدارة...', 'بنحمّل بيانات الإدارة...', 'Loading administration metrics...')}
             </div>
           ) : (
             <>
               {/* OVERVIEW */}
               {view === 'overview' && stats && (
-                <div className="space-y-7">
-                  {/* Open Architectural Governance Command Header (Zero Gradient Box) */}
-                  <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-wrap items-end justify-between gap-5">
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+                <div className="space-y-8">
+                  {/* Clean Start-Aligned Governance Header */}
+                  <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
+                    <div className="space-y-2 max-w-3xl">
+                      <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
                         <ShieldCheck className="w-4 h-4" />
                         <span>
                           {pickDialect(
@@ -1572,15 +1572,15 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                     </div>
                   )}
 
-                  {/* Unified Hairline KPI Specification Ledger (Zero 8-Square Grid) */}
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] overflow-hidden divide-y divide-slate-200 dark:divide-slate-800">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800">
-                      <div className="p-5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {/* Balanced Stacked KPI Cards — Row 1 (Primary Metrics) */}
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                      <div className="p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 space-y-2">
+                        <div className="text-sm font-medium text-slate-500 dark:text-slate-400">
                           {pickDialect(dialect, 'إجمالي المعلمين', 'عدد المعلمين', 'Total Teachers')}
                         </div>
-                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">{stats.totalTeachers}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                        <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{stats.totalTeachers}</div>
+                        <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                           {pickDialect(
                             dialect,
                             `مفعّل: ${stats.approvedTeachers} · مقيّد: ${stats.bannedOrRejected}`,
@@ -1589,91 +1589,86 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                           )}
                         </div>
                       </div>
-                      <div className="p-5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <div className="p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 space-y-2">
+                        <div className="text-sm font-medium text-slate-500 dark:text-slate-400">
                           {pickDialect(dialect, 'طلبات بانتظار الموافقة', 'طلبات تحت المراجعة', 'Pending Approval')}
                         </div>
-                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-amber-600 dark:text-amber-400">{stats.pendingTeachers}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                        <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-amber-600 dark:text-amber-400">{stats.pendingTeachers}</div>
+                        <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                           {pickDialect(dialect, `حسابات مدفوعة/برصيد: ${stats.paidTeachers || 0}`, `حسابات برصيد: ${stats.paidTeachers || 0}`, `Paid/Credit: ${stats.paidTeachers || 0}`)}
                         </div>
                       </div>
-                      <div className="p-5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <div className="p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 space-y-2">
+                        <div className="text-sm font-medium text-slate-500 dark:text-slate-400">
                           {pickDialect(dialect, 'المجلدات والأسئلة', 'الامتحانات والأسئلة', 'Exams & Questions')}
                         </div>
-                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-slate-950 dark:text-white">
+                        <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">
                           {stats.totalExams} / {stats.totalQuestions}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                        <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                           {pickDialect(dialect, `مختومة ومقفولة: ${stats.totalLockedExams || 0}`, `مقفولة ومختومة: ${stats.totalLockedExams || 0}`, `Locked: ${stats.totalLockedExams || 0}`)}
                         </div>
                       </div>
-                      <div className="p-5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <div className="p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 space-y-2">
+                        <div className="text-sm font-medium text-slate-500 dark:text-slate-400">
                           {pickDialect(dialect, 'إجمالي الإيرادات المسجلة', 'إجمالي الإيرادات', 'Total Recorded Revenue')}
                         </div>
-                        <div className="font-display text-3xl font-bold tabular-nums mt-1 text-teal-700 dark:text-teal-400">${stats.totalRevenue}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-teal-700 dark:text-teal-400">${stats.totalRevenue}</div>
+                        <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                           {pickDialect(dialect, 'تشمل الاشتراكات وأرصدة الامتحانات', 'تشمل الباقات والأرصدة', 'Includes plans & credit grants')}
                         </div>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 bg-[#F4F7FB]/60 dark:bg-slate-900/40">
-                      <div className="p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            {pickDialect(dialect, 'النماذج والتصحيح الآلي', 'النماذج وأوراق التصحيح', 'Versions & Graded Sheets')}
-                          </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                            {pickDialect(
-                              dialect,
-                              `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0}`,
-                              `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0}`,
-                              `Geo: ${stats.totalGeometryShapes || 0} · Phys: ${stats.totalPhysicsShapes || 0} · Chem: ${stats.totalChemistryShapes || 0} · Alg: ${stats.totalAlgebraShapes || 0}`
-                            )}
-                          </div>
+                    {/* Row 2 — Consistent Stacked Secondary Metrics */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="p-5 rounded-2xl bg-[#F5F7FB] dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                        <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                          {pickDialect(dialect, 'النماذج والتصحيح الآلي', 'النماذج وأوراق التصحيح', 'Versions & Graded Sheets')}
                         </div>
-                        <div className="font-display text-xl font-bold tabular-nums text-slate-950 dark:text-white shrink-0">
+                        <div className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-slate-950 dark:text-white">
                           {stats.totalVersions} / {stats.totalSubmissions || 0}
                         </div>
-                      </div>
-                      <div className="p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            {pickDialect(dialect, 'الفورمات الرسمية الجاهزة', 'فورمات الورق الرسمية', 'Official A4 Presets')}
-                          </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {pickDialect(dialect, 'عربي، جامعي، ودولي', 'عربي، جامعي، ودولي', 'Arab, University & International')}
-                          </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          {pickDialect(
+                            dialect,
+                            `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0}`,
+                            `هندسة: ${stats.totalGeometryShapes || 0} · فيزياء: ${stats.totalPhysicsShapes || 0} · كيمياء: ${stats.totalChemistryShapes || 0} · جبر: ${stats.totalAlgebraShapes || 0}`,
+                            `Geo: ${stats.totalGeometryShapes || 0} · Phys: ${stats.totalPhysicsShapes || 0} · Chem: ${stats.totalChemistryShapes || 0} · Alg: ${stats.totalAlgebraShapes || 0}`
+                          )}
                         </div>
-                        <div className="font-display text-xl font-bold tabular-nums text-blue-700 dark:text-blue-400 shrink-0">
+                      </div>
+                      <div className="p-5 rounded-2xl bg-[#F5F7FB] dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                        <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                          {pickDialect(dialect, 'الفورمات الرسمية الجاهزة', 'فورمات الورق الرسمية', 'Official A4 Presets')}
+                        </div>
+                        <div className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-blue-700 dark:text-blue-400">
                           {ACADEMIC_PRESETS.length}
                         </div>
-                      </div>
-                      <div className="p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            {pickDialect(dialect, 'قوالب الهندسة والفيزياء', 'قوالب الهندسة والفيزياء', 'Geometry & Physics Presets')}
-                          </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {pickDialect(dialect, 'قوالب تفاعلية قابلة للتعديل', 'قوالب قابلة للتعديل', 'Interactive editable templates')}
-                          </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          {pickDialect(dialect, 'نماذج عربية، جامعية، ودولية متعددة', 'نماذج عربي وجامعي ودولي متنوعة', 'Arabic, University & International presets')}
                         </div>
-                        <div className="font-display text-xl font-bold tabular-nums text-slate-950 dark:text-white shrink-0">
+                      </div>
+                      <div className="p-5 rounded-2xl bg-[#F5F7FB] dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                        <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                          {pickDialect(dialect, 'قوالب الهندسة والفيزياء', 'قوالب الهندسة والفيزياء', 'Geometry & Physics Presets')}
+                        </div>
+                        <div className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-slate-950 dark:text-white">
                           {GEOMETRY_PRESETS.length} / {PHYSICS_PRESETS.length}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          {pickDialect(dialect, 'قوالب علمية تفاعلية قابلة للتعديل', 'أشكال ومخططات قابلة للتعديل', 'Interactive editable vector templates')}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Unified 2x3 Governance Matrix (Zero Rounded Square Cards Grid) */}
-                  <div className="space-y-3">
-                    <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white">
+                  {/* Balanced 3x2 Governance Quick Modules */}
+                  <div className="space-y-4">
+                    <h2 className="font-display text-xl font-bold text-slate-950 dark:text-white">
                       {pickDialect(dialect, 'وحدات التحكم والإدارة السريعة', 'أقسام الإدارة والتحكم السريع', 'Governance Controls')}
                     </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] overflow-hidden">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                       {[
                         {
                           id: 'applications' as AdminView,
@@ -1702,7 +1697,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                           titleEn: 'Add-on Libraries Catalog',
                           descAr: 'تفعيل أو إخفاء المكتبات التخصصية وضبط تسعيرها ودليلها.',
                           descEg: 'تحكّم في إظهار وإخفاء وتسعير مكتبات الهندسة والفيزياء والكيمياء والجبر.',
-                          descEn: 'Enable, price, or configure specialized add-on libraries.',
+                          descEn: 'Enable, price, or configure specialized add-on labs.',
                           icon: <Boxes className="w-5 h-5" />,
                         },
                         {
@@ -1735,23 +1730,21 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                           descEn: 'Monitor security audit events and verify official HMAC paper seals.',
                           icon: <ShieldCheck className="w-5 h-5" />,
                         },
-                      ].map((card, cIdx) => (
+                      ].map((card) => (
                         <button
                           key={card.id}
                           type="button"
                           onClick={() => setView(card.id)}
-                          className={`group text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex items-start gap-3.5 border-slate-200 dark:border-slate-800 ${
-                            cIdx % 3 !== 0 ? 'lg:border-s' : ''
-                          } ${cIdx % 2 === 1 ? 'sm:border-s lg:border-s-0' : ''} ${cIdx >= 3 ? 'border-t' : cIdx >= 2 ? 'border-t lg:border-t-0' : cIdx >= 1 ? 'border-t sm:border-t-0' : ''}`}
+                          className="group text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-blue-600/50 dark:hover:border-blue-500/50 hover:shadow-md transition-all flex items-start gap-4 h-full"
                         >
-                          <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 shrink-0">
+                          <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 shrink-0">
                             {card.icon}
                           </div>
-                          <div className="space-y-1 min-w-0">
-                            <div className="text-sm font-bold text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="text-base font-bold text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                               {pickDialect(dialect, card.titleAr, card.titleEg, card.titleEn)}
                             </div>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                               {pickDialect(dialect, card.descAr, card.descEg, card.descEn)}
                             </p>
                           </div>
@@ -2640,7 +2633,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                               dialect,
                               'وضع الإتاحة المفتوحة لجميع الأدوات',
                               'فتح الأدوات لكل المعلمين',
-                              'Open Access Mode (All Studios Enabled)'
+                              'Open Access Mode (All Labs Enabled)'
                             )}
                           </span>
                         </label>
@@ -4311,7 +4304,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                         dialect,
                         'وضع الإتاحة المفتوحة (إتاحة جميع الأدوات للحسابات المعتمدة)',
                         'وضع الإتاحة المفتوحة لكل الأدوات',
-                        'Open Access Mode (Unlock All Studios)'
+                        'Open Access Mode (Unlock All Labs)'
                       )}
                     </span>
                   </label>

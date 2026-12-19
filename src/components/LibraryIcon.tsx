@@ -28,17 +28,17 @@ export const LIBRARY_ICON_OPTIONS: Array<{
   labelEn: string;
 }> = [
   { value: 'Compass', labelAr: 'بوصلة — الهندسة المستوية', labelEn: 'Compass — Plane Geometry' },
-  { value: 'Cpu', labelAr: 'معالج ودوائر — الفيزياء', labelEn: 'Circuit CPU — Physics Studio' },
+  { value: 'Cpu', labelAr: 'معالج ودوائر — الفيزياء', labelEn: 'Circuit CPU — Physics Lab' },
   { value: 'Box', labelAr: 'مجسم ثلاثي الأبعاد', labelEn: '3D Solid Geometry Cube' },
   { value: 'FlaskConical', labelAr: 'دورق — الكيمياء والعلوم', labelEn: 'Flask — Chemistry & Labs' },
-  { value: 'Calculator', labelAr: 'الجبر والمعادلات والمصفوفات', labelEn: 'Calculator — Algebra Studio' },
+  { value: 'Calculator', labelAr: 'الجبر والمعادلات والمصفوفات', labelEn: 'Calculator — Algebra Lab' },
   { value: 'TrendingUp', labelAr: 'منحنيات التفاضل والتكامل', labelEn: 'TrendingUp — Calculus & Analysis' },
   { value: 'BarChart3', labelAr: 'الإحصاء والاحتمالات والبيانات', labelEn: 'BarChart3 — Statistics & Probability' },
   { value: 'Languages', labelAr: 'أحرف — اللغات والترجمة', labelEn: 'Languages & Literature' },
   { value: 'Globe2', labelAr: 'خريطة وكرة — الجغرافيا', labelEn: 'Globe — Geography & Maps' },
   { value: 'FileSpreadsheet', labelAr: 'جداول وبيانات — النشر والتصحيح', labelEn: 'Spreadsheet — Publishing & OMR' },
   { value: 'BookOpen', labelAr: 'كتاب — الدراسات والنصوص', labelEn: 'Book — Studies & Humanities' },
-  { value: 'Sparkles', labelAr: 'إضافة تخصصية مرنة', labelEn: 'Custom Add-on Studio' },
+  { value: 'Sparkles', labelAr: 'إضافة تخصصية مرنة', labelEn: 'Custom Add-on Module' },
 ];
 
 export function resolveLibraryVisual(
@@ -90,7 +90,7 @@ export function resolveLibraryVisual(
       iconColorClass: 'text-indigo-700 dark:text-indigo-400',
       badgeClass: 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800/80 text-indigo-700 dark:text-indigo-400',
       labelAr: 'الجبر الشامل',
-      labelEn: 'Algebra Studio',
+      labelEn: 'Algebra Lab',
     };
   }
   if (icon === 'TrendingUp' || slug === 'calculus_analysis') {

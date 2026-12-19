@@ -481,7 +481,7 @@ export function TeacherSettingsPage() {
                 dialect,
                 'ضبط القوالب الرسمية الافتراضية، مواصفات الورقة A4، إعدادات المكتبات العلمية المثبتة، وأمان الحساب.',
                 'ظبط فورم الامتحان الافتراضي، شكل الورقة A4، إعدادات المكتبات المتسطبة، وأمان حسابك.',
-                'Configure default A4 presets, paper rules, installed subject studios, and account security.'
+                'Configure default A4 presets, paper rules, installed subject labs, and account security.'
               )}
             </p>
           </div>
@@ -734,7 +734,7 @@ export function TeacherSettingsPage() {
               <span className="font-semibold">
                 {isAr
                   ? 'لغة واتجاه الكتابة الافتراضي (الامتحانات، البنوك، المكتبات، والأسئلة)'
-                  : 'Default Authoring Language & Direction (Exams, Banks & Studios)'}
+                  : 'Default Authoring Language & Direction (Exams, Banks & Labs)'}
               </span>
               <select
                 value={prefs.defaultExamLanguage}
@@ -786,7 +786,7 @@ export function TeacherSettingsPage() {
               <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                 {isAr
                   ? 'يُطبَّق تلقائياً عند إنشاء أي امتحان أو بنك أو سؤال جديد أو استخدام المكتبات التخصصية حتى لو بقيت واجهة المنصة بالعربية، مع إمكانية تغييره لأي سؤال منفرد.'
-                  : 'Applied automatically to all new exams, banks, questions, bulk imports, and Studios, with per-question override.'}
+                  : 'Applied automatically to all new exams, banks, questions, bulk imports, and Labs, with per-question override.'}
               </span>
             </label>
 
@@ -1778,7 +1778,7 @@ export function TeacherSettingsPage() {
                         </label>
 
                         <label className="space-y-1.5">
-                          <span className="font-semibold">{isAr ? 'عرض الشكل عند الطباعة' : 'Studio Print Width'}</span>
+                          <span className="font-semibold">{isAr ? 'عرض الشكل عند الطباعة' : 'Diagram Print Width'}</span>
                           <select
                             value={geoCfg.defaultPrintWidth}
                             onChange={(e) =>

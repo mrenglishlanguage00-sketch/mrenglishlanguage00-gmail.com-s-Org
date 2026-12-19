@@ -879,7 +879,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-              {isAr ? 'استوديو الكيمياء والمركبات العضوية' : 'Organic Chemistry & Reactions Studio'}
+              {isAr ? 'مختبر الكيمياء والمركبات العضوية' : 'Organic Chemistry & Reactions Lab'}
             </h1>
             <p className="text-xs text-slate-500">
               {isAr

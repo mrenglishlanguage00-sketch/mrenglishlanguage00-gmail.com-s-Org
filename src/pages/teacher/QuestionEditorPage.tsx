@@ -2343,7 +2343,7 @@ export function QuestionEditorPage({
               </div>
               <div className="space-y-2 text-xs flex-1 min-w-0">
                 <div className="font-bold text-slate-900 dark:text-white">
-                  {isAr ? 'مخطط فيزيائي/كهربائي مرفق من الاستوديو' : 'Attached Physics & Circuits Schematic'}
+                  {isAr ? 'مخطط فيزيائي/كهربائي مرفق من المختبر' : 'Attached Physics & Circuits Schematic'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
@@ -2426,7 +2426,7 @@ export function QuestionEditorPage({
               </div>
               <div className="space-y-2 text-xs flex-1 min-w-0">
                 <div className="font-bold text-slate-900 dark:text-white">
-                  {isAr ? 'بنية كيميائية / مخطط تفاعل مرفق من الاستوديو' : 'Attached Chemistry Structure / Reaction'}
+                  {isAr ? 'بنية كيميائية / مخطط تفاعل مرفق من المختبر' : 'Attached Chemistry Structure / Reaction'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
@@ -2509,7 +2509,7 @@ export function QuestionEditorPage({
               </div>
               <div className="space-y-2 text-xs flex-1 min-w-0">
                 <div className="font-bold text-slate-900 dark:text-white">
-                  {isAr ? 'رسم بياني / مخطط جبر وتفاضل مرفق من الاستوديو' : 'Attached Algebra / Calculus Diagram'}
+                  {isAr ? 'رسم بياني / مخطط جبر وتفاضل مرفق من المختبر' : 'Attached Algebra / Calculus Diagram'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
