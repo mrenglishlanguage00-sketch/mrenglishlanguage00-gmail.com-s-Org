@@ -78,6 +78,7 @@ import {
 import {
   banDeviceInDb,
   clearThreatScoreForDevice,
+  checkExamDataBurst,
   deviceBanGateMiddleware,
   extractDeviceIdentity,
   intrusionTrapMiddleware,
@@ -327,7 +328,15 @@ const authLimiter = createRateLimiter(20, 10 * 60 * 1000);
 const uploadLimiter = createRateLimiter(25, 15 * 60 * 1000);
 const idUploadLimiter = createRateLimiter(8, 15 * 60 * 1000);
 
-// Apply global API rate limiter & origin guard to API requests
+// Apply global API rate limiter, strict exam-protection headers & origin guard to API requests
+app.use('/api', (_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  next();
+});
 app.use('/api', apiLimiter);
 app.use('/api', csrfOriginGuard);
 
@@ -342,16 +351,18 @@ function getAuthenticatedUser(req: express.Request): StoredUser | null {
   if (!user) return null;
   if ((payload.ver ?? 1) !== (user.sessionVersion ?? 1)) return null;
   if (!isSessionContextValid(payload, req)) {
+    // Reject the mismatched token safely WITHOUT banning the legitimate teacher's device/account
+    // (browser updates, cleared storage, incognito windows, or proxy headers can alter UA/device tokens).
     recordSecurityIncident(req, {
-      category: 'SESSION_HIJACK_REPLAY',
-      severity: 'critical',
-      points: 100,
+      category: 'SESSION_CONTEXT_REFRESH',
+      severity: 'low',
+      points: 0,
       actorUserId: user.id,
       actorEmail: user.email,
       actorRole: user.role,
-      details: `Session token replay blocked due to mismatched device/User-Agent fingerprint for ${user.email}.`,
-      forceBan: user.role !== 'admin',
-      terminateUserSessions: user.role !== 'admin',
+      details: `Session token cleared due to changed browser/device context for ${user.email}; re-login requested without ban.`,
+      forceBan: false,
+      terminateUserSessions: false,
     });
     return null;
   }
@@ -800,15 +811,17 @@ app.post('/api/auth/login', authLimiter, (req, res) => {
   const user = userIdx >= 0 ? db.users[userIdx] : null;
   if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
     const failInfo = recordFailedLogin(clientIp, normalizedEmail);
-    if (failInfo.count >= 10) {
+    if (failInfo.count >= 12) {
       recordSecurityIncident(req, {
         category: 'BRUTE_FORCE_THEFT_ATTEMPT',
         severity: 'high',
         points: 100,
         actorUserId: user?.id,
         actorEmail: normalizedEmail,
-        details: `Excessive failed login attempts (${failInfo.count}) for ${normalizedEmail}.`,
+        details: `Excessive failed login attempts (${failInfo.count}) for ${normalizedEmail}; temporary 1-hour device lock applied.`,
         forceBan: true,
+        banDurationHours: 1,
+        terminateUserSessions: false,
       });
     }
     appendAudit(
@@ -1196,6 +1209,12 @@ app.get('/api/exams', requireApprovedTeacher, (req, res) => {
       questionCount: db.questions.filter((q) => q.examId === e.id).length,
       versionCount: db.versions.filter((v) => v.examId === e.id).length,
     }));
+  const readBurst = checkExamDataBurst(req, user, 'read');
+  if (readBurst.blocked) {
+    res.setHeader('Retry-After', String(readBurst.retryAfterSec || 30));
+    res.status(429).json({ error: 'تم إبطاء الطلبات مؤقتاً لحماية الامتحانات من السحب الآلي.' });
+    return;
+  }
   res.json({ exams });
 });
 
@@ -1841,6 +1860,12 @@ app.get('/api/questions', requireApprovedTeacher, (req, res) => {
   const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
   const examId = req.query.examId as string | undefined;
   const bankId = req.query.bankId as string | undefined;
+  const burst = checkExamDataBurst(req, user, 'read');
+  if (burst.blocked) {
+    res.setHeader('Retry-After', String(burst.retryAfterSec || 30));
+    res.status(429).json({ error: 'تم إبطاء الطلبات مؤقتاً لحماية بنك الأسئلة من السحب الآلي.' });
+    return;
+  }
   const db = loadDb();
   let list = db.questions.filter((q) => q.teacherId === user.id);
   if (examId) {
@@ -2016,6 +2041,8 @@ app.post('/api/questions', requireApprovedTeacher, (req, res) => {
     tags: cleanFields.tags || [],
     learningObjective: cleanFields.learningObjective,
     options: cleanFields.options,
+    lockOptionOrder:
+      typeof cleanFields.lockOptionOrder === 'boolean' ? cleanFields.lockOptionOrder : undefined,
     correctBoolean: cleanFields.correctBoolean,
     matchingPairs: cleanFields.matchingPairs,
     orderingItems: cleanFields.orderingItems,
@@ -2178,6 +2205,8 @@ app.post('/api/questions/bulk', requireApprovedTeacher, (req, res) => {
       tags: clean.tags || [],
       learningObjective: clean.learningObjective,
       options: clean.options,
+      lockOptionOrder:
+        typeof clean.lockOptionOrder === 'boolean' ? clean.lockOptionOrder : undefined,
       correctBoolean: clean.correctBoolean,
       matchingPairs: clean.matchingPairs,
       orderingItems: clean.orderingItems,
@@ -2667,6 +2696,12 @@ app.get('/api/exam-exports', requireApprovedTeacher, (req, res) => {
 
 app.post('/api/exam-exports', requireApprovedTeacher, (req, res) => {
   const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const burst = checkExamDataBurst(req, user, 'export');
+  if (burst.blocked) {
+    res.setHeader('Retry-After', String(burst.retryAfterSec || 30));
+    res.status(429).json({ error: 'تم إبطاء عمليات التصدير مؤقتاً لحماية الأوراق الامتحانية.' });
+    return;
+  }
   const body = (req.body || {}) as Partial<ExamExportRecord>;
   const examId = sanitizePlainString(body.examId, 60);
   if (!examId) {

@@ -1,5 +1,9 @@
 // Cloudflare Pages Function adapter (/api/*) for production Edge deployment with Supabase.
 // Pure Web APIs only (crypto.subtle, Uint8Array, fetch, URL) — zero Node built-ins.
+import {
+  addonLibraryToSupabaseRow,
+  getCanonicalAddonLibraries,
+} from '../../src/lib/canonicalLibraries';
 
 interface Env {
   SUPABASE_URL?: string;
@@ -63,9 +67,10 @@ interface TeacherRow {
 const SEC_HEADERS: Record<string, string> = {
   'Content-Type': 'application/json; charset=utf-8',
   'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Permitted-Cross-Domain-Policies': 'none',
-  'Cache-Control': 'private, no-store',
+  'Cache-Control': 'private, no-store, max-age=0',
 };
 
 const TEXT_ENCODER = new TextEncoder();
@@ -697,6 +702,83 @@ function mapLibraryRow(l: Record<string, unknown>) {
   };
 }
 
+let edgeLibsSyncedAt = 0;
+
+/**
+ * Ensures Cloudflare/Supabase always exposes the full canonical Exam Store libraries catalog
+ * (matching local server/db.ts exactly), auto-inserting missing libraries and upgrading
+ * legacy beta rows (e.g. chemistry_organic v0.8.0-beta) without overwriting valid admin overrides.
+ */
+async function syncAndMergeAddonLibraries(
+  cfg: { url: string; serviceKey: string },
+  rawRows: unknown
+) {
+  const existingRows = Array.isArray(rawRows) ? (rawRows as Array<Record<string, unknown>>) : [];
+  const mappedExisting = existingRows.map(mapLibraryRow).filter((l) => l.slug !== 'algebra_calculus');
+  const existingBySlug = new Map(mappedExisting.map((l) => [l.slug, l]));
+  const canonical = getCanonicalAddonLibraries();
+  const rowsToUpsert: Array<Record<string, unknown>> = [];
+  const merged = [];
+
+  for (const seed of canonical) {
+    const found = existingBySlug.get(seed.slug);
+    const isStaleChem =
+      seed.slug === 'chemistry_organic' &&
+      found &&
+      (found.version === '0.8.0-beta' || !found.isAvailable);
+    const isStaleCore =
+      found &&
+      (found.featuresAr.length === 0 ||
+        found.featuresEn.length === 0 ||
+        (seed.slug === 'algebra_studio' && found.version !== seed.version) ||
+        (seed.slug === 'physics_circuits' && found.version === '0.8.0-beta') ||
+        (seed.slug === 'plane_geometry' &&
+          (found.featuresAr[0]?.startsWith('15 نموذجاً') ||
+            found.featuresAr[0]?.startsWith('270 نموذجاً') ||
+            found.featuresAr[0]?.startsWith('+320 نموذجاً'))));
+
+    if (!found) {
+      merged.push(seed);
+      rowsToUpsert.push(addonLibraryToSupabaseRow(seed));
+    } else if (isStaleChem || isStaleCore) {
+      const upgraded = {
+        ...seed,
+        id: found.id || seed.id,
+        isAvailable:
+          seed.slug === 'chemistry_organic' || seed.slug === 'algebra_studio'
+            ? true
+            : found.isAvailable,
+      };
+      merged.push(upgraded);
+      rowsToUpsert.push(addonLibraryToSupabaseRow(upgraded));
+    } else {
+      merged.push(found);
+    }
+    existingBySlug.delete(seed.slug);
+  }
+
+  // Keep any additional custom libraries created by platform admin
+  for (const extra of existingBySlug.values()) {
+    merged.push(extra);
+  }
+
+  const now = Date.now();
+  if (rowsToUpsert.length > 0 && now - edgeLibsSyncedAt > 15_000) {
+    edgeLibsSyncedAt = now;
+    try {
+      await supaRest(cfg.url, cfg.serviceKey, 'addon_libraries?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(rowsToUpsert),
+      });
+    } catch {
+      // Non-fatal: still return merged canonical catalog to the client
+    }
+  }
+
+  return merged;
+}
+
 function buildDefaultTemplateFallback(title: string, subject: string, gradeLevel: string, durationMinutes: number, totalMarks: number, language: 'ar' | 'en', institution = '', teacherName = '') {
   const isEn = language === 'en';
   return {
@@ -1200,9 +1282,10 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       supaRest<Array<{ id: string }>>(cfg.url, cfg.serviceKey, 'profiles?role=eq.admin&select=id&limit=1'),
     ]);
     const hasAdmin = Array.isArray(adminsRes.data) && adminsRes.data.length > 0;
+    const libraries = await syncAndMergeAddonLibraries(cfg, libsRes.data);
     return jsonResponse({
       plans: Array.isArray(plansRes.data) ? plansRes.data.map(mapPlanRow).filter((p) => p.isActive) : [],
-      libraries: Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [],
+      libraries,
       settings: Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {},
       adminNeedsSetup: !hasAdmin,
       turnstileSiteKey: (env.VITE_TURNSTILE_SITE_KEY || '').trim(),
@@ -1894,7 +1977,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       const qsList = Array.isArray(qsRes.data) ? qsRes.data : [];
       const versList = Array.isArray(versRes.data) ? versRes.data : [];
       const subsList = Array.isArray(subsRes.data) ? subsRes.data : [];
-      const libraries = Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [];
+      const libraries = await syncAndMergeAddonLibraries(cfg, libsRes.data);
       const purchases = Array.isArray(purRes.data) ? purRes.data.map((r) => mapPurchaseRow(r, teacherLookup)) : [];
 
       const teacherUsage: Record<string, { examsCount: number; questionsCount: number; versionsCount: number }> = {};
@@ -2771,9 +2854,12 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'addon_libraries?select=*&order=price_monthly.asc'),
       supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, 'settings?key=eq.platform&select=value&limit=1'),
     ]);
-    const platSettings = Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {};
+    const [platSettings, libraries] = await Promise.all([
+      Promise.resolve(Array.isArray(settingsRes.data) && settingsRes.data[0]?.value ? settingsRes.data[0].value : {}),
+      syncAndMergeAddonLibraries(cfg, libsRes.data),
+    ]);
     return jsonResponse({
-      libraries: Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [],
+      libraries,
       installedSlugs: teacher?.installed_libraries || [],
       freeLaunchMode: Boolean(platSettings.freeLaunchMode ?? true),
       monetizationEnabled: Boolean(platSettings.monetizationEnabled ?? false),
@@ -2789,7 +2875,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       supaRest<Array<{ value: Record<string, unknown> }>>(cfg.url, cfg.serviceKey, 'settings?key=eq.platform&select=value&limit=1'),
       supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'plans?select=*'),
     ]);
-    const allLibs = Array.isArray(libsRes.data) ? libsRes.data.map(mapLibraryRow) : [];
+    const allLibs = await syncAndMergeAddonLibraries(cfg, libsRes.data);
     const targetLib = allLibs.find((l) => l.id === idOrSlug || l.slug === idOrSlug);
     const slug = targetLib ? targetLib.slug : idOrSlug;
 

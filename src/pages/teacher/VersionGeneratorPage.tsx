@@ -760,42 +760,70 @@ export function VersionGeneratorPage({
             </div>
           </label>
 
-          {composition.hasChoices && (
-            <label
-              className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
-                shuffleOptions
-                  ? 'border-blue-600/60 bg-blue-50/60 dark:bg-blue-950/25'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={shuffleOptions}
-                onChange={(e) => setShuffleOptions(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-blue-700 shrink-0"
-              />
-              <div className="space-y-0.5">
-                <div className="font-bold text-slate-900 dark:text-white">
-                  {pickDialect(dialect, 'ترتيب الاختيارات عشوائياً في النماذج', 'لخبطة ترتيب الاختيارات في النماذج', 'Shuffle Choice Options')}
-                </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                  {composition.lockedOptionCount > 0
-                    ? pickDialect(
+          {composition.hasChoices && (() => {
+            const shuffleableOptionCount = Math.max(0, composition.mcqCount - composition.lockedOptionCount);
+            const allOptionsLocked = composition.mcqCount > 0 && composition.lockedOptionCount >= composition.mcqCount;
+            return (
+              <label
+                className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                  shuffleOptions
+                    ? allOptionsLocked
+                      ? 'border-amber-500/70 bg-amber-50/70 dark:bg-amber-950/25'
+                      : 'border-blue-600/60 bg-blue-50/60 dark:bg-blue-950/25'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={shuffleOptions}
+                  onChange={(e) => setShuffleOptions(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-blue-700 shrink-0"
+                />
+                <div className="space-y-1 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {pickDialect(dialect, 'ترتيب الاختيارات عشوائياً في النماذج', 'لخبطة ترتيب الاختيارات في النماذج', 'Shuffle Choice Options')}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300">
+                        <Shuffle className="w-2.5 h-2.5" />
+                        {pickDialect(dialect, `عشوائي: ${shuffleableOptionCount}`, `عشوائي: ${shuffleableOptionCount}`, `Shuffle: ${shuffleableOptionCount}`)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                        <Lock className="w-2.5 h-2.5" />
+                        {pickDialect(dialect, `مُثبّت: ${composition.lockedOptionCount}`, `مُثبّت: ${composition.lockedOptionCount}`, `Fixed: ${composition.lockedOptionCount}`)}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                    {composition.lockedOptionCount > 0
+                      ? pickDialect(
+                          dialect,
+                          `يتحكم في ${shuffleableOptionCount} سؤالاً قابلاً للترتيب العشوائي ويحفظ ${composition.lockedOptionCount} سؤالاً مُثبّت الاختيارات.`,
+                          `بيطبق على ${shuffleableOptionCount} سؤال مسموح بترتيبهم وبيسيب ${composition.lockedOptionCount} سؤال مقفول زي ما هو.`,
+                          `Shuffles ${shuffleableOptionCount} unlocked MCQ(s) and keeps ${composition.lockedOptionCount} fixed question(s) unchanged.`
+                        )
+                      : pickDialect(
+                          dialect,
+                          'يعيد توزيع (أ، ب، ج، د) وتحديث مفتاح الإجابة والـ OMR تلقائياً.',
+                          'يعيد ترتيب (أ، ب، ج، د) ويحدّث مفتاح الإجابة تلقائياً.',
+                          'Shuffles choices & remaps answer keys automatically.'
+                        )}
+                  </div>
+                  {shuffleOptions && allOptionsLocked && (
+                    <div className="mt-1 p-1.5 rounded border border-amber-300 dark:border-amber-800 bg-amber-100/70 dark:bg-amber-950/50 text-[10.5px] font-semibold text-amber-900 dark:text-amber-200">
+                      {pickDialect(
                         dialect,
-                        `مُفعّل مع استثناء ${composition.lockedOptionCount} سؤالاً مُثبّت الاختيارات (مثل «جميع ما سبق»).`,
-                        `شغّال مع تثبيت ${composition.lockedOptionCount} سؤال اختياراتهم مقفولة (زي «جميع ما سبق»).`,
-                        `Active — automatically preserves ${composition.lockedOptionCount} locked question(s) (e.g. "All of the above").`
-                      )
-                    : pickDialect(
-                        dialect,
-                        'يعيد توزيع (أ، ب، ج، د) وتحديث مفتاح الإجابة والـ OMR تلقائياً.',
-                        'يعيد ترتيب (أ، ب، ج، د) ويحدّث مفتاح الإجابة تلقائياً.',
-                        'Shuffles choices & remaps answer keys automatically.'
+                        'تنبيه: جميع أسئلة الاختيار في هذا الامتحان مضبوطة حالياً على «لا — يظل كما هو». يمكنك تفعيل الترتيب العشوائي لكل سؤال من مجلد الامتحان أو محرر السؤال.',
+                        'تنبيه: كل أسئلة الاختيارات هنا متثبتة على «لا». فعّل العشوائي لكل سؤال عايزه من مجلد الامتحان أو محرر السؤال.',
+                        'Note: All MCQ questions in this exam are currently set to Fixed ("No"). Enable shuffling per question inside the Exam Folder or Question Editor.'
                       )}
+                    </div>
+                  )}
                 </div>
-              </div>
-            </label>
-          )}
+              </label>
+            );
+          })()}
 
           {composition.passageCount > 0 && (
             <label

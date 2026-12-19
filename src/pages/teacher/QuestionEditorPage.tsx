@@ -290,7 +290,7 @@ export function QuestionEditorPage({
     initialQuestion?.options || createFreshMcqOptions(defaultMcqOptionCount)
   );
   const [lockOptionOrder, setLockOptionOrder] = useState<boolean>(
-    Boolean(initialQuestion?.lockOptionOrder)
+    initialQuestion ? Boolean(initialQuestion.lockOptionOrder) : true
   );
 
   const [correctBoolean, setCorrectBoolean] = useState<boolean>(
@@ -327,6 +327,7 @@ export function QuestionEditorPage({
           { id: makeId('sqo'), textHtml: '', isCorrect: false },
           { id: makeId('sqo'), textHtml: '', isCorrect: false },
         ],
+        lockOptionOrder: true,
         modelAnswerHtml: '',
       },
     ]
@@ -399,7 +400,11 @@ export function QuestionEditorPage({
     ];
   });
 
-  const isMcq = type === 'mcq_single' || type === 'mcq_multi' || type === 'mcq_justify';
+  const isMcq =
+    type === 'mcq_single' ||
+    type === 'mcq_multi' ||
+    type === 'mcq_justify' ||
+    type === 'assertion_reason';
   const showGradingRubric = !NO_RUBRIC_TYPES.includes(type);
   const isParentPassage = type === 'reading_passage' || type === 'case_study';
   const isTableQuestion =
@@ -801,7 +806,7 @@ export function QuestionEditorPage({
       isCorrect: o.isCorrect,
     }));
     setOptions(nextOpts);
-    setLockOptionOrder(hasFixedOrderChoicePhrase(nextOpts));
+    setLockOptionOrder(true);
     const markedOpts = nextOpts
       .map((opt, idx) => ({ opt, idx }))
       .filter(({ opt }) => opt.isCorrect);
@@ -1095,7 +1100,7 @@ export function QuestionEditorPage({
     setAttachedAlgebraScene(undefined);
     setAlgebraScalePct(55);
     setOptions(createFreshMcqOptions(defaultMcqOptionCount));
-    setLockOptionOrder(false);
+    setLockOptionOrder(true);
     setCorrectBoolean(true);
     setMatchingPairs([
       { id: makeId('mp'), promptHtml: '', matchHtml: '' },
@@ -1924,8 +1929,8 @@ export function QuestionEditorPage({
                 if (found) {
                   if (!subject && found.subject) setSubject(found.subject);
                   if (!gradeLevel && found.gradeLevel) setGradeLevel(found.gradeLevel);
-                  if (!exam && !initialQuestion && found.language) {
-                    handleQLangChange(found.language);
+                  if (!exam && !initialQuestion) {
+                    handleQLangChange(found.language || prefs?.defaultExamLanguage || 'ar');
                   }
                 }
               }}
@@ -2204,11 +2209,40 @@ export function QuestionEditorPage({
                 : isAr ? 'رأس السؤال (النص، المعادلات، والصورة المرفقة)' : 'Question Stem (Text, Equations & Device Image)'}
             </h2>
           </div>
-          <label className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors whitespace-nowrap shrink-0">
-            <ImagePlus className="w-4 h-4" />
-            <span>{isAr ? 'رفع صورة للسؤال من الجهاز' : 'Upload Image from Device'}</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleStemImageUpload} />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="inline-flex items-center p-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px] font-bold"
+              title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
+            >
+              <button
+                type="button"
+                onClick={() => handleQLangChange('ar')}
+                className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                  qLang === 'ar'
+                    ? 'bg-slate-900 dark:bg-blue-700 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`}
+              >
+                {isAr ? 'عربي (RTL)' : 'Arabic RTL'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQLangChange('en')}
+                className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                  qLang === 'en'
+                    ? 'bg-blue-700 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`}
+              >
+                English (LTR)
+              </button>
+            </div>
+            <label className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors whitespace-nowrap shrink-0">
+              <ImagePlus className="w-4 h-4" />
+              <span>{isAr ? 'رفع صورة للسؤال من الجهاز' : 'Upload Image from Device'}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleStemImageUpload} />
+            </label>
+          </div>
         </div>
 
         <RichTextEditor
@@ -3044,90 +3078,7 @@ export function QuestionEditorPage({
             </button>
           </div>
 
-          {/* Per-Question Option Order Lock Control */}
-          <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-            <div className="flex items-start gap-2.5">
-              {lockOptionOrder ? (
-                <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-              ) : (
-                <Shuffle className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
-              )}
-              <div>
-                <div className="font-bold text-slate-900 dark:text-white">
-                  {pickDialect(
-                    dialect,
-                    'ترتيب الاختيارات عند توليد النماذج المتعددة',
-                    'ترتيب الاختيارات جوه النماذج المختلفة',
-                    'Option Order Behavior in Multi-Form Generation'
-                  )}
-                </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                  {lockOptionOrder
-                    ? pickDialect(
-                        dialect,
-                        'مُثبَّت: ستبقى اختيارات هذا السؤال بنفس ترتيبها الحالي في جميع النماذج (مثالي لـ "جميع ما سبق" أو "كلا من أ و ب").',
-                        'متثبت: الاختيارات هتفضل بنفس ترتيبها ده في كل النماذج (ممتاز لأسئلة "جميع ما سبق" أو "كلا من أ و ب").',
-                        'Locked: Options preserve this exact order across all forms (ideal for "All of the above" / "Both A & B").'
-                      )
-                    : pickDialect(
-                        dialect,
-                        'مرن: يُسمح لمولّد النماذج بخلط ترتيب الاختيارات وإعادة تعيين رمز الإجابة تلقائياً.',
-                        'مرن: المولد يقدر يخلط ترتيب الاختيارات ويحدث رمز الإجابة تلقائي.',
-                        'Shuffleable: Version Generator may randomize choice order and auto-remap the answer key.'
-                      )}
-                </div>
-              </div>
-            </div>
-            <div className="inline-flex items-center p-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0 self-start lg:self-center">
-              <button
-                type="button"
-                onClick={() => setLockOptionOrder(false)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors whitespace-nowrap ${
-                  !lockOptionOrder
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Unlock className="w-3.5 h-3.5" />
-                <span>{pickDialect(dialect, 'السماح بترتيب عشوائي', 'ترتيب عشوائي في النماذج', 'Allow Random Order')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLockOptionOrder(true)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition-colors whitespace-nowrap ${
-                  lockOptionOrder
-                    ? 'bg-amber-600 text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>{pickDialect(dialect, 'تثبيت الترتيب الحالي', 'تثبيت ترتيب الاختيارات', 'Lock Option Order')}</span>
-              </button>
-            </div>
-          </div>
-
-          {!lockOptionOrder && hasFixedOrderChoicePhrase(options) && (
-            <div className="px-3.5 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
-                <span>
-                  {pickDialect(
-                    dialect,
-                    'تنبيه ذكي: يبدو أن أحد الاختيارات يعتمد على موضعه مثل («جميع ما سبق» أو «كلا من...»). يُنصح بتثبيت ترتيب الاختيارات لهذا السؤال.',
-                    'تنبيه ذكي: فيه اختيار زي («جميع ما سبق» أو «كلا من...») ماينفعش يتلخبط مكانه. يفضل تثبيت ترتيب الاختيارات.',
-                    'Smart Hint: An option like "All of the above" or "Both A & B" was detected. Locking option order is recommended.'
-                  )}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setLockOptionOrder(true)}
-                className="px-3 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold whitespace-nowrap"
-              >
-                {pickDialect(dialect, 'تثبيت الترتيب الآن', 'ثبّت الترتيب دلوقتي', 'Lock Order Now')}
-              </button>
-            </div>
-          )}
+          {/* Quick status indicator above options; main Yes/No decision box sits directly after options */}
 
           {!hasMcqChoiceMarked && (
             <div className="px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-center gap-2">
@@ -3326,6 +3277,91 @@ export function QuestionEditorPage({
               </div>
             ))}
           </div>
+
+          {/* Explicit Post-Options Shuffle Decision (Default: Keep Fixed Order) */}
+          <div className="p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+            <div className="flex items-start gap-2.5">
+              {lockOptionOrder ? (
+                <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+              ) : (
+                <Shuffle className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-0.5">
+                <div className="font-bold text-slate-950 dark:text-white">
+                  {pickDialect(
+                    dialect,
+                    'هل تريد ترتيب اختيارات هذا السؤال عشوائياً عند توليد النماذج المختلفة؟',
+                    'هل عايز ترتب اختيارات السؤال ده ترتيب عشوائي في النماذج المختلفة؟',
+                    'Shuffle this question’s options randomly across generated exam forms?'
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  {lockOptionOrder
+                    ? pickDialect(
+                        dialect,
+                        'الوضع الحالي: لا — يظل الترتيب كما هو (افتراضي). لن تتغير أماكن الاختيارات في أي نموذج.',
+                        'الاختيار الحالي: لا — يظل الترتيب كما هو (افتراضي). لو سبتها بدون اختيار مش هتتبدل الاختيارات.',
+                        'Selected: No — keep option order fixed (default). Option positions remain identical across all forms.'
+                      )
+                    : pickDialect(
+                        dialect,
+                        'الوضع الحالي: نعم — سيتم خلط الاختيارات عشوائياً في كل نموذج وإعادة ربط مفتاح الإجابة تلقائياً.',
+                        'الاختيار الحالي: نعم — الاختيارات هتترتب عشوائياً في كل نموذج ومفتاح الإجابة هيتحدث تلقائي.',
+                        'Selected: Yes — options will shuffle randomly per form with automatic answer-key remapping.'
+                      )}
+                </div>
+              </div>
+            </div>
+            <div className="inline-flex items-center p-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shrink-0 self-start lg:self-center">
+              <button
+                type="button"
+                onClick={() => setLockOptionOrder(true)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md font-bold transition-colors whitespace-nowrap ${
+                  lockOptionOrder
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>{pickDialect(dialect, 'لا — يظل الترتيب كما هو (افتراضي)', 'لا — يظل كما هو (افتراضي)', 'No — Keep Fixed (Default)')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLockOptionOrder(false)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md font-bold transition-colors whitespace-nowrap ${
+                  !lockOptionOrder
+                    ? 'bg-blue-700 text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>{pickDialect(dialect, 'نعم — رتّب الاختيارات عشوائياً', 'نعم — ترتيب عشوائي', 'Yes — Shuffle Randomly')}</span>
+              </button>
+            </div>
+          </div>
+
+          {!lockOptionOrder && hasFixedOrderChoicePhrase(options) && (
+            <div className="px-3.5 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <span>
+                  {pickDialect(
+                    dialect,
+                    'تنبيه ذكي: يبدو أن أحد الاختيارات يعتمد على موضعه مثل («جميع ما سبق» أو «كلا من...»). يُنصح باختيار «لا» لتثبيت ترتيب الاختيارات.',
+                    'تنبيه ذكي: فيه اختيار زي («جميع ما سبق» أو «كلا من...») ماينفعش يتلخبط مكانه. يفضل تختار «لا» عشان الترتيب يفضل ثابت.',
+                    'Smart Hint: An option like "All of the above" or "Both A & B" was detected. Keeping option order fixed ("No") is recommended.'
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLockOptionOrder(true)}
+                className="px-3 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold whitespace-nowrap"
+              >
+                {pickDialect(dialect, 'تثبيت الترتيب الآن (لا)', 'ثبّت الترتيب دلوقتي (لا)', 'Keep Fixed (No)')}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -3645,6 +3681,7 @@ export function QuestionEditorPage({
                         { id: makeId('sqo'), textHtml: '', isCorrect: false },
                         { id: makeId('sqo'), textHtml: '', isCorrect: false },
                       ],
+                      lockOptionOrder: true,
                       modelAnswerHtml: '',
                     },
                   ])
@@ -3710,13 +3747,18 @@ export function QuestionEditorPage({
                       onChange={(e) => {
                         const nextType = e.target.value as SubQuestion['type'];
                         const patch: Partial<SubQuestion> = { type: nextType };
-                        if ((nextType === 'mcq_single' || nextType === 'mcq_multi' || nextType === 'mcq_justify') && (!sq.options || sq.options.length < 2)) {
-                          patch.options = [
-                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
-                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
-                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
-                            { id: makeId('sqo'), textHtml: '', isCorrect: false },
-                          ];
+                        if ((nextType === 'mcq_single' || nextType === 'mcq_multi' || nextType === 'mcq_justify' || nextType === 'assertion_reason')) {
+                          if (!sq.options || sq.options.length < 2) {
+                            patch.options = [
+                              { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                              { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                              { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                              { id: makeId('sqo'), textHtml: '', isCorrect: false },
+                            ];
+                          }
+                          if (typeof sq.lockOptionOrder !== 'boolean') {
+                            patch.lockOptionOrder = true;
+                          }
                         }
                         if ((nextType === 'true_false' || nextType === 'true_false_justify') && sq.correctBoolean === undefined) {
                           patch.correctBoolean = true;
@@ -3796,61 +3838,26 @@ export function QuestionEditorPage({
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
 
-                {/* Sub-Question: MCQ Options + Per-SubQuestion Shuffle Lock */}
+                {/* Sub-Question: MCQ Options + Post-Options Yes/No Shuffle Control */}
                 {sqIsMcq && sq.options && (
                   <div className="space-y-2.5 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-slate-700 dark:text-slate-200">
                         {isAr ? 'اختيارات السؤال الفرعي:' : 'Sub-Question Options:'}
                       </span>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => updateSq({ lockOptionOrder: !sq.lockOptionOrder })}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold transition-colors ${
-                            sq.lockOptionOrder
-                              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                              : 'border-blue-300 dark:border-blue-700 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300'
-                          }`}
-                        >
-                          {sq.lockOptionOrder ? <Lock className="w-3 h-3" /> : <Shuffle className="w-3 h-3" />}
-                          <span>
-                            {sq.lockOptionOrder
-                              ? isAr ? 'الاختيارات مُثبّتة (لن تُخلط)' : 'Options Locked'
-                              : isAr ? 'يُسمح بترتيب عشوائي للاختيارات' : 'Shuffleable Options'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateSq({
-                              options: [...(sq.options || []), { id: makeId('sqo'), textHtml: '', isCorrect: false }],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>{isAr ? 'اختيار' : 'Option'}</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSq({
+                            options: [...(sq.options || []), { id: makeId('sqo'), textHtml: '', isCorrect: false }],
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{isAr ? 'اختيار' : 'Option'}</span>
+                      </button>
                     </div>
-
-                    {!sq.lockOptionOrder && sqHasFixedPhrase && (
-                      <div className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
-                        <span>
-                          {isAr
-                            ? 'رُصد خيار يعتمد على الترتيب (مثل: جميع ما سبق) — يُفضل تثبيت ترتيب الاختيارات.'
-                            : 'Detected order-sensitive choice (e.g. All of the above). Lock order recommended.'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateSq({ lockOptionOrder: true })}
-                          className="px-2 py-0.5 rounded bg-amber-600 text-white font-bold whitespace-nowrap"
-                        >
-                          {isAr ? 'تثبيت' : 'Lock'}
-                        </button>
-                      </div>
-                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {sq.options.map((opt, oIdx) => (
@@ -3923,6 +3930,60 @@ export function QuestionEditorPage({
                         </div>
                       ))}
                     </div>
+
+                    <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
+                        {pickDialect(
+                          dialect,
+                          'ترتيب اختيارات هذا السؤال الفرعي عشوائياً في النماذج؟',
+                          'ترتيب اختيارات السؤال الفرعي ده عشوائياً في النماذج؟',
+                          'Shuffle this sub-question’s options across forms?'
+                        )}
+                      </span>
+                      <div className="inline-flex items-center p-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                        <button
+                          type="button"
+                          onClick={() => updateSq({ lockOptionOrder: true })}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                            sq.lockOptionOrder
+                              ? 'bg-amber-600 text-white'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <Lock className="w-3 h-3" />
+                          <span>{isAr ? 'لا — يظل كما هو' : 'No — Keep Fixed'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateSq({ lockOptionOrder: false })}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                            !sq.lockOptionOrder
+                              ? 'bg-blue-700 text-white'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <Shuffle className="w-3 h-3" />
+                          <span>{isAr ? 'نعم — عشوائي' : 'Yes — Shuffle'}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {!sq.lockOptionOrder && sqHasFixedPhrase && (
+                      <div className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+                        <span>
+                          {isAr
+                            ? 'رُصد خيار يعتمد على الترتيب (مثل: جميع ما سبق) — يُفضل اختيار «لا» لتثبيت الترتيب.'
+                            : 'Detected order-sensitive choice (e.g. All of the above). Keeping fixed ("No") recommended.'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateSq({ lockOptionOrder: true })}
+                          className="px-2 py-0.5 rounded bg-amber-600 text-white font-bold whitespace-nowrap"
+                        >
+                          {isAr ? 'تثبيت (لا)' : 'Keep Fixed'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 

@@ -888,6 +888,32 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
     }
   };
 
+  const handleToggleQuestionOptionOrder = async (q: Question) => {
+    if (!activeExam || activeExam.isLocked) return;
+    const nextLocked = !Boolean(q.lockOptionOrder);
+    setAllQuestions((prev) => prev.map((item) => (item.id === q.id ? { ...item, lockOptionOrder: nextLocked } : item)));
+    try {
+      const res = await apiFetch<{ question: Question }>(`/api/questions/${q.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ lockOptionOrder: nextLocked }),
+      });
+      setAllQuestions((prev) => prev.map((item) => (item.id === q.id ? res.question : item)));
+      notify(
+        nextLocked
+          ? isAr
+            ? 'تم تثبيت ترتيب اختيارات هذا السؤال'
+            : 'Option order locked for this question'
+          : isAr
+          ? 'تم السماح بترتيب اختيارات هذا السؤال عشوائياً'
+          : 'Option shuffling enabled for this question',
+        'success'
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Update failed', 'error');
+      loadWorkspace();
+    }
+  };
+
   const handleDuplicateQuestion = async (q: Question) => {
     if (!activeExam || activeExam.isLocked) return;
     try {
@@ -1499,7 +1525,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-      const targetLang = resolvedExam ? resolvedExam.language : user?.preferredLanguage || 'ar';
+      const resolvedBankObj = resolvedBankId ? questionBanks.find((b) => b.id === resolvedBankId) : undefined;
+      const targetLang =
+        resolvedExam?.language ||
+        resolvedBankObj?.language ||
+        user?.preferences?.defaultExamLanguage ||
+        user?.preferredLanguage ||
+        'ar';
       const isExamEn = targetLang === 'en';
       const defaultQType = user?.preferences?.librarySettings?.plane_geometry?.defaultQuestionType || 'mathematics';
       const stemHtml = isExamEn
@@ -1589,7 +1621,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-      const targetLang = resolvedExam ? resolvedExam.language : user?.preferredLanguage || 'ar';
+      const resolvedBankObj = resolvedBankId ? questionBanks.find((b) => b.id === resolvedBankId) : undefined;
+      const targetLang =
+        resolvedExam?.language ||
+        resolvedBankObj?.language ||
+        user?.preferences?.defaultExamLanguage ||
+        user?.preferredLanguage ||
+        'ar';
       const isExamEn = targetLang === 'en';
       const defaultQType = user?.preferences?.librarySettings?.physics_circuits?.defaultQuestionType || 'word_problem';
       const stemHtml = isExamEn
@@ -1679,7 +1717,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-      const targetLang = resolvedExam ? resolvedExam.language : user?.preferredLanguage || 'ar';
+      const resolvedBankObj = resolvedBankId ? questionBanks.find((b) => b.id === resolvedBankId) : undefined;
+      const targetLang =
+        resolvedExam?.language ||
+        resolvedBankObj?.language ||
+        user?.preferences?.defaultExamLanguage ||
+        user?.preferredLanguage ||
+        'ar';
       const isExamEn = targetLang === 'en';
       const defaultQType = user?.preferences?.librarySettings?.chemistry_organic?.defaultQuestionType || 'equations';
       const stemHtml = isExamEn
@@ -1767,7 +1811,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-      const targetLang = resolvedExam ? resolvedExam.language : user?.preferredLanguage || 'ar';
+      const resolvedBankObj = resolvedBankId ? questionBanks.find((b) => b.id === resolvedBankId) : undefined;
+      const targetLang =
+        resolvedExam?.language ||
+        resolvedBankObj?.language ||
+        user?.preferences?.defaultExamLanguage ||
+        user?.preferredLanguage ||
+        'ar';
       const isExamEn = targetLang === 'en';
       const defaultQType = user?.preferences?.librarySettings?.algebra_studio?.defaultQuestionType || 'mathematics';
       const stemHtml = isExamEn
@@ -2489,112 +2539,101 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setView(hasPlaneGeometry ? 'geometry_studio' : 'libraries_store')}
-                        className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2.5">
-                            <LibraryIcon lib={{ slug: 'plane_geometry', iconName: 'Compass' }} className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
-                            <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
-                              {pickDialect(dialect, 'استوديو الهندسة المستوية CAD', 'استوديو الهندسة المستوية', 'Plane Geometry CAD Studio')}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                            {hasPlaneGeometry
-                              ? pickDialect(
-                                  dialect,
-                                  'مفعّل — أكثر من 330 قالباً هندسياً + أدوات الرسم السريع من الصفر وتحريك النصوص.',
-                                  'شغّال — أكتر من 330 قالب هندسي مع رسم حر وتحريك التسميات.',
-                                  'Active — 330+ curriculum presets + fast scratch drawing & draggable labels.'
-                                )
-                              : pickDialect(
-                                  dialect,
-                                  'متاح في متجر المكتبات — أشكال هندسية وبراهين ونظريات قابلة للتعديل الكامل.',
-                                  'موجود في متجر المكتبات — رسومات ونظريات هندسية جاهزة وقابلة للتعديل.',
-                                  'Available in Store — fully editable geometry diagrams & theorems.'
-                                )}
-                          </p>
-                        </div>
-                        <div className="text-[11px] font-mono font-semibold text-blue-700 dark:text-blue-400">
-                          {hasPlaneGeometry
-                            ? pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')
-                            : pickDialect(dialect, 'عرض في المتجر ←', 'افتح من المتجر ←', 'View in Store →')}
-                        </div>
-                      </button>
+                    {(() => {
+                      const installedStudios = [
+                        hasPlaneGeometry && {
+                          id: 'geometry_studio' as TeacherView,
+                          slug: 'plane_geometry',
+                          icon: 'Compass',
+                          accent: 'text-blue-700 dark:text-blue-400',
+                          title: pickDialect(dialect, 'استوديو الهندسة المستوية CAD', 'استوديو الهندسة المستوية', 'Plane Geometry CAD Studio'),
+                          desc: pickDialect(dialect, 'مفعّل — قوالب هندسية جاهزة ورسم حر من الصفر وتحريك النصوص.', 'شغّال — قوالب هندسية مع رسم حر وتحريك التسميات.', 'Active — curriculum presets + scratch drawing & draggable labels.'),
+                        },
+                        hasPhysicsStudio && {
+                          id: 'physics_studio' as TeacherView,
+                          slug: 'physics_circuits',
+                          icon: 'Cpu',
+                          accent: 'text-amber-600 dark:text-amber-400',
+                          title: pickDialect(dialect, 'استوديو الفيزياء والدوائر', 'استوديو الفيزياء والدوائر', 'Physics & Circuits Studio'),
+                          desc: pickDialect(dialect, 'مفعّل — دوائر كهربائية IEC/IEEE، محلل لحظي، ميكانيكا وبصريات.', 'شغّال — دوائر كهربائية وقوى وبصريات ومحلل فوري.', 'Active — IEC/IEEE circuits, live solver, forces & optics.'),
+                        },
+                        hasChemStudio && {
+                          id: 'chemistry_studio' as TeacherView,
+                          slug: 'chemistry_organic',
+                          icon: 'FlaskConical',
+                          accent: 'text-emerald-600 dark:text-emerald-400',
+                          title: pickDialect(dialect, 'استوديو الكيمياء والتفاعلات', 'استوديو الكيمياء والتفاعلات', 'Organic Chemistry Studio'),
+                          desc: pickDialect(dialect, 'مفعّل — حلقات عضوية، موازن معادلات، وحاسبة كتلة مولية.', 'شغّال — مركبات عضوية وموازن معادلات وأدوات معمل.', 'Active — molecular rings, equation balancer & molar mass tool.'),
+                        },
+                        hasAlgebraStudio && {
+                          id: 'algebra_studio' as TeacherView,
+                          slug: 'algebra_studio',
+                          icon: 'Calculator',
+                          accent: 'text-indigo-600 dark:text-indigo-400',
+                          title: pickDialect(dialect, 'مكتبة الجبر الشاملة', 'استوديو الجبر الشامل', 'Complete Algebra Studio'),
+                          desc: pickDialect(dialect, 'مفعّلة — خط الأعداد، الدوال، المتباينات، الأعداد المركبة، والمصفوفات.', 'شغّالة — خط الأعداد والدوال والمتباينات والأعداد المركبة والمصفوفات.', 'Active — number lines, functions, inequalities, Argand plane & matrices.'),
+                        },
+                      ].filter(Boolean) as Array<{
+                        id: TeacherView;
+                        slug: string;
+                        icon: string;
+                        accent: string;
+                        title: string;
+                        desc: string;
+                      }>;
 
-                      <button
-                        type="button"
-                        onClick={() => setView(hasPhysicsStudio ? 'physics_studio' : 'libraries_store')}
-                        className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2.5">
-                            <LibraryIcon lib={{ slug: 'physics_circuits', iconName: 'Cpu' }} className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-                            <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
-                              {pickDialect(dialect, 'استوديو الفيزياء والدوائر', 'استوديو الفيزياء والدوائر', 'Physics & Circuits Studio')}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                            {hasPhysicsStudio
-                              ? pickDialect(
+                      if (installedStudios.length === 0) {
+                        return (
+                          <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] flex flex-wrap items-center justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="font-bold text-sm text-slate-950 dark:text-white">
+                                {pickDialect(dialect, 'لم تقم بتثبيت أي مكتبة تخصصية بعد', 'لسه ما ثبّتش مكتبات تخصصية', 'No specialized studios installed yet')}
+                              </div>
+                              <p className="text-xs text-slate-600 dark:text-slate-400">
+                                {pickDialect(
                                   dialect,
-                                  'مفعّل — دوائر كهربائية IEC/IEEE، محلل لحظي، ميكانيكا، بصريات، وأسلاك ملونة.',
-                                  'شغّال — دوائر كهربائية وقوى وبصريات ومحلل فوري.',
-                                  'Active — IEC/IEEE circuits, live solver, forces, optics & colored wires.'
-                                )
-                              : pickDialect(
-                                  dialect,
-                                  'متاح في متجر المكتبات — بطاريات ومقاومات وقوى وبصريات برسم حر وقوالب جاهزة.',
-                                  'موجود في متجر المكتبات — دوائر كهربائية وقوى وبصريات جاهزة للامتحان.',
-                                  'Available in Store — circuits, forces, optics & custom blocks.'
+                                  'تبقى مساحة عملك نظيفة وخالية من الأدوات غير المرتبطة بمادتك. يمكنك تصفح المتجر إذا احتجت مكتبة رسم هندسي أو علمي.',
+                                  'مساحة شغلك مركزة على مادتك فقط. افتح المتجر لو احتجت مكتبة رسم هندسي أو علمي.',
+                                  'Your workspace stays focused on your subject. Visit the Store anytime if you need a specialized diagram studio.'
                                 )}
-                          </p>
-                        </div>
-                        <div className="text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-400">
-                          {hasPhysicsStudio
-                            ? pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')
-                            : pickDialect(dialect, 'عرض في المتجر ←', 'افتح من المتجر ←', 'View in Store →')}
-                        </div>
-                      </button>
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setView('libraries_store')}
+                              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                            >
+                              <Store className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                              <span>{pickDialect(dialect, 'تصفح متجر المكتبات', 'افتح متجر المكتبات', 'Browse Add-on Store')}</span>
+                            </button>
+                          </div>
+                        );
+                      }
 
-                      <button
-                        type="button"
-                        onClick={() => setView(hasAlgebraStudio ? 'algebra_studio' : 'libraries_store')}
-                        className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2.5">
-                            <LibraryIcon lib={{ slug: 'algebra_studio', iconName: 'Calculator' }} className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                            <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">
-                              {pickDialect(dialect, 'مكتبة الجبر الشاملة', 'استوديو الجبر الشامل', 'Complete Algebra Studio')}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                            {hasAlgebraStudio
-                              ? pickDialect(
-                                  dialect,
-                                  'مفعّلة — خط الأعداد، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة، والمصفوفات.',
-                                  'شغّالة — خط الأعداد والدوال والمتباينات والأعداد المركبة والمصفوفات.',
-                                  'Active — number-line hops, functions, inequalities, Argand plane, and matrices.'
-                                )
-                              : pickDialect(
-                                  dialect,
-                                  'متاحة في متجر المكتبات — قوالب منهجية للجبر مع محلل معادلات وأعداد مركبة ومصفوفات.',
-                                  'موجودة في متجر المكتبات — قوالب جبر شاملة من الابتدائي للجامعي.',
-                                  'Available in Store — pure Algebra presets with complex & matrix solvers.'
-                                )}
-                          </p>
+                      return (
+                        <div className={`grid grid-cols-1 ${installedStudios.length >= 3 ? 'lg:grid-cols-3' : installedStudios.length === 2 ? 'lg:grid-cols-2' : ''} border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y lg:divide-y-0 lg:divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden`}>
+                          {installedStudios.map((st) => (
+                            <button
+                              key={st.slug}
+                              type="button"
+                              onClick={() => setView(st.id)}
+                              className="text-start p-5 hover:bg-[#F4F7FB] dark:hover:bg-slate-900/60 transition-colors flex flex-col justify-between gap-4"
+                            >
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-2.5">
+                                  <LibraryIcon lib={{ slug: st.slug, iconName: st.icon }} className={`w-5 h-5 ${st.accent} shrink-0`} />
+                                  <span className="font-bold text-sm sm:text-base text-slate-950 dark:text-white">{st.title}</span>
+                                </div>
+                                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{st.desc}</p>
+                              </div>
+                              <div className={`text-[11px] font-semibold ${st.accent}`}>
+                                {pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')}
+                              </div>
+                            </button>
+                          ))}
                         </div>
-                        <div className="text-[11px] font-mono font-semibold text-indigo-700 dark:text-indigo-400">
-                          {hasAlgebraStudio
-                            ? pickDialect(dialect, 'افتح الاستوديو ←', 'افتح الاستوديو ←', 'Launch Studio →')
-                            : pickDialect(dialect, 'عرض في المتجر ←', 'افتح من المتجر ←', 'View in Store →')}
-                        </div>
-                      </button>
-                    </div>
+                      );
+                    })()}
 
                     {/* Unified Hairline Quick Links Strip */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#0D1526] divide-y sm:divide-y-0 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
@@ -4135,32 +4174,21 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           <Upload className="w-4 h-4" />
                           <span>{isAr ? 'استيراد جماعي (CSV)' : 'Bulk Import (CSV)'}</span>
                         </button>
-                        <button
-                          type="button"
-                          disabled={Boolean(activeExam.isLocked)}
-                          onClick={() => {
-                            if (hasPlaneGeometry) {
+                        {hasPlaneGeometry && (
+                          <button
+                            type="button"
+                            disabled={Boolean(activeExam.isLocked)}
+                            onClick={() => {
                               setEditingQuestion(null);
                               setInitialStudioShapeId(null);
                               setView('geometry_studio');
-                            } else {
-                              setView('libraries_store');
-                              notify(
-                                pickDialect(
-                                  dialect,
-                                  'ثبّت «مكتبة الهندسة المستوية» من المتجر للبدء في رسم الأشكال.',
-                                  'ركّب «مكتبة الهندسة المستوية» من المتجر الأول عشان ترسم الأشكال.',
-                                  'Install Plane Geometry Studio from the store first.'
-                                ),
-                                'info'
-                              );
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 disabled:opacity-50"
-                        >
-                          <Compass className="w-4 h-4" />
-                          <span>{isAr ? 'رسم سؤال هندسي' : 'Geometry Diagram Question'}</span>
-                        </button>
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 disabled:opacity-50"
+                          >
+                            <Compass className="w-4 h-4" />
+                            <span>{isAr ? 'استيراد من الهندسة المستوية' : 'Import from Geometry'}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -4362,6 +4390,38 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   </button>
                                 )}
                               </div>
+                              {['mcq_single', 'mcq_multi', 'mcq_justify', 'assertion_reason'].includes(q.type) && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(activeExam.isLocked)}
+                                  onClick={() => handleToggleQuestionOptionOrder(q)}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-bold transition-colors disabled:opacity-60 ${
+                                    q.lockOptionOrder
+                                      ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                                      : 'border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
+                                  }`}
+                                  title={
+                                    isAr
+                                      ? 'اضغط للتبديل بين تثبيت الاختيارات أو ترتيبها عشوائياً في النماذج'
+                                      : 'Click to toggle fixed vs shuffled option order across versions'
+                                  }
+                                >
+                                  {q.lockOptionOrder ? (
+                                    <Lock className="w-3 h-3 shrink-0" />
+                                  ) : (
+                                    <Shuffle className="w-3 h-3 shrink-0" />
+                                  )}
+                                  <span>
+                                    {q.lockOptionOrder
+                                      ? isAr
+                                        ? 'تثبيت الاختيارات'
+                                        : 'Fixed Options'
+                                      : isAr
+                                      ? 'اختيارات عشوائية'
+                                      : 'Shuffle Options'}
+                                  </span>
+                                </button>
+                              )}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -4698,54 +4758,62 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           <Plus className="w-4 h-4" />
                           <span>{isAr ? 'إضافة سؤال جديد' : 'Add Question'}</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (hasPlaneGeometry) {
+                        {hasPlaneGeometry && (
+                          <button
+                            type="button"
+                            onClick={() => {
                               setEditingQuestion(null);
                               setInitialStudioShapeId(null);
                               setView('geometry_studio');
-                            } else {
-                              setView('libraries_store');
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 whitespace-nowrap shrink-0"
-                        >
-                          <Compass className="w-4 h-4" />
-                          <span>{isAr ? 'سؤال هندسي بالرسم' : 'Geometry Studio'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (hasPhysicsStudio) {
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 whitespace-nowrap shrink-0"
+                          >
+                            <Compass className="w-4 h-4" />
+                            <span>{isAr ? 'استيراد من الهندسة' : 'From Geometry'}</span>
+                          </button>
+                        )}
+                        {hasPhysicsStudio && (
+                          <button
+                            type="button"
+                            onClick={() => {
                               setEditingQuestion(null);
                               setInitialPhysicsShapeId(null);
                               setView('physics_studio');
-                            } else {
-                              setView('libraries_store');
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 whitespace-nowrap shrink-0"
-                        >
-                          <Cpu className="w-4 h-4" />
-                          <span>{isAr ? 'فيزياء ودوائر' : 'Physics Studio'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (hasAlgebraStudio) {
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 whitespace-nowrap shrink-0"
+                          >
+                            <Cpu className="w-4 h-4" />
+                            <span>{isAr ? 'استيراد من الفيزياء' : 'From Physics'}</span>
+                          </button>
+                        )}
+                        {hasChemStudio && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingQuestion(null);
+                              setInitialChemShapeId(null);
+                              setView('chemistry_studio');
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 whitespace-nowrap shrink-0"
+                          >
+                            <FlaskConical className="w-4 h-4" />
+                            <span>{isAr ? 'استيراد من الكيمياء' : 'From Chemistry'}</span>
+                          </button>
+                        )}
+                        {hasAlgebraStudio && (
+                          <button
+                            type="button"
+                            onClick={() => {
                               setEditingQuestion(null);
                               setInitialAlgebraShapeId(null);
                               setView('algebra_studio');
-                            } else {
-                              setView('libraries_store');
-                            }
-                          }}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-800 dark:text-indigo-300 hover:bg-indigo-100 whitespace-nowrap shrink-0"
-                        >
-                          <Calculator className="w-4 h-4" />
-                          <span>{isAr ? 'جبر وتفاضل' : 'Algebra Studio'}</span>
-                        </button>
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-800 dark:text-indigo-300 hover:bg-indigo-100 whitespace-nowrap shrink-0"
+                          >
+                            <Calculator className="w-4 h-4" />
+                            <span>{isAr ? 'استيراد من الجبر' : 'From Algebra'}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -4767,7 +4835,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 whitespace-nowrap shrink-0"
                           >
                             <Store className="w-4 h-4" />
-                            <span>{isAr ? 'سحب من المكتبات' : 'Pull from Libraries'}</span>
+                            <span>{isAr ? 'سحب من مكتباتي المثبتة' : 'From Installed Libraries'}</span>
                           </button>
                         )}
                         <button

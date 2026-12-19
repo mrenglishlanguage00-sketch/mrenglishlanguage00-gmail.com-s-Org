@@ -13,6 +13,7 @@ import {
   FunctionSquare,
   Grid,
   LineChart,
+  Lock,
   MousePointer2,
   Pause,
   Play,
@@ -20,6 +21,7 @@ import {
   Redo2,
   Save,
   Search,
+  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Table,
@@ -148,10 +150,18 @@ export function AlgebraStudioPage({
   const [creatingBank, setCreatingBank] = useState(false);
   const [savedSearch, setSavedSearch] = useState('');
 
+  const defaultAuthoringLang: 'ar' | 'en' =
+    user?.preferences?.defaultExamLanguage || user?.preferredLanguage || language;
+
   const libDefaults = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.algebra_studio;
-    return saved || DEFAULT_ALGEBRA_LIBRARY_SETTINGS;
-  }, [user?.preferences?.librarySettings?.algebra_studio]);
+    if (saved) return saved;
+    return {
+      ...DEFAULT_ALGEBRA_LIBRARY_SETTINGS,
+      defaultNumeralMode: defaultAuthoringLang === 'en' ? ('western' as const) : ('arabic_indic' as const),
+      defaultAxisLang: defaultAuthoringLang,
+    };
+  }, [user?.preferences?.librarySettings?.algebra_studio, defaultAuthoringLang]);
 
   const initialPreset =
     ALGEBRA_PRESETS.find((p) => p.key === 'quadratic_vertex_roots') || ALGEBRA_PRESETS[0];
@@ -159,8 +169,8 @@ export function AlgebraStudioPage({
   const [scene, setScene] = useState<AlgebraScene>(() =>
     localizeAlgebraScene(
       initialPreset.scene,
-      libDefaults.defaultNumeralMode || (isAr ? 'arabic_indic' : 'western'),
-      libDefaults.defaultAxisLang || (isAr ? 'ar' : 'en')
+      libDefaults.defaultNumeralMode || (defaultAuthoringLang === 'ar' ? 'arabic_indic' : 'western'),
+      libDefaults.defaultAxisLang || defaultAuthoringLang
     )
   );
   const [undoStack, setUndoStack] = useState<AlgebraScene[]>([]);
@@ -301,13 +311,24 @@ export function AlgebraStudioPage({
       { id: 'opt_4', textHtml: '<p></p>', isCorrect: false },
     ]
   );
+  const [lockOptionOrder, setLockOptionOrder] = useState<boolean>(
+    initialEditQuestion ? Boolean(initialEditQuestion.lockOptionOrder) : true
+  );
+  const [langOverride, setLangOverride] = useState<'ar' | 'en' | null>(
+    initialEditQuestion?.language || null
+  );
   const [insertingQuestion, setInsertingQuestion] = useState(false);
 
   const sceneLang: 'ar' | 'en' = scene.axisLang === 'en' ? 'en' : 'ar';
   const sceneMode = scene.numeralMode || (sceneLang === 'en' ? 'western' : 'arabic_indic');
   const algTargetExam = targetDestination === 'exam' ? exams.find((e) => e.id === targetExamId) : undefined;
   const algTargetBank = targetDestination === 'bank' ? localBanks.find((b) => b.id === targetBankId) : undefined;
-  const algLang: 'ar' | 'en' = algTargetExam?.language || algTargetBank?.language || sceneLang;
+  const algLang: 'ar' | 'en' =
+    langOverride ||
+    algTargetExam?.language ||
+    algTargetBank?.language ||
+    user?.preferences?.defaultExamLanguage ||
+    sceneLang;
   const algDir: 'rtl' | 'ltr' = algLang === 'en' ? 'ltr' : 'rtl';
 
   // Animate selected algebraic parameter slider
@@ -384,6 +405,8 @@ export function AlgebraStudioPage({
       if (initialEditQuestion.algebraPlacement) setPlacement(initialEditQuestion.algebraPlacement);
       if (typeof initialEditQuestion.algebraScalePct === 'number') setScalePct(initialEditQuestion.algebraScalePct);
       if (initialEditQuestion.options) setOptions(initialEditQuestion.options);
+      setLockOptionOrder(Boolean(initialEditQuestion.lockOptionOrder));
+      setLangOverride(initialEditQuestion.language || null);
     }
   }, [initialEditQuestion]);
 
@@ -1102,6 +1125,7 @@ export function AlgebraStudioPage({
         algebraScalePct: scalePct,
         algebraScene: scene,
         options: isMcq ? options.map((o) => ({ ...o, textHtml: ensureAlgRichHtml(o.textHtml) })) : undefined,
+        lockOptionOrder: isMcq ? lockOptionOrder : undefined,
       };
       if (initialEditQuestion) {
         const res = await apiFetch<{ question: Question }>(`/api/questions/${initialEditQuestion.id}`, {
@@ -3812,9 +3836,38 @@ export function AlgebraStudioPage({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              {isAr ? 'رأس السؤال' : 'Question Stem'}
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                {isAr ? 'رأس السؤال' : 'Question Stem'}
+              </label>
+              <div
+                className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
+              >
+                <button
+                  type="button"
+                  onClick={() => setLangOverride('ar')}
+                  className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                    algLang === 'ar'
+                      ? 'bg-slate-900 dark:bg-indigo-700 text-white'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {isAr ? 'عربي RTL' : 'AR RTL'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLangOverride('en')}
+                  className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                    algLang === 'en'
+                      ? 'bg-indigo-700 text-white'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  EN LTR
+                </button>
+              </div>
+            </div>
             <RichTextEditor value={stemHtml} onChange={setStemHtml} dir={algDir} />
           </div>
           <div className="space-y-1.5">
@@ -3902,6 +3955,36 @@ export function AlgebraStudioPage({
                   />
                 </div>
               ))}
+            </div>
+
+            <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-slate-800 dark:text-slate-200">
+                {isAr
+                  ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
+                  : 'Shuffle this question’s options randomly across generated forms?'}
+              </span>
+              <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setLockOptionOrder(true)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                    lockOptionOrder ? 'bg-amber-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>{isAr ? 'لا — يظل كما هو (افتراضي)' : 'No — Keep Fixed'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLockOptionOrder(false)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                    !lockOptionOrder ? 'bg-indigo-700 text-white' : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <Shuffle className="w-3 h-3" />
+                  <span>{isAr ? 'نعم — عشوائي' : 'Yes — Shuffle'}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}

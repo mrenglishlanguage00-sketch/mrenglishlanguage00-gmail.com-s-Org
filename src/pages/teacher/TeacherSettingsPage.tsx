@@ -132,6 +132,7 @@ export function TeacherSettingsPage() {
   const hasSavedPhysics = Boolean(prefs.librarySettings?.physics_circuits);
   const hasSavedChem = Boolean(prefs.librarySettings?.chemistry_organic);
   const hasSavedAlgebra = Boolean(prefs.librarySettings?.algebra_studio);
+  const defaultAuthLang: 'ar' | 'en' = prefs.defaultExamLanguage || user?.preferredLanguage || 'ar';
 
   useEffect(() => {
     if (hasPlaneGeometry && !hasSavedPlaneGeo) {
@@ -139,7 +140,7 @@ export function TeacherSettingsPage() {
         ...p,
         librarySettings: {
           ...(p.librarySettings || {}),
-          plane_geometry: buildDefaultPlaneGeometrySettings(language),
+          plane_geometry: buildDefaultPlaneGeometrySettings(p.defaultExamLanguage || language),
         },
       }));
     } else if (!hasPlaneGeometry && hasSavedPlaneGeo) {
@@ -157,7 +158,7 @@ export function TeacherSettingsPage() {
         ...p,
         librarySettings: {
           ...(p.librarySettings || {}),
-          physics_circuits: buildDefaultPhysicsLibrarySettings(language),
+          physics_circuits: buildDefaultPhysicsLibrarySettings(p.defaultExamLanguage || language),
         },
       }));
     } else if (!hasPhysicsStudio && hasSavedPhysics) {
@@ -175,7 +176,7 @@ export function TeacherSettingsPage() {
         ...p,
         librarySettings: {
           ...(p.librarySettings || {}),
-          chemistry_organic: buildDefaultChemistryLibrarySettings(language),
+          chemistry_organic: buildDefaultChemistryLibrarySettings(p.defaultExamLanguage || language),
         },
       }));
     } else if (!hasChemStudio && hasSavedChem) {
@@ -193,7 +194,7 @@ export function TeacherSettingsPage() {
         ...p,
         librarySettings: {
           ...(p.librarySettings || {}),
-          algebra_studio: buildDefaultAlgebraLibrarySettings(language),
+          algebra_studio: buildDefaultAlgebraLibrarySettings(p.defaultExamLanguage || language),
         },
       }));
     } else if (!hasAlgebraStudio && hasSavedAlgebra) {
@@ -730,20 +731,63 @@ export function TeacherSettingsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
             <label className="space-y-1.5">
-              <span className="font-semibold">{isAr ? 'اتجاه ولغة الامتحان الافتراضية' : 'Default Exam Direction'}</span>
+              <span className="font-semibold">
+                {isAr
+                  ? 'لغة واتجاه الكتابة الافتراضي (الامتحانات، البنوك، المكتبات، والأسئلة)'
+                  : 'Default Authoring Language & Direction (Exams, Banks & Studios)'}
+              </span>
               <select
                 value={prefs.defaultExamLanguage}
-                onChange={(e) =>
-                  setPrefs((p) => ({
-                    ...p,
-                    defaultExamLanguage: e.target.value === 'en' ? 'en' : 'ar',
-                  }))
-                }
+                onChange={(e) => {
+                  const nextLang: 'ar' | 'en' = e.target.value === 'en' ? 'en' : 'ar';
+                  const nextNumeralMode = nextLang === 'en' ? 'western' : 'arabic_indic';
+                  setPrefs((p) => {
+                    const nextLib = { ...(p.librarySettings || {}) };
+                    if (nextLib.plane_geometry) {
+                      nextLib.plane_geometry = {
+                        ...nextLib.plane_geometry,
+                        defaultNumeralMode: nextNumeralMode,
+                        defaultVertexLabelSet: nextLang === 'en' ? 'latin_upper' : 'arabic_classic',
+                        defaultUnitLabel: nextLang === 'en' ? 'cm' : 'سم',
+                      };
+                    }
+                    if (nextLib.physics_circuits) {
+                      nextLib.physics_circuits = {
+                        ...nextLib.physics_circuits,
+                        defaultNumeralMode: nextNumeralMode,
+                      };
+                    }
+                    if (nextLib.chemistry_organic) {
+                      nextLib.chemistry_organic = {
+                        ...nextLib.chemistry_organic,
+                        defaultNumeralMode: nextNumeralMode,
+                      };
+                    }
+                    if (nextLib.algebra_studio) {
+                      nextLib.algebra_studio = {
+                        ...nextLib.algebra_studio,
+                        defaultNumeralMode: nextNumeralMode,
+                        defaultAxisLang: nextLang,
+                      };
+                    }
+                    return {
+                      ...p,
+                      defaultExamLanguage: nextLang,
+                      defaultNumeralStyle: nextNumeralMode,
+                      librarySettings: nextLib,
+                    };
+                  });
+                }}
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               >
                 <option value="ar">{isAr ? 'العربية (من اليمين لليسار RTL)' : 'Arabic (RTL)'}</option>
-                <option value="en">{isAr ? 'الإنجليزية (من اليسار لليمين LTR)' : 'English (LTR)'}</option>
+                <option value="en">{isAr ? 'الإنجليزية / اللاتينية (من اليسار لليمين LTR)' : 'English / Latin (LTR)'}</option>
               </select>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                {isAr
+                  ? 'يُطبَّق تلقائياً عند إنشاء أي امتحان أو بنك أو سؤال جديد أو استخدام المكتبات التخصصية حتى لو بقيت واجهة المنصة بالعربية، مع إمكانية تغييره لأي سؤال منفرد.'
+                  : 'Applied automatically to all new exams, banks, questions, bulk imports, and Studios, with per-question override.'}
+              </span>
             </label>
 
             <label className="space-y-1.5">
@@ -1544,20 +1588,20 @@ export function TeacherSettingsPage() {
               const isChemStudio = lib.slug === 'chemistry_organic';
               const isAlgebraStudio = lib.slug === 'algebra_studio';
               const geoCfg: PlaneGeometryLibrarySettings =
-                prefs.librarySettings?.plane_geometry || buildDefaultPlaneGeometrySettings(language);
+                prefs.librarySettings?.plane_geometry || buildDefaultPlaneGeometrySettings(defaultAuthLang);
               const physCfg: PhysicsLibrarySettings =
-                prefs.librarySettings?.physics_circuits || buildDefaultPhysicsLibrarySettings(language);
+                prefs.librarySettings?.physics_circuits || buildDefaultPhysicsLibrarySettings(defaultAuthLang);
               const chemCfg: ChemistryLibrarySettings =
-                prefs.librarySettings?.chemistry_organic || buildDefaultChemistryLibrarySettings(language);
+                prefs.librarySettings?.chemistry_organic || buildDefaultChemistryLibrarySettings(defaultAuthLang);
               const algCfg: AlgebraLibrarySettings =
-                prefs.librarySettings?.algebra_studio || buildDefaultAlgebraLibrarySettings(language);
+                prefs.librarySettings?.algebra_studio || buildDefaultAlgebraLibrarySettings(defaultAuthLang);
               const updateGeoCfg = (patch: Partial<PlaneGeometryLibrarySettings>) => {
                 setPrefs((p) => ({
                   ...p,
                   librarySettings: {
                     ...(p.librarySettings || {}),
                     plane_geometry: {
-                      ...(p.librarySettings?.plane_geometry || buildDefaultPlaneGeometrySettings(language)),
+                      ...(p.librarySettings?.plane_geometry || buildDefaultPlaneGeometrySettings(defaultAuthLang)),
                       ...patch,
                     },
                   },
@@ -1569,7 +1613,7 @@ export function TeacherSettingsPage() {
                   librarySettings: {
                     ...(p.librarySettings || {}),
                     physics_circuits: {
-                      ...(p.librarySettings?.physics_circuits || buildDefaultPhysicsLibrarySettings(language)),
+                      ...(p.librarySettings?.physics_circuits || buildDefaultPhysicsLibrarySettings(defaultAuthLang)),
                       ...patch,
                     },
                   },
@@ -1581,7 +1625,7 @@ export function TeacherSettingsPage() {
                   librarySettings: {
                     ...(p.librarySettings || {}),
                     chemistry_organic: {
-                      ...(p.librarySettings?.chemistry_organic || buildDefaultChemistryLibrarySettings(language)),
+                      ...(p.librarySettings?.chemistry_organic || buildDefaultChemistryLibrarySettings(defaultAuthLang)),
                       ...patch,
                     },
                   },
@@ -1593,7 +1637,7 @@ export function TeacherSettingsPage() {
                   librarySettings: {
                     ...(p.librarySettings || {}),
                     algebra_studio: {
-                      ...(p.librarySettings?.algebra_studio || buildDefaultAlgebraLibrarySettings(language)),
+                      ...(p.librarySettings?.algebra_studio || buildDefaultAlgebraLibrarySettings(defaultAuthLang)),
                       ...patch,
                     },
                   },

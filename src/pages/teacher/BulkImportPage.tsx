@@ -102,12 +102,16 @@ export function BulkImportPage({
   const [quickBankTitle, setQuickBankTitle] = useState('');
   const [creatingBank, setCreatingBank] = useState(false);
 
+  const [bulkShuffleMcqOptions, setBulkShuffleMcqOptions] = useState(false);
+
   const selectedBank = useMemo(
     () => localBanks.find((b) => b.id === selectedBankId) || null,
     [localBanks, selectedBankId]
   );
 
-  const targetLang: 'ar' | 'en' = exam?.language || selectedBank?.language || language;
+  const defaultAuthoringLang: 'ar' | 'en' =
+    user?.preferences?.defaultExamLanguage || user?.preferredLanguage || language;
+  const targetLang: 'ar' | 'en' = exam?.language || selectedBank?.language || defaultAuthoringLang;
   const targetDir: 'rtl' | 'ltr' = targetLang === 'en' ? 'ltr' : 'rtl';
 
   const SAMPLE_CSV_AR = `type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
@@ -125,7 +129,9 @@ fill_blank,The loudness of a sound depends on the _____ of the sound wave.,,,,,a
 short_essay,Compare series and parallel circuits in terms of current and potential difference.,,,,,"",4,medium,In series current is constant and voltage divides; in parallel voltage is constant and current divides.,analyze`;
 
   const [rawText, setRawText] = useState<string>(() =>
-    (exam?.language || banks.find((b) => b.id === (defaultBankId || (!exam && banks.length === 1 ? banks[0].id : '')))?.language || language) === 'en'
+    (exam?.language ||
+      banks.find((b) => b.id === (defaultBankId || (!exam && banks.length === 1 ? banks[0].id : '')))?.language ||
+      defaultAuthoringLang) === 'en'
       ? SAMPLE_CSV_EN
       : SAMPLE_CSV_AR
   );
@@ -308,6 +314,7 @@ short_essay,Compare series and parallel circuits in terms of current and potenti
           language: targetLang,
           tags: ['bulk-import'],
           options,
+          lockOptionOrder: isMcqType ? !bulkShuffleMcqOptions : undefined,
           correctBoolean:
             r.type === 'true_false' || r.type === 'true_false_justify' ? isTrue : undefined,
           modelAnswerHtml: `<p>${escapeHtmlBasic(r.modelAnswer)}</p>`,
@@ -493,24 +500,53 @@ short_essay,Compare series and parallel circuits in terms of current and potenti
                 `Import Preview (${validRows.length} valid of ${parsedRows.length})`
               )}
             </div>
-            <button
-              type="button"
-              disabled={submitting || validRows.length === 0 || (!exam && requireBank && !selectedBankId)}
-              onClick={handleImportSubmit}
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? '...'
-                  : pickDialect(
-                      dialect,
-                      `استيراد ${validRows.length} سؤالاً الآن`,
-                      `استورد ${validRows.length} سؤال دلوقتي`,
-                      `Import ${validRows.length} Questions`
-                    )}
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {isAr ? 'ترتيب اختيارات الأسئلة المستوردة في النماذج:' : 'Imported MCQ Option Order:'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBulkShuffleMcqOptions(false)}
+                  className={`px-2 py-0.5 rounded font-bold transition-colors ${
+                    !bulkShuffleMcqOptions
+                      ? 'bg-amber-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {isAr ? 'لا — ثابت (افتراضي)' : 'No — Fixed (Default)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkShuffleMcqOptions(true)}
+                  className={`px-2 py-0.5 rounded font-bold transition-colors ${
+                    bulkShuffleMcqOptions
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {isAr ? 'نعم — عشوائي' : 'Yes — Shuffle'}
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={submitting || validRows.length === 0 || (!exam && requireBank && !selectedBankId)}
+                onClick={handleImportSubmit}
+                className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {submitting
+                    ? '...'
+                    : pickDialect(
+                        dialect,
+                        `استيراد ${validRows.length} سؤالاً الآن`,
+                        `استورد ${validRows.length} سؤال دلوقتي`,
+                        `Import ${validRows.length} Questions`
+                      )}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">

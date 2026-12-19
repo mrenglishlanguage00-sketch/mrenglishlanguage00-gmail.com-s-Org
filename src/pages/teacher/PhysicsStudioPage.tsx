@@ -19,6 +19,7 @@ import {
   FolderOpen,
   Grid,
   Link2,
+  Lock,
   Magnet,
   Maximize2,
   MousePointer2,
@@ -28,6 +29,7 @@ import {
   RotateCw,
   Save,
   Search,
+  Shuffle,
   Sparkles,
   Square,
   Trash2,
@@ -224,10 +226,13 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   const requireBank = user?.preferences?.requireBankSelection !== false;
   const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
 
+  const defaultAuthoringLang: 'ar' | 'en' =
+    user?.preferences?.defaultExamLanguage || user?.preferredLanguage || language;
+
   const libCfg = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.physics_circuits;
-    return saved || buildDefaultPhysicsLibrarySettings(language);
-  }, [user?.preferences?.librarySettings?.physics_circuits, language]);
+    return saved || buildDefaultPhysicsLibrarySettings(defaultAuthoringLang);
+  }, [user?.preferences?.librarySettings?.physics_circuits, defaultAuthoringLang]);
 
   const initialPreset = useMemo(
     () =>
@@ -333,18 +338,26 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   );
   const [rubricHtml, setRubricHtml] = useState<string>('');
   const [mcqOptions, setMcqOptions] = useState<QuestionOption[]>([
-    { id: 'po1', textHtml: isAr ? '<p>٢ أمبير</p>' : '<p>2 A</p>', isCorrect: false },
-    { id: 'po2', textHtml: isAr ? '<p>٤ أمبير</p>' : '<p>4 A</p>', isCorrect: false },
-    { id: 'po3', textHtml: isAr ? '<p>٦ أمبير</p>' : '<p>6 A</p>', isCorrect: false },
-    { id: 'po4', textHtml: isAr ? '<p>١٢ أمبير</p>' : '<p>12 A</p>', isCorrect: false },
+    { id: 'po1', textHtml: defaultAuthoringLang === 'ar' ? '<p>٢ أمبير</p>' : '<p>2 A</p>', isCorrect: false },
+    { id: 'po2', textHtml: defaultAuthoringLang === 'ar' ? '<p>٤ أمبير</p>' : '<p>4 A</p>', isCorrect: false },
+    { id: 'po3', textHtml: defaultAuthoringLang === 'ar' ? '<p>٦ أمبير</p>' : '<p>6 A</p>', isCorrect: false },
+    { id: 'po4', textHtml: defaultAuthoringLang === 'ar' ? '<p>١٢ أمبير</p>' : '<p>12 A</p>', isCorrect: false },
   ]);
+  const [lockOptionOrder, setLockOptionOrder] = useState<boolean>(
+    initialEditQuestion ? Boolean(initialEditQuestion.lockOptionOrder) : true
+  );
+  const [langOverride, setLangOverride] = useState<'ar' | 'en' | null>(
+    initialEditQuestion?.language || null
+  );
   const [insertingQuestion, setInsertingQuestion] = useState(false);
 
   const studioTargetExam = targetDestination === 'exam' ? exams.find((ex) => ex.id === targetExamId) : undefined;
   const studioTargetBank = targetDestination === 'bank' ? localBanks.find((b) => b.id === targetBankId) : undefined;
   const studioLang: 'ar' | 'en' =
+    langOverride ||
     studioTargetExam?.language ||
     studioTargetBank?.language ||
+    user?.preferences?.defaultExamLanguage ||
     (scene.numeralMode === 'arabic_indic' ? 'ar' : 'en');
   const studioDir: 'rtl' | 'ltr' = studioLang === 'en' ? 'ltr' : 'rtl';
 
@@ -408,6 +421,8 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
       if (initialEditQuestion.options && initialEditQuestion.options.length > 0) {
         setMcqOptions(initialEditQuestion.options);
       }
+      setLockOptionOrder(Boolean(initialEditQuestion.lockOptionOrder));
+      setLangOverride(initialEditQuestion.language || null);
       if (initialEditQuestion.examId) {
         setTargetDestination('exam');
         setTargetExamId(initialEditQuestion.examId);
@@ -1164,6 +1179,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
         options: isMcq
           ? mcqOptions.map((o) => ({ ...o, textHtml: ensurePhysicsRichHtml(o.textHtml) }))
           : undefined,
+        lockOptionOrder: isMcq ? lockOptionOrder : undefined,
         physicsShapeId: linkedShapeId || undefined,
         physicsPlacement,
         physicsScene: clonePhysicsScene(scene),
@@ -2954,15 +2970,44 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               <span className="font-bold text-slate-800 dark:text-slate-200">
                 {isAr ? 'نص السؤال (رأس السؤال — تنسيق كامل وأس/منخفض) *' : 'Question Stem (Rich Text & Sub/Sup) *'}
               </span>
-              <button
-                type="button"
-                onClick={() => setShowQuickInsertBar((v) => !v)}
-                className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
-              >
-                {showQuickInsertBar
-                  ? isAr ? 'إخفاء الإدراج السريع' : 'Hide Quick Insert'
-                  : isAr ? '+ إدراج سريع في اللوحة' : '+ Quick Insert on Canvas'}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <div
+                  className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                  title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLangOverride('ar')}
+                    className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                      studioLang === 'ar'
+                        ? 'bg-slate-900 dark:bg-sky-700 text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {isAr ? 'عربي RTL' : 'AR RTL'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLangOverride('en')}
+                    className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                      studioLang === 'en'
+                        ? 'bg-sky-700 text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    EN LTR
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickInsertBar((v) => !v)}
+                  className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                >
+                  {showQuickInsertBar
+                    ? isAr ? 'إخفاء الإدراج السريع' : 'Hide Quick Insert'
+                    : isAr ? '+ إدراج سريع في اللوحة' : '+ Quick Insert on Canvas'}
+                </button>
+              </div>
             </div>
             <RichTextEditor
               value={stemHtml}
@@ -3087,6 +3132,36 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   )}
                 </div>
               ))}
+            </div>
+
+            <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-slate-800 dark:text-slate-200">
+                {isAr
+                  ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
+                  : 'Shuffle this question’s options randomly across generated forms?'}
+              </span>
+              <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setLockOptionOrder(true)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                    lockOptionOrder ? 'bg-amber-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <Lock className="w-3 h-3" />
+                  <span>{isAr ? 'لا — يظل كما هو (افتراضي)' : 'No — Keep Fixed'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLockOptionOrder(false)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                    !lockOptionOrder ? 'bg-sky-700 text-white' : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <Shuffle className="w-3 h-3" />
+                  <span>{isAr ? 'نعم — عشوائي' : 'Yes — Shuffle'}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}

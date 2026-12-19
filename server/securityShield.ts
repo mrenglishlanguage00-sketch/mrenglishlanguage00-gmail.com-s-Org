@@ -158,6 +158,7 @@ export function recordSecurityIncident(
     actorEmail?: string;
     actorRole?: 'teacher' | 'admin';
     forceBan?: boolean;
+    banDurationHours?: number;
     terminateUserSessions?: boolean;
   }
 ): {
@@ -202,6 +203,7 @@ export function recordSecurityIncident(
       actorUserId: opts.actorUserId,
       actorEmail: opts.actorEmail,
       bannedBy: 'auto_shield',
+      durationHours: opts.banDurationHours,
     });
   }
 
@@ -381,3 +383,66 @@ export function scanImageBufferForPolyglotSignatures(buf: Buffer): string | null
 export function clearThreatScoreForDevice(deviceId: string): void {
   deviceScores.delete(deviceId);
 }
+
+const examReadBurstMap = new Map<string, { count: number; windowStart: number; strikes: number }>();
+
+/**
+ * Exam Data-Exfiltration Guard:
+ * Allows normal teacher browsing freely, throttles abnormally rapid automated scraping bursts (429),
+ * and only triggers a temporary auto-shield cooldown after repeated sustained scraping strikes.
+ */
+export function checkExamDataBurst(
+  req: Request,
+  user: { id: string; email: string; role: 'teacher' | 'admin' },
+  kind: 'read' | 'export'
+): { blocked: boolean; retryAfterSec?: number } {
+  if (user.role === 'admin') return { blocked: false };
+  const identity = extractDeviceIdentity(req);
+  const key = `${user.id}:${identity.deviceId}:${kind}`;
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxPerMin = kind === 'export' ? 25 : 140;
+
+  let entry = examReadBurstMap.get(key);
+  if (!entry || now - entry.windowStart > windowMs) {
+    entry = { count: 1, windowStart: now, strikes: entry ? Math.max(0, entry.strikes - 0.5) : 0 };
+    examReadBurstMap.set(key, entry);
+    return { blocked: false };
+  }
+
+  entry.count += 1;
+  if (entry.count <= maxPerMin) {
+    return { blocked: false };
+  }
+
+  entry.strikes += 1;
+  const retryAfterSec = Math.max(5, Math.ceil((entry.windowStart + windowMs - now) / 1000));
+  if (entry.strikes >= 4) {
+    recordSecurityIncident(req, {
+      category: 'EXAM_SCRAPING_BURST',
+      severity: 'high',
+      points: 100,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      details: `Sustained automated exam ${kind} scraping detected (${entry.count}/min across multiple bursts).`,
+      forceBan: true,
+      banDurationHours: 24,
+      terminateUserSessions: false,
+    });
+  } else if (entry.count === maxPerMin + 1) {
+    recordSecurityIncident(req, {
+      category: 'EXAM_READ_RATE_WARNING',
+      severity: 'medium',
+      points: 15,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      details: `Temporary throttle applied for rapid exam ${kind} velocity (${entry.count}/min).`,
+      forceBan: false,
+      terminateUserSessions: false,
+    });
+  }
+  return { blocked: true, retryAfterSec };
+}
+

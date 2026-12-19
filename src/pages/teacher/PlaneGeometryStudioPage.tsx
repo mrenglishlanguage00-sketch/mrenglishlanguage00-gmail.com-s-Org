@@ -17,6 +17,7 @@ import {
   Grid,
   HelpCircle,
   Layers,
+  Lock,
   Maximize2,
   MousePointer2,
   PaintBucket,
@@ -28,6 +29,7 @@ import {
   RotateCw,
   Ruler,
   Save,
+  Shuffle,
   Slash,
   Sparkles,
   Spline,
@@ -172,10 +174,13 @@ export function PlaneGeometryStudioPage({
   const requireBank = user?.preferences?.requireBankSelection !== false;
   const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
 
+  const defaultAuthoringLang: 'ar' | 'en' =
+    user?.preferences?.defaultExamLanguage || user?.preferredLanguage || language;
+
   const libDefaults: PlaneGeometryLibrarySettings = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.plane_geometry;
-    return saved || buildDefaultPlaneGeometrySettings(language);
-  }, [user?.preferences?.librarySettings?.plane_geometry, language]);
+    return saved || buildDefaultPlaneGeometrySettings(defaultAuthoringLang);
+  }, [user?.preferences?.librarySettings?.plane_geometry, defaultAuthoringLang]);
 
   const [activeTab, setActiveTab] = useState<StudioTab>('studio');
   const [gradeFilter, setGradeFilter] = useState<'all' | 'primary' | 'preparatory' | 'secondary'>('all');
@@ -551,7 +556,7 @@ export function PlaneGeometryStudioPage({
   const [forceNewPageBefore, setForceNewPageBefore] = useState<boolean>(false);
   const [isolateOnOwnPage, setIsolateOnOwnPage] = useState<boolean>(false);
   const [mcqOptions, setMcqOptions] = useState<QuestionOption[]>(
-    language === 'en'
+    defaultAuthoringLang === 'en'
       ? [
           { id: 'opt_1', textHtml: '10 cm', isCorrect: false },
           { id: 'opt_2', textHtml: '12 cm', isCorrect: false },
@@ -564,6 +569,12 @@ export function PlaneGeometryStudioPage({
           { id: 'opt_3', textHtml: '١٤ سم', isCorrect: false },
           { id: 'opt_4', textHtml: '٨ سم', isCorrect: false },
         ]
+  );
+  const [lockOptionOrder, setLockOptionOrder] = useState<boolean>(
+    initialEditQuestion ? Boolean(initialEditQuestion.lockOptionOrder) : true
+  );
+  const [langOverride, setLangOverride] = useState<'ar' | 'en' | null>(
+    initialEditQuestion?.language || null
   );
   const [trueFalseAnswer, setTrueFalseAnswer] = useState<boolean>(true);
   const [subQuestions, setSubQuestions] = useState<SubQuestion[]>([]);
@@ -578,7 +589,9 @@ export function PlaneGeometryStudioPage({
     [localBanks, targetBankId]
   );
   const geoLang: 'ar' | 'en' =
-    (targetDestination === 'exam' ? selectedExam?.language : selectedBank?.language) || language;
+    langOverride ||
+    (targetDestination === 'exam' ? selectedExam?.language : selectedBank?.language) ||
+    defaultAuthoringLang;
   const geoDir: 'rtl' | 'ltr' = geoLang === 'en' ? 'ltr' : 'rtl';
 
   useEffect(() => {
@@ -655,6 +668,8 @@ export function PlaneGeometryStudioPage({
       if (initialEditQuestion.options && initialEditQuestion.options.length > 0) {
         setMcqOptions(initialEditQuestion.options);
       }
+      setLockOptionOrder(Boolean(initialEditQuestion.lockOptionOrder));
+      setLangOverride(initialEditQuestion.language || null);
       if (typeof initialEditQuestion.correctBoolean === 'boolean') {
         setTrueFalseAnswer(initialEditQuestion.correctBoolean);
       }
@@ -1730,6 +1745,7 @@ export function PlaneGeometryStudioPage({
         language: geoLang,
         tags: [geoLang === 'en' ? 'Plane Geometry' : 'هندسة مستوية', shapeTitle.trim()].filter(Boolean),
         options: hasChoices ? mcqOptions : undefined,
+        lockOptionOrder: hasChoices ? lockOptionOrder : undefined,
         correctBoolean: qType === 'true_false' ? trueFalseAnswer : undefined,
         subQuestions: subQuestions.length > 0 ? subQuestions : undefined,
         modelAnswerHtml: ensureRichHtml(modelAnswerHtml),
@@ -5655,15 +5671,44 @@ export function PlaneGeometryStudioPage({
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                     {isRtl ? 'نص السؤال (يدعم الخطوط، الألوان، التسطير، الأس والمنخفض)' : 'Question Stem (Rich Text & Formulas)'}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickInsertBar((v) => !v)}
-                    className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
-                  >
-                    {showQuickInsertBar
-                      ? isRtl ? 'إخفاء الإدراج السريع للشكل' : 'Hide Quick Shape Stamps'
-                      : isRtl ? '+ إدراج سريع لشكل في اللوحة' : '+ Quick Insert Shape'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                      title={isRtl ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setLangOverride('ar')}
+                        className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                          geoLang === 'ar'
+                            ? 'bg-slate-900 dark:bg-blue-700 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {isRtl ? 'عربي RTL' : 'AR RTL'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLangOverride('en')}
+                        className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                          geoLang === 'en'
+                            ? 'bg-blue-700 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        EN LTR
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickInsertBar((v) => !v)}
+                      className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                    >
+                      {showQuickInsertBar
+                        ? isRtl ? 'إخفاء الإدراج السريع للشكل' : 'Hide Quick Shape Stamps'
+                        : isRtl ? '+ إدراج سريع لشكل في اللوحة' : '+ Quick Insert Shape'}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {(geoLang === 'en'
@@ -5766,6 +5811,35 @@ export function PlaneGeometryStudioPage({
                       )}
                     </div>
                   ))}
+                  <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                      {isRtl
+                        ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
+                        : 'Shuffle this question’s options randomly across generated forms?'}
+                    </span>
+                    <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setLockOptionOrder(true)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                          lockOptionOrder ? 'bg-amber-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        <Lock className="w-3 h-3" />
+                        <span>{isRtl ? 'لا — يظل كما هو (افتراضي)' : 'No — Keep Fixed'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLockOptionOrder(false)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                          !lockOptionOrder ? 'bg-sky-700 text-white' : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        <Shuffle className="w-3 h-3" />
+                        <span>{isRtl ? 'نعم — عشوائي' : 'Yes — Shuffle'}</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 

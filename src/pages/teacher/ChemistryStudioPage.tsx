@@ -17,12 +17,14 @@ import {
   Grid,
   Hexagon,
   Layers,
+  Lock,
   Maximize2,
   MousePointer2,
   Plus,
   Redo2,
   Save,
   Search,
+  Shuffle,
   Sparkles,
   Trash2,
   Type,
@@ -186,10 +188,17 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   const { language, user, apiFetch, notify } = useApp();
   const isAr = language === 'ar';
 
+  const defaultAuthoringLang: 'ar' | 'en' =
+    user?.preferences?.defaultExamLanguage || user?.preferredLanguage || language;
+
   const libCfg = useMemo(() => {
     const saved = user?.preferences?.librarySettings?.chemistry_organic;
-    return saved || DEFAULT_CHEMISTRY_LIBRARY_SETTINGS;
-  }, [user?.preferences?.librarySettings?.chemistry_organic]);
+    if (saved) return saved;
+    return {
+      ...DEFAULT_CHEMISTRY_LIBRARY_SETTINGS,
+      defaultNumeralMode: defaultAuthoringLang === 'en' ? ('western' as const) : ('arabic_indic' as const),
+    };
+  }, [user?.preferences?.librarySettings?.chemistry_organic, defaultAuthoringLang]);
   const requireBank = user?.preferences?.requireBankSelection !== false;
   const autoSyncMcqAnswer = user?.preferences?.autoSyncMcqModelAnswer !== false;
 
@@ -280,13 +289,21 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
     { id: 'copt_3', textHtml: '<p></p>', isCorrect: false },
     { id: 'copt_4', textHtml: '<p></p>', isCorrect: false },
   ]);
+  const [lockOptionOrder, setLockOptionOrder] = useState<boolean>(
+    initialEditQuestion ? Boolean(initialEditQuestion.lockOptionOrder) : true
+  );
+  const [langOverride, setLangOverride] = useState<'ar' | 'en' | null>(
+    initialEditQuestion?.language || null
+  );
   const [insertingQuestion, setInsertingQuestion] = useState(false);
 
   const chemTargetExam = targetDestination === 'exam' ? exams.find((e) => e.id === targetExamId) : undefined;
   const chemTargetBank = targetDestination === 'bank' ? localBanks.find((b) => b.id === targetBankId) : undefined;
   const chemLang: 'ar' | 'en' =
+    langOverride ||
     chemTargetExam?.language ||
     chemTargetBank?.language ||
+    user?.preferences?.defaultExamLanguage ||
     (scene.numeralMode === 'western' ? 'en' : 'ar');
   const chemDir: 'rtl' | 'ltr' = chemLang === 'en' ? 'ltr' : 'rtl';
 
@@ -338,6 +355,8 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
       if (initialEditQuestion.options && initialEditQuestion.options.length > 0) {
         setOptions(initialEditQuestion.options);
       }
+      setLockOptionOrder(Boolean(initialEditQuestion.lockOptionOrder));
+      setLangOverride(initialEditQuestion.language || null);
     }
   }, [initialEditQuestion]);
 
@@ -810,6 +829,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
         chemistryPlacement: placement,
         chemistryScene: scene,
         options: isMcq ? options.map((o) => ({ ...o, textHtml: ensureChemRichHtml(o.textHtml) })) : undefined,
+        lockOptionOrder: isMcq ? lockOptionOrder : undefined,
       };
       if (initialEditQuestion) {
         const res = await apiFetch<{ question: Question }>(`/api/questions/${initialEditQuestion.id}`, {
@@ -2074,20 +2094,49 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {isAr ? 'نص السؤال (مع دعم الصيغ والأسس والمنخفض)' : 'Question Stem (Sub/Sup & Word Formatting)'}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickInsertBar((v) => !v)}
-                    className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-1"
-                  >
-                    {showQuickInsertBar ? <EyeOff className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                    {isAr
-                      ? showQuickInsertBar
-                        ? 'إخفاء الإدراج السريع'
-                        : 'إدراج سريع في اللوحة'
-                      : showQuickInsertBar
-                      ? 'Hide Quick Insert'
-                      : 'Quick Insert Canvas'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                      title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setLangOverride('ar')}
+                        className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                          chemLang === 'ar'
+                            ? 'bg-slate-900 dark:bg-emerald-700 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {isAr ? 'عربي RTL' : 'AR RTL'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLangOverride('en')}
+                        className={`px-2 py-0.5 rounded whitespace-nowrap ${
+                          chemLang === 'en'
+                            ? 'bg-emerald-700 text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        EN LTR
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickInsertBar((v) => !v)}
+                      className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-1"
+                    >
+                      {showQuickInsertBar ? <EyeOff className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                      {isAr
+                        ? showQuickInsertBar
+                          ? 'إخفاء الإدراج السريع'
+                          : 'إدراج سريع في اللوحة'
+                        : showQuickInsertBar
+                        ? 'Hide Quick Insert'
+                        : 'Quick Insert Canvas'}
+                    </button>
+                  </div>
                 </div>
                 <RichTextEditor value={stemHtml} onChange={setStemHtml} dir={chemDir} minHeightClass="min-h-[96px]" />
               </div>
@@ -2196,6 +2245,36 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       />
                     </div>
                   ))}
+                </div>
+
+                <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                    {isAr
+                      ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
+                      : 'Shuffle this question’s options randomly across generated forms?'}
+                  </span>
+                  <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setLockOptionOrder(true)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                        lockOptionOrder ? 'bg-amber-600 text-white' : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <Lock className="w-3 h-3" />
+                      <span>{isAr ? 'لا — يظل كما هو (افتراضي)' : 'No — Keep Fixed'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLockOptionOrder(false)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-bold whitespace-nowrap ${
+                        !lockOptionOrder ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <Shuffle className="w-3 h-3" />
+                      <span>{isAr ? 'نعم — عشوائي' : 'Yes — Shuffle'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

@@ -910,44 +910,69 @@ VALUES
   (
     'lib_plane_geometry', 'plane_geometry',
     'مكتبة الهندسة المستوية والأشكال الرياضية', 'Plane Geometry & Math Diagrams Studio',
-    'بيئة رسم هندسي تفاعلية بالرموز والأرقام العربية مع ربط مباشر بأسئلة الامتحان.',
-    'Interactive CAD & curriculum geometry presets with Arabic/English symbols.',
-    'مخصصة لمعلمي الرياضيات والهندسة.', 'Intended for Mathematics & Geometry teachers.',
-    'math', 'معلمو الرياضيات والهندسة', 'Math & Geometry Teachers', 'Compass', TRUE, TRUE, 0, '1.0.0'
-  ),
-  (
-    'lib_physics_circuits', 'physics_circuits',
-    'مكتبة الفيزياء المتقدمة والدوائر الكهربائية والبصريات', 'Advanced Physics, Circuits & Optics Lab Studio',
-    'استوديو فيزيائي وهندسي متكامل مع محلل قياسات لحظي.',
-    'Full Physics & Electrical CAD lab with live circuit & optics solver.',
-    'مخصصة لمعلمي الفيزياء والعلوم والهندسة الكهربائية.', 'Built for Physics and Electrical Engineering educators.',
-    'science', 'معلمو الفيزياء والهندسة الكهربائية', 'Physics & Electrical Engineering Educators', 'Cpu', TRUE, FALSE, 9, '2.0.0'
+    'بيئة رسم هندسي تفاعلية بالرموز والأرقام العربية (أ، ب، جـ، ٠١٢٣) مع ربط مباشر بأسئلة الامتحان.',
+    'Interactive CAD & curriculum geometry presets with Arabic/English symbols and direct exam insertion.',
+    'تنويه هام: هذه المكتبة مخصصة لمعلمي الرياضيات والهندسة.', 'Intended for Mathematics & Geometry teachers.',
+    'math', 'معلمو الرياضيات والهندسة (ابتدائي · إعدادي · ثانوي)', 'Math & Geometry Teachers (Grades 4–12)', 'Compass', TRUE, TRUE, 0, '1.0.0'
   ),
   (
     'lib_solid_geometry_3d', 'solid_geometry_3d',
     'مكتبة الهندسة الفراغية والمجسمات ثلاثية الأبعاد', '3D Solid Geometry & Stereometry',
-    'مكعبات، مخاريط، أهرامات، أسطوانات، ومقاطع مستوية ثلاثية الأبعاد.',
-    'Prisms, pyramids, cones, spheres, and cross-sections.',
-    'مخصصة لمعلمي الرياضيات في المرحلة الثانوية.', 'Intended for Secondary Solid Geometry educators.',
+    'مكعبات، مخاريط، أهرامات، أسطوانات، ومقاطع مستوية ثلاثية الأبعاد للمرحلة الثانوية.',
+    'Prisms, pyramids, cones, spheres, and cross-sections for high school geometry.',
+    'مخصصة لمعلمي الرياضيات في المرحلة الثانوية (الهندسة الفراغية).', 'Intended for Secondary Solid Geometry educators.',
     'math', 'معلمو الرياضيات — المرحلة الثانوية', 'High School Math Teachers', 'Box', FALSE, FALSE, 6, '0.9.0-beta'
   ),
   (
     'lib_chemistry_organic', 'chemistry_organic',
-    'مكتبة المركبات العضوية والمعادلات الكيميائية', 'Organic Chemistry & Molecular Structures',
-    'رسم الحلقات السداسية والروابط التساهمية والمعادلات الموزونة.',
-    'Hexagonal rings, bonds, reaction arrows, and balanced equations.',
-    'مخصصة لمعلمي الكيمياء والعلوم فقط.', 'Intended for Chemistry & Science educators.',
-    'science', 'معلمو الكيمياء والعلوم', 'Chemistry & Science Teachers', 'FlaskConical', TRUE, FALSE, 5, '2.0.0'
+    'مكتبة الكيمياء العضوية والمعادلات والأدوات المخبرية', 'Organic Chemistry, Reactions & Lab Studio',
+    'استوديو كيمياء متكامل: حلقات البنزين والهيدروكربونات، موازن معادلات وحاسبة الكتلة المولية، خلايا جلفانية ومنحنيات الطاقة.',
+    'Complete Chemistry CAD: benzene & cyclic structures, equation balancer, molar mass calculator, galvanic cells, and enthalpy diagrams.',
+    'مخصصة لمعلمي الكيمياء والعلوم والجامعات.', 'Built for Chemistry and Science educators.',
+    'science', 'معلمو الكيمياء والعلوم (إعدادي · ثانوي · جامعي)', 'Chemistry & Science Educators', 'FlaskConical', TRUE, TRUE, 0, '2.0.0'
+  ),
+  (
+    'lib_physics_circuits', 'physics_circuits',
+    'مكتبة الفيزياء المتقدمة والدوائر الكهربائية والبصريات', 'Advanced Physics, Circuits & Optics Lab Studio',
+    'استوديو فيزيائي وهندسي متكامل: دوائر تيار مستمر ومتردد، كيرشوف، بوابات منطقية، عدسات ومرايا، وميكانيكا القوى مع محلل قياسات لحظي.',
+    'Full Physics & Electrical CAD lab: DC/AC/Kirchhoff circuits, logic gates, optics ray tracing, mechanics FBD, and live circuit solver.',
+    'مخصصة لمعلمي الفيزياء والعلوم والهندسة الكهربائية.', 'Built for Physics, Science, and Electrical Engineering educators.',
+    'science', 'معلمو الفيزياء والهندسة الكهربائية', 'Physics & Electrical Engineering Educators', 'Cpu', TRUE, FALSE, 9, '2.0.0'
   ),
   (
     'lib_algebra_studio', 'algebra_studio',
-    'مكتبة الجبر المتخصصة (من التأسيس حتى المصفوفات وأرجاند)', 'Specialized Algebra Studio',
-    'استوديو جبر متكامل ثنائي اللغة للمعادلات، المصفوفات، الأعداد المركبة، والمتسلسلات.',
-    'Full bilingual algebra studio for equations, matrices, complex numbers, and sequences.',
-    'مخصصة لمعلمي الرياضيات والجبر.', 'Intended for Mathematics & Algebra educators.',
-    'math', 'معلمو الرياضيات والجبر', 'Math & Algebra Educators', 'Sigma', TRUE, TRUE, 0, '2.1.0'
+    'مكتبة الجبر الشاملة (من الابتدائي للجامعي)', 'Complete Algebra Studio (Primary to University)',
+    'استوديو متخصص بالكامل في الجبر فقط: خط الأعداد، الدوال، المتباينات، الأعداد المركبة ومستوى أرجاند، والمصفوفات والمحددات.',
+    '100% Pure Algebra studio: number lines, polynomials, inequalities, complex Argand plane, and matrices & determinants.',
+    'مخصصة حصرياً لمعلمي الرياضيات والجبر عبر جميع المراحل.', 'Dedicated exclusively to Algebra educators across all levels.',
+    'math', 'معلمو الرياضيات والجبر (ابتدائي · إعدادي · ثانوي · جامعي)', 'Algebra Educators (Grades 1–12 & University)', 'Calculator', TRUE, TRUE, 0, '3.0.0'
+  ),
+  (
+    'lib_calculus_analysis', 'calculus_analysis',
+    'مكتبة التفاضل والتكامل والتحليل الرياضي', 'Calculus & Mathematical Analysis Studio',
+    'مكتبة متخصصة مستقلة للنهايات، المشتقات، المماسات والعموديات، التقعر ونقاط الانقلاب، والتكامل المحدد والمساحات المحصورة.',
+    'Dedicated Calculus library for limits, derivatives, tangents & normals, concavity, definite integrals, and solids of revolution.',
+    'مخصصة لمعلمي الرياضيات في المرحلة الثانوية والجامعية.', 'Dedicated to Secondary & University Calculus educators.',
+    'math', 'معلمو التفاضل والتكامل (ثانوي · جامعي)', 'Calculus Educators (High School & University)', 'TrendingUp', FALSE, FALSE, 8, '0.9.0-beta'
+  ),
+  (
+    'lib_statistics_probability', 'statistics_probability',
+    'مكتبة الإحصاء والاحتمالات والتمثيل البياني', 'Statistics, Probability & Data Studio',
+    'مكتبة متخصصة مستقلة للمدرجات التكرارية، منحنى التوزيع الطبيعي (جاوس)، الصندوق وطرفيه، أشجار الاحتمالات، وأشكال فن والارتباط.',
+    'Dedicated Statistics & Probability studio for histograms, normal bell curves, box plots, probability trees, Venn diagrams, and regression.',
+    'مخصصة لمعلمي الإحصاء والاحتمالات.', 'Dedicated to Statistics & Probability educators.',
+    'math', 'معلمو الإحصاء والاحتمالات (إعدادي · ثانوي · جامعي)', 'Statistics & Probability Educators', 'BarChart3', FALSE, FALSE, 7, '0.9.0-beta'
   )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  name_ar = EXCLUDED.name_ar,
+  name_en = EXCLUDED.name_en,
+  tagline_ar = EXCLUDED.tagline_ar,
+  tagline_en = EXCLUDED.tagline_en,
+  icon_name = EXCLUDED.icon_name,
+  is_available = EXCLUDED.is_available,
+  is_free = EXCLUDED.is_free,
+  price_monthly = EXCLUDED.price_monthly,
+  version = EXCLUDED.version;
 
 INSERT INTO public.settings (key, value)
 VALUES (
