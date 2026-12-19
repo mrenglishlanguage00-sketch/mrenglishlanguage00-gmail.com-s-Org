@@ -282,6 +282,14 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   ]);
   const [insertingQuestion, setInsertingQuestion] = useState(false);
 
+  const chemTargetExam = targetDestination === 'exam' ? exams.find((e) => e.id === targetExamId) : undefined;
+  const chemTargetBank = targetDestination === 'bank' ? localBanks.find((b) => b.id === targetBankId) : undefined;
+  const chemLang: 'ar' | 'en' =
+    chemTargetExam?.language ||
+    chemTargetBank?.language ||
+    (scene.numeralMode === 'western' ? 'en' : 'ar');
+  const chemDir: 'rtl' | 'ltr' = chemLang === 'en' ? 'ltr' : 'rtl';
+
   useEffect(() => {
     const selectedExam = exams.find((e) => e.id === targetExamId);
     if (selectedExam && !selectedExam.sections.some((s) => s.id === targetSectionId)) {
@@ -742,7 +750,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
   const syncChemMcqModelAnswer = (nextOpts: QuestionOption[], qTypeVal: QuestionType) => {
     if (!autoSyncMcqAnswer) return;
     if (!['mcq_single', 'mcq_multi', 'mcq_justify'].includes(qTypeVal)) return;
-    const isEnScene = scene.numeralMode === 'western';
+    const isEnScene = chemLang === 'en';
     const letters = isEnScene ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
     const picked = nextOpts
       .map((o, idx) => ({ o, idx }))
@@ -797,7 +805,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
         marks: Math.max(0.5, Number(marks) || 1),
         difficulty,
         bloomLevel,
-        language: scene.numeralMode === 'western' ? 'en' : 'ar',
+        language: chemLang,
         chemistryShapeId: boundShapeId || undefined,
         chemistryPlacement: placement,
         chemistryScene: scene,
@@ -2081,21 +2089,21 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       : 'Quick Insert Canvas'}
                   </button>
                 </div>
-                <RichTextEditor value={stemHtml} onChange={setStemHtml} minHeightClass="min-h-[96px]" />
+                <RichTextEditor value={stemHtml} onChange={setStemHtml} dir={chemDir} minHeightClass="min-h-[96px]" />
               </div>
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-bold text-emerald-700 dark:text-emerald-300 mb-1">
                     {isAr ? 'نموذج الإجابة الإلزامي' : 'Model Answer (Required)'}
                   </label>
-                  <RichTextEditor value={modelAnswerHtml} onChange={setModelAnswerHtml} minHeightClass="min-h-[96px]" />
+                  <RichTextEditor value={modelAnswerHtml} onChange={setModelAnswerHtml} dir={chemDir} minHeightClass="min-h-[96px]" />
                 </div>
                 {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(questionType) && (
                   <div>
                     <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
                       {isAr ? 'معيار توزيع الدرجات (اختياري)' : 'Grading Rubric (Optional)'}
                     </label>
-                    <RichTextEditor compact value={rubricHtml} onChange={setRubricHtml} minHeightClass="min-h-[60px]" />
+                    <RichTextEditor compact dir={chemDir} value={rubricHtml} onChange={setRubricHtml} minHeightClass="min-h-[60px]" />
                   </div>
                 )}
               </div>
@@ -2177,6 +2185,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       </div>
                       <RichTextEditor
                         compact
+                        dir={chemDir}
                         value={opt.textHtml}
                         onChange={(html) => {
                           const nextOpts = options.map((o, i) => (i === idx ? { ...o, textHtml: html } : o));
@@ -2199,7 +2208,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   {marks} {isAr ? 'درجة' : 'pts'} · {placement === 'below' ? (isAr ? 'أسفل النص' : 'Below') : placement === 'side_end' ? (isAr ? 'بجانب النص (يسار)' : 'Side End') : isAr ? 'بجانب النص (يمين)' : 'Side Start'}
                 </span>
               </div>
-              <div className="p-3.5 rounded-lg bg-white text-slate-900 border border-slate-200 shadow-xs text-sm">
+              <div dir={chemDir} className="p-3.5 rounded-lg bg-white text-slate-900 border border-slate-200 shadow-xs text-sm">
                 <div
                   className={
                     placement === 'below'
@@ -2208,22 +2217,22 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   }
                 >
                   <div className="flex-1 min-w-0 space-y-2">
-                    <SafeRichContent html={ensureChemRichHtml(stemHtml)} className="leading-relaxed" />
+                    <SafeRichContent html={ensureChemRichHtml(stemHtml)} dir={chemDir} className="leading-relaxed" />
                     {(questionType === 'mcq_single' || questionType === 'mcq_multi' || questionType === 'mcq_justify') && (
                       <div className="space-y-2 pt-1 text-xs">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                           {options.map((o, i) => (
                             <div key={o.id} className="flex items-start gap-1.5">
                               <span className="font-bold text-slate-600 shrink-0">
-                                ({['أ', 'ب', 'ج', 'د', 'هـ', 'و'][i] || i + 1})
+                                ({(chemLang === 'en' ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['أ', 'ب', 'ج', 'د', 'هـ', 'و'])[i] || i + 1})
                               </span>
-                              <SafeRichContent html={ensureChemRichHtml(o.textHtml)} />
+                              <SafeRichContent html={ensureChemRichHtml(o.textHtml)} dir={chemDir} />
                             </div>
                           ))}
                         </div>
                         {questionType === 'mcq_justify' && (
                           <div className="text-slate-600 flex items-center gap-2 pt-1">
-                            <span className="font-bold whitespace-nowrap">{isAr ? 'التعليل / التفسير:' : 'Justification:'}</span>
+                            <span className="font-bold whitespace-nowrap">{chemLang === 'ar' ? 'التعليل / التفسير:' : 'Justification:'}</span>
                             <span className="flex-1 border-b border-dotted border-slate-400 h-4" />
                           </div>
                         )}

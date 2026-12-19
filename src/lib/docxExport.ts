@@ -347,6 +347,21 @@ function deriveNextStateFromElement(el: HTMLElement, state: RichRunState): RichR
     if (c) next.color = c;
     const f = el.getAttribute('face');
     if (f) next.font = f.split(',')[0].trim();
+    const sAttr = el.getAttribute('size')?.trim();
+    if (sAttr) {
+      const legacyHalfPtMap: Record<string, number> = {
+        '1': 18,
+        '2': 21,
+        '3': 24,
+        '4': 28,
+        '5': 36,
+        '6': 48,
+        '7': 64,
+      };
+      if (legacyHalfPtMap[sAttr]) {
+        next.size = legacyHalfPtMap[sAttr];
+      }
+    }
   }
 
   const st = el.style;
@@ -362,8 +377,8 @@ function deriveNextStateFromElement(el: HTMLElement, state: RichRunState): RichR
     if (st.fontSize) {
       const ptM = st.fontSize.match(/^(\d+(?:\.\d+)?)pt$/i);
       const pxM = st.fontSize.match(/^(\d+(?:\.\d+)?)px$/i);
-      if (ptM) next.size = Math.max(14, Math.min(64, Math.round(Number(ptM[1]) * 2)));
-      else if (pxM) next.size = Math.max(14, Math.min(64, Math.round(Number(pxM[1]) * 1.5)));
+      if (ptM) next.size = Math.max(14, Math.min(72, Math.round(Number(ptM[1]) * 2)));
+      else if (pxM) next.size = Math.max(14, Math.min(72, Math.round(Number(pxM[1]) * 1.5)));
     }
     if (st.fontWeight) {
       const numW = Number(st.fontWeight);
@@ -2179,7 +2194,7 @@ export async function buildExamDocxDocument(
       : tpl.fontFamily === 'plus_jakarta'
       ? 'Calibri'
       : 'Arial';
-  const baseFontHalfPt = Math.max(18, Math.min(32, (tpl.fontSizePt || 11) * 2));
+  const baseFontHalfPt = Math.max(16, Math.min(44, Math.round((tpl.fontSizePt || 11) * 2)));
   const marginTwips = tpl.pageMarginMm === 'narrow' ? 454 : tpl.pageMarginMm === 'wide' ? 907 : 680;
   const isTwoColumns = tpl.layoutColumns === 2;
   const usablePageWidthPx = isTwoColumns ? 265 : 530;
@@ -2353,7 +2368,7 @@ export async function buildExamDocxDocument(
   if (tpl.showInstructions && tpl.instructionsHtml) {
     const instBlocks = htmlToDocxBlocks(tpl.instructionsHtml, {
       font: baseFont,
-      size: 19,
+      size: Math.max(16, baseFontHalfPt - 2),
       color: '1E293B',
       isRtl,
       softShadeHex,
@@ -2389,7 +2404,7 @@ export async function buildExamDocxDocument(
                         new TextRun({
                           text: isRtl ? 'تعليمات هامة للطالب:' : 'Examination Instructions:',
                           bold: true,
-                          size: 20,
+                          size: Math.max(18, baseFontHalfPt - 1),
                           font: baseFont,
                           color: '0F172A',
                         }),
@@ -2416,10 +2431,10 @@ export async function buildExamDocxDocument(
       .map((l) => l.trim())
       .filter(Boolean);
     const runs: TextRun[] = [
-      new TextRun({ text: stripTitle, bold: true, size: 20, font: baseFont, color: '0F172A' }),
+      new TextRun({ text: stripTitle, bold: true, size: Math.max(18, baseFontHalfPt - 1), font: baseFont, color: '0F172A' }),
     ];
     lines.forEach((line) => {
-      runs.push(new TextRun({ text: line, size: 19, font: 'Courier New', break: 1 }));
+      runs.push(new TextRun({ text: line, size: Math.max(16, baseFontHalfPt - 2), font: 'Courier New', break: 1 }));
     });
     headerAndIntroChildren.push(
       new Paragraph({
@@ -2489,7 +2504,7 @@ export async function buildExamDocxDocument(
               new TextRun({
                 text: sectionDividerStyle === 'band' ? `  ${secTitleText}  ` : secTitleText,
                 bold: true,
-                size: 22,
+                size: Math.min(48, baseFontHalfPt + 2),
                 font: baseFont,
                 color: sectionDividerStyle === 'band' ? 'FFFFFF' : '0F172A',
               }),
@@ -2893,7 +2908,7 @@ export async function buildExamDocxDocument(
                 text: isRtl
                   ? 'التعليل / التفسير: ........................................................................'
                   : 'Justification / Reason: ................................................................',
-                size: 19,
+                size: Math.max(16, baseFontHalfPt - 2),
                 font: baseFont,
                 color: '475569',
               }),
@@ -2962,7 +2977,7 @@ export async function buildExamDocxDocument(
                 text: isRtl
                   ? 'التعليل / التصويب: ........................................................................'
                   : 'Justification / Correction: ................................................................',
-                size: 19,
+                size: Math.max(16, baseFontHalfPt - 2),
                 font: baseFont,
                 color: '475569',
               }),
@@ -2983,7 +2998,7 @@ export async function buildExamDocxDocument(
           children: [
             new TextRun({
               text: '[ ............................................................................ ]',
-              size: 20,
+              size: Math.max(16, baseFontHalfPt - 1),
               font: baseFont,
             }),
           ],
@@ -3003,7 +3018,7 @@ export async function buildExamDocxDocument(
               text: isRtl
                 ? 'التصويب الصحيح: ................................................................'
                 : 'Correction: ................................................................',
-              size: 20,
+              size: Math.max(16, baseFontHalfPt - 1),
               font: baseFont,
             }),
           ],
@@ -3026,7 +3041,7 @@ export async function buildExamDocxDocument(
             children: [
               new TextRun({
                 text: '....................................................................................',
-                size: 20,
+                size: Math.max(16, baseFontHalfPt - 1),
                 color: '64748B',
               }),
             ],
@@ -3061,7 +3076,7 @@ export async function buildExamDocxDocument(
             alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
             indent: { start: 320 },
             spacing: { after: 50 },
-            children: [new TextRun({ text: lineText, size: 19, font: baseFont })],
+            children: [new TextRun({ text: lineText, size: Math.max(16, baseFontHalfPt - 2), font: baseFont })],
           })
         );
       });
@@ -3087,7 +3102,7 @@ export async function buildExamDocxDocument(
                 children: [
                   new Paragraph({
                     bidirectional: isRtl,
-                    children: [new TextRun({ text: leftText, size: 19, font: baseFont })],
+                    children: [new TextRun({ text: leftText, size: Math.max(16, baseFontHalfPt - 2), font: baseFont })],
                   }),
                 ],
               }),
@@ -3096,7 +3111,7 @@ export async function buildExamDocxDocument(
                 children: [
                   new Paragraph({
                     bidirectional: isRtl,
-                    children: [new TextRun({ text: rightText, size: 19, font: baseFont })],
+                    children: [new TextRun({ text: rightText, size: Math.max(16, baseFontHalfPt - 2), font: baseFont })],
                   }),
                 ],
               }),
@@ -3116,6 +3131,7 @@ export async function buildExamDocxDocument(
 
     // Matching Pairs Table
     if (q.type === 'matching' && q.matchingPairs && q.matchingPairs.length > 0) {
+      const subSz = Math.max(18, baseFontHalfPt - 1);
       const matchRows: TableRow[] = [
         new TableRow({
           cantSplit: true,
@@ -3131,7 +3147,7 @@ export async function buildExamDocxDocument(
                     new TextRun({
                       text: isRtl ? 'العمود (أ)' : 'Column A',
                       bold: true,
-                      size: 20,
+                      size: subSz,
                       font: baseFont,
                     }),
                   ],
@@ -3149,7 +3165,7 @@ export async function buildExamDocxDocument(
                     new TextRun({
                       text: isRtl ? 'العمود (ب)' : 'Column B',
                       bold: true,
-                      size: 20,
+                      size: subSz,
                       font: baseFont,
                     }),
                   ],
@@ -3172,10 +3188,10 @@ export async function buildExamDocxDocument(
                         new TextRun({
                           text: `${pIdx + 1}. `,
                           bold: true,
-                          size: 20,
+                          size: subSz,
                           font: baseFont,
                         }),
-                        ...htmlToDocxTextRuns(pair.promptHtml, { size: 20, font: baseFont }),
+                        ...htmlToDocxTextRuns(pair.promptHtml, { size: subSz, font: baseFont }),
                       ],
                     }),
                   ],
@@ -3189,10 +3205,10 @@ export async function buildExamDocxDocument(
                         new TextRun({
                           text: `(${getOptionLabel(pIdx, exam.language)}) `,
                           bold: true,
-                          size: 20,
+                          size: subSz,
                           font: baseFont,
                         }),
-                        ...htmlToDocxTextRuns(pair.matchHtml, { size: 20, font: baseFont }),
+                        ...htmlToDocxTextRuns(pair.matchHtml, { size: subSz, font: baseFont }),
                       ],
                     }),
                   ],
@@ -3223,7 +3239,7 @@ export async function buildExamDocxDocument(
           children: [
             new TextRun({
               text: q.orderingItems.map((item) => `[ ${item} ]`).join('   —   '),
-              size: 20,
+              size: Math.max(18, baseFontHalfPt - 1),
               font: baseFont,
             }),
           ],
@@ -3244,7 +3260,7 @@ export async function buildExamDocxDocument(
               text: q.classificationItems
                 .map((ci) => `[ ${htmlToReadableText(ci.itemHtml)} ]`)
                 .join('   '),
-              size: 20,
+              size: Math.max(18, baseFontHalfPt - 1),
               font: baseFont,
             }),
           ],
@@ -3270,7 +3286,7 @@ export async function buildExamDocxDocument(
                         new Paragraph({
                           bidirectional: isRtl,
                           alignment: AlignmentType.CENTER,
-                          children: [new TextRun({ text: cat, bold: true, size: 20, font: baseFont })],
+                          children: [new TextRun({ text: cat, bold: true, size: Math.max(18, baseFontHalfPt - 1), font: baseFont })],
                         }),
                         new Paragraph({ text: '' }),
                         new Paragraph({ text: '' }),
@@ -3311,7 +3327,7 @@ export async function buildExamDocxDocument(
                 ? [
                     new TextRun({
                       text: `  [${sq.marks}]`,
-                      size: 18,
+                      size: Math.max(16, baseFontHalfPt - 3),
                       font: baseFont,
                       color: '475569',
                     }),
@@ -3358,7 +3374,7 @@ export async function buildExamDocxDocument(
                   text: isRtl
                     ? 'التعليل / التفسير: ..................................................................'
                     : 'Justification / Reason: ............................................................',
-                  size: 18,
+                  size: Math.max(16, baseFontHalfPt - 3),
                   font: baseFont,
                   color: '475569',
                 }),
@@ -3395,7 +3411,7 @@ export async function buildExamDocxDocument(
                     text: isRtl
                       ? 'التعليل / التصويب: ..................................................................'
                       : 'Justification / Correction: .......................................................',
-                    size: 18,
+                    size: Math.max(16, baseFontHalfPt - 3),
                     font: baseFont,
                     color: '475569',
                   }),
@@ -3416,7 +3432,7 @@ export async function buildExamDocxDocument(
                 new TextRun({
                   text: `( ${sq.wordBankWords.join('   |   ')} )`,
                   bold: true,
-                  size: 19,
+                  size: Math.max(17, baseFontHalfPt - 2),
                   font: baseFont,
                 }),
               ],
@@ -3425,6 +3441,7 @@ export async function buildExamDocxDocument(
         }
 
         if (sq.type === 'matching' && sq.matchingPairs && sq.matchingPairs.length > 0) {
+          const sqSubSz = Math.max(17, baseFontHalfPt - 2);
           questionsChildren.push(
             new Table({
               width: { size: 92, type: WidthType.PERCENTAGE },
@@ -3440,7 +3457,7 @@ export async function buildExamDocxDocument(
                       children: [
                         new Paragraph({
                           bidirectional: isRtl,
-                          children: [new TextRun({ text: isRtl ? 'العمود (أ)' : 'Column A', bold: true, size: 19, font: baseFont })],
+                          children: [new TextRun({ text: isRtl ? 'العمود (أ)' : 'Column A', bold: true, size: sqSubSz, font: baseFont })],
                         }),
                       ],
                     }),
@@ -3450,7 +3467,7 @@ export async function buildExamDocxDocument(
                       children: [
                         new Paragraph({
                           bidirectional: isRtl,
-                          children: [new TextRun({ text: isRtl ? 'العمود (ب)' : 'Column B', bold: true, size: 19, font: baseFont })],
+                          children: [new TextRun({ text: isRtl ? 'العمود (ب)' : 'Column B', bold: true, size: sqSubSz, font: baseFont })],
                         }),
                       ],
                     }),
@@ -3467,8 +3484,8 @@ export async function buildExamDocxDocument(
                             new Paragraph({
                               bidirectional: isRtl,
                               children: [
-                                new TextRun({ text: `${mIdx + 1}. `, bold: true, size: 19, font: baseFont }),
-                                ...htmlToDocxTextRuns(mp.promptHtml, { size: 19, font: baseFont }),
+                                new TextRun({ text: `${mIdx + 1}. `, bold: true, size: sqSubSz, font: baseFont }),
+                                ...htmlToDocxTextRuns(mp.promptHtml, { size: sqSubSz, font: baseFont }),
                               ],
                             }),
                           ],
@@ -3479,8 +3496,8 @@ export async function buildExamDocxDocument(
                             new Paragraph({
                               bidirectional: isRtl,
                               children: [
-                                new TextRun({ text: `(${getOptionLabel(mIdx, exam.language)}) `, bold: true, size: 19, font: baseFont }),
-                                ...htmlToDocxTextRuns(mp.matchHtml, { size: 19, font: baseFont }),
+                                new TextRun({ text: `(${getOptionLabel(mIdx, exam.language)}) `, bold: true, size: sqSubSz, font: baseFont }),
+                                ...htmlToDocxTextRuns(mp.matchHtml, { size: sqSubSz, font: baseFont }),
                               ],
                             }),
                           ],
@@ -3503,7 +3520,7 @@ export async function buildExamDocxDocument(
               children: [
                 new TextRun({
                   text: sq.orderingItems.map((it) => `[ ${it} ]`).join('   —   '),
-                  size: 19,
+                  size: Math.max(17, baseFontHalfPt - 2),
                   font: baseFont,
                 }),
               ],
@@ -3766,7 +3783,7 @@ export async function buildExamDocxDocument(
           new TextRun({
             text: closingText,
             bold: true,
-            size: 20,
+            size: Math.max(18, baseFontHalfPt - 1),
             font: baseFont,
             color: '1E293B',
           }),
@@ -3892,6 +3909,8 @@ export async function buildExamDocxDocument(
       );
     }
 
+    const akHeadSz = Math.max(18, baseFontHalfPt - 1);
+    const akBodySz = Math.max(16, baseFontHalfPt - 2);
     const akRows: TableRow[] = [
       new TableRow({
         cantSplit: true,
@@ -3904,7 +3923,7 @@ export async function buildExamDocxDocument(
               new Paragraph({
                 bidirectional: isRtl,
                 alignment: AlignmentType.CENTER,
-                children: [new TextRun({ text: isRtl ? 'س' : 'Q#', bold: true, size: 20, font: baseFont })],
+                children: [new TextRun({ text: isRtl ? 'س' : 'Q#', bold: true, size: akHeadSz, font: baseFont })],
               }),
             ],
           }),
@@ -3916,7 +3935,7 @@ export async function buildExamDocxDocument(
               new Paragraph({
                 bidirectional: isRtl,
                 alignment: AlignmentType.CENTER,
-                children: [new TextRun({ text: isRtl ? 'الرمز' : 'Key', bold: true, size: 20, font: baseFont })],
+                children: [new TextRun({ text: isRtl ? 'الرمز' : 'Key', bold: true, size: akHeadSz, font: baseFont })],
               }),
             ],
           }),
@@ -3931,7 +3950,7 @@ export async function buildExamDocxDocument(
                   new TextRun({
                     text: isRtl ? 'الإجابة النموذجية ومعيار التصحيح' : 'Model Answer & Rubric',
                     bold: true,
-                    size: 20,
+                    size: akHeadSz,
                     font: baseFont,
                   }),
                 ],
@@ -3946,7 +3965,7 @@ export async function buildExamDocxDocument(
               new Paragraph({
                 bidirectional: isRtl,
                 alignment: AlignmentType.CENTER,
-                children: [new TextRun({ text: isRtl ? 'الدرجة' : 'Marks', bold: true, size: 20, font: baseFont })],
+                children: [new TextRun({ text: isRtl ? 'الدرجة' : 'Marks', bold: true, size: akHeadSz, font: baseFont })],
               }),
             ],
           }),
@@ -3956,7 +3975,7 @@ export async function buildExamDocxDocument(
 
     akItems.forEach((ak) => {
       const answerBlocks = htmlToDocxBlocks(ak.modelAnswerHtml, {
-        size: 19,
+        size: akBodySz,
         font: baseFont,
         isRtl,
         softShadeHex,
@@ -3965,7 +3984,7 @@ export async function buildExamDocxDocument(
       const answerCellChildren: Array<Paragraph | Table> =
         answerBlocks.length > 0
           ? answerBlocks
-          : [new Paragraph({ bidirectional: isRtl, children: [new TextRun({ text: '—', size: 19, font: baseFont })] })];
+          : [new Paragraph({ bidirectional: isRtl, children: [new TextRun({ text: '—', size: akBodySz, font: baseFont })] })];
 
       if (ak.rubricHtml) {
         const rubricText = htmlToReadableText(ak.rubricHtml);
@@ -3978,7 +3997,7 @@ export async function buildExamDocxDocument(
                 new TextRun({
                   text: `${isRtl ? 'معيار التصحيح: ' : 'Rubric: '}${rubricText}`,
                   italics: true,
-                  size: 18,
+                  size: Math.max(16, akBodySz - 1),
                   font: baseFont,
                   color: '475569',
                 }),
@@ -3999,7 +4018,7 @@ export async function buildExamDocxDocument(
                   text: `${sa.subNumber}: ${sa.correctLabel ? `[${sa.correctLabel}] ` : ''}${htmlToReadableText(
                     sa.modelAnswerHtml
                   )}`,
-                  size: 18,
+                  size: Math.max(16, akBodySz - 1),
                   font: baseFont,
                 }),
               ],
@@ -4022,7 +4041,7 @@ export async function buildExamDocxDocument(
                     new TextRun({
                       text: `${isRtl ? 'س' : 'Q'}${ak.questionNumber}`,
                       bold: true,
-                      size: 19,
+                      size: akBodySz,
                       font: baseFont,
                     }),
                   ],
@@ -4039,7 +4058,7 @@ export async function buildExamDocxDocument(
                     new TextRun({
                       text: ak.correctLabel || '—',
                       bold: true,
-                      size: 19,
+                      size: akBodySz,
                       font: baseFont,
                       color: '1D4ED8',
                     }),
@@ -4055,7 +4074,7 @@ export async function buildExamDocxDocument(
                   bidirectional: isRtl,
                   alignment: AlignmentType.CENTER,
                   children: [
-                    new TextRun({ text: `${ak.marks}`, bold: true, size: 19, font: baseFont }),
+                    new TextRun({ text: `${ak.marks}`, bold: true, size: akBodySz, font: baseFont }),
                   ],
                 }),
               ],

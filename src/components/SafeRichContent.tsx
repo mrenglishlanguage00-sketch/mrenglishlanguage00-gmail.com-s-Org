@@ -185,13 +185,13 @@ function renderDomNode(node: ChildNode, key: string): React.ReactNode {
     const sizeAttr = el.getAttribute('size');
     if (sizeAttr) {
       const legacySizeMap: Record<string, string> = {
-        '1': '10px',
-        '2': '13px',
-        '3': '16px',
-        '4': '18px',
-        '5': '22px',
-        '6': '26px',
-        '7': '32px',
+        '1': '9pt',
+        '2': '10.5pt',
+        '3': '12pt',
+        '4': '14pt',
+        '5': '18pt',
+        '6': '24pt',
+        '7': '32pt',
       };
       if (legacySizeMap[sizeAttr.trim()]) {
         style.fontSize = legacySizeMap[sizeAttr.trim()];
@@ -244,21 +244,31 @@ function trimTrailingEmptyHtml(raw: string): string {
 export function SafeRichContent({
   html,
   className = '',
+  dir,
 }: {
   html: string;
   className?: string;
+  dir?: 'rtl' | 'ltr';
 }) {
   if (!html) return null;
   const cleanedHtml = trimTrailingEmptyHtml(html);
   if (!cleanedHtml) return null;
 
   if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
-    return <div className={`rich-content ${className}`}>{cleanedHtml.replace(/<[^>]+>/g, ' ')}</div>;
+    return (
+      <div dir={dir} className={`rich-content ${className}`}>
+        {cleanedHtml.replace(/<[^>]+>/g, ' ')}
+      </div>
+    );
   }
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(cleanedHtml, 'text/html');
   const nodes = Array.from(doc.body.childNodes).map((node, idx) => renderDomNode(node, `n-${idx}`));
 
-  return <div className={`rich-content leading-relaxed ${className}`}>{nodes}</div>;
+  return (
+    <div dir={dir} className={`rich-content leading-relaxed ${className}`}>
+      {nodes}
+    </div>
+  );
 }

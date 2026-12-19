@@ -533,10 +533,14 @@ export function PlaneGeometryStudioPage({
   const [qMarks, setQMarks] = useState<number>(4);
   const [qDifficulty, setQDifficulty] = useState<DifficultyLevel>('medium');
   const [stemHtml, setStemHtml] = useState<string>(
-    '<p>في الشكل المقابل: أوجد قيمة المجهول موضحاً خطوات الحل الهندسي كاملة.</p>'
+    language === 'en'
+      ? '<p>In the opposite figure: Find the unknown value showing full geometric proof steps.</p>'
+      : '<p>في الشكل المقابل: أوجد قيمة المجهول موضحاً خطوات الحل الهندسي كاملة.</p>'
   );
   const [modelAnswerHtml, setModelAnswerHtml] = useState<string>(
-    '<p>بتطبيق القاعدة الهندسية المناسبة على المعطيات المبينة بالرسم.</p>'
+    language === 'en'
+      ? '<p>By applying the appropriate geometric theorem using the given diagram measurements.</p>'
+      : '<p>بتطبيق القاعدة الهندسية المناسبة على المعطيات المبينة بالرسم.</p>'
   );
   const [rubricHtml, setRubricHtml] = useState<string>('');
   const [answerLines, setAnswerLines] = useState<number>(4);
@@ -546,12 +550,21 @@ export function PlaneGeometryStudioPage({
   );
   const [forceNewPageBefore, setForceNewPageBefore] = useState<boolean>(false);
   const [isolateOnOwnPage, setIsolateOnOwnPage] = useState<boolean>(false);
-  const [mcqOptions, setMcqOptions] = useState<QuestionOption[]>([
-    { id: 'opt_1', textHtml: '١٠ سم', isCorrect: false },
-    { id: 'opt_2', textHtml: '١٢ سم', isCorrect: false },
-    { id: 'opt_3', textHtml: '١٤ سم', isCorrect: false },
-    { id: 'opt_4', textHtml: '٨ سم', isCorrect: false },
-  ]);
+  const [mcqOptions, setMcqOptions] = useState<QuestionOption[]>(
+    language === 'en'
+      ? [
+          { id: 'opt_1', textHtml: '10 cm', isCorrect: false },
+          { id: 'opt_2', textHtml: '12 cm', isCorrect: false },
+          { id: 'opt_3', textHtml: '14 cm', isCorrect: false },
+          { id: 'opt_4', textHtml: '8 cm', isCorrect: false },
+        ]
+      : [
+          { id: 'opt_1', textHtml: '١٠ سم', isCorrect: false },
+          { id: 'opt_2', textHtml: '١٢ سم', isCorrect: false },
+          { id: 'opt_3', textHtml: '١٤ سم', isCorrect: false },
+          { id: 'opt_4', textHtml: '٨ سم', isCorrect: false },
+        ]
+  );
   const [trueFalseAnswer, setTrueFalseAnswer] = useState<boolean>(true);
   const [subQuestions, setSubQuestions] = useState<SubQuestion[]>([]);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -560,6 +573,13 @@ export function PlaneGeometryStudioPage({
     () => exams.find((e) => e.id === targetExamId) || null,
     [exams, targetExamId]
   );
+  const selectedBank = useMemo(
+    () => localBanks.find((b) => b.id === targetBankId) || null,
+    [localBanks, targetBankId]
+  );
+  const geoLang: 'ar' | 'en' =
+    (targetDestination === 'exam' ? selectedExam?.language : selectedBank?.language) || language;
+  const geoDir: 'rtl' | 'ltr' = geoLang === 'en' ? 'ltr' : 'rtl';
 
   useEffect(() => {
     if (selectedExam) {
@@ -1643,7 +1663,8 @@ export function PlaneGeometryStudioPage({
   const syncGeoMcqModelAnswer = (nextOpts: QuestionOption[], typeVal: QuestionType) => {
     if (!autoSyncMcqAnswer) return;
     if (!['mcq_single', 'mcq_multi', 'mcq_justify', 'assertion_reason'].includes(typeVal)) return;
-    const letters = isRtl ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+    const isArAnswer = geoLang === 'ar';
+    const letters = isArAnswer ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
     const picked = nextOpts
       .map((o, idx) => ({ o, idx }))
       .filter((x) => x.o.isCorrect)
@@ -1653,7 +1674,7 @@ export function PlaneGeometryStudioPage({
       });
     if (picked.length > 0) {
       setModelAnswerHtml(
-        isRtl
+        isArAnswer
           ? `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
           : `<p>Correct answer: ${picked.join(', ')}</p>`
       );
@@ -1702,10 +1723,12 @@ export function PlaneGeometryStudioPage({
         marks: Number(qMarks) || 1,
         difficulty: qDifficulty,
         bloomLevel: 'apply',
-        subject: (targetDestination === 'exam' ? selectedExam?.subject : undefined) || 'الرياضيات والهندسة',
-        gradeLevel: (targetDestination === 'exam' ? selectedExam?.gradeLevel : undefined) || '',
-        language: (targetDestination === 'exam' ? selectedExam?.language : undefined) || language,
-        tags: ['هندسة مستوية', shapeTitle.trim()].filter(Boolean),
+        subject:
+          (targetDestination === 'exam' ? selectedExam?.subject : selectedBank?.subject) ||
+          (geoLang === 'en' ? 'Plane Geometry' : 'الرياضيات والهندسة'),
+        gradeLevel: (targetDestination === 'exam' ? selectedExam?.gradeLevel : selectedBank?.gradeLevel) || '',
+        language: geoLang,
+        tags: [geoLang === 'en' ? 'Plane Geometry' : 'هندسة مستوية', shapeTitle.trim()].filter(Boolean),
         options: hasChoices ? mcqOptions : undefined,
         correctBoolean: qType === 'true_false' ? trueFalseAnswer : undefined,
         subQuestions: subQuestions.length > 0 ? subQuestions : undefined,
@@ -5556,7 +5579,7 @@ export function PlaneGeometryStudioPage({
                 {targetDestination === 'exam' && selectedExam && (
                   <div>
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                      القسم داخل الامتحان
+                      {isRtl ? 'القسم داخل الامتحان' : 'Exam Section'}
                     </label>
                     <select
                       value={targetSectionId}
@@ -5576,27 +5599,31 @@ export function PlaneGeometryStudioPage({
               {/* Expanded Question Types, Marks, Difficulty */}
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">نوع السؤال</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                    {isRtl ? 'نوع السؤال' : 'Question Type'}
+                  </label>
                   <select
                     value={qType}
                     onChange={(e) => setQType(e.target.value as QuestionType)}
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
                   >
-                    <option value="mathematics">مسألة / برهان هندسي</option>
-                    <option value="mcq_single">اختر من متعدد (مفرد)</option>
-                    <option value="mcq_justify">اختر من متعدد مع التعليل / التفسير</option>
-                    <option value="mcq_multi">اختر من متعدد (متعدد)</option>
-                    <option value="true_false">صح أو خطأ</option>
-                    <option value="fill_blank">أكمل الفراغ</option>
-                    <option value="short_essay">مقالي قصير</option>
-                    <option value="long_essay">برهان مطوّل</option>
-                    <option value="diagram_label">تحديد بيانات على الرسم</option>
-                    <option value="comparison">قارن بين قياسين</option>
-                    <option value="assertion_reason">السبب والنتيجة (التعليل)</option>
+                    <option value="mathematics">{isRtl ? 'مسألة / برهان هندسي' : 'Geometry Problem / Proof'}</option>
+                    <option value="mcq_single">{isRtl ? 'اختر من متعدد (مفرد)' : 'Multiple Choice (Single)'}</option>
+                    <option value="mcq_justify">{isRtl ? 'اختر من متعدد مع التعليل / التفسير' : 'MCQ with Justification'}</option>
+                    <option value="mcq_multi">{isRtl ? 'اختر من متعدد (متعدد)' : 'Multiple Choice (Multi)'}</option>
+                    <option value="true_false">{isRtl ? 'صح أو خطأ' : 'True / False'}</option>
+                    <option value="fill_blank">{isRtl ? 'أكمل الفراغ' : 'Fill in Blank'}</option>
+                    <option value="short_essay">{isRtl ? 'مقالي قصير' : 'Short Answer'}</option>
+                    <option value="long_essay">{isRtl ? 'برهان مطوّل' : 'Long Proof'}</option>
+                    <option value="diagram_label">{isRtl ? 'تحديد بيانات على الرسم' : 'Diagram Labeling'}</option>
+                    <option value="comparison">{isRtl ? 'قارن بين قياسين' : 'Comparison'}</option>
+                    <option value="assertion_reason">{isRtl ? 'السبب والنتيجة (التعليل)' : 'Assertion & Reason'}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">الدرجة</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                    {isRtl ? 'الدرجة' : 'Marks'}
+                  </label>
                   <input
                     type="number"
                     min={0.5}
@@ -5607,15 +5634,17 @@ export function PlaneGeometryStudioPage({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">الصعوبة</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                    {isRtl ? 'الصعوبة' : 'Difficulty'}
+                  </label>
                   <select
                     value={qDifficulty}
                     onChange={(e) => setQDifficulty(e.target.value as DifficultyLevel)}
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
                   >
-                    <option value="easy">سهل</option>
-                    <option value="medium">متوسط</option>
-                    <option value="hard">صعب / تفكير عليا</option>
+                    <option value="easy">{isRtl ? 'سهل' : 'Easy'}</option>
+                    <option value="medium">{isRtl ? 'متوسط' : 'Medium'}</option>
+                    <option value="hard">{isRtl ? 'صعب / تفكير عليا' : 'Hard / Higher-Order'}</option>
                   </select>
                 </div>
               </div>
@@ -5624,7 +5653,7 @@ export function PlaneGeometryStudioPage({
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                    {isRtl ? 'نص السؤال (يدعم الخطوط، الألوان، التسطير، الأس والمنخفض)' : 'Question Stem'}
+                    {isRtl ? 'نص السؤال (يدعم الخطوط، الألوان، التسطير، الأس والمنخفض)' : 'Question Stem (Rich Text & Formulas)'}
                   </label>
                   <button
                     type="button"
@@ -5637,12 +5666,20 @@ export function PlaneGeometryStudioPage({
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {[
-                    { label: 'أوجد طول...', html: '<p>في الشكل المقابل: أوجد طول الضلع المجهول موضحاً خطوات الحل.</p>' },
-                    { label: 'أوجد قياس زاوية...', html: '<p>في الشكل المقابل: أوجد ق (&ang;...) مع ذكر السبب الهندسي.</p>' },
-                    { label: 'مساحة المظلل...', html: '<p>احسب مساحة المنطقة المظللة في الشكل المقابل (بدلالة ط أو &approx; ٣,١٤).</p>' },
-                    { label: 'برهان تطابق/تشابه...', html: '<p>في الشكل المقابل: أثبت أن &triangle; أ ب جـ &cong; &triangle; ... ثم أوجد المطلوب.</p>' },
-                  ].map((starter) => (
+                  {(geoLang === 'en'
+                    ? [
+                        { label: 'Find length...', html: '<p>In the opposite figure: Find the length of the unknown side showing full steps.</p>' },
+                        { label: 'Find angle...', html: '<p>In the opposite figure: Find m(&ang;...) stating your geometric reason.</p>' },
+                        { label: 'Shaded area...', html: '<p>Calculate the area of the shaded region in the opposite figure (in terms of &pi; or &approx; 3.14).</p>' },
+                        { label: 'Congruence / Similarity proof...', html: '<p>In the opposite figure: Prove that &triangle;ABC &cong; &triangle;..., then find the required measure.</p>' },
+                      ]
+                    : [
+                        { label: 'أوجد طول...', html: '<p>في الشكل المقابل: أوجد طول الضلع المجهول موضحاً خطوات الحل.</p>' },
+                        { label: 'أوجد قياس زاوية...', html: '<p>في الشكل المقابل: أوجد ق (&ang;...) مع ذكر السبب الهندسي.</p>' },
+                        { label: 'مساحة المظلل...', html: '<p>احسب مساحة المنطقة المظللة في الشكل المقابل (بدلالة ط أو &approx; ٣,١٤).</p>' },
+                        { label: 'برهان تطابق/تشابه...', html: '<p>في الشكل المقابل: أثبت أن &triangle; أ ب جـ &cong; &triangle; ... ثم أوجد المطلوب.</p>' },
+                      ]
+                  ).map((starter) => (
                     <button
                       key={starter.label}
                       type="button"
@@ -5656,7 +5693,8 @@ export function PlaneGeometryStudioPage({
                 <RichTextEditor
                   value={stemHtml}
                   onChange={setStemHtml}
-                  placeholder="اكتب معطيات المسألة والمطلوب إثباته أو حسابه..."
+                  dir={geoDir}
+                  placeholder={geoLang === 'en' ? 'Write the givens and what is required to prove or calculate...' : 'اكتب معطيات المسألة والمطلوب إثباته أو حسابه...'}
                   minHeightClass="min-h-[96px]"
                 />
               </div>
@@ -5667,8 +5705,12 @@ export function PlaneGeometryStudioPage({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                       {qType === 'mcq_justify'
-                        ? 'الاختيارات (حدّد الإجابة الصحيحة — ويظهر للطالب سطر للتعليل):'
-                        : 'الاختيارات (حدّد الإجابة الصحيحة يدوياً):'}
+                        ? isRtl
+                          ? 'الاختيارات (حدّد الإجابة الصحيحة — ويظهر للطالب سطر للتعليل):'
+                          : 'Answer Choices (mark correct — prints a justification line):'
+                        : isRtl
+                        ? 'الاختيارات (حدّد الإجابة الصحيحة يدوياً):'
+                        : 'Answer Choices (mark correct choice):'}
                     </span>
                     <button
                       type="button"
@@ -5677,7 +5719,7 @@ export function PlaneGeometryStudioPage({
                       }
                       className="text-[11px] font-bold text-blue-700 dark:text-blue-400"
                     >
-                      + إضافة اختيار
+                      {isRtl ? '+ إضافة اختيار' : '+ Add Choice'}
                     </button>
                   </div>
                   {mcqOptions.map((opt, idx) => (
@@ -5702,13 +5744,14 @@ export function PlaneGeometryStudioPage({
                       <div className="flex-1 min-w-0">
                         <RichTextEditor
                           compact
+                          dir={geoDir}
                           value={opt.textHtml}
                           onChange={(html) => {
                             const nextOpts = mcqOptions.map((o, i) => (i === idx ? { ...o, textHtml: html } : o));
                             setMcqOptions(nextOpts);
                             if (opt.isCorrect) syncGeoMcqModelAnswer(nextOpts, qType);
                           }}
-                          placeholder={`الاختيار ${idx + 1}...`}
+                          placeholder={geoLang === 'en' ? `Option ${idx + 1}...` : `الاختيار ${idx + 1}...`}
                           minHeightClass="min-h-[42px]"
                         />
                       </div>
@@ -5731,11 +5774,11 @@ export function PlaneGeometryStudioPage({
                 <div className="flex items-center gap-4 text-xs font-bold">
                   <label className="flex items-center gap-1.5">
                     <input type="radio" checked={trueFalseAnswer} onChange={() => setTrueFalseAnswer(true)} />
-                    العبارة صحيحة
+                    {isRtl ? 'العبارة صحيحة' : 'True'}
                   </label>
                   <label className="flex items-center gap-1.5">
                     <input type="radio" checked={!trueFalseAnswer} onChange={() => setTrueFalseAnswer(false)} />
-                    العبارة خاطئة
+                    {isRtl ? 'العبارة خاطئة' : 'False'}
                   </label>
                 </div>
               )}
@@ -5745,7 +5788,7 @@ export function PlaneGeometryStudioPage({
                 <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3 bg-slate-50/60 dark:bg-slate-800/40">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      مطالب فرعية على نفس الشكل (أولاً، ثانياً...)
+                      {isRtl ? 'مطالب فرعية على نفس الشكل (أولاً، ثانياً...)' : 'Sub-Questions on Same Figure (a, b...)'}
                     </span>
                     <button
                       type="button"
@@ -5753,13 +5796,15 @@ export function PlaneGeometryStudioPage({
                       className="text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      إضافة مطلوب
+                      {isRtl ? 'إضافة مطلوب' : 'Add Sub-Question'}
                     </button>
                   </div>
                   {subQuestions.map((sq, idx) => (
                     <div key={sq.id} className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-slate-500">المطلوب ({idx + 1})</span>
+                        <span className="text-[11px] font-bold text-slate-500">
+                          {isRtl ? `المطلوب (${idx + 1})` : `Part (${idx + 1})`}
+                        </span>
                         <div className="flex items-center gap-2">
                           <input
                             type="number"
@@ -5780,23 +5825,25 @@ export function PlaneGeometryStudioPage({
                             onClick={() => setSubQuestions((prev) => prev.filter((_, i) => i !== idx))}
                             className="text-red-600 text-[11px] font-bold"
                           >
-                            حذف
+                            {isRtl ? 'حذف' : 'Delete'}
                           </button>
                         </div>
                       </div>
                       <RichTextEditor
                         compact
+                        dir={geoDir}
                         value={sq.stemHtml}
                         onChange={(html) =>
                           setSubQuestions((prev) =>
                             prev.map((item, i) => (i === idx ? { ...item, stemHtml: html } : item))
                           )
                         }
-                        placeholder="مثال: أثبت أن المثلث أ ب جـ يطابق المثلث..."
+                        placeholder={geoLang === 'en' ? 'e.g., Prove that triangle ABC is congruent to...' : 'مثال: أثبت أن المثلث أ ب جـ يطابق المثلث...'}
                         minHeightClass="min-h-[44px]"
                       />
                       <RichTextEditor
                         compact
+                        dir={geoDir}
                         value={sq.modelAnswerHtml}
                         onChange={(html) =>
                           setSubQuestions((prev) =>
@@ -5805,7 +5852,7 @@ export function PlaneGeometryStudioPage({
                             )
                           )
                         }
-                        placeholder="الإجابة النموذجية لهذا المطلوب..."
+                        placeholder={geoLang === 'en' ? 'Model answer for this part...' : 'الإجابة النموذجية لهذا المطلوب...'}
                         minHeightClass="min-h-[44px]"
                       />
                     </div>
@@ -5818,24 +5865,25 @@ export function PlaneGeometryStudioPage({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                      نموذج الإجابة الإلزامي (يُحفظ في مفتاح التصحيح)
+                      {isRtl ? 'نموذج الإجابة الإلزامي (يُحفظ في مفتاح التصحيح)' : 'Mandatory Model Answer (Saved to Answer Key)'}
                     </label>
                     <button
                       type="button"
                       onClick={() =>
                         setModelAnswerHtml((prev) =>
-                          `${prev ? `${prev}` : ''}<p><strong>التحليل الهندسي:</strong> ${isRtl ? geoAnalysis.summaryAr : geoAnalysis.summaryEn}</p>`
+                          `${prev ? `${prev}` : ''}<p><strong>${geoLang === 'en' ? 'Geometric Analysis:' : 'التحليل الهندسي:'}</strong> ${geoLang === 'en' ? geoAnalysis.summaryEn : geoAnalysis.summaryAr}</p>`
                         )
                       }
                       className="px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-[10px] font-bold text-blue-700 dark:text-blue-300"
                     >
-                      + إدراج القياسات التلقائية للرسم
+                      {isRtl ? '+ إدراج القياسات التلقائية للرسم' : '+ Insert Auto Figure Measurements'}
                     </button>
                   </div>
                   <RichTextEditor
                     value={modelAnswerHtml}
                     onChange={setModelAnswerHtml}
-                    placeholder="اكتب نموذج الإجابة وخطوات الحل كاملة..."
+                    dir={geoDir}
+                    placeholder={geoLang === 'en' ? 'Write complete model answer and solution steps...' : 'اكتب نموذج الإجابة وخطوات الحل كاملة...'}
                     minHeightClass="min-h-[82px]"
                   />
                 </div>
@@ -5843,13 +5891,20 @@ export function PlaneGeometryStudioPage({
                   {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
                     <div>
                       <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                        {qType === 'mcq_justify' ? 'توزيع الدرجات (الاختيار + التعليل)' : 'توزيع الدرجات (اختياري)'}
+                        {qType === 'mcq_justify'
+                          ? isRtl ? 'توزيع الدرجات (الاختيار + التعليل)' : 'Score Split (Choice + Reason)'
+                          : isRtl ? 'توزيع الدرجات (اختياري)' : 'Rubric (Optional)'}
                       </label>
                       <input
                         type="text"
+                        dir={geoDir}
                         value={stripSimpleHtml(rubricHtml)}
                         onChange={(e) => setRubricHtml(e.target.value)}
-                        placeholder={qType === 'mcq_justify' ? 'درجة للاختيار + درجتان للتعليل' : 'درجة للعمل + درجتان للبرهان'}
+                        placeholder={
+                          qType === 'mcq_justify'
+                            ? geoLang === 'en' ? '1pt choice + 2pt reason' : 'درجة للاختيار + درجتان للتعليل'
+                            : geoLang === 'en' ? '1pt construction + 2pt proof' : 'درجة للعمل + درجتان للبرهان'
+                        }
                         className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
                       />
                     </div>
@@ -5858,7 +5913,7 @@ export function PlaneGeometryStudioPage({
                     <>
                       <div>
                         <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                          أسطر حل الطالب
+                          {isRtl ? 'أسطر حل الطالب' : 'Answer Lines'}
                         </label>
                         <input
                           type="number"
@@ -5871,7 +5926,7 @@ export function PlaneGeometryStudioPage({
                       </div>
                       <div>
                         <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                          صندوق رسم (مم)
+                          {isRtl ? 'صندوق رسم (مم)' : 'Drawing Box (mm)'}
                         </label>
                         <input
                           type="number"
@@ -5889,16 +5944,16 @@ export function PlaneGeometryStudioPage({
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
-                    موضع الشكل بالنسبة للسؤال في الورقة A4 وWord
+                    {isRtl ? 'موضع الشكل بالنسبة للسؤال في الورقة A4 وWord' : 'Figure Placement on A4 & Word'}
                   </label>
                   <select
                     value={geometryPlacement}
                     onChange={(e) => setGeometryPlacement(e.target.value as GeometryPlacement)}
                     className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"
                   >
-                    <option value="below">أسفل نص السؤال (قياسي)</option>
-                    <option value="side_end">بجانب السؤال — نهاية السطر (النص يميناً والشكل يساراً)</option>
-                    <option value="side_start">بجانب السؤال — بداية السطر</option>
+                    <option value="below">{isRtl ? 'أسفل نص السؤال (قياسي)' : 'Below Stem (Standard)'}</option>
+                    <option value="side_end">{isRtl ? 'بجانب السؤال — نهاية السطر (النص يميناً والشكل يساراً)' : 'Beside Stem — Line End'}</option>
+                    <option value="side_start">{isRtl ? 'بجانب السؤال — بداية السطر' : 'Beside Stem — Line Start'}</option>
                   </select>
                 </div>
 
@@ -5909,7 +5964,7 @@ export function PlaneGeometryStudioPage({
                       checked={forceNewPageBefore}
                       onChange={(e) => setForceNewPageBefore(e.target.checked)}
                     />
-                    بدء صفحة جديدة قبل هذا السؤال
+                    {isRtl ? 'بدء صفحة جديدة قبل هذا السؤال' : 'Start new page before this question'}
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
                     <input
@@ -5917,7 +5972,7 @@ export function PlaneGeometryStudioPage({
                       checked={isolateOnOwnPage}
                       onChange={(e) => setIsolateOnOwnPage(e.target.checked)}
                     />
-                    وضع السؤال بمفرده في صفحة
+                    {isRtl ? 'وضع السؤال بمفرده في صفحة' : 'Isolate question on own page'}
                   </label>
                 </div>
               </div>
@@ -5929,12 +5984,12 @@ export function PlaneGeometryStudioPage({
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {submitting
-                  ? 'جاري الحفظ والربط...'
+                  ? isRtl ? 'جاري الحفظ والربط...' : 'Saving & linking...'
                   : editingQuestionId
-                  ? 'تحديث الشكل والسؤال في الامتحان'
-                  : targetExamId
-                  ? 'حفظ الشكل وإدراج السؤال في الامتحان'
-                  : 'حفظ الشكل والسؤال في بنك الأسئلة'}
+                  ? isRtl ? 'تحديث الشكل والسؤال في الامتحان' : 'Update Figure & Question'
+                  : targetDestination === 'exam' && targetExamId
+                  ? isRtl ? 'حفظ الشكل وإدراج السؤال في الامتحان' : 'Save Figure & Insert to Exam'
+                  : isRtl ? 'حفظ الشكل والسؤال في بنك الأسئلة' : 'Save Figure & Question to Bank'}
               </button>
             </form>
           </div>

@@ -101,20 +101,44 @@ export function BulkImportPage({
   const [quickBankOpen, setQuickBankOpen] = useState(false);
   const [quickBankTitle, setQuickBankTitle] = useState('');
   const [creatingBank, setCreatingBank] = useState(false);
-  const [rawText, setRawText] = useState<string>(
-    `type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
-mcq_single,ما وحدة قياس الشغل في النظام الدولي للوحدات؟,الجول,النيوتن,الواط,الأمبير,1,2,easy,الجول (J) هو وحدة قياس الشغل والطاقة.,remember
-mcq_justify,تزداد مقاومة موصل فلزي بزيادة طوله عند ثبوت درجة الحرارة لأن العلاقة بينهما:,طردية,عكسية,ثابتة,تربيعية,1,2,medium,(أ) طردية — التعليل: لأن المقاومة تتناسب طردياً مع الطول وفق القانون R=ρL/A.,understand
-true_false,تتحول الطاقة الكهربائية إلى حرارة عند مرور تيار في مقاومة أومية.,,,,,true,1,easy,صح — وفقاً لتأثير جول الحراري.,understand
-fill_blank,تعتمد شدة الصوت على _____ الموجة الصوتية.,,,,,سعة,2,medium,سعة الموجة الصوتية.,apply
-short_essay,قارن بين التوصيل على التوالي والتوصيل على التوازي من حيث شدة التيار وفرق الجهد.,,,,,"",4,medium,في التوالي تتساوى شدة التيار ويتجزأ الجهد؛ وفي التوازي يتساوى الجهد وتتجزأ شدة التيار.,analyze`
-  );
-  const [submitting, setSubmitting] = useState(false);
 
   const selectedBank = useMemo(
     () => localBanks.find((b) => b.id === selectedBankId) || null,
     [localBanks, selectedBankId]
   );
+
+  const targetLang: 'ar' | 'en' = exam?.language || selectedBank?.language || language;
+  const targetDir: 'rtl' | 'ltr' = targetLang === 'en' ? 'ltr' : 'rtl';
+
+  const SAMPLE_CSV_AR = `type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
+mcq_single,ما وحدة قياس الشغل في النظام الدولي للوحدات؟,الجول,النيوتن,الواط,الأمبير,1,2,easy,الجول (J) هو وحدة قياس الشغل والطاقة.,remember
+mcq_justify,تزداد مقاومة موصل فلزي بزيادة طوله عند ثبوت درجة الحرارة لأن العلاقة بينهما:,طردية,عكسية,ثابتة,تربيعية,1,2,medium,(أ) طردية — التعليل: لأن المقاومة تتناسب طردياً مع الطول وفق القانون R=ρL/A.,understand
+true_false,تتحول الطاقة الكهربائية إلى حرارة عند مرور تيار في مقاومة أومية.,,,,,true,1,easy,صح — وفقاً لتأثير جول الحراري.,understand
+fill_blank,تعتمد شدة الصوت على _____ الموجة الصوتية.,,,,,سعة,2,medium,سعة الموجة الصوتية.,apply
+short_essay,قارن بين التوصيل على التوالي والتوصيل على التوازي من حيث شدة التيار وفرق الجهد.,,,,,"",4,medium,في التوالي تتساوى شدة التيار ويتجزأ الجهد؛ وفي التوازي يتساوى الجهد وتتجزأ شدة التيار.,analyze`;
+
+  const SAMPLE_CSV_EN = `type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
+mcq_single,What is the SI unit of mechanical work?,Joule,Newton,Watt,Ampere,1,2,easy,The Joule (J) is the SI unit of work and energy.,remember
+mcq_justify,The electrical resistance of a metal wire increases with its length because the relation is:,Direct,Inverse,Constant,Quadratic,1,2,medium,(A) Direct — Justification: Resistance is directly proportional to length (R = ρL/A).,understand
+true_false,Electrical energy converts to heat when current flows through an ohmic resistor.,,,,,true,1,easy,True — due to Joule heating.,understand
+fill_blank,The loudness of a sound depends on the _____ of the sound wave.,,,,,amplitude,2,medium,amplitude of the sound wave.,apply
+short_essay,Compare series and parallel circuits in terms of current and potential difference.,,,,,"",4,medium,In series current is constant and voltage divides; in parallel voltage is constant and current divides.,analyze`;
+
+  const [rawText, setRawText] = useState<string>(() =>
+    (exam?.language || banks.find((b) => b.id === (defaultBankId || (!exam && banks.length === 1 ? banks[0].id : '')))?.language || language) === 'en'
+      ? SAMPLE_CSV_EN
+      : SAMPLE_CSV_AR
+  );
+
+  useEffect(() => {
+    setRawText((prev) => {
+      if (targetLang === 'en' && prev === SAMPLE_CSV_AR) return SAMPLE_CSV_EN;
+      if (targetLang === 'ar' && prev === SAMPLE_CSV_EN) return SAMPLE_CSV_AR;
+      return prev;
+    });
+  }, [targetLang]);
+
+  const [submitting, setSubmitting] = useState(false);
 
   const handleQuickCreateBank = async () => {
     const title = quickBankTitle.trim();
@@ -128,7 +152,7 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
         method: 'POST',
         body: JSON.stringify({
           title,
-          language,
+          language: targetLang,
           color: '#1d4ed8',
         }),
       });
@@ -210,18 +234,12 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
   const validRows = parsedRows.filter((r) => r.valid);
 
   const handleDownloadSampleCsv = () => {
-    const sample =
-      `\uFEFFtype,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom\n` +
-      `mcq_single,"ما وحدة قياس القوة في النظام الدولي؟","النيوتن","الجول","الواط","الباسكال",1,2,easy,"وحدة قياس القوة هي النيوتن (N)",remember\n` +
-      `mcq_multi,"اختر الوحدات الأساسية في النظام الدولي (إجابتان):","المتر","النيوتن","الكيلوجرام","الجول","1;3",3,medium,"المتر والكيلوجرام من الوحدات الأساسية",understand\n` +
-      `true_false,"تتناسب شدة التيار الكهربائي طردياً مع فرق الجهد عند ثبوت درجة الحرارة.",,,,,"true",1,easy,"صح — وفقاً لقانون أوم",understand\n` +
-      `fill_blank,"القوة المحصلة تساوي حاصل ضرب الكتلة في _____.",,,,,"التسارع",2,easy,"التسارع (a)",apply\n` +
-      `short_essay,"عرّف الطاقة الحركية واكتب علاقتها الرياضية.",,,,,"",,3,medium,"هي الطاقة التي يمتلكها الجسم بسبب حركته وتساوي نصف الكتلة في مربع السرعة",analyze\n`;
+    const sample = `\uFEFF${targetLang === 'en' ? SAMPLE_CSV_EN : SAMPLE_CSV_AR}\n`;
     const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'exam_store_bulk_template.csv';
+    a.download = targetLang === 'en' ? 'exam_store_bulk_template_en.csv' : 'exam_store_bulk_template.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -285,9 +303,9 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
           marks: r.marks,
           difficulty: r.difficulty,
           bloomLevel: r.bloomLevel,
-          subject: exam?.subject || selectedBank?.subject || 'General',
+          subject: exam?.subject || selectedBank?.subject || (targetLang === 'en' ? 'General' : 'عام'),
           gradeLevel: exam?.gradeLevel || selectedBank?.gradeLevel || '',
-          language: exam?.language || selectedBank?.language || language,
+          language: targetLang,
           tags: ['bulk-import'],
           options,
           correctBoolean:
@@ -456,7 +474,7 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
             </span>
           </div>
           <textarea
-            dir="auto"
+            dir={targetDir}
             rows={8}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
@@ -513,8 +531,8 @@ short_essay,قارن بين التوصيل على التوالي والتوصي�
                   <tr key={row.rowNum} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                     <td className="p-3 font-mono tabular-nums">{row.rowNum}</td>
                     <td className="p-3 font-mono">{row.type}</td>
-                    <td className="p-3 max-w-xs truncate">{row.stem}</td>
-                    <td className="p-3 max-w-xs truncate text-slate-500">
+                    <td dir={targetDir} className="p-3 max-w-xs truncate">{row.stem}</td>
+                    <td dir={targetDir} className="p-3 max-w-xs truncate text-slate-500">
                       {row.options.length > 0 ? `${row.options.length} opts (${row.correctRaw})` : row.correctRaw || 'Essay'}
                     </td>
                     <td className="p-3 font-mono text-slate-500">{row.bloomLevel}</td>

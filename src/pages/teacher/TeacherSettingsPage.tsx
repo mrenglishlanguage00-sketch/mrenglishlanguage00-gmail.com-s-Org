@@ -833,12 +833,13 @@ export function TeacherSettingsPage() {
                 <select
                   value={String(prefs.defaultFontSizePt || 11)}
                   onChange={(e) => setPrefs((p) => ({ ...p, defaultFontSizePt: Number(e.target.value) }))}
-                  className="w-20 px-2 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                  className="w-24 px-2 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
                 >
-                  <option value="10">10pt</option>
-                  <option value="11">11pt</option>
-                  <option value="12">12pt</option>
-                  <option value="13">13pt</option>
+                  {[9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14, 15, 16, 18, 20].map((pt) => (
+                    <option key={pt} value={String(pt)}>
+                      {pt}pt
+                    </option>
+                  ))}
                 </select>
               </div>
             </label>

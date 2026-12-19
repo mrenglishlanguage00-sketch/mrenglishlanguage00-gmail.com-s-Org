@@ -340,6 +340,14 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   ]);
   const [insertingQuestion, setInsertingQuestion] = useState(false);
 
+  const studioTargetExam = targetDestination === 'exam' ? exams.find((ex) => ex.id === targetExamId) : undefined;
+  const studioTargetBank = targetDestination === 'bank' ? localBanks.find((b) => b.id === targetBankId) : undefined;
+  const studioLang: 'ar' | 'en' =
+    studioTargetExam?.language ||
+    studioTargetBank?.language ||
+    (scene.numeralMode === 'arabic_indic' ? 'ar' : 'en');
+  const studioDir: 'rtl' | 'ltr' = studioLang === 'en' ? 'ltr' : 'rtl';
+
   const commitScene = useCallback((next: PhysicsScene) => {
     setScene((prev) => {
       setHistory((h) => [...h.slice(-24), clonePhysicsScene(prev)]);
@@ -1051,7 +1059,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
     try {
       const res = await apiFetch<{ bank: QuestionBank }>('/api/question-banks', {
         method: 'POST',
-        body: JSON.stringify({ title, subject: isAr ? 'الفيزياء' : 'Physics' }),
+        body: JSON.stringify({ title, subject: isAr ? 'الفيزياء' : 'Physics', language: isAr ? 'ar' : 'en' }),
       });
       setLocalBanks((prev) => [res.bank, ...prev]);
       setTargetBankId(res.bank.id);
@@ -1069,8 +1077,8 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
   const syncPhysicsMcqModelAnswer = (nextOpts: QuestionOption[], qTypeVal: QuestionType) => {
     if (!autoSyncMcqAnswer) return;
     if (!['mcq_single', 'mcq_multi', 'mcq_justify'].includes(qTypeVal)) return;
-    const isIndic = scene.numeralMode === 'arabic_indic';
-    const letters = isIndic ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+    const isArAnswer = studioLang === 'ar';
+    const letters = isArAnswer ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
     const picked = nextOpts
       .map((o, idx) => ({ o, idx }))
       .filter((x) => x.o.isCorrect)
@@ -1080,7 +1088,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
       });
     if (picked.length > 0) {
       setModelAnswerHtml(
-        isIndic
+        isArAnswer
           ? `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
           : `<p>Correct answer: ${picked.join(', ')}</p>`
       );
@@ -1149,9 +1157,9 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
         marks: Number(qMarks) || 1,
         difficulty: qDifficulty,
         bloomLevel: 'apply',
-        subject: targetExam?.subject || (isAr ? 'الفيزياء' : 'Physics'),
-        gradeLevel: targetExam?.gradeLevel || '',
-        language: targetExam?.language || (scene.numeralMode === 'arabic_indic' ? 'ar' : 'en'),
+        subject: targetExam?.subject || studioTargetBank?.subject || (studioLang === 'ar' ? 'الفيزياء' : 'Physics'),
+        gradeLevel: targetExam?.gradeLevel || studioTargetBank?.gradeLevel || '',
+        language: studioLang,
         tags: [scene.domain, diagramTitle.trim()].filter(Boolean),
         options: isMcq
           ? mcqOptions.map((o) => ({ ...o, textHtml: ensurePhysicsRichHtml(o.textHtml) }))
@@ -2959,7 +2967,8 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             <RichTextEditor
               value={stemHtml}
               onChange={setStemHtml}
-              placeholder={isAr ? 'اكتب نص المسألة الفيزيائية مع المعادلات والوحدات...' : 'Write physics question stem...'}
+              dir={studioDir}
+              placeholder={studioLang === 'ar' ? 'اكتب نص المسألة الفيزيائية مع المعادلات والوحدات...' : 'Write physics question stem...'}
               minHeightClass="min-h-[100px]"
             />
           </div>
@@ -2971,7 +2980,8 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             <RichTextEditor
               value={modelAnswerHtml}
               onChange={setModelAnswerHtml}
-              placeholder={isAr ? 'اكتب خطوات الحل والناتج النهائي بالوحدة...' : 'Write full solution & final value...'}
+              dir={studioDir}
+              placeholder={studioLang === 'ar' ? 'اكتب خطوات الحل والناتج النهائي بالوحدة...' : 'Write full solution & final value...'}
               minHeightClass="min-h-[100px]"
             />
           </div>
@@ -2991,12 +3001,13 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             <RichTextEditor
               value={rubricHtml}
               onChange={setRubricHtml}
+              dir={studioDir}
               placeholder={
                 qType === 'mcq_justify'
-                  ? isAr
+                  ? studioLang === 'ar'
                     ? 'مثال: درجة للاختيار الصحيح + درجتان للتفسير الفيزيائي...'
                     : 'e.g., 1pt choice + 2pt explanation...'
-                  : isAr
+                  : studioLang === 'ar'
                   ? 'مثال: درجة للقانون + درجتان للتعويض + درجة للناتج والوحدة...'
                   : 'e.g., Formula 1pt + Substitution 2pt + Unit 1pt...'
               }
@@ -3054,6 +3065,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   <div className="flex-1 min-w-0">
                     <RichTextEditor
                       value={opt.textHtml}
+                      dir={studioDir}
                       onChange={(html) => {
                         const nextOpts = mcqOptions.map((o, i) => (i === idx ? { ...o, textHtml: html } : o));
                         setMcqOptions(nextOpts);
@@ -3086,7 +3098,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             <span>{isAr ? 'معاينة ظهور السؤال والمخطط في الورقة A4' : 'A4 Paper Appearance Preview'}</span>
           </div>
           <div
-            dir={scene.numeralMode === 'arabic_indic' ? 'rtl' : 'ltr'}
+            dir={studioDir}
             className="bg-white text-slate-900 p-4 rounded border border-slate-300 text-sm"
           >
             {physicsPlacement === 'side_end' || physicsPlacement === 'side_start' ? (
@@ -3096,16 +3108,16 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                 }`}
               >
                 <div className="flex-1 space-y-1">
-                  <span className="font-bold">{scene.numeralMode === 'arabic_indic' ? 'س١:' : 'Q1.'}</span>
-                  <SafeRichContent html={ensurePhysicsRichHtml(stemHtml)} />
+                  <span className="font-bold">{studioLang === 'ar' ? 'س١:' : 'Q1.'}</span>
+                  <SafeRichContent html={ensurePhysicsRichHtml(stemHtml)} dir={studioDir} />
                 </div>
                 <PhysicsSvgRenderer scene={scene} className="w-48 shrink-0 border border-slate-200 rounded bg-white" />
               </div>
             ) : (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <span className="font-bold">{scene.numeralMode === 'arabic_indic' ? 'س١:' : 'Q1.'}</span>
-                  <SafeRichContent html={ensurePhysicsRichHtml(stemHtml)} />
+                  <span className="font-bold">{studioLang === 'ar' ? 'س١:' : 'Q1.'}</span>
+                  <SafeRichContent html={ensurePhysicsRichHtml(stemHtml)} dir={studioDir} />
                 </div>
                 <PhysicsSvgRenderer scene={scene} className="max-w-xs w-full mx-auto border border-slate-200 rounded bg-white" />
               </div>

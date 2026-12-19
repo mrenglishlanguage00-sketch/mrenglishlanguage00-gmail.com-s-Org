@@ -300,6 +300,24 @@
   unicode-bidi: isolate;
 }
 
+[dir="ltr"] .rich-content,
+.rich-content[dir="ltr"],
+.rich-editor-surface[dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] .rich-content,
+.rich-content[dir="rtl"],
+.rich-editor-surface[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+[dir="ltr"] .rich-content p:not([style*="text-align"]),
+[dir="ltr"] .rich-content li:not([style*="text-align"]),
 .rich-content p[dir="ltr"],
 .rich-content div[dir="ltr"],
 .rich-content li[dir="ltr"],
@@ -309,6 +327,8 @@
   unicode-bidi: plaintext;
 }
 
+[dir="rtl"] .rich-content p:not([style*="text-align"]),
+[dir="rtl"] .rich-content li:not([style*="text-align"]),
 .rich-content p[dir="rtl"],
 .rich-content div[dir="rtl"],
 .rich-content li[dir="rtl"],

@@ -173,11 +173,14 @@ export function TemplateDesignerPage({
     }
   };
 
+  const examDir: 'rtl' | 'ltr' = examLang === 'en' ? 'ltr' : 'rtl';
+  const examIsAr = examLang === 'ar';
+
   const addHeaderBox = () => {
     const newBox: HeaderBox = {
       id: `hb_${Date.now()}`,
-      side: 'right',
-      label: isAr ? 'بيان جديد' : 'Label',
+      side: examIsAr ? 'right' : 'left',
+      label: examIsAr ? 'بيان جديد' : 'Label',
       value: '',
     };
     setTpl((p) => ({ ...p, headerBoxes: [...p.headerBoxes, newBox] }));
@@ -187,7 +190,7 @@ export function TemplateDesignerPage({
     const isBoxed = presetLabel ? /جلوس|سري|seat|secret/i.test(presetLabel) : false;
     const newField: StudentField = {
       id: `sf_${Date.now()}`,
-      label: presetLabel || (isAr ? 'حقل جديد' : 'Field'),
+      label: presetLabel || (examIsAr ? 'حقل جديد' : 'Field'),
       valueMode: isBoxed ? 'blank_boxes' : 'blank_dots',
       width: isBoxed ? 'third' : 'half',
     };
@@ -986,6 +989,7 @@ export function TemplateDesignerPage({
                     </label>
                     <input
                       type="text"
+                      dir={examDir}
                       disabled={tpl.showInstitutionName === false}
                       value={tpl.institutionName}
                       onChange={(e) => setTpl((p) => ({ ...p, institutionName: e.target.value }))}
@@ -1004,6 +1008,7 @@ export function TemplateDesignerPage({
                     </label>
                     <input
                       type="text"
+                      dir={examDir}
                       disabled={tpl.showExamTitle === false}
                       value={tpl.examTitle}
                       onChange={(e) => setTpl((p) => ({ ...p, examTitle: e.target.value }))}
@@ -1025,6 +1030,7 @@ export function TemplateDesignerPage({
                     </label>
                     <input
                       type="text"
+                      dir={examDir}
                       disabled={tpl.showConfidentialityLabel === false}
                       value={tpl.confidentialityLabel}
                       onChange={(e) => setTpl((p) => ({ ...p, confidentialityLabel: e.target.value }))}
@@ -1061,10 +1067,11 @@ export function TemplateDesignerPage({
                         {!tpl.hideMasterCopyBadge && (
                           <input
                             type="text"
+                            dir={examDir}
                             value={tpl.customMasterBadgeText || ''}
                             onChange={(e) => setTpl((p) => ({ ...p, customMasterBadgeText: e.target.value }))}
                             placeholder={
-                              isAr
+                              examIsAr
                                 ? 'نص بديل اختياري لشارة النسخة (مثال: اختبار الفصل الأول)...'
                                 : 'Optional custom master badge text...'
                             }
@@ -1144,6 +1151,7 @@ export function TemplateDesignerPage({
                       </select>
                       <input
                         type="text"
+                        dir={examDir}
                         value={box.label}
                         onChange={(e) =>
                           setTpl((p) => ({
@@ -1151,11 +1159,12 @@ export function TemplateDesignerPage({
                             headerBoxes: p.headerBoxes.map((b) => (b.id === box.id ? { ...b, label: e.target.value } : b)),
                           }))
                         }
-                        placeholder={isAr ? 'العنوان' : 'Label'}
+                        placeholder={examIsAr ? 'العنوان' : 'Label'}
                         className="col-span-4 px-2 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                       />
                       <input
                         type="text"
+                        dir={examDir}
                         value={box.value}
                         onChange={(e) =>
                           setTpl((p) => ({
@@ -1163,7 +1172,7 @@ export function TemplateDesignerPage({
                             headerBoxes: p.headerBoxes.map((b) => (b.id === box.id ? { ...b, value: e.target.value } : b)),
                           }))
                         }
-                        placeholder={isAr ? 'القيمة' : 'Value'}
+                        placeholder={examIsAr ? 'القيمة' : 'Value'}
                         className="col-span-4 px-2 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                       />
                       <button
@@ -1238,7 +1247,7 @@ export function TemplateDesignerPage({
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      {(isAr
+                      {(examIsAr
                         ? ['اسم الطالب', 'رقم الجلوس', 'الرقم السري', 'الشعبة', 'القاعة', 'التاريخ']
                         : ['Student Name', 'Seat No.', 'Secret No.', 'Section', 'Hall', 'Date']
                       ).map((suggestion) => (
@@ -1258,6 +1267,7 @@ export function TemplateDesignerPage({
                         <div key={field.id} className="grid grid-cols-12 gap-2 items-center">
                           <input
                             type="text"
+                            dir={examDir}
                             value={field.label}
                             onChange={(e) =>
                               setTpl((p) => ({
@@ -1470,12 +1480,13 @@ export function TemplateDesignerPage({
                       <select
                         value={String(tpl.fontSizePt || 11)}
                         onChange={(e) => setTpl((p) => ({ ...p, fontSizePt: Number(e.target.value) }))}
-                        className="w-16 px-1.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                        className="w-20 px-1.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
                       >
-                        <option value="10">10pt</option>
-                        <option value="11">11pt</option>
-                        <option value="12">12pt</option>
-                        <option value="13">13pt</option>
+                        {[9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14, 15, 16, 18, 20].map((pt) => (
+                          <option key={pt} value={String(pt)}>
+                            {pt}pt
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </label>
@@ -1624,6 +1635,7 @@ export function TemplateDesignerPage({
                 {tpl.showInstructions && (
                   <RichTextEditor
                     compact
+                    dir={examDir}
                     minHeightClass="min-h-[80px]"
                     value={tpl.instructionsHtml}
                     onChange={(html) => setTpl((p) => ({ ...p, instructionsHtml: html }))}
@@ -1695,17 +1707,18 @@ export function TemplateDesignerPage({
                   <div className="space-y-2">
                     <input
                       type="text"
+                      dir={examDir}
                       value={tpl.constantsStripTitle || ''}
                       onChange={(e) => setTpl((p) => ({ ...p, constantsStripTitle: e.target.value }))}
-                      placeholder={isAr ? 'عنوان الشريط (مثلاً: ثوابت ومعادلات مساعدة:)' : 'Strip heading'}
+                      placeholder={examIsAr ? 'عنوان الشريط (مثلاً: ثوابت ومعادلات مساعدة:)' : 'Strip heading'}
                       className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"
                     />
                     <textarea
                       rows={3}
-                      dir="auto"
+                      dir={examDir}
                       value={tpl.constantsStripText || ''}
                       onChange={(e) => setTpl((p) => ({ ...p, constantsStripText: e.target.value }))}
-                      placeholder={isAr ? 'اكتب الثوابت أو المعادلات المساعدة في سطور...' : 'Enter constants or reference equations line by line...'}
+                      placeholder={examIsAr ? 'اكتب الثوابت أو المعادلات المساعدة في سطور...' : 'Enter constants or reference equations line by line...'}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono"
                     />
                   </div>
@@ -1857,9 +1870,10 @@ export function TemplateDesignerPage({
 
                       <input
                         type="text"
+                        dir={examDir}
                         value={tpl.watermarkText}
                         onChange={(e) => setTpl((p) => ({ ...p, watermarkText: e.target.value }))}
-                        placeholder={isAr ? 'نص العلامة المائية (اتركه فارغاً لاستخدام اسم النموذج تلقائياً)' : 'Watermark text (blank = form label)'}
+                        placeholder={examIsAr ? 'نص العلامة المائية (اتركه فارغاً لاستخدام اسم النموذج تلقائياً)' : 'Watermark text (blank = form label)'}
                         className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                       />
 
@@ -1924,10 +1938,11 @@ export function TemplateDesignerPage({
                   {tpl.showClosingWishesOnLastPage !== false && (
                     <input
                       type="text"
+                      dir={examDir}
                       value={tpl.closingWishesText || ''}
                       onChange={(e) => setTpl((p) => ({ ...p, closingWishesText: e.target.value }))}
                       placeholder={
-                        isAr
+                        examIsAr
                           ? 'نص الختام المخصص (اتركه فارغاً للنص التلقائي الذكي)...'
                           : 'Custom closing text (blank = automatic smart line)...'
                       }
@@ -1942,23 +1957,26 @@ export function TemplateDesignerPage({
                   <div className="grid grid-cols-3 gap-2">
                     <input
                       type="text"
+                      dir={examDir}
                       value={tpl.footerRight}
                       onChange={(e) => setTpl((p) => ({ ...p, footerRight: e.target.value }))}
-                      placeholder={isAr ? 'تذييل يمين' : 'Footer Right'}
+                      placeholder={examIsAr ? 'تذييل يمين' : 'Footer Right'}
                       className="px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                     />
                     <input
                       type="text"
+                      dir={examDir}
                       value={tpl.footerCenter}
                       onChange={(e) => setTpl((p) => ({ ...p, footerCenter: e.target.value }))}
-                      placeholder={isAr ? 'تذييل وسط' : 'Footer Center'}
+                      placeholder={examIsAr ? 'تذييل وسط' : 'Footer Center'}
                       className="px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                     />
                     <input
                       type="text"
+                      dir={examDir}
                       value={tpl.footerLeft}
                       onChange={(e) => setTpl((p) => ({ ...p, footerLeft: e.target.value }))}
-                      placeholder={isAr ? 'تذييل يسار' : 'Footer Left'}
+                      placeholder={examIsAr ? 'تذييل يسار' : 'Footer Left'}
                       className="px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                     />
                   </div>

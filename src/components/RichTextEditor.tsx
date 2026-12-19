@@ -36,6 +36,7 @@ interface RichTextEditorProps {
   placeholder?: string;
   minHeightClass?: string;
   compact?: boolean;
+  dir?: 'rtl' | 'ltr';
 }
 
 const MATH_SYMBOLS = [
@@ -94,16 +95,24 @@ const HIGHLIGHT_SWATCHES = [
   { color: 'transparent', labelAr: 'إزالة التظليل', labelEn: 'No Highlight' },
 ];
 
+const FONT_SIZE_PT_STEPS = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28, 32, 36];
+
 const FONT_SIZE_OPTIONS = [
+  { value: '8pt', labelAr: '8 pt (متناهي الصغر)', labelEn: '8 pt' },
   { value: '9pt', labelAr: '9 pt (دقيق)', labelEn: '9 pt' },
   { value: '10pt', labelAr: '10 pt (صغير)', labelEn: '10 pt' },
   { value: '11pt', labelAr: '11 pt (عادي)', labelEn: '11 pt' },
   { value: '12pt', labelAr: '12 pt (مقروء)', labelEn: '12 pt' },
+  { value: '13pt', labelAr: '13 pt (واضح)', labelEn: '13 pt' },
   { value: '14pt', labelAr: '14 pt (متوسط)', labelEn: '14 pt' },
   { value: '16pt', labelAr: '16 pt (كبير)', labelEn: '16 pt' },
   { value: '18pt', labelAr: '18 pt (عنوان فرعي)', labelEn: '18 pt' },
+  { value: '20pt', labelAr: '20 pt (عنوان)', labelEn: '20 pt' },
   { value: '22pt', labelAr: '22 pt (عنوان رئيسي)', labelEn: '22 pt' },
-  { value: '26pt', labelAr: '26 pt (بارز)', labelEn: '26 pt' },
+  { value: '24pt', labelAr: '24 pt (بارز)', labelEn: '24 pt' },
+  { value: '28pt', labelAr: '28 pt (كبير جداً)', labelEn: '28 pt' },
+  { value: '32pt', labelAr: '32 pt (لافت)', labelEn: '32 pt' },
+  { value: '36pt', labelAr: '36 pt (ضخم)', labelEn: '36 pt' },
 ];
 
 const FONT_FAMILY_OPTIONS = [
@@ -147,15 +156,38 @@ interface TableCellDraft {
 
 const TABLE_CELL_BG_SWATCHES = ['', '#eff6ff', '#ecfdf5', '#fef3c7', '#fee2e2', '#f3e8ff', '#f1f5f9'];
 
+const BLOCK_TAG_NAMES = new Set([
+  'P',
+  'DIV',
+  'LI',
+  'UL',
+  'OL',
+  'TABLE',
+  'THEAD',
+  'TBODY',
+  'TR',
+  'TD',
+  'TH',
+  'BLOCKQUOTE',
+  'PRE',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'HR',
+]);
+
 export function RichTextEditor({
   value,
   onChange,
   placeholder,
   minHeightClass = 'min-h-[140px]',
   compact = false,
+  dir,
 }: RichTextEditorProps) {
   const { language, uploadImage, notify } = useApp();
   const isAr = language === 'ar';
+  const editorDir: 'rtl' | 'ltr' = dir || (isAr ? 'rtl' : 'ltr');
   const editorRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
@@ -174,7 +206,7 @@ export function RichTextEditor({
   const [tableGrid, setTableGrid] = useState<TableCellDraft[][]>(() =>
     Array.from({ length: 3 }, (_, r) =>
       Array.from({ length: 3 }, (__, c) => ({
-        text: r === 0 ? `عنوان ${c + 1}` : '',
+        text: r === 0 ? (editorDir === 'rtl' ? `عنوان ${c + 1}` : `Header ${c + 1}`) : '',
         bg: '',
         fg: '',
       }))
@@ -185,9 +217,21 @@ export function RichTextEditor({
   const [underlineStyle, setUnderlineStyle] = useState<'solid' | 'double' | 'dashed' | 'dotted' | 'wavy'>('solid');
   const [underlineThickness, setUnderlineThickness] = useState<'1px' | '2px' | '3px'>('2px');
   const [underlineColor, setUnderlineColor] = useState<string>('#1d4ed8');
-  const [symbolLang, setSymbolLang] = useState<'ar' | 'en'>(isAr ? 'ar' : 'en');
-  const [degreeValueInput, setDegreeValueInput] = useState(isAr ? '٥٠' : '50');
+  const [symbolLang, setSymbolLang] = useState<'ar' | 'en'>(editorDir === 'ltr' ? 'en' : 'ar');
+  const [degreeValueInput, setDegreeValueInput] = useState(editorDir === 'ltr' ? '50' : '٥٠');
+  const [activeFontSize, setActiveFontSize] = useState<string>('');
+  const [activeFontFamily, setActiveFontFamily] = useState<string>('');
   const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (dir === 'ltr') {
+      setSymbolLang('en');
+      setDegreeValueInput((v) => (v === '٥٠' ? '50' : toWesternDigits(v)));
+    } else if (dir === 'rtl') {
+      setSymbolLang('ar');
+      setDegreeValueInput((v) => (v === '50' ? '٥٠' : toArabicIndicDigits(v)));
+    }
+  }, [dir]);
 
   const sanitizeHtmlForEditor = (rawHtml: string): string => {
     if (!rawHtml || typeof DOMParser === 'undefined') return '';
@@ -254,19 +298,66 @@ export function RichTextEditor({
     }
   }, [value]);
 
+  const syncToolbarFromNode = (node: Node | null) => {
+    const root = editorRef.current;
+    if (!root || !node) {
+      setActiveFontSize('');
+      setActiveFontFamily('');
+      return;
+    }
+    let cur: Node | null = node;
+    let foundSize = '';
+    let foundFamily = '';
+    while (cur && cur !== root) {
+      if (cur.nodeType === Node.ELEMENT_NODE) {
+        const el = cur as HTMLElement;
+        if (!foundSize && el.style.fontSize) {
+          foundSize = el.style.fontSize.trim();
+        }
+        if (!foundFamily && el.style.fontFamily) {
+          foundFamily = el.style.fontFamily.replace(/['"]/g, '').trim();
+        }
+      }
+      cur = cur.parentNode;
+    }
+    setActiveFontSize(foundSize);
+    if (foundFamily) {
+      const matched = FONT_FAMILY_OPTIONS.find(
+        (opt) => opt.value.toLowerCase().split(',')[0].trim() === foundFamily.toLowerCase().split(',')[0].trim()
+      );
+      setActiveFontFamily(matched ? matched.value : '');
+    } else {
+      setActiveFontFamily('');
+    }
+  };
+
   const saveSelection = () => {
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
-      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+      const cloned = sel.getRangeAt(0).cloneRange();
+      savedRangeRef.current = cloned;
+      syncToolbarFromNode(cloned.startContainer);
     }
   };
 
   const restoreSelection = () => {
-    editorRef.current?.focus();
+    const root = editorRef.current;
+    if (!root) return;
+    root.focus();
     const sel = window.getSelection();
-    if (sel && savedRangeRef.current) {
+    if (!sel) return;
+    if (savedRangeRef.current && root.contains(savedRangeRef.current.commonAncestorContainer)) {
       sel.removeAllRanges();
       sel.addRange(savedRangeRef.current);
+      return;
+    }
+    if (sel.rangeCount === 0 || !root.contains(sel.anchorNode)) {
+      const fallback = document.createRange();
+      fallback.selectNodeContents(root);
+      fallback.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(fallback);
+      savedRangeRef.current = fallback.cloneRange();
     }
   };
 
@@ -284,36 +375,189 @@ export function RichTextEditor({
 
   /**
    * Applies precise CSS inline styles (font-family, font-size, font-weight, color,
-   * background-color, custom underline style/thickness/color) onto a <span> wrapper
-   * around the selected range—or starts a styled inline span at the caret—so
-   * formatting renders identically inside the editor, A4 paper, and Word (.docx).
+   * background-color, custom underline style/thickness/color) onto phrasing <span> runs
+   * inside each block—never wrapping block tags (<p>, <div>, <li>, <td>) in <span>
+   * (which DOMParser would split/strip) and clearing conflicting nested style declarations.
    */
   const applyInlineStyle = (styles: Record<string, string>) => {
     restoreSelection();
     const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
+    const root = editorRef.current;
+    if (!sel || sel.rangeCount === 0 || !root) return;
     const range = sel.getRangeAt(0);
-    if (!editorRef.current.contains(range.commonAncestorContainer)) return;
+    if (!root.contains(range.commonAncestorContainer)) return;
 
-    const span = document.createElement('span');
-    Object.entries(styles).forEach(([k, v]) => {
-      span.style.setProperty(k, v);
-    });
+    const styleKeys = Object.keys(styles);
+
+    const makeStyledSpan = (): HTMLSpanElement => {
+      const sp = document.createElement('span');
+      Object.entries(styles).forEach(([k, v]) => {
+        sp.style.setProperty(k, v);
+      });
+      return sp;
+    };
+
+    const stripConflictingDescendantStyles = (container: Node) => {
+      if (container.nodeType === Node.ELEMENT_NODE || container.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+        const elems = Array.from((container as Element | DocumentFragment).querySelectorAll('*'));
+        elems.forEach((rawEl) => {
+          const el = rawEl as HTMLElement;
+          if (el.hasAttribute('data-latex')) return;
+          styleKeys.forEach((k) => el.style.removeProperty(k));
+          if (el.tagName === 'FONT') {
+            if (styles['font-size']) el.removeAttribute('size');
+            if (styles['font-family']) el.removeAttribute('face');
+            if (styles.color) el.removeAttribute('color');
+          }
+          if (el.getAttribute('style')?.trim() === '') {
+            el.removeAttribute('style');
+          }
+        });
+        // Unwrap bare <span> / <font> shells that have zero attributes left
+        elems.forEach((rawEl) => {
+          if ((rawEl.tagName === 'SPAN' || rawEl.tagName === 'FONT') && rawEl.attributes.length === 0 && rawEl.parentNode) {
+            const parent = rawEl.parentNode;
+            while (rawEl.firstChild) {
+              parent.insertBefore(rawEl.firstChild, rawEl);
+            }
+            parent.removeChild(rawEl);
+          }
+        });
+      }
+    };
+
+    const containsBlockTag = (node: Node): boolean => {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (BLOCK_TAG_NAMES.has((node as HTMLElement).tagName)) return true;
+      }
+      for (const child of Array.from(node.childNodes)) {
+        if (containsBlockTag(child)) return true;
+      }
+      return false;
+    };
+
+    const applyStylesInsideTree = (container: ParentNode): Node[] => {
+      const children = Array.from(container.childNodes);
+      const insertedTopNodes: Node[] = [];
+      let inlineBuffer: Node[] = [];
+
+      const flushInlineBuffer = () => {
+        if (inlineBuffer.length === 0) return;
+        const hasVisibleContent = inlineBuffer.some((n) => {
+          if (n.nodeType === Node.TEXT_NODE) return (n.textContent || '').length > 0;
+          return true;
+        });
+        if (!hasVisibleContent) {
+          inlineBuffer = [];
+          return;
+        }
+        const onlyWhitespace = inlineBuffer.every(
+          (n) => n.nodeType === Node.TEXT_NODE && !(n.textContent || '').trim()
+        );
+        if (onlyWhitespace && inlineBuffer.some((n) => n.previousSibling && n.nextSibling)) {
+          inlineBuffer = [];
+          return;
+        }
+        const anchorBefore = inlineBuffer[0];
+        const span = makeStyledSpan();
+        container.insertBefore(span, anchorBefore);
+        inlineBuffer.forEach((n) => span.appendChild(n));
+        insertedTopNodes.push(span);
+        inlineBuffer = [];
+      };
+
+      children.forEach((child) => {
+        if (child.nodeType === Node.ELEMENT_NODE && BLOCK_TAG_NAMES.has((child as HTMLElement).tagName)) {
+          flushInlineBuffer();
+          const blockEl = child as HTMLElement;
+          // If the block has no block children of its own, style its inline runs
+          const childHasNestedBlock = Array.from(blockEl.childNodes).some(
+            (c) => c.nodeType === Node.ELEMENT_NODE && BLOCK_TAG_NAMES.has((c as HTMLElement).tagName)
+          );
+          if (childHasNestedBlock) {
+            applyStylesInsideTree(blockEl);
+          } else {
+            applyStylesInsideTree(blockEl);
+            // Also keep font properties on empty block elements (<p><br/></p>)
+            if (!blockEl.textContent?.trim()) {
+              Object.entries(styles).forEach(([k, v]) => {
+                if (k === 'font-size' || k === 'font-family' || k === 'color' || k === 'font-weight') {
+                  blockEl.style.setProperty(k, v);
+                }
+              });
+            }
+          }
+          insertedTopNodes.push(blockEl);
+        } else {
+          inlineBuffer.push(child);
+        }
+      });
+      flushInlineBuffer();
+      return insertedTopNodes;
+    };
 
     if (!range.collapsed) {
       const contents = range.extractContents();
-      span.appendChild(contents);
-      range.insertNode(span);
-      const nextRange = document.createRange();
-      nextRange.selectNodeContents(span);
-      sel.removeAllRanges();
-      sel.addRange(nextRange);
-      savedRangeRef.current = nextRange.cloneRange();
+      stripConflictingDescendantStyles(contents);
+
+      if (!containsBlockTag(contents)) {
+        const span = makeStyledSpan();
+        span.appendChild(contents);
+        range.insertNode(span);
+        const nextRange = document.createRange();
+        nextRange.selectNodeContents(span);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+        savedRangeRef.current = nextRange.cloneRange();
+      } else {
+        const styledNodes = applyStylesInsideTree(contents);
+        const firstStyled = styledNodes[0] || contents.firstChild;
+        const lastStyled = styledNodes[styledNodes.length - 1] || contents.lastChild;
+        range.insertNode(contents);
+
+        // Remove empty wrapper paragraphs left behind by extractContents() when selecting whole blocks
+        Array.from(root.querySelectorAll('p, div')).forEach((blk) => {
+          if (blk !== root && blk.childNodes.length === 0) {
+            blk.remove();
+          }
+        });
+
+        if (firstStyled && lastStyled && root.contains(firstStyled) && root.contains(lastStyled)) {
+          const nextRange = document.createRange();
+          nextRange.setStartBefore(firstStyled);
+          nextRange.setEndAfter(lastStyled);
+          sel.removeAllRanges();
+          sel.addRange(nextRange);
+          savedRangeRef.current = nextRange.cloneRange();
+        }
+      }
+
+      if (styles['font-size']) setActiveFontSize(styles['font-size']);
+      if (styles['font-family']) setActiveFontFamily(styles['font-family']);
+      emitChange();
+      return;
+    }
+
+    // Collapsed caret: if already inside an empty \u200B typing placeholder span, update it in place
+    let anchorEl: HTMLElement | null =
+      range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.startContainer as HTMLElement)
+        : range.startContainer.parentElement;
+    if (
+      anchorEl &&
+      anchorEl !== root &&
+      anchorEl.tagName === 'SPAN' &&
+      (anchorEl.textContent || '') === '\u200B'
+    ) {
+      Object.entries(styles).forEach(([k, v]) => anchorEl!.style.setProperty(k, v));
+      if (styles['font-size']) setActiveFontSize(styles['font-size']);
+      if (styles['font-family']) setActiveFontFamily(styles['font-family']);
       emitChange();
       return;
     }
 
     // Collapsed caret: insert styled text node placeholder so user immediately types with chosen format
+    const span = makeStyledSpan();
     const marker = document.createTextNode('\u200B');
     span.appendChild(marker);
     range.insertNode(span);
@@ -323,7 +567,22 @@ export function RichTextEditor({
     sel.removeAllRanges();
     sel.addRange(caretRange);
     savedRangeRef.current = caretRange.cloneRange();
+    if (styles['font-size']) setActiveFontSize(styles['font-size']);
+    if (styles['font-family']) setActiveFontFamily(styles['font-family']);
     emitChange();
+  };
+
+  const stepFontSize = (direction: -1 | 1) => {
+    const parsed = parseFloat(activeFontSize || '12');
+    const currentPt = Number.isFinite(parsed) ? parsed : 12;
+    let nextPt = currentPt;
+    if (direction > 0) {
+      nextPt = FONT_SIZE_PT_STEPS.find((s) => s > currentPt + 0.2) ?? FONT_SIZE_PT_STEPS[FONT_SIZE_PT_STEPS.length - 1];
+    } else {
+      const smaller = FONT_SIZE_PT_STEPS.filter((s) => s < currentPt - 0.2);
+      nextPt = smaller.length > 0 ? smaller[smaller.length - 1] : FONT_SIZE_PT_STEPS[0];
+    }
+    applyInlineStyle({ 'font-size': `${nextPt}pt` });
   };
 
   const applyCustomUnderline = (
@@ -511,7 +770,7 @@ export function RichTextEditor({
           const existing = prev[ri]?.[ci];
           if (existing) return existing;
           return {
-            text: ri === 0 && tableHasHeader ? (isAr ? `العمود ${ci + 1}` : `Col ${ci + 1}`) : '',
+            text: ri === 0 && tableHasHeader ? (editorDir === 'rtl' ? `العمود ${ci + 1}` : `Col ${ci + 1}`) : '',
             bg: '',
             fg: '',
           };
@@ -680,22 +939,21 @@ export function RichTextEditor({
 
         <span className="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-1" />
 
-        {/* Typography Controls: Font Family, Point Size, Weight */}
+        {/* Typography Controls: Font Family, Point Size (+ Quick A-/A+ Steppers), Weight */}
         {!compact && (
           <select
             aria-label={isAr ? 'نوع الخط' : 'Font Family'}
+            value={activeFontFamily}
             onMouseDown={saveSelection}
             onChange={(e) => {
               const fontVal = e.target.value;
               if (fontVal) {
                 applyInlineStyle({ 'font-family': fontVal });
-                e.target.value = '';
               }
             }}
-            defaultValue=""
             className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
           >
-            <option value="" disabled>{isAr ? 'نوع الخط' : 'Font Family'}</option>
+            <option value="">{isAr ? 'نوع الخط' : 'Font Family'}</option>
             {FONT_FAMILY_OPTIONS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
@@ -704,26 +962,54 @@ export function RichTextEditor({
           </select>
         )}
 
-        <select
-          aria-label={isAr ? 'حجم الخط' : 'Font Size'}
-          onMouseDown={saveSelection}
-          onChange={(e) => {
-            const sz = e.target.value;
-            if (sz) {
-              applyInlineStyle({ 'font-size': sz });
-              e.target.value = '';
-            }
-          }}
-          defaultValue=""
-          className="text-xs px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 tabular-nums"
-        >
-          <option value="" disabled>{isAr ? 'الحجم (pt)' : 'Size (pt)'}</option>
-          {FONT_SIZE_OPTIONS.map((sz) => (
-            <option key={sz.value} value={sz.value}>
-              {isAr ? sz.labelAr : sz.labelEn}
-            </option>
-          ))}
-        </select>
+        <div className="inline-flex items-center rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 overflow-hidden">
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              saveSelection();
+            }}
+            onClick={() => stepFontSize(-1)}
+            className="px-1.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-e border-slate-200 dark:border-slate-700"
+            title={isAr ? 'تصغير حجم الخط المحدد' : 'Decrease font size'}
+          >
+            A-
+          </button>
+          <select
+            aria-label={isAr ? 'حجم الخط' : 'Font Size'}
+            value={activeFontSize}
+            onMouseDown={saveSelection}
+            onChange={(e) => {
+              const sz = e.target.value;
+              if (sz) {
+                applyInlineStyle({ 'font-size': sz });
+              }
+            }}
+            className="text-xs px-1.5 py-1 bg-transparent text-slate-800 dark:text-slate-100 tabular-nums focus:outline-none"
+          >
+            <option value="">{isAr ? 'الحجم (pt)' : 'Size (pt)'}</option>
+            {activeFontSize && !FONT_SIZE_OPTIONS.some((sz) => sz.value === activeFontSize) && (
+              <option value={activeFontSize}>{activeFontSize}</option>
+            )}
+            {FONT_SIZE_OPTIONS.map((sz) => (
+              <option key={sz.value} value={sz.value}>
+                {isAr ? sz.labelAr : sz.labelEn}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              saveSelection();
+            }}
+            onClick={() => stepFontSize(1)}
+            className="px-1.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-s border-slate-200 dark:border-slate-700"
+            title={isAr ? 'تكبير حجم الخط المحدد' : 'Increase font size'}
+          >
+            A+
+          </button>
+        </div>
 
         {!compact && (
           <select
@@ -1503,6 +1789,7 @@ export function RichTextEditor({
       {/* ContentEditable Surface */}
       <div
         ref={editorRef}
+        dir={editorDir}
         contentEditable
         suppressContentEditableWarning
         onInput={emitChange}

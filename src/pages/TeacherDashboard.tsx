@@ -2825,10 +2825,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       <label className="block text-sm font-medium">{isAr ? 'اسم الامتحان (عنوان المجلد)' : 'Exam Folder Title'}</label>
                       <input
                         type="text"
+                        dir={newLang === 'en' ? 'ltr' : 'rtl'}
                         required
                         value={newTitle}
                         onChange={(e) => setNewTitle(e.target.value)}
-                        placeholder={isAr ? 'مثال: امتحان نهاية الفصل الدراسي الأول — الرياضيات' : 'e.g. Fall 2026 Final Exam — Calculus I'}
+                        placeholder={newLang === 'en' ? 'e.g. Fall 2026 Final Exam — Calculus I' : 'مثال: امتحان نهاية الفصل الدراسي الأول — الرياضيات'}
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                       />
                     </div>
@@ -2838,6 +2839,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <label className="block text-sm font-medium">{isAr ? 'المادة العلمية' : 'Subject'}</label>
                         <input
                           type="text"
+                          dir={newLang === 'en' ? 'ltr' : 'rtl'}
                           required
                           value={newSubject}
                           onChange={(e) => setNewSubject(e.target.value)}
@@ -2848,10 +2850,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <label className="block text-sm font-medium">{isAr ? 'الصف / الفرقة الدراسية' : 'Grade / Year Level'}</label>
                         <input
                           type="text"
+                          dir={newLang === 'en' ? 'ltr' : 'rtl'}
                           required
                           value={newGrade}
                           onChange={(e) => setNewGrade(e.target.value)}
-                          placeholder={isAr ? 'الصف الثالث الثانوي / الفرقة الثانية' : 'Grade 12 / Year 2'}
+                          placeholder={newLang === 'en' ? 'Grade 12 / Year 2' : 'الصف الثالث الثانوي / الفرقة الثانية'}
                           className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                       </div>
@@ -2882,7 +2885,18 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <label className="block text-xs font-medium">{isAr ? 'لغة الامتحان' : 'Exam Language'}</label>
                         <select
                           value={newLang}
-                          onChange={(e) => setNewLang(e.target.value === 'en' ? 'en' : 'ar')}
+                          onChange={(e) => {
+                            const nextL = e.target.value === 'en' ? 'en' : 'ar';
+                            setNewLang(nextL);
+                            setNewSectionTitles((prev) => {
+                              const arDef = ['القسم الأول: الأسئلة الموضوعية', 'القسم الثاني: الأسئلة المقالية والتحليلية'];
+                              const enDef = ['Section I: Objective Questions', 'Section II: Analytical & Essay Questions'];
+                              if (prev.length === 2 && prev[0] === (nextL === 'en' ? arDef[0] : enDef[0]) && prev[1] === (nextL === 'en' ? arDef[1] : enDef[1])) {
+                                return nextL === 'en' ? enDef : arDef;
+                              }
+                              return prev;
+                            });
+                          }}
                           className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         >
                           <option value="ar">العربية (RTL)</option>
@@ -2941,7 +2955,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <label className="text-sm font-medium">{isAr ? 'أقسام الامتحان' : 'Exam Sections'}</label>
                         <button
                           type="button"
-                          onClick={() => setNewSectionTitles((p) => [...p, `القسم ${p.length + 1}`])}
+                          onClick={() => setNewSectionTitles((p) => [...p, newLang === 'en' ? `Section ${p.length + 1}` : `القسم ${p.length + 1}`])}
                           className="text-xs font-semibold text-blue-700 dark:text-blue-400"
                         >
                           + {isAr ? 'إضافة قسم' : 'Add Section'}
@@ -2951,6 +2965,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <input
                           key={idx}
                           type="text"
+                          dir={newLang === 'en' ? 'ltr' : 'rtl'}
                           value={st}
                           onChange={(e) =>
                             setNewSectionTitles((prev) => prev.map((x, i) => (i === idx ? e.target.value : x)))
@@ -3239,6 +3254,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           <span className="font-semibold">{isAr ? 'اسم الامتحان' : 'Exam Title'}</span>
                           <input
                             type="text"
+                            dir={editFolderLang === 'en' ? 'ltr' : 'rtl'}
                             required
                             value={editFolderTitle}
                             onChange={(e) => setEditFolderTitle(e.target.value)}
@@ -3258,6 +3274,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           <span className="font-semibold">{isAr ? 'المادة' : 'Subject'}</span>
                           <input
                             type="text"
+                            dir={editFolderLang === 'en' ? 'ltr' : 'rtl'}
                             value={editFolderSubject}
                             onChange={(e) => setEditFolderSubject(e.target.value)}
                             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
@@ -3267,6 +3284,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           <span className="font-semibold">{isAr ? 'الصف / الفرقة' : 'Grade / Level'}</span>
                           <input
                             type="text"
+                            dir={editFolderLang === 'en' ? 'ltr' : 'rtl'}
                             value={editFolderGrade}
                             onChange={(e) => setEditFolderGrade(e.target.value)}
                             className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
@@ -3348,6 +3366,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 </span>
                                 <input
                                   type="text"
+                                  dir={editFolderLang === 'en' ? 'ltr' : 'rtl'}
                                   value={sec.title}
                                   onChange={(e) =>
                                     setEditFolderSections((prev) =>
@@ -3359,6 +3378,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 />
                                 <input
                                   type="text"
+                                  dir={editFolderLang === 'en' ? 'ltr' : 'rtl'}
                                   value={sec.instructions || ''}
                                   onChange={(e) =>
                                     setEditFolderSections((prev) =>
@@ -4536,7 +4556,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                               : hasAlg
                               ? q.algebraScalePct
                               : q.imageScalePct;
-                            const qRtl = q.language === 'ar';
+                            const qRtl = (q.language || activeExam.language) !== 'en';
+                            const qDir: 'rtl' | 'ltr' = qRtl ? 'rtl' : 'ltr';
                             const isSide = isSideMediaPlacement(activePlacement);
                             const sideRowCls =
                               activePlacement === 'right'
@@ -4557,9 +4578,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   ? `${Math.max(18, Math.min(50, Math.round(activeScale * 0.5)))}%`
                                   : undefined;
                               return (
-                                <div className={`flex items-start justify-between gap-4 ${sideRowCls}`}>
+                                <div dir={qDir} className={`flex items-start justify-between gap-4 ${sideRowCls}`}>
                                   <div className="text-sm flex-1 min-w-0">
-                                    <SafeRichContent html={q.stemHtml} />
+                                    <SafeRichContent html={q.stemHtml} dir={qDir} />
                                   </div>
                                   <div className={sideW ? 'shrink-0' : 'w-44 shrink-0'} style={sideW ? { width: sideW } : undefined}>
                                     {hasGeo && q.geometryScene ? (
@@ -4602,9 +4623,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             const belowAlign = activePlacement === 'center' ? 'pt-1 flex justify-center' : 'pt-1';
 
                             return (
-                              <>
+                              <div dir={qDir}>
                                 <div className="text-sm">
-                                  <SafeRichContent html={q.stemHtml} />
+                                  <SafeRichContent html={q.stemHtml} dir={qDir} />
                                 </div>
                                 {hasGeo && q.geometryScene ? (
                                   <div className={belowAlign}>
@@ -4653,7 +4674,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     />
                                   </div>
                                 ) : null}
-                              </>
+                              </div>
                             );
                           })()}
                         </div>
@@ -6391,7 +6412,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     : hasAlg
                                     ? q.algebraPlacement
                                     : q.imagePlacement;
-                                  const qRtl = q.language === 'ar';
+                                  const qRtl = (q.language || qBank?.language) !== 'en';
+                                  const qDir: 'rtl' | 'ltr' = qRtl ? 'rtl' : 'ltr';
                                   const isSide = isSideMediaPlacement(activePlacement);
                                   const sideRowCls =
                                     activePlacement === 'right'
@@ -6407,9 +6429,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       : 'flex-row';
                                   if (isSide && (hasGeo || hasPhy || hasChem || hasAlg || hasImg)) {
                                     return (
-                                      <div className={`flex items-start justify-between gap-4 ${sideRowCls}`}>
+                                      <div dir={qDir} className={`flex items-start justify-between gap-4 ${sideRowCls}`}>
                                         <div className="text-sm flex-1 min-w-0">
-                                          <SafeRichContent html={q.stemHtml} />
+                                          <SafeRichContent html={q.stemHtml} dir={qDir} />
                                         </div>
                                         {hasGeo && q.geometryScene ? (
                                           <GeometrySvgRenderer
@@ -6443,8 +6465,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     );
                                   }
                                   return (
-                                    <div className="text-sm">
-                                      <SafeRichContent html={q.stemHtml} />
+                                    <div dir={qDir} className="text-sm">
+                                      <SafeRichContent html={q.stemHtml} dir={qDir} />
                                     </div>
                                   );
                                 })()}
@@ -6630,8 +6652,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           })()}
 
                           {/* Expanded Options & Model Answer Drawer */}
-                          {isExpanded && (
-                            <div className="ps-7 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
+                          {isExpanded && (() => {
+                            const qContentDir: 'rtl' | 'ltr' = (q.language || qBank?.language) === 'en' ? 'ltr' : 'rtl';
+                            return (
+                            <div dir={qContentDir} className="ps-7 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
                               {q.options && q.options.length > 0 && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {q.options.map((opt, idx) => {
@@ -6651,9 +6675,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       }`}
                                     >
                                       <div className="flex items-start gap-1.5">
-                                        <span className="tabular-nums shrink-0">{idx + 1}.</span>
+                                        <span className="tabular-nums shrink-0">({getOptionLabel(idx, q.language || qBank?.language)})</span>
                                         <div className="min-w-0 flex-1 space-y-1.5">
-                                          <SafeRichContent html={opt.textHtml} />
+                                          <SafeRichContent html={opt.textHtml} dir={qContentDir} />
                                           {opt.imageUrl && (
                                             <img
                                               src={opt.imageUrl}
@@ -6683,14 +6707,15 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     <div key={sq.id} className="ps-3 border-s border-slate-300 dark:border-slate-700 space-y-0.5">
                                       <div>
                                         <span className="font-semibold tabular-nums">{sIdx + 1}. </span>
-                                        <SafeRichContent html={sq.stemHtml} className="inline" />
+                                        <SafeRichContent html={sq.stemHtml} dir={qContentDir} className="inline" />
                                         <span className="text-[11px] text-slate-500 ms-1.5 tabular-nums">[{sq.marks}]</span>
                                       </div>
                                       {sq.options && sq.options.length > 0 && (
                                         <div className="text-[11px] text-slate-500 flex flex-wrap gap-2">
                                           {sq.options.map((o, oi) => (
-                                            <span key={o.id} className={o.isCorrect ? 'font-bold text-emerald-700 dark:text-emerald-400' : ''}>
-                                              ({getOptionLabel(oi, q.language)}) {o.textHtml.replace(/<[^>]+>/g, '')}
+                                            <span key={o.id} className={`inline-flex items-baseline gap-1 ${o.isCorrect ? 'font-bold text-emerald-700 dark:text-emerald-400' : ''}`}>
+                                              <span>({getOptionLabel(oi, q.language || qBank?.language)})</span>
+                                              <SafeRichContent html={o.textHtml} dir={qContentDir} className="inline" />
                                             </span>
                                           ))}
                                           {sq.lockOptionOrder && (
@@ -6708,10 +6733,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 <div className="font-bold text-slate-700 dark:text-slate-300 mb-1">
                                   {isAr ? 'الإجابة النموذجية:' : 'Model Answer:'}
                                 </div>
-                                <SafeRichContent html={q.modelAnswerHtml} />
+                                <SafeRichContent html={q.modelAnswerHtml} dir={qContentDir} />
                               </div>
                             </div>
-                          )}
+                            );
+                          })()}
                         </div>
                         );
                       })
@@ -7067,10 +7093,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'اسم بنك الأسئلة *' : 'Bank Title *'}</span>
                 <input
                   type="text"
+                  dir={bankFormLang === 'en' ? 'ltr' : 'rtl'}
                   required
                   value={bankFormTitle}
                   onChange={(e) => setBankFormTitle(e.target.value)}
-                  placeholder={isAr ? 'مثال: بنك الجبر والهندسة — الفصل الأول' : 'e.g. Algebra & Geometry Bank — Term 1'}
+                  placeholder={bankFormLang === 'en' ? 'e.g. Algebra & Geometry Bank — Term 1' : 'مثال: بنك الجبر والهندسة — الفصل الأول'}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </label>
@@ -7079,9 +7106,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'المادة / التخصص' : 'Subject'}</span>
                 <input
                   type="text"
+                  dir={bankFormLang === 'en' ? 'ltr' : 'rtl'}
                   value={bankFormSubject}
                   onChange={(e) => setBankFormSubject(e.target.value)}
-                  placeholder={isAr ? 'مثال: الرياضيات' : 'e.g. Mathematics'}
+                  placeholder={bankFormLang === 'en' ? 'e.g. Mathematics' : 'مثال: الرياضيات'}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </label>
@@ -7090,9 +7118,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'الصف / الفرقة الدراسية' : 'Grade / Stage'}</span>
                 <input
                   type="text"
+                  dir={bankFormLang === 'en' ? 'ltr' : 'rtl'}
                   value={bankFormGrade}
                   onChange={(e) => setBankFormGrade(e.target.value)}
-                  placeholder={isAr ? 'مثال: الثالث الثانوي' : 'e.g. Grade 12'}
+                  placeholder={bankFormLang === 'en' ? 'e.g. Grade 12' : 'مثال: الثالث الثانوي'}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </label>
@@ -7101,9 +7130,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'الوحدة / الفصل' : 'Chapter / Unit'}</span>
                 <input
                   type="text"
+                  dir={bankFormLang === 'en' ? 'ltr' : 'rtl'}
                   value={bankFormChapter}
                   onChange={(e) => setBankFormChapter(e.target.value)}
-                  placeholder={isAr ? 'مثال: الوحدة الأولى' : 'e.g. Unit 1'}
+                  placeholder={bankFormLang === 'en' ? 'e.g. Unit 1' : 'مثال: الوحدة الأولى'}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </label>
@@ -7126,9 +7156,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 </span>
                 <input
                   type="text"
+                  dir={bankFormLang === 'en' ? 'ltr' : 'rtl'}
                   value={bankFormInstitution}
                   onChange={(e) => setBankFormInstitution(e.target.value)}
-                  placeholder={user?.institution || (isAr ? 'اتركه فارغاً أو اكتب اسم الجهة' : 'Leave blank or enter institution')}
+                  placeholder={user?.institution || (bankFormLang === 'en' ? 'Leave blank or enter institution' : 'اتركه فارغاً أو اكتب اسم الجهة')}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
                 <span className="text-[11px] text-slate-500 block">
@@ -7142,9 +7173,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'وصف مختصر' : 'Description'}</span>
                 <textarea
                   rows={2}
+                  dir={bankFormLang === 'en' ? 'ltr' : 'rtl'}
                   value={bankFormDesc}
                   onChange={(e) => setBankFormDesc(e.target.value)}
-                  placeholder={isAr ? 'ملاحظات حول محتوى الأسئلة داخل هذا البنك...' : 'Notes on the scope of this bank...'}
+                  placeholder={bankFormLang === 'en' ? 'Notes on the scope of this bank...' : 'ملاحظات حول محتوى الأسئلة داخل هذا البنك...'}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
               </label>
@@ -7221,6 +7253,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'اسم مجلد الامتحان الجديد *' : 'New Exam Folder Title *'}</span>
                 <input
                   type="text"
+                  dir={convertExamLang === 'en' ? 'ltr' : 'rtl'}
                   required
                   value={convertExamTitle}
                   onChange={(e) => setConvertExamTitle(e.target.value)}
@@ -7231,6 +7264,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'المادة' : 'Subject'}</span>
                 <input
                   type="text"
+                  dir={convertExamLang === 'en' ? 'ltr' : 'rtl'}
                   value={convertExamSubject}
                   onChange={(e) => setConvertExamSubject(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
@@ -7240,6 +7274,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 <span className="font-semibold">{isAr ? 'الصف / الفرقة' : 'Grade'}</span>
                 <input
                   type="text"
+                  dir={convertExamLang === 'en' ? 'ltr' : 'rtl'}
                   value={convertExamGrade}
                   onChange={(e) => setConvertExamGrade(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"

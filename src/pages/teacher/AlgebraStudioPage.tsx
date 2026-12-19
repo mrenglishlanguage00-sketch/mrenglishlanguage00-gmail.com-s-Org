@@ -305,6 +305,10 @@ export function AlgebraStudioPage({
 
   const sceneLang: 'ar' | 'en' = scene.axisLang === 'en' ? 'en' : 'ar';
   const sceneMode = scene.numeralMode || (sceneLang === 'en' ? 'western' : 'arabic_indic');
+  const algTargetExam = targetDestination === 'exam' ? exams.find((e) => e.id === targetExamId) : undefined;
+  const algTargetBank = targetDestination === 'bank' ? localBanks.find((b) => b.id === targetBankId) : undefined;
+  const algLang: 'ar' | 'en' = algTargetExam?.language || algTargetBank?.language || sceneLang;
+  const algDir: 'rtl' | 'ltr' = algLang === 'en' ? 'ltr' : 'rtl';
 
   // Animate selected algebraic parameter slider
   useEffect(() => {
@@ -1038,7 +1042,7 @@ export function AlgebraStudioPage({
   const syncMcqModelAnswer = (nextOpts: QuestionOption[], qTypeVal: QuestionType) => {
     if (!autoSyncMcqAnswer) return;
     if (!['mcq_single', 'mcq_multi', 'mcq_justify'].includes(qTypeVal)) return;
-    const letters = sceneLang === 'en' ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+    const letters = algLang === 'en' ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
     const picked = nextOpts
       .map((o, idx) => ({ o, idx }))
       .filter((x) => x.o.isCorrect)
@@ -1048,7 +1052,7 @@ export function AlgebraStudioPage({
       });
     if (picked.length > 0) {
       setModelAnswerHtml(
-        sceneLang === 'en'
+        algLang === 'en'
           ? `<p>Correct answer: ${picked.join(', ')}</p>`
           : `<p>الإجابة الصحيحة: ${picked.join(' ، ')}</p>`
       );
@@ -1092,7 +1096,7 @@ export function AlgebraStudioPage({
         marks: Math.max(0.5, Number(marks) || 1),
         difficulty,
         bloomLevel,
-        language: sceneLang,
+        language: algLang,
         algebraShapeId: boundShapeId || undefined,
         algebraPlacement: placement,
         algebraScalePct: scalePct,
@@ -3811,13 +3815,13 @@ export function AlgebraStudioPage({
             <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
               {isAr ? 'رأس السؤال' : 'Question Stem'}
             </label>
-            <RichTextEditor value={stemHtml} onChange={setStemHtml} />
+            <RichTextEditor value={stemHtml} onChange={setStemHtml} dir={algDir} />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
               {isAr ? 'نموذج الإجابة الإلزامي (يظهر في كتيب الإجابة)' : 'Mandatory Model Answer'}
             </label>
-            <RichTextEditor value={modelAnswerHtml} onChange={setModelAnswerHtml} />
+            <RichTextEditor value={modelAnswerHtml} onChange={setModelAnswerHtml} dir={algDir} />
           </div>
         </div>
 
@@ -3834,14 +3838,15 @@ export function AlgebraStudioPage({
             </label>
             <RichTextEditor
               compact
+              dir={algDir}
               value={rubricHtml}
               onChange={setRubricHtml}
               placeholder={
                 questionType === 'mcq_justify'
-                  ? isAr
+                  ? algLang === 'ar'
                     ? 'مثال: درجة للاختيار الصحيح + درجتان للتفسير الرياضي...'
                     : 'e.g., 1pt correct choice + 2pt justification...'
-                  : isAr
+                  : algLang === 'ar'
                   ? 'مثال: درجة للقانون + درجة للتعويض + درجة للناتج...'
                   : 'Score breakdown...'
               }
@@ -3882,6 +3887,7 @@ export function AlgebraStudioPage({
                   />
                   <input
                     type="text"
+                    dir={algDir}
                     value={stripAlgHtmlPlain(opt.textHtml)}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -3891,7 +3897,7 @@ export function AlgebraStudioPage({
                       setOptions(nextOpts);
                       if (opt.isCorrect) syncMcqModelAnswer(nextOpts, questionType);
                     }}
-                    placeholder={isAr ? `الاختيار ${oIdx + 1}` : `Option ${oIdx + 1}`}
+                    placeholder={algLang === 'ar' ? `الاختيار ${oIdx + 1}` : `Option ${oIdx + 1}`}
                     className="flex-1 px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
                   />
                 </div>

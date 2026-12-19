@@ -279,9 +279,10 @@ export function QuestionEditorPage({
   const [gradeLevel, setGradeLevel] = useState(
     initialQuestion?.gradeLevel || exam?.gradeLevel || activeBankObj?.gradeLevel || ''
   );
-  const [qLang, setQLang] = useState<'ar' | 'en'>(
-    initialQuestion?.language || exam?.language || activeBankObj?.language || prefs?.defaultExamLanguage || 'ar'
-  );
+  const initLang: 'ar' | 'en' =
+    initialQuestion?.language || exam?.language || activeBankObj?.language || prefs?.defaultExamLanguage || 'ar';
+  const [qLang, setQLang] = useState<'ar' | 'en'>(initLang);
+  const qDir: 'rtl' | 'ltr' = qLang === 'en' ? 'ltr' : 'rtl';
   const [tagsText, setTagsText] = useState((initialQuestion?.tags || []).join('، '));
   const [learningObjective, setLearningObjective] = useState(initialQuestion?.learningObjective || '');
 
@@ -304,13 +305,14 @@ export function QuestionEditorPage({
   );
 
   const [orderingItems, setOrderingItems] = useState<string[]>(
-    initialQuestion?.orderingItems || ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة']
+    initialQuestion?.orderingItems ||
+      (initLang === 'en' ? ['Step 1', 'Step 2', 'Step 3'] : ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة'])
   );
 
   const [classificationItems, setClassificationItems] = useState<ClassificationItem[]>(
     initialQuestion?.classificationItems || [
-      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة أ' : 'Group A' },
-      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة ب' : 'Group B' },
+      { id: makeId('ci'), itemHtml: '', category: initLang === 'en' ? 'Group A' : 'المجموعة أ' },
+      { id: makeId('ci'), itemHtml: '', category: initLang === 'en' ? 'Group B' : 'المجموعة ب' },
     ]
   );
 
@@ -405,6 +407,34 @@ export function QuestionEditorPage({
     type === 'table_completion' ||
     type === 'data_table' ||
     type === 'comparison';
+
+  const handleQLangChange = (nextLang: 'ar' | 'en') => {
+    setQLang(nextLang);
+    const toEn = nextLang === 'en';
+    setOrderingItems((prev) => {
+      const arDef = ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة'];
+      const enDef = ['Step 1', 'Step 2', 'Step 3'];
+      if (prev.length === 3 && prev.every((v, i) => v === (toEn ? arDef[i] : enDef[i]))) {
+        return toEn ? enDef : arDef;
+      }
+      return prev;
+    });
+    setClassificationItems((prev) =>
+      prev.map((c, idx) => {
+        if (toEn && c.category === 'المجموعة أ') return { ...c, category: 'Group A' };
+        if (toEn && c.category === 'المجموعة ب') return { ...c, category: 'Group B' };
+        if (!toEn && c.category === 'Group A') return { ...c, category: 'المجموعة أ' };
+        if (!toEn && c.category === 'Group B') return { ...c, category: 'المجموعة ب' };
+        if (idx > 1) return c;
+        return c;
+      })
+    );
+    setTablePrompt((prev) => {
+      if (toEn && prev === 'أكمل الخانات الناقصة في الجدول التالي:') return 'Complete the missing cells in the table below:';
+      if (!toEn && prev === 'Complete the missing cells in the table below:') return 'أكمل الخانات الناقصة في الجدول التالي:';
+      return prev;
+    });
+  };
 
   const filteredQuestionTypes = useMemo(() => {
     const q = qTypeSearch.trim().toLowerCase();
@@ -1071,10 +1101,10 @@ export function QuestionEditorPage({
       { id: makeId('mp'), promptHtml: '', matchHtml: '' },
       { id: makeId('mp'), promptHtml: '', matchHtml: '' },
     ]);
-    setOrderingItems(['', '', '']);
+    setOrderingItems(qLang === 'en' ? ['Step 1', 'Step 2', 'Step 3'] : ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة']);
     setClassificationItems([
-      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة أ' : 'Group A' },
-      { id: makeId('ci'), itemHtml: '', category: isAr ? 'المجموعة ب' : 'Group B' },
+      { id: makeId('ci'), itemHtml: '', category: qLang === 'en' ? 'Group A' : 'المجموعة أ' },
+      { id: makeId('ci'), itemHtml: '', category: qLang === 'en' ? 'Group B' : 'المجموعة ب' },
     ]);
     setWordBankWords(['', '', '', '']);
     setModelAnswerHtml('<p></p>');
@@ -1447,7 +1477,7 @@ export function QuestionEditorPage({
                   <div className="flex items-start gap-2 flex-1 min-w-0">
                     <span className="font-bold shrink-0">{qRtl ? 'س١:' : 'Q1.'}</span>
                     <div className="flex-1 min-w-0 text-[13.5px] leading-relaxed">
-                      <SafeRichContent html={stemHtml} />
+                      <SafeRichContent html={stemHtml} dir={qDir} />
                     </div>
                   </div>
                   <span className="text-xs font-semibold border border-slate-400 px-2 py-0.5 rounded shrink-0 tabular-nums">
@@ -1569,7 +1599,7 @@ export function QuestionEditorPage({
                           }`}
                         >
                           <div className="min-w-0">
-                            <SafeRichContent html={opt.textHtml} />
+                            <SafeRichContent html={opt.textHtml} dir={qDir} />
                           </div>
                           {opt.imageUrl && (
                             <div
@@ -1682,7 +1712,7 @@ export function QuestionEditorPage({
                     <div className="flex justify-between gap-2">
                       <div className="flex items-start gap-1.5 min-w-0 flex-1">
                         <strong className="shrink-0">{sIdx + 1}.</strong>
-                        <SafeRichContent html={sq.stemHtml} className="min-w-0 flex-1" />
+                        <SafeRichContent html={sq.stemHtml} dir={qDir} className="min-w-0 flex-1" />
                       </div>
                       <span className="text-xs text-slate-600 tabular-nums shrink-0">[{sq.marks}]</span>
                     </div>
@@ -1692,7 +1722,7 @@ export function QuestionEditorPage({
                           {sq.options.map((so, soIdx) => (
                             <div key={so.id} className="flex items-start gap-1">
                               <strong className="shrink-0">{getOptionLabel(soIdx, qLang)})</strong>
-                              <SafeRichContent html={so.textHtml} className="min-w-0" />
+                              <SafeRichContent html={so.textHtml} dir={qDir} className="min-w-0" />
                             </div>
                           ))}
                         </div>
@@ -1789,13 +1819,14 @@ export function QuestionEditorPage({
                 : 'Paste raw stem + options prefixed with A), B), 1), or أ), ب). Add * next to the right choice or end with "Answer: B".'}
             </p>
             <textarea
+              dir={qDir}
               rows={7}
               value={rawPasteText}
               onChange={(e) => setRawPasteText(e.target.value)}
               placeholder={
-                isAr
-                  ? 'مجموع قياسات الزوايا المتجمعة حول نقطة واحدة يساوي:\nأ) 180 درجة\nب) 360 درجة *\nج) 90 درجة\nد) 270 درجة'
-                  : 'What is the sum of angles around a point?\nA) 180°\nB) 360° *\nC) 90°\nD) 270°'
+                qLang === 'en'
+                  ? 'What is the sum of angles around a point?\nA) 180°\nB) 360° *\nC) 90°\nD) 270°'
+                  : 'مجموع قياسات الزوايا المتجمعة حول نقطة واحدة يساوي:\nأ) 180 درجة\nب) 360 درجة *\nج) 90 درجة\nد) 270 درجة'
               }
               className="w-full p-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             />
@@ -1893,6 +1924,9 @@ export function QuestionEditorPage({
                 if (found) {
                   if (!subject && found.subject) setSubject(found.subject);
                   if (!gradeLevel && found.gradeLevel) setGradeLevel(found.gradeLevel);
+                  if (!exam && !initialQuestion && found.language) {
+                    handleQLangChange(found.language);
+                  }
                 }
               }}
               className={`w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-slate-950 ${
@@ -2147,7 +2181,7 @@ export function QuestionEditorPage({
             <label className="block text-xs font-semibold">{isAr ? 'لغة السؤال واتجاهه' : 'Question Language'}</label>
             <select
               value={qLang}
-              onChange={(e) => setQLang(e.target.value === 'en' ? 'en' : 'ar')}
+              onChange={(e) => handleQLangChange(e.target.value === 'en' ? 'en' : 'ar')}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
               <option value="ar">{isAr ? 'العربية (RTL)' : 'Arabic (RTL)'}</option>
@@ -2178,9 +2212,10 @@ export function QuestionEditorPage({
         </div>
 
         <RichTextEditor
+          dir={qDir}
           value={stemHtml}
           onChange={setStemHtml}
-          placeholder={isAr ? 'اكتب رأس السؤال هنا مع التنسيق أو المعادلات الرياضية...' : 'Write question stem here...'}
+          placeholder={qLang === 'en' ? 'Write question stem here...' : 'اكتب رأس السؤال هنا مع التنسيق أو المعادلات الرياضية...'}
         />
 
         {attachedGeometryScene && (
@@ -2692,10 +2727,11 @@ export function QuestionEditorPage({
               </label>
               <input
                 type="text"
+                dir={qDir}
                 value={tablePrompt}
                 onChange={(e) => setTablePrompt(e.target.value)}
                 className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                placeholder={isAr ? 'أكمل الجدول التالي بما يناسبه:' : 'Complete the table below:'}
+                placeholder={qLang === 'en' ? 'Complete the table below:' : 'أكمل الجدول التالي بما يناسبه:'}
               />
             </div>
             <div className="md:col-span-2 space-y-1">
@@ -2913,6 +2949,7 @@ export function QuestionEditorPage({
                                   </div>
                                   <input
                                     type="text"
+                                    dir={qDir}
                                     value={cell.answerText}
                                     onChange={(e) =>
                                       setTblCells((prev) =>
@@ -2925,13 +2962,14 @@ export function QuestionEditorPage({
                                         )
                                       )
                                     }
-                                    placeholder={isAr ? 'الإجابة النموذجية للخانة...' : 'Model answer for cell...'}
+                                    placeholder={qLang === 'en' ? 'Model answer for cell...' : 'الإجابة النموذجية للخانة...'}
                                     className="w-full px-2 py-1 text-[11px] rounded border border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold placeholder:text-emerald-600/60"
                                   />
                                 </div>
                               ) : (
                                 <input
                                   type="text"
+                                  dir={qDir}
                                   value={cell.text}
                                   onChange={(e) =>
                                     setTblCells((prev) =>
@@ -2946,8 +2984,8 @@ export function QuestionEditorPage({
                                   }
                                   placeholder={
                                     isHdr
-                                      ? isAr ? `عنوان ${cIdx + 1}` : `Header ${cIdx + 1}`
-                                      : isAr ? 'محتوى الخلية...' : 'Cell value...'
+                                      ? qLang === 'en' ? `Header ${cIdx + 1}` : `عنوان ${cIdx + 1}`
+                                      : qLang === 'en' ? 'Cell value...' : 'محتوى الخلية...'
                                   }
                                   style={{ color: fg }}
                                   className={`w-full px-2 py-1 text-xs rounded border border-slate-300/80 bg-white/75 text-center ${
@@ -3164,6 +3202,7 @@ export function QuestionEditorPage({
 
                 <RichTextEditor
                   compact
+                  dir={qDir}
                   minHeightClass="min-h-[70px]"
                   value={opt.textHtml}
                   onChange={(html) => {
@@ -3173,7 +3212,7 @@ export function QuestionEditorPage({
                       syncModelAnswerFromMcq(updated, type);
                     }
                   }}
-                  placeholder={isAr ? `نص الاختيار (${getOptionLabel(idx, qLang)})...` : `Option (${getOptionLabel(idx, qLang)}) text...`}
+                  placeholder={qLang === 'en' ? `Option (${getOptionLabel(idx, qLang)}) text...` : `نص الاختيار (${getOptionLabel(idx, qLang)})...`}
                 />
 
                 {opt.imageUrl && (() => {
@@ -3360,11 +3399,12 @@ export function QuestionEditorPage({
               <div key={idx} className="flex items-center gap-1.5">
                 <input
                   type="text"
+                  dir={qDir}
                   value={word}
                   onChange={(e) =>
                     setWordBankWords((prev) => prev.map((w, i) => (i === idx ? e.target.value : w)))
                   }
-                  placeholder={`${isAr ? 'كلمة' : 'Word'} ${idx + 1}`}
+                  placeholder={`${qLang === 'en' ? 'Word' : 'كلمة'} ${idx + 1}`}
                   className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
                 {wordBankWords.length > 2 && (
@@ -3432,25 +3472,27 @@ export function QuestionEditorPage({
             <div key={pair.id} className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
               <input
                 type="text"
+                dir={qDir}
                 value={pair.promptHtml}
                 onChange={(e) =>
                   setMatchingPairs((prev) =>
                     prev.map((p) => (p.id === pair.id ? { ...p, promptHtml: e.target.value } : p))
                   )
                 }
-                placeholder={`${isAr ? 'عنصر العمود أ' : 'Column A'} #${idx + 1}`}
+                placeholder={`${qLang === 'en' ? 'Column A' : 'عنصر العمود أ'} #${idx + 1}`}
                 className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
               <div className="flex gap-2">
                 <input
                   type="text"
+                  dir={qDir}
                   value={pair.matchHtml}
                   onChange={(e) =>
                     setMatchingPairs((prev) =>
                       prev.map((p) => (p.id === pair.id ? { ...p, matchHtml: e.target.value } : p))
                     )
                   }
-                  placeholder={`${isAr ? 'المطابق في العمود ب' : 'Column B match'} #${idx + 1}`}
+                  placeholder={`${qLang === 'en' ? 'Column B match' : 'المطابق في العمود ب'} #${idx + 1}`}
                   className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
                 {matchingPairs.length > 2 && (
@@ -3485,6 +3527,7 @@ export function QuestionEditorPage({
               <span className="text-xs font-bold tabular-nums w-6">{idx + 1}.</span>
               <input
                 type="text"
+                dir={qDir}
                 value={item}
                 onChange={(e) =>
                   setOrderingItems((prev) => prev.map((it, i) => (i === idx ? e.target.value : it)))
@@ -3512,24 +3555,26 @@ export function QuestionEditorPage({
             <div key={ci.id} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
+                dir={qDir}
                 value={ci.itemHtml}
                 onChange={(e) =>
                   setClassificationItems((prev) =>
                     prev.map((x) => (x.id === ci.id ? { ...x, itemHtml: e.target.value } : x))
                   )
                 }
-                placeholder={isAr ? 'العنصر المطلوب تصنيفه' : 'Item'}
+                placeholder={qLang === 'en' ? 'Item' : 'العنصر المطلوب تصنيفه'}
                 className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
               <input
                 type="text"
+                dir={qDir}
                 value={ci.category}
                 onChange={(e) =>
                   setClassificationItems((prev) =>
                     prev.map((x) => (x.id === ci.id ? { ...x, category: e.target.value } : x))
                   )
                 }
-                placeholder={isAr ? 'اسم المجموعة / الفئة' : 'Category Name'}
+                placeholder={qLang === 'en' ? 'Category Name' : 'اسم المجموعة / الفئة'}
                 className="px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
               />
             </div>
@@ -3744,9 +3789,10 @@ export function QuestionEditorPage({
 
                 <input
                   type="text"
+                  dir={qDir}
                   value={sq.stemHtml}
                   onChange={(e) => updateSq({ stemHtml: e.target.value })}
-                  placeholder={isAr ? 'اكتب نص السؤال الفرعي...' : 'Sub-question prompt...'}
+                  placeholder={qLang === 'en' ? 'Sub-question prompt...' : 'اكتب نص السؤال الفرعي...'}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
 
@@ -3838,6 +3884,7 @@ export function QuestionEditorPage({
                           </span>
                           <input
                             type="text"
+                            dir={qDir}
                             value={opt.textHtml}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -3857,7 +3904,7 @@ export function QuestionEditorPage({
                                 ...(opt.isCorrect && corrSummary ? { modelAnswerHtml: corrSummary } : {}),
                               });
                             }}
-                            placeholder={`${isAr ? 'اختيار' : 'Option'} ${oIdx + 1}`}
+                            placeholder={`${qLang === 'en' ? 'Option' : 'اختيار'} ${oIdx + 1}`}
                             className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                           />
                           {sq.options!.length > 2 && (
@@ -3942,6 +3989,7 @@ export function QuestionEditorPage({
                       <div key={mp.id} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
                         <input
                           type="text"
+                          dir={qDir}
                           value={mp.promptHtml}
                           onChange={(e) =>
                             updateSq({
@@ -3950,12 +3998,13 @@ export function QuestionEditorPage({
                               ),
                             })
                           }
-                          placeholder={`${isAr ? 'العمود أ' : 'Col A'} #${mIdx + 1}`}
+                          placeholder={`${qLang === 'en' ? 'Col A' : 'العمود أ'} #${mIdx + 1}`}
                           className="px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                         <div className="flex items-center gap-1.5">
                           <input
                             type="text"
+                            dir={qDir}
                             value={mp.matchHtml}
                             onChange={(e) =>
                               updateSq({
@@ -3964,7 +4013,7 @@ export function QuestionEditorPage({
                                 ),
                               })
                             }
-                            placeholder={`${isAr ? 'المطابق بالعمود ب' : 'Col B Match'} #${mIdx + 1}`}
+                            placeholder={`${qLang === 'en' ? 'Col B Match' : 'المطابق بالعمود ب'} #${mIdx + 1}`}
                             className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                           />
                           {(sq.matchingPairs || []).length > 2 && (
@@ -4004,6 +4053,7 @@ export function QuestionEditorPage({
                         <span className="text-xs font-bold tabular-nums w-5">{oIdx + 1}.</span>
                         <input
                           type="text"
+                          dir={qDir}
                           value={item}
                           onChange={(e) =>
                             updateSq({
@@ -4012,7 +4062,7 @@ export function QuestionEditorPage({
                               ),
                             })
                           }
-                          placeholder={`${isAr ? 'الخطوة' : 'Step'} ${oIdx + 1}`}
+                          placeholder={`${qLang === 'en' ? 'Step' : 'الخطوة'} ${oIdx + 1}`}
                           className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                         {(sq.orderingItems || []).length > 2 && (
@@ -4057,6 +4107,7 @@ export function QuestionEditorPage({
                       <div key={ci.id} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
                         <input
                           type="text"
+                          dir={qDir}
                           value={ci.itemHtml}
                           onChange={(e) =>
                             updateSq({
@@ -4065,12 +4116,13 @@ export function QuestionEditorPage({
                               ),
                             })
                           }
-                          placeholder={isAr ? 'العنصر' : 'Item'}
+                          placeholder={qLang === 'en' ? 'Item' : 'العنصر'}
                           className="px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                         <div className="flex items-center gap-1.5">
                           <input
                             type="text"
+                            dir={qDir}
                             value={ci.category}
                             onChange={(e) =>
                               updateSq({
@@ -4079,7 +4131,7 @@ export function QuestionEditorPage({
                                 ),
                               })
                             }
-                            placeholder={isAr ? 'اسم المجموعة' : 'Category'}
+                            placeholder={qLang === 'en' ? 'Category' : 'اسم المجموعة'}
                             className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                           />
                           {(sq.classificationItems || []).length > 2 && (
@@ -4119,6 +4171,7 @@ export function QuestionEditorPage({
                         <input
                           key={wIdx}
                           type="text"
+                          dir={qDir}
                           value={w}
                           onChange={(e) =>
                             updateSq({
@@ -4127,7 +4180,7 @@ export function QuestionEditorPage({
                               ),
                             })
                           }
-                          placeholder={`${isAr ? 'كلمة' : 'Word'} ${wIdx + 1}`}
+                          placeholder={`${qLang === 'en' ? 'Word' : 'كلمة'} ${wIdx + 1}`}
                           className="px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                       ))}
@@ -4139,9 +4192,10 @@ export function QuestionEditorPage({
                 <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
                   <input
                     type="text"
+                    dir={qDir}
                     value={sq.modelAnswerHtml}
                     onChange={(e) => updateSq({ modelAnswerHtml: e.target.value })}
-                    placeholder={isAr ? 'الإجابة النموذجية للسؤال الفرعي (تُدرج في مفتاح الإجابة)...' : 'Model answer for sub-question...'}
+                    placeholder={qLang === 'en' ? 'Model answer for sub-question...' : 'الإجابة النموذجية للسؤال الفرعي (تُدرج في مفتاح الإجابة)...'}
                     className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                   {!sqIsMcq && !sqIsTf && (
@@ -4208,17 +4262,18 @@ export function QuestionEditorPage({
 
         <RichTextEditor
           compact
+          dir={qDir}
           minHeightClass="min-h-[100px]"
           value={modelAnswerHtml}
           onChange={setModelAnswerHtml}
           placeholder={
             type === 'mcq_justify'
-              ? isAr
-                ? 'حدّد الاختيار الصحيح أعلاه ثم أضف التعليل المطلوب هنا...'
-                : 'Select correct option above, then add expected justification...'
-              : isAr
-              ? 'اكتب الإجابة النموذجية الدقيقة هنا...'
-              : 'Write the exact model answer...'
+              ? qLang === 'en'
+                ? 'Select correct option above, then add expected justification...'
+                : 'حدّد الاختيار الصحيح أعلاه ثم أضف التعليل المطلوب هنا...'
+              : qLang === 'en'
+              ? 'Write the exact model answer...'
+              : 'اكتب الإجابة النموذجية الدقيقة هنا...'
           }
         />
 
@@ -4233,9 +4288,9 @@ export function QuestionEditorPage({
                   type="button"
                   onClick={() => {
                     const half = Number((Math.max(1, Number(marks) || 2) / 2).toFixed(1));
-                    const text = isAr
-                      ? `${half} درجة للاختيار الصحيح + ${half} درجة للتعليل العلمي السليم.`
-                      : `${half} pt for correct selection + ${half} pt for accurate justification.`;
+                    const text = qLang === 'en'
+                      ? `${half} pt for correct selection + ${half} pt for accurate justification.`
+                      : `${half} درجة للاختيار الصحيح + ${half} درجة للتعليل العلمي السليم.`;
                     setRubricHtml(`<p>${text}</p>`);
                   }}
                   className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
@@ -4246,17 +4301,18 @@ export function QuestionEditorPage({
             </div>
             <RichTextEditor
               compact
+              dir={qDir}
               minHeightClass="min-h-[80px]"
               value={rubricHtml}
               onChange={setRubricHtml}
               placeholder={
                 type === 'mcq_justify'
-                  ? isAr
-                    ? 'مثال: ١ درجة للاختيار الصحيح + ١ درجة للتعليل...'
-                    : 'e.g. 1 pt choice + 1 pt justification...'
-                  : isAr
-                  ? 'مثال: درجة للقانون، درجتان للتعويض، درجة للوحدة...'
-                  : 'e.g. 1 pt formula, 2 pts substitution...'
+                  ? qLang === 'en'
+                    ? 'e.g. 1 pt choice + 1 pt justification...'
+                    : 'مثال: ١ درجة للاختيار الصحيح + ١ درجة للتعليل...'
+                  : qLang === 'en'
+                  ? 'e.g. 1 pt formula, 2 pts substitution...'
+                  : 'مثال: درجة للقانون، درجتان للتعويض، درجة للوحدة...'
               }
             />
           </div>
@@ -4270,6 +4326,7 @@ export function QuestionEditorPage({
           <div className="grid grid-cols-2 gap-3">
             <input
               type="text"
+              dir={qDir}
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder={isAr ? 'المادة' : 'Subject'}
@@ -4277,6 +4334,7 @@ export function QuestionEditorPage({
             />
             <input
               type="text"
+              dir={qDir}
               value={gradeLevel}
               onChange={(e) => setGradeLevel(e.target.value)}
               placeholder={isAr ? 'الصف / الفرقة' : 'Grade / Level'}
@@ -4285,6 +4343,7 @@ export function QuestionEditorPage({
           </div>
           <input
             type="text"
+            dir={qDir}
             value={tagsText}
             onChange={(e) => setTagsText(e.target.value)}
             placeholder={isAr ? 'الوسوم مفصولة بفاصلة (مثال: الميكانيكا، الفصل الأول)' : 'Tags (comma separated)'}
@@ -4292,6 +4351,7 @@ export function QuestionEditorPage({
           />
           <input
             type="text"
+            dir={qDir}
             value={learningObjective}
             onChange={(e) => setLearningObjective(e.target.value)}
             placeholder={isAr ? 'الهدف التعليمي المرتبط بالسؤال' : 'Learning objective'}
@@ -4299,7 +4359,7 @@ export function QuestionEditorPage({
           />
           <select
             value={qLang}
-            onChange={(e) => setQLang(e.target.value === 'en' ? 'en' : 'ar')}
+            onChange={(e) => handleQLangChange(e.target.value === 'en' ? 'en' : 'ar')}
             className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
           >
             <option value="ar">{isAr ? 'لغة السؤال: العربية' : 'Language: Arabic'}</option>

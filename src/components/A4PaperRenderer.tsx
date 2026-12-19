@@ -213,7 +213,7 @@ function renderBalancedMetadataTable(
   }
 
   return (
-    <table className={`w-full border-collapse text-[11px] ${softBgClass}`}>
+    <table className={`w-full border-collapse text-[0.88em] ${softBgClass}`}>
       <tbody>
         {rows.map((row, rIdx) => (
           <tr key={rIdx} className={`border-t ${borderColorClass}`}>
@@ -323,11 +323,11 @@ function renderStructuredStudentGrid(
                   isBoxes ? toneSoftBgClass : 'bg-white'
                 }`}
               >
-                <span className="font-bold text-slate-900 shrink-0 whitespace-nowrap text-[11.5px]">
+                <span className="font-bold text-slate-900 shrink-0 whitespace-nowrap text-[0.92em]">
                   {field.label}:
                 </span>
                 {field.valueMode === 'prefilled' ? (
-                  <span className="text-slate-800 font-medium truncate text-[11.5px]">
+                  <span className="text-slate-800 font-medium truncate text-[0.92em]">
                     {field.prefilledValue}
                   </span>
                 ) : isBoxes ? (
@@ -488,7 +488,7 @@ export function A4ExamRenderer({
   const examinerMarksGridNode =
     !isExternalSheet && tpl.showExaminerMarksGrid && activeQuestions.length > 0 ? (
       <div className="mt-2 overflow-x-auto">
-        <table className={`w-full border-collapse text-[10px] text-center border ${toneBorderClass}`}>
+        <table className={`w-full border-collapse text-[0.82em] text-center border ${toneBorderClass}`}>
           <thead>
             <tr className={`${toneSoftBgClass} text-slate-900 font-bold`}>
               <th className="border border-slate-700 px-1.5 py-1 text-start">
@@ -615,16 +615,16 @@ export function A4ExamRenderer({
                             <img src={tpl.logoUrl} alt={tpl.institutionName || 'Logo'} referrerPolicy="no-referrer" className="h-11 w-11 object-contain shrink-0 bg-white border border-slate-200 p-0.5" />
                           )}
                           <div className="min-w-0 space-y-0.5">
-                            {showInstitution && <div className="text-xs font-bold text-slate-800 leading-snug">{tpl.institutionName}</div>}
-                            {showExamTitle && <h1 className="text-sm font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
+                            {showInstitution && <div className="text-[0.94em] font-bold text-slate-800 leading-snug">{tpl.institutionName}</div>}
+                            {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
                             {showConfidentiality && (
-                              <div className="text-[10px] font-semibold text-slate-600 leading-tight">{tpl.confidentialityLabel}</div>
+                              <div className="text-[0.82em] font-semibold text-slate-600 leading-tight">{tpl.confidentialityLabel}</div>
                             )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
                           {showVersionBadge && (
-                            <div className={`border-2 ${toneBorderClass} px-3 py-1 text-xs font-bold text-slate-950 bg-white whitespace-nowrap`}>
+                            <div className={`border-2 ${toneBorderClass} px-3 py-1 text-[0.92em] font-bold text-slate-950 bg-white whitespace-nowrap`}>
                               {versionText}
                             </div>
                           )}
@@ -650,14 +650,14 @@ export function A4ExamRenderer({
                             <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-10 w-10 object-contain bg-white rounded-xs p-0.5 shrink-0" />
                           )}
                           <div className="min-w-0 space-y-0.5">
-                            {showInstitution && <div className="text-[11px] text-white/85 font-semibold leading-snug">{tpl.institutionName}</div>}
-                            {showExamTitle && <h1 className="text-sm font-bold text-white leading-snug">{tpl.examTitle || exam.title}</h1>}
-                            {showConfidentiality && <div className="text-[10px] text-white/75 leading-tight">{tpl.confidentialityLabel}</div>}
+                            {showInstitution && <div className="text-[0.88em] text-white/85 font-semibold leading-snug">{tpl.institutionName}</div>}
+                            {showExamTitle && <h1 className="text-[1.18em] font-bold text-white leading-snug">{tpl.examTitle || exam.title}</h1>}
+                            {showConfidentiality && <div className="text-[0.82em] text-white/75 leading-tight">{tpl.confidentialityLabel}</div>}
                           </div>
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
                           {showVersionBadge && (
-                            <div className="border border-white/70 px-2.5 py-1 text-xs font-bold whitespace-nowrap">{versionText}</div>
+                            <div className="border border-white/70 px-2.5 py-1 text-[0.92em] font-bold whitespace-nowrap">{versionText}</div>
                           )}
                           <PaperVerificationCode
                             showBarcode={showBarcode}
@@ -679,7 +679,7 @@ export function A4ExamRenderer({
                               : headerBoxes.length === 2 || headerBoxes.length === 4
                               ? 'grid-cols-2'
                               : 'grid-cols-3'
-                          } gap-x-4 gap-y-1 px-2 py-1 border-b-2 ${toneBorderClass} text-[11px]`}
+                          } gap-x-4 gap-y-1 px-2 py-1 border-b-2 ${toneBorderClass} text-[0.88em]`}
                         >
                           {headerBoxes.map((box) => (
                             <div key={box.id} className="flex items-baseline gap-1.5 min-w-0">
@@ -695,10 +695,10 @@ export function A4ExamRenderer({
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         {tpl.logoUrl && <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-9 w-9 object-contain shrink-0" />}
                         <div className="min-w-0 space-y-0.5">
-                          {showInstitution && <div className="text-[10.5px] font-semibold text-slate-600">{tpl.institutionName}</div>}
-                          {showExamTitle && <h1 className="text-sm font-bold text-slate-950">{tpl.examTitle || exam.title}</h1>}
+                          {showInstitution && <div className="text-[0.86em] font-semibold text-slate-600">{tpl.institutionName}</div>}
+                          {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950">{tpl.examTitle || exam.title}</h1>}
                           {headerBoxes.length > 0 && (
-                            <div className="text-[11px] text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                            <div className="text-[0.88em] text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                               {headerBoxes.map((b, idx) => (
                                 <span key={b.id} className="inline-flex items-baseline gap-1">
                                   {idx > 0 && <span className="text-slate-300 me-1.5">·</span>}
@@ -712,7 +712,7 @@ export function A4ExamRenderer({
                       </div>
                       <div className="flex items-center gap-2.5 shrink-0">
                         {showVersionBadge && (
-                          <span className={`border ${toneBorderClass} px-2.5 py-0.5 text-xs font-bold whitespace-nowrap`}>{versionText}</span>
+                          <span className={`border ${toneBorderClass} px-2.5 py-0.5 text-[0.92em] font-bold whitespace-nowrap`}>{versionText}</span>
                         )}
                         <PaperVerificationCode
                           showBarcode={showBarcode}
@@ -735,19 +735,19 @@ export function A4ExamRenderer({
                           )}
                           <div className="text-start min-w-0">
                             {showInstitution && (
-                              <div className="text-xs font-bold text-slate-900 leading-snug">{tpl.institutionName}</div>
+                              <div className="text-[0.94em] font-bold text-slate-900 leading-snug">{tpl.institutionName}</div>
                             )}
                             {showConfidentiality && (
-                              <div className="text-[10px] font-semibold text-slate-600 leading-tight">{tpl.confidentialityLabel}</div>
+                              <div className="text-[0.82em] font-semibold text-slate-600 leading-tight">{tpl.confidentialityLabel}</div>
                             )}
                           </div>
                         </div>
                         <div className="text-center flex-1 px-2 min-w-0">
-                          {showExamTitle && <h1 className="text-sm font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
+                          {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
                         </div>
                         <div className="flex items-center justify-end gap-2 shrink-0 flex-1">
                           {showVersionBadge && (
-                            <div className={`border-2 ${toneBorderClass} px-2.5 py-1 text-xs font-bold text-slate-950 whitespace-nowrap`}>
+                            <div className={`border-2 ${toneBorderClass} px-2.5 py-1 text-[0.92em] font-bold text-slate-950 whitespace-nowrap`}>
                               {versionText}
                             </div>
                           )}
@@ -773,7 +773,7 @@ export function A4ExamRenderer({
                               : headerBoxes.length === 4
                               ? 'grid-cols-4'
                               : 'grid-cols-3'
-                          } gap-x-3 gap-y-1 pt-1.5 border-t border-slate-300 text-[11px]`}
+                          } gap-x-3 gap-y-1 pt-1.5 border-t border-slate-300 text-[0.88em]`}
                         >
                           {headerBoxes.map((b) => (
                             <div key={b.id} className="min-w-0 flex items-baseline gap-1">
@@ -790,16 +790,16 @@ export function A4ExamRenderer({
                         {tpl.logoUrl && (
                           <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-10 w-10 object-contain bg-white rounded-xs p-0.5" />
                         )}
-                        {showVersionBadge && <div className="text-[11px] font-bold leading-tight">{versionText}</div>}
+                        {showVersionBadge && <div className="text-[0.88em] font-bold leading-tight">{versionText}</div>}
                         {showConfidentiality && (
-                          <div className="text-[9px] text-white/80 leading-tight">{tpl.confidentialityLabel}</div>
+                          <div className="text-[0.76em] text-white/80 leading-tight">{tpl.confidentialityLabel}</div>
                         )}
                       </div>
                       <div className="col-span-9 p-2.5 flex flex-col justify-between gap-2 bg-white min-w-0">
                         <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-1.5">
                           <div className="min-w-0 space-y-0.5">
-                            {showInstitution && <div className="text-[11px] font-semibold text-slate-600">{tpl.institutionName}</div>}
-                            {showExamTitle && <h1 className="text-sm font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
+                            {showInstitution && <div className="text-[0.88em] font-semibold text-slate-600">{tpl.institutionName}</div>}
+                            {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
                           </div>
                           <PaperVerificationCode
                             showBarcode={showBarcode}
@@ -813,7 +813,7 @@ export function A4ExamRenderer({
                           />
                         </div>
                         {headerBoxes.length > 0 && (
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[0.88em]">
                             {headerBoxes.map((b, idx) => (
                               <div
                                 key={b.id}
@@ -831,7 +831,7 @@ export function A4ExamRenderer({
                     </div>
                   ) : headerLayout === 'oxford_ledger' ? (
                     <div className="space-y-1.5 pb-2 border-b-2 border-slate-900">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5 text-[11px]">
+                      <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5 text-[0.88em]">
                         <div className="flex items-center gap-2 min-w-0">
                           {tpl.logoUrl && <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-8 w-8 object-contain shrink-0" />}
                           {showInstitution && <span className="font-bold text-slate-900">{tpl.institutionName}</span>}
@@ -852,7 +852,7 @@ export function A4ExamRenderer({
                         </div>
                       </div>
                       {showExamTitle && (
-                        <h1 className="text-center text-base font-bold text-slate-950 tracking-tight py-0.5">{tpl.examTitle || exam.title}</h1>
+                        <h1 className="text-center text-[1.28em] font-bold text-slate-950 tracking-tight py-0.5">{tpl.examTitle || exam.title}</h1>
                       )}
                       {headerBoxes.length > 0 && (
                         <div
@@ -862,7 +862,7 @@ export function A4ExamRenderer({
                               : headerBoxes.length === 4
                               ? 'grid-cols-2'
                               : 'grid-cols-3'
-                          } gap-x-4 gap-y-1 text-xs border-t border-slate-300 pt-1.5`}
+                          } gap-x-4 gap-y-1 text-[0.92em] border-t border-slate-300 pt-1.5`}
                         >
                           {headerBoxes.map((b, idx) => (
                             <div
@@ -879,13 +879,13 @@ export function A4ExamRenderer({
                       )}
                     </div>
                   ) : headerLayout === 'compact_two_up_bar' ? (
-                    <div className={`border-y-2 ${toneBorderClass} py-1.5 px-2 flex items-center justify-between gap-3 text-[11px]`}>
+                    <div className={`border-y-2 ${toneBorderClass} py-1.5 px-2 flex items-center justify-between gap-3 text-[0.88em]`}>
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         {tpl.logoUrl && <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-7 w-7 object-contain shrink-0" />}
                         <div className="min-w-0">
-                          {showExamTitle && <h1 className="font-bold text-slate-950 truncate">{tpl.examTitle || exam.title}</h1>}
+                          {showExamTitle && <h1 className="font-bold text-slate-950 truncate text-[1.06em]">{tpl.examTitle || exam.title}</h1>}
                           {headerBoxes.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-x-2 text-slate-700 text-[10.5px]">
+                            <div className="flex flex-wrap items-center gap-x-2 text-slate-700 text-[0.94em]">
                               {headerBoxes.slice(0, 4).map((b, i) => (
                                 <span key={b.id}>
                                   {i > 0 && <span className="text-slate-400 me-1.5">·</span>}
@@ -898,7 +898,7 @@ export function A4ExamRenderer({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {showVersionBadge && (
-                          <span className={`border ${toneBorderClass} px-2 py-0.5 font-bold text-[10px] whitespace-nowrap`}>{versionText}</span>
+                          <span className={`border ${toneBorderClass} px-2 py-0.5 font-bold text-[0.9em] whitespace-nowrap`}>{versionText}</span>
                         )}
                         <PaperVerificationCode
                           showBarcode={showBarcode}
@@ -916,7 +916,7 @@ export function A4ExamRenderer({
                   ) : headerLayout === 'crest_centered_framed' ? (
                     <div className={`border-2 ${toneBorderClass} ${toneSoftBgClass} p-2.5`}>
                       <div className="grid grid-cols-12 gap-3 items-center">
-                        <div className="col-span-4 space-y-1 text-[11px] border-e border-slate-300 pe-2.5 min-w-0">
+                        <div className="col-span-4 space-y-1 text-[0.88em] border-e border-slate-300 pe-2.5 min-w-0">
                           {(rightBoxes.length > 0 ? rightBoxes : headerBoxes.slice(0, Math.ceil(headerBoxes.length / 2))).map((b) => (
                             <div key={b.id} className="flex items-baseline justify-start gap-1.5 min-w-0">
                               <span className="font-bold text-slate-900 shrink-0 whitespace-nowrap">{b.label}:</span>
@@ -928,20 +928,20 @@ export function A4ExamRenderer({
                           {tpl.logoUrl && (
                             <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-11 w-11 object-contain mb-1 bg-white p-0.5 rounded-xs border border-slate-300" />
                           )}
-                          {showInstitution && <div className="text-[11px] font-bold text-slate-800 leading-snug">{tpl.institutionName}</div>}
+                          {showInstitution && <div className="text-[0.88em] font-bold text-slate-800 leading-snug">{tpl.institutionName}</div>}
                           {showExamTitle && (
-                            <h1 className="text-sm font-bold text-slate-950 leading-tight mt-0.5">{tpl.examTitle || exam.title}</h1>
+                            <h1 className="text-[1.18em] font-bold text-slate-950 leading-tight mt-0.5">{tpl.examTitle || exam.title}</h1>
                           )}
                           {showVersionBadge && (
-                            <div className={`mt-1 px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${toneBarClass}`}>
+                            <div className={`mt-1 px-2.5 py-0.5 text-[0.88em] font-bold whitespace-nowrap ${toneBarClass}`}>
                               {versionText}
                             </div>
                           )}
                         </div>
-                        <div className="col-span-4 flex items-center justify-between gap-2 border-s border-slate-300 ps-2.5 text-[11px] min-w-0">
+                        <div className="col-span-4 flex items-center justify-between gap-2 border-s border-slate-300 ps-2.5 text-[0.88em] min-w-0">
                           <div className="space-y-1 flex-1 min-w-0">
                             {showConfidentiality && (
-                              <div className="font-bold text-[10px] text-slate-800 underline underline-offset-2">{tpl.confidentialityLabel}</div>
+                              <div className="font-bold text-[0.9em] text-slate-800 underline underline-offset-2">{tpl.confidentialityLabel}</div>
                             )}
                             {(leftBoxes.length > 0 || centerBoxes.length > 0
                               ? leftBoxes.concat(centerBoxes)
@@ -968,7 +968,7 @@ export function A4ExamRenderer({
                     </div>
                   ) : headerLayout === 'dual_corner_cards' ? (
                     <div className={`pb-2 border-b-2 ${toneBorderClass} grid grid-cols-12 gap-2.5 items-stretch`}>
-                      <div className={`col-span-4 border ${toneBorderClass} bg-white p-2 flex flex-col justify-center space-y-1 text-[11px] min-w-0`}>
+                      <div className={`col-span-4 border ${toneBorderClass} bg-white p-2 flex flex-col justify-center space-y-1 text-[0.88em] min-w-0`}>
                         {(rightBoxes.length > 0 || centerBoxes.length > 0
                           ? rightBoxes.concat(centerBoxes.slice(0, 1))
                           : headerBoxes.slice(0, Math.ceil(headerBoxes.length / 2))
@@ -981,16 +981,16 @@ export function A4ExamRenderer({
                       </div>
                       <div className="col-span-4 flex flex-col items-center justify-center text-center px-1 min-w-0">
                         {tpl.logoUrl && <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-9 w-9 object-contain mb-1" />}
-                        {showInstitution && <div className="text-[11px] font-bold text-slate-700 leading-snug">{tpl.institutionName}</div>}
-                        {showExamTitle && <h1 className="text-sm font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
+                        {showInstitution && <div className="text-[0.88em] font-bold text-slate-700 leading-snug">{tpl.institutionName}</div>}
+                        {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
                         {showVersionBadge && (
-                          <span className={`mt-1 border ${toneBorderClass} px-2.5 py-0.5 text-[11px] font-bold text-slate-950 whitespace-nowrap`}>{versionText}</span>
+                          <span className={`mt-1 border ${toneBorderClass} px-2.5 py-0.5 text-[0.88em] font-bold text-slate-950 whitespace-nowrap`}>{versionText}</span>
                         )}
                       </div>
-                      <div className={`col-span-4 border ${toneBorderClass} bg-white p-2 flex items-center justify-between gap-2 text-[11px] min-w-0`}>
+                      <div className={`col-span-4 border ${toneBorderClass} bg-white p-2 flex items-center justify-between gap-2 text-[0.88em] min-w-0`}>
                         <div className="space-y-1 flex-1 min-w-0">
                           {showConfidentiality && (
-                            <div className="font-bold text-[10px] text-slate-700">{tpl.confidentialityLabel}</div>
+                            <div className="font-bold text-[0.9em] text-slate-700">{tpl.confidentialityLabel}</div>
                           )}
                           {(leftBoxes.length > 0
                             ? leftBoxes
@@ -1016,7 +1016,7 @@ export function A4ExamRenderer({
                     </div>
                   ) : headerLayout === 'certificate_ribbon_bar' ? (
                     <div className="space-y-2">
-                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between text-[11px] font-bold`}>
+                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between text-[0.88em] font-bold`}>
                         <span>{showInstitution ? tpl.institutionName : (isRtl ? 'ورقة امتحان رسمية' : 'Official Examination Paper')}</span>
                         <span>{showConfidentiality ? tpl.confidentialityLabel : (showVersionBadge ? versionText : '')}</span>
                       </div>
@@ -1024,7 +1024,7 @@ export function A4ExamRenderer({
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           {tpl.logoUrl && <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-10 w-10 object-contain shrink-0" />}
                           <div className="min-w-0 flex-1 space-y-1">
-                            {showExamTitle && <h1 className="text-sm font-bold text-slate-950">{tpl.examTitle || exam.title}</h1>}
+                            {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950">{tpl.examTitle || exam.title}</h1>}
                             {headerBoxes.length > 0 && (
                               <div
                                 className={`grid ${
@@ -1033,7 +1033,7 @@ export function A4ExamRenderer({
                                     : headerBoxes.length === 4
                                     ? 'grid-cols-2'
                                     : 'grid-cols-3'
-                                } gap-x-3 gap-y-0.5 text-[11px] text-slate-700`}
+                                } gap-x-3 gap-y-0.5 text-[0.88em] text-slate-700`}
                               >
                                 {headerBoxes.map((b) => (
                                   <div key={b.id} className="flex items-baseline gap-1 min-w-0">
@@ -1047,7 +1047,7 @@ export function A4ExamRenderer({
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
                           {showVersionBadge && (
-                            <span className={`border-2 ${toneBorderClass} px-2.5 py-1 text-xs font-bold text-slate-950 whitespace-nowrap`}>{versionText}</span>
+                            <span className={`border-2 ${toneBorderClass} px-2.5 py-1 text-[0.92em] font-bold text-slate-950 whitespace-nowrap`}>{versionText}</span>
                           )}
                           <PaperVerificationCode
                             showBarcode={showBarcode}
@@ -1067,13 +1067,13 @@ export function A4ExamRenderer({
                       <div className={`${toneBarClass} px-3 py-1.5 flex items-center justify-between gap-3`}>
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           {tpl.logoUrl && <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-7 w-7 object-contain bg-white rounded-xs p-0.5 shrink-0" />}
-                          {showInstitution && <span className="text-xs font-bold truncate">{tpl.institutionName}</span>}
+                          {showInstitution && <span className="text-[0.94em] font-bold truncate">{tpl.institutionName}</span>}
                           {showInstitution && showExamTitle && <span className="text-white/50">·</span>}
-                          {showExamTitle && <span className="text-xs font-bold truncate">{tpl.examTitle || exam.title}</span>}
+                          {showExamTitle && <span className="text-[1.06em] font-bold truncate">{tpl.examTitle || exam.title}</span>}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {showVersionBadge && (
-                            <span className="border border-white/70 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">{versionText}</span>
+                            <span className="border border-white/70 px-2 py-0.5 text-[0.88em] font-bold whitespace-nowrap">{versionText}</span>
                           )}
                           <PaperVerificationCode
                             showBarcode={showBarcode}
@@ -1095,10 +1095,10 @@ export function A4ExamRenderer({
                       <div className={`grid grid-cols-12 gap-3 items-center px-3 py-2 ${toneSoftBgClass}`}>
                         <div className="col-span-4 space-y-0.5 min-w-0 text-start">
                           {showInstitution && (
-                            <div className="text-xs font-bold text-slate-900 leading-snug">{tpl.institutionName}</div>
+                            <div className="text-[0.94em] font-bold text-slate-900 leading-snug">{tpl.institutionName}</div>
                           )}
                           {showConfidentiality && (
-                            <div className="text-[10px] font-semibold text-slate-600 leading-tight">{tpl.confidentialityLabel}</div>
+                            <div className="text-[0.82em] font-semibold text-slate-600 leading-tight">{tpl.confidentialityLabel}</div>
                           )}
                         </div>
                         <div className="col-span-4 flex flex-col items-center justify-center text-center min-w-0">
@@ -1106,12 +1106,12 @@ export function A4ExamRenderer({
                             <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-10 w-10 object-contain mb-0.5 bg-white border border-slate-300 p-0.5" />
                           )}
                           {showExamTitle && (
-                            <h1 className="text-sm font-bold text-slate-950 leading-tight">{tpl.examTitle || exam.title}</h1>
+                            <h1 className="text-[1.18em] font-bold text-slate-950 leading-tight">{tpl.examTitle || exam.title}</h1>
                           )}
                         </div>
                         <div className="col-span-4 flex items-center justify-end gap-2 min-w-0">
                           {showVersionBadge && (
-                            <div className={`border-2 ${toneBorderClass} bg-white px-2.5 py-1 text-xs font-bold text-slate-950 whitespace-nowrap`}>
+                            <div className={`border-2 ${toneBorderClass} bg-white px-2.5 py-1 text-[0.92em] font-bold text-slate-950 whitespace-nowrap`}>
                               {versionText}
                             </div>
                           )}
@@ -1131,7 +1131,7 @@ export function A4ExamRenderer({
                     </div>
                   ) : headerLayout === 'university_senate' ? (
                     <div className={`border-t-[3px] border-b-2 border-double ${toneBorderClass} py-2 bg-white space-y-1.5`}>
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-300 pb-1.5 text-[11px]">
+                      <div className="flex items-center justify-between gap-3 border-b border-slate-300 pb-1.5 text-[0.88em]">
                         <div className="flex items-center gap-2 min-w-0">
                           {tpl.logoUrl && (
                             <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-9 w-9 object-contain shrink-0" />
@@ -1141,7 +1141,7 @@ export function A4ExamRenderer({
                               <div className="font-bold text-slate-900 leading-tight">{tpl.institutionName}</div>
                             )}
                             {showConfidentiality && (
-                              <div className="text-[10px] font-semibold text-slate-600">{tpl.confidentialityLabel}</div>
+                              <div className="text-[0.9em] font-semibold text-slate-600">{tpl.confidentialityLabel}</div>
                             )}
                           </div>
                         </div>
@@ -1164,7 +1164,7 @@ export function A4ExamRenderer({
                         </div>
                       </div>
                       {showExamTitle && (
-                        <h1 className="text-center text-base font-bold text-slate-950 tracking-tight py-0.5">
+                        <h1 className="text-center text-[1.28em] font-bold text-slate-950 tracking-tight py-0.5">
                           {tpl.examTitle || exam.title}
                         </h1>
                       )}
@@ -1172,7 +1172,7 @@ export function A4ExamRenderer({
                     </div>
                   ) : headerLayout === 'bilingual_split_bar' ? (
                     <div className={`border ${toneBorderClass} bg-white`}>
-                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between gap-3 text-[11px] font-bold`}>
+                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between gap-3 text-[0.88em] font-bold`}>
                         <span className="truncate">{showInstitution ? tpl.institutionName : (isRtl ? 'المؤسسة التعليمية' : 'Academic Institution')}</span>
                         <span className="truncate text-white/90">{showConfidentiality ? tpl.confidentialityLabel : (isRtl ? 'ورقة امتحان رسمية' : 'Official Examination Paper')}</span>
                       </div>
@@ -1183,13 +1183,13 @@ export function A4ExamRenderer({
                           )}
                           <div className="min-w-0">
                             {showExamTitle && (
-                              <h1 className="text-sm font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>
+                              <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>
                             )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {showVersionBadge && (
-                            <span className={`border ${toneBorderClass} px-2.5 py-0.5 text-xs font-bold text-slate-950 whitespace-nowrap`}>
+                            <span className={`border ${toneBorderClass} px-2.5 py-0.5 text-[0.92em] font-bold text-slate-950 whitespace-nowrap`}>
                               {versionText}
                             </span>
                           )}
@@ -1215,13 +1215,13 @@ export function A4ExamRenderer({
                             <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-10 w-10 object-contain shrink-0 border border-slate-200 p-0.5" />
                           )}
                           <div className="min-w-0 space-y-0.5">
-                            {showInstitution && <div className="text-[11px] font-bold text-slate-700 leading-snug">{tpl.institutionName}</div>}
-                            {showExamTitle && <h1 className="text-sm font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
-                            {showConfidentiality && <div className="text-[10px] text-slate-500">{tpl.confidentialityLabel}</div>}
+                            {showInstitution && <div className="text-[0.88em] font-bold text-slate-700 leading-snug">{tpl.institutionName}</div>}
+                            {showExamTitle && <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>}
+                            {showConfidentiality && <div className="text-[0.82em] text-slate-500">{tpl.confidentialityLabel}</div>}
                           </div>
                         </div>
                         {headerBoxes.length > 0 && (
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-200 pt-1.5 text-[11px]">
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-200 pt-1.5 text-[0.88em]">
                             {headerBoxes.map((b, idx) => (
                               <div
                                 key={b.id}
@@ -1238,11 +1238,11 @@ export function A4ExamRenderer({
                       </div>
                       <div className={`col-span-4 ${toneSoftBgClass} border-s ${toneBorderClass} p-2 flex flex-col items-center justify-center gap-1.5 text-center`}>
                         {showVersionBadge && (
-                          <div className={`px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${toneBarClass}`}>
+                          <div className={`px-2.5 py-0.5 text-[0.88em] font-bold whitespace-nowrap ${toneBarClass}`}>
                             {versionText}
                           </div>
                         )}
-                        <div className="grid grid-cols-2 gap-1 w-full border border-slate-300 bg-white px-1.5 py-1 text-[10px] tabular-nums">
+                        <div className="grid grid-cols-2 gap-1 w-full border border-slate-300 bg-white px-1.5 py-1 text-[0.82em] tabular-nums">
                           <div className="border-e border-slate-200 pe-1">
                             <div className="text-slate-500">{isRtl ? 'الدرجة' : 'Marks'}</div>
                             <div className="font-bold text-slate-950">{version ? version.totalMarks : exam.totalMarks}</div>
@@ -1267,7 +1267,7 @@ export function A4ExamRenderer({
                   ) : headerLayout === 'sovereign_crest_bar' ? (
                     <div className={`border-[1.5px] ${toneBorderClass} bg-white`}>
                       {/* Sovereign Top Control Band */}
-                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between gap-3 text-[10.5px] font-bold tracking-wide`}>
+                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between gap-3 text-[0.85em] font-bold tracking-wide`}>
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="inline-block w-1.5 h-3.5 bg-white/80 shrink-0" />
                           <span className="truncate">
@@ -1288,7 +1288,7 @@ export function A4ExamRenderer({
                             <span className="text-white/40">|</span>
                           )}
                           {showVersionBadge && (
-                            <span className="border border-white/75 px-2 py-0.5 text-[10px] font-bold bg-white/10 whitespace-nowrap">
+                            <span className="border border-white/75 px-2 py-0.5 text-[0.92em] font-bold bg-white/10 whitespace-nowrap">
                               {versionText}
                             </span>
                           )}
@@ -1308,11 +1308,11 @@ export function A4ExamRenderer({
                           )}
                           <div className="min-w-0 space-y-0.5">
                             {showExamTitle && (
-                              <h1 className="text-[14.5px] font-extrabold text-slate-950 leading-snug">
+                              <h1 className="text-[1.22em] font-extrabold text-slate-950 leading-snug">
                                 {tpl.examTitle || exam.title}
                               </h1>
                             )}
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-slate-600 font-medium">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.85em] text-slate-600 font-medium">
                               {exam.subject && <span>{exam.subject}</span>}
                               {exam.subject && exam.gradeLevel && <span className="text-slate-300">·</span>}
                               {exam.gradeLevel && <span>{exam.gradeLevel}</span>}
@@ -1323,18 +1323,18 @@ export function A4ExamRenderer({
                         <div className={`col-span-5 border-s ${toneBorderClass} ${toneSoftBgClass} px-2.5 py-1.5 flex items-center justify-between gap-2 min-w-0`}>
                           <div className="grid grid-cols-2 border border-slate-400 bg-white divide-x divide-slate-300 flex-1 min-w-0 text-center tabular-nums">
                             <div className="px-1.5 py-1">
-                              <div className="text-[9px] font-semibold text-slate-500">
+                              <div className="text-[0.75em] font-semibold text-slate-500">
                                 {isRtl ? 'الدرجة الكلية' : 'TOTAL MARKS'}
                               </div>
-                              <div className="text-xs font-extrabold text-slate-950">
+                              <div className="text-[0.94em] font-extrabold text-slate-950">
                                 {version ? version.totalMarks : exam.totalMarks}
                               </div>
                             </div>
                             <div className="px-1.5 py-1">
-                              <div className="text-[9px] font-semibold text-slate-500">
+                              <div className="text-[0.75em] font-semibold text-slate-500">
                                 {isRtl ? 'الزمن المقرر' : 'DURATION'}
                               </div>
-                              <div className="text-xs font-extrabold text-slate-950">
+                              <div className="text-[0.94em] font-extrabold text-slate-950">
                                 {exam.durationMinutes} {isRtl ? 'د' : 'min'}
                               </div>
                             </div>
@@ -1375,7 +1375,7 @@ export function A4ExamRenderer({
 
                       return (
                         <div className={`grid grid-cols-12 gap-0 items-stretch pb-2.5 border-b-2 ${toneBorderClass}`}>
-                          <div className="col-span-4 flex flex-col justify-center gap-1 py-1 pe-2.5 border-e border-slate-300 text-[11.5px] min-w-0">
+                          <div className="col-span-4 flex flex-col justify-center gap-1 py-1 pe-2.5 border-e border-slate-300 text-[0.9em] min-w-0">
                             {effectiveRight.length > 0 ? (
                               effectiveRight.map((box) => (
                                 <div key={box.id} className="flex items-baseline justify-start gap-1.5 border-b border-dotted border-slate-200 pb-0.5 last:border-b-0 min-w-0">
@@ -1385,7 +1385,7 @@ export function A4ExamRenderer({
                               ))
                             ) : (
                               showConfidentiality && (
-                                <div className="text-[11px] font-semibold text-slate-700">{tpl.confidentialityLabel}</div>
+                                <div className="text-[0.92em] font-semibold text-slate-700">{tpl.confidentialityLabel}</div>
                               )
                             )}
                           </div>
@@ -1399,28 +1399,28 @@ export function A4ExamRenderer({
                               />
                             )}
                             {showInstitution && (
-                              <div className="text-[11.5px] font-bold text-slate-800 leading-snug">{tpl.institutionName}</div>
+                              <div className="text-[0.92em] font-bold text-slate-800 leading-snug">{tpl.institutionName}</div>
                             )}
                             {showExamTitle && (
-                              <h1 className="text-sm font-bold text-slate-950 leading-snug mt-0.5">
+                              <h1 className="text-[1.18em] font-bold text-slate-950 leading-snug mt-0.5">
                                 {tpl.examTitle || exam.title}
                               </h1>
                             )}
                             {remainingCenter.map((box) => (
-                              <div key={box.id} className="text-[11px] text-slate-700 mt-0.5">
+                              <div key={box.id} className="text-[0.88em] text-slate-700 mt-0.5">
                                 <span className="font-semibold">{box.label}:</span> {box.value}
                               </div>
                             ))}
                             {showVersionBadge && (
-                              <div className={`mt-1 inline-block border ${toneBorderClass} bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-950 whitespace-nowrap`}>
+                              <div className={`mt-1 inline-block border ${toneBorderClass} bg-white px-2.5 py-0.5 text-[0.88em] font-bold text-slate-950 whitespace-nowrap`}>
                                 {versionText}
                               </div>
                             )}
                           </div>
-                          <div className="col-span-4 flex items-center justify-between gap-2 ps-2.5 border-s border-slate-300 text-[11.5px] min-w-0">
+                          <div className="col-span-4 flex items-center justify-between gap-2 ps-2.5 border-s border-slate-300 text-[0.9em] min-w-0">
                             <div className="space-y-1 flex-1 min-w-0">
                               {showConfidentiality && (
-                                <div className="font-bold text-[10.5px] text-slate-900 underline underline-offset-2">
+                                <div className="font-bold text-[0.86em] text-slate-900 underline underline-offset-2">
                                   {tpl.confidentialityLabel}
                                 </div>
                               )}
@@ -1459,7 +1459,7 @@ export function A4ExamRenderer({
 
                   {/* Optional Instructions */}
                   {tpl.showInstructions && instructionsHtml.replace(/<[^>]+>/g, '').trim() && (
-                    <div className="mt-2 border border-slate-400 px-3 py-1.5 text-xs text-slate-800">
+                    <div className="mt-2 border border-slate-400 px-3 py-1.5 text-[0.9em] text-slate-800">
                       <span className="font-bold text-slate-950 block mb-0.5">
                         {isRtl ? 'تعليمات هامة للطالب:' : 'Examination Instructions:'}
                       </span>
@@ -1469,7 +1469,7 @@ export function A4ExamRenderer({
 
                   {/* Optional Page-1 Constants & Equations Reference Strip */}
                   {tpl.showConstantsStrip && tpl.constantsStripText?.trim() && (
-                    <div className={`mt-2 border ${toneBorderClass} ${toneSoftBgClass} px-3 py-1.5 text-[11px] text-slate-900`}>
+                    <div className={`mt-2 border ${toneBorderClass} ${toneSoftBgClass} px-3 py-1.5 text-[0.88em] text-slate-900`}>
                       <div className="font-bold text-slate-950 mb-0.5">
                         {tpl.constantsStripTitle?.trim() ||
                           (isRtl ? 'ثوابت ومعادلات مساعدة:' : 'Reference Constants & Equations:')}
@@ -1485,7 +1485,7 @@ export function A4ExamRenderer({
                 </header>
               ) : (
                 /* Compact Running Header on Pages 2+ */
-                <header className="mb-2.5 pb-1.5 border-b border-slate-400 flex items-center justify-between text-xs text-slate-700 gap-2">
+                <header className="mb-2.5 pb-1.5 border-b border-slate-400 flex items-center justify-between text-[0.9em] text-slate-700 gap-2">
                   <span className="font-bold text-slate-900 truncate">
                     {showExamTitle ? tpl.examTitle || exam.title : ''}
                   </span>
@@ -1500,7 +1500,7 @@ export function A4ExamRenderer({
 
               {/* Questions List on Current Sheet (1 or 2 Columns) */}
               {page.questions.length === 0 ? (
-                <div className="py-16 text-center text-sm text-slate-500">
+                <div className="py-16 text-center text-[1.05em] text-slate-500">
                   {isRtl
                     ? 'لم تتم إضافة أسئلة في هذا الامتحان بعد.'
                     : 'No questions added to this exam folder yet.'}
@@ -1526,12 +1526,12 @@ export function A4ExamRenderer({
                       <div
                         className={`${tpl.layoutColumns === 2 ? 'col-span-2' : ''} mb-1 ${
                           sectionDividerStyle === 'band'
-                            ? `${toneBarClass} px-3 py-1 text-xs font-bold`
+                            ? `${toneBarClass} px-3 py-1 text-[0.96em] font-bold`
                             : sectionDividerStyle === 'boxed'
-                            ? `border ${toneBorderClass} ${toneSoftBgClass} px-3 py-1 text-xs font-bold text-slate-950`
+                            ? `border ${toneBorderClass} ${toneSoftBgClass} px-3 py-1 text-[0.96em] font-bold text-slate-950`
                             : sectionDividerStyle === 'underline'
-                            ? `border-b-2 ${toneBorderClass} pb-1 text-xs font-bold text-slate-950`
-                            : 'text-xs font-bold text-slate-900 pt-1'
+                            ? `border-b-2 ${toneBorderClass} pb-1 text-[0.96em] font-bold text-slate-950`
+                            : 'text-[0.96em] font-bold text-slate-900 pt-1'
                         }`}
                       >
                         {sec.title}
@@ -1627,17 +1627,17 @@ export function A4ExamRenderer({
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {showBloom && bloomLabelText && (
-                                  <span className="text-[8.5pt] font-semibold text-slate-600 border border-slate-300 px-1.5 py-0.5 rounded-xs whitespace-nowrap bg-slate-50">
+                                  <span className="text-[0.76em] font-semibold text-slate-600 border border-slate-300 px-1.5 py-0.5 rounded-xs whitespace-nowrap bg-slate-50">
                                     {bloomLabelText}
                                   </span>
                                 )}
                                 {!tpl.hideQuestionMarks &&
                                   (!isExternalSheet && tpl.showQuestionMarkBox ? (
-                                    <span className="text-[10pt] font-bold text-slate-900 border border-slate-700 px-2 py-0.5 rounded-xs tabular-nums whitespace-nowrap bg-slate-50">
+                                    <span className="text-[0.88em] font-bold text-slate-900 border border-slate-700 px-2 py-0.5 rounded-xs tabular-nums whitespace-nowrap bg-slate-50">
                                       {isRtl ? `[ \u00A0\u00A0 / ${q.marks} ]` : `[Total: ${q.marks}]`}
                                     </span>
                                   ) : (
-                                    <span className="text-[10pt] font-semibold text-slate-700 border border-slate-300 px-1.5 py-0.5 rounded-xs tabular-nums whitespace-nowrap">
+                                    <span className="text-[0.88em] font-semibold text-slate-700 border border-slate-300 px-1.5 py-0.5 rounded-xs tabular-nums whitespace-nowrap">
                                       {q.marks} {isRtl ? 'درجة' : 'pts'}
                                     </span>
                                   ))}
@@ -1829,7 +1829,7 @@ export function A4ExamRenderer({
                             })}
                           </div>
                           {q.type === 'mcq_justify' && !isExternalSheet && (
-                            <div className="mt-1.5 ms-6 text-xs text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                            <div className="mt-1.5 ms-6 text-[0.88em] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
                               {isRtl ? 'التعليل / التفسير:' : 'Justification / Reason:'}
                             </div>
                           )}
@@ -1840,7 +1840,7 @@ export function A4ExamRenderer({
                       {(q.type === 'word_bank_fill' || q.type === 'cloze_passage') &&
                         q.wordBankWords &&
                         q.wordBankWords.length > 0 && (
-                          <div className="mt-1.5 ms-6 border border-slate-700 rounded-xs px-3 py-1 bg-slate-50 text-center text-xs font-bold text-slate-900">
+                          <div className="mt-1.5 ms-6 border border-slate-700 rounded-xs px-3 py-1 bg-slate-50 text-center text-[0.9em] font-bold text-slate-900">
                             ( {q.wordBankWords.join('   |   ')} )
                           </div>
                         )}
@@ -1853,7 +1853,7 @@ export function A4ExamRenderer({
                             <span>( &nbsp; ) {isRtl ? 'خطأ' : 'False'}</span>
                           </div>
                           {q.type === 'true_false_justify' && !isExternalSheet && (
-                            <div className="text-xs text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                            <div className="text-[0.88em] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
                               {isRtl ? 'التعليل / التصويب:' : 'Justification / Correction:'}
                             </div>
                           )}
@@ -1862,14 +1862,14 @@ export function A4ExamRenderer({
 
                       {/* Scientific Term Box */}
                       {q.type === 'scientific_term' && !isExternalSheet && (
-                        <div className="mt-1.5 ms-6 text-xs font-semibold text-slate-800">
+                        <div className="mt-1.5 ms-6 text-[0.9em] font-semibold text-slate-800">
                           [ ................................................................................ ]
                         </div>
                       )}
 
                       {/* Error Correction / Find Mistake Line */}
                       {(q.type === 'error_correction' || q.type === 'find_mistake') && !isExternalSheet && (
-                        <div className="mt-1.5 ms-6 text-xs font-semibold text-slate-800">
+                        <div className="mt-1.5 ms-6 text-[0.9em] font-semibold text-slate-800">
                           {isRtl
                             ? 'التصويب الصحيح: ................................................................'
                             : 'Correction: ................................................................'}
@@ -1891,7 +1891,7 @@ export function A4ExamRenderer({
                       {q.type === 'proof_geometry' &&
                         !isExternalSheet &&
                         !(q.answerSpaceLines && q.answerSpaceLines > 0) && (
-                          <div className="mt-1.5 ms-6 space-y-1.5 text-xs text-slate-800">
+                          <div className="mt-1.5 ms-6 space-y-1.5 text-[0.9em] text-slate-800">
                             <div className="border-b border-dotted border-slate-400 pb-0.5">
                               <span className="font-bold">{isRtl ? 'المعطيات:' : 'Given:'}</span>
                             </div>
@@ -1911,7 +1911,7 @@ export function A4ExamRenderer({
                         q.calloutCount &&
                         q.calloutCount > 0 &&
                         !isExternalSheet && (
-                          <div className="mt-1.5 ms-6 grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-slate-900">
+                          <div className="mt-1.5 ms-6 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[0.9em] text-slate-900">
                             {Array.from({ length: q.calloutCount }).map((_, cIdx) => (
                               <div key={cIdx} className="flex items-end gap-1.5">
                                 <span className="font-bold tabular-nums">({cIdx + 1})</span>
@@ -1923,7 +1923,7 @@ export function A4ExamRenderer({
 
                       {/* Matching Pairs */}
                       {q.type === 'matching' && q.matchingPairs && q.matchingPairs.length > 0 && (
-                        <div className="mt-1.5 ms-6 grid grid-cols-2 gap-4 text-xs border border-slate-300 p-2">
+                        <div className="mt-1.5 ms-6 grid grid-cols-2 gap-4 text-[0.92em] border border-slate-300 p-2">
                           <div className="space-y-1">
                             <div className="font-bold border-b border-slate-300 pb-0.5">
                               {isRtl ? 'العمود (أ)' : 'Column A'}
@@ -1951,7 +1951,7 @@ export function A4ExamRenderer({
 
                       {/* Ordering */}
                       {q.type === 'ordering' && q.orderingItems && q.orderingItems.length > 0 && (
-                        <div className="mt-1.5 ms-6 flex flex-wrap gap-2 text-xs">
+                        <div className="mt-1.5 ms-6 flex flex-wrap gap-2 text-[0.9em]">
                           {q.orderingItems.map((item, idx) => (
                             <span key={idx} className="border border-slate-400 px-2 py-0.5 rounded-xs">
                               {item}
@@ -1962,7 +1962,7 @@ export function A4ExamRenderer({
 
                       {/* Classification */}
                       {q.type === 'classification' && q.classificationItems && q.classificationItems.length > 0 && (
-                        <div className="mt-1.5 ms-6 text-xs">
+                        <div className="mt-1.5 ms-6 text-[0.9em]">
                           <div className="flex flex-wrap gap-2 mb-1.5">
                             {q.classificationItems.map((ci) => (
                               <span key={ci.id} className="border border-slate-400 px-2 py-0.5">
@@ -1991,7 +1991,7 @@ export function A4ExamRenderer({
                                   <SafeRichContent html={sq.stemHtml} />
                                 </div>
                                 {!tpl.hideQuestionMarks && (
-                                  <span className="text-xs text-slate-600 tabular-nums shrink-0">
+                                  <span className="text-[0.88em] text-slate-600 tabular-nums shrink-0">
                                     [{sq.marks}]
                                   </span>
                                 )}
@@ -2000,13 +2000,13 @@ export function A4ExamRenderer({
                               {(sq.type === 'word_bank_fill' || sq.type === 'cloze_passage') &&
                                 sq.wordBankWords &&
                                 sq.wordBankWords.length > 0 && (
-                                  <div className="ms-4 border border-slate-700 rounded-xs px-2.5 py-1 bg-slate-50 text-center text-xs font-bold text-slate-900">
+                                  <div className="ms-4 border border-slate-700 rounded-xs px-2.5 py-1 bg-slate-50 text-center text-[0.9em] font-bold text-slate-900">
                                     ( {sq.wordBankWords.join('   |   ')} )
                                   </div>
                                 )}
 
                               {sq.options && sq.options.length > 0 && (
-                                <div className="mt-1 ms-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+                                <div className="mt-1 ms-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[0.94em]">
                                   {sq.options.map((opt, oIdx) => (
                                     <div key={opt.id} className="flex items-start gap-1">
                                       <span className="font-bold">({getOptionLabel(oIdx, exam.language)})</span>
@@ -2017,19 +2017,19 @@ export function A4ExamRenderer({
                               )}
 
                               {sq.type === 'mcq_justify' && !isExternalSheet && (
-                                <div className="mt-1 ms-4 text-[11px] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                                <div className="mt-1 ms-4 text-[0.84em] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
                                   {isRtl ? 'التعليل / التفسير:' : 'Justification / Reason:'}
                                 </div>
                               )}
 
                               {(sq.type === 'true_false' || sq.type === 'true_false_justify') && (
-                                <div className="ms-4 space-y-1 text-xs">
+                                <div className="ms-4 space-y-1 text-[0.94em]">
                                   <div className="flex items-center gap-6">
                                     <span>( &nbsp; ) {isRtl ? 'صح' : 'True'}</span>
                                     <span>( &nbsp; ) {isRtl ? 'خطأ' : 'False'}</span>
                                   </div>
                                   {sq.type === 'true_false_justify' && !isExternalSheet && (
-                                    <div className="text-[11px] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
+                                    <div className="text-[0.84em] text-slate-700 border-b border-dotted border-slate-400 pb-0.5">
                                       {isRtl ? 'التعليل / التصويب:' : 'Justification / Correction:'}
                                     </div>
                                   )}
@@ -2037,7 +2037,7 @@ export function A4ExamRenderer({
                               )}
 
                               {sq.type === 'matching' && sq.matchingPairs && sq.matchingPairs.length > 0 && (
-                                <div className="ms-4 grid grid-cols-2 gap-3 text-xs border border-slate-300 p-2 bg-white">
+                                <div className="ms-4 grid grid-cols-2 gap-3 text-[0.92em] border border-slate-300 p-2 bg-white">
                                   <div className="space-y-0.5">
                                     <div className="font-bold border-b border-slate-300 pb-0.5">
                                       {isRtl ? 'العمود (أ)' : 'Column A'}
@@ -2064,7 +2064,7 @@ export function A4ExamRenderer({
                               )}
 
                               {sq.type === 'ordering' && sq.orderingItems && sq.orderingItems.length > 0 && (
-                                <div className="ms-4 flex flex-wrap gap-1.5 text-xs">
+                                <div className="ms-4 flex flex-wrap gap-1.5 text-[0.9em]">
                                   {sq.orderingItems.map((it, oIdx) => (
                                     <span key={oIdx} className="border border-slate-400 px-2 py-0.5 rounded-xs">
                                       {it}
@@ -2074,7 +2074,7 @@ export function A4ExamRenderer({
                               )}
 
                               {sq.type === 'classification' && sq.classificationItems && sq.classificationItems.length > 0 && (
-                                <div className="ms-4 space-y-1.5 text-xs">
+                                <div className="ms-4 space-y-1.5 text-[0.9em]">
                                   <div className="flex flex-wrap gap-1.5">
                                     {sq.classificationItems.map((ci) => (
                                       <span key={ci.id} className="border border-slate-400 px-2 py-0.5">
@@ -2139,7 +2139,7 @@ export function A4ExamRenderer({
                       {!isExternalSheet &&
                         (q.drawingBoxHeightMm && q.drawingBoxHeightMm > 0 ? (
                           <div
-                            className="mt-1.5 ms-6 border border-dashed border-slate-500 flex items-center justify-center text-xs text-slate-400"
+                            className="mt-1.5 ms-6 border border-dashed border-slate-500 flex items-center justify-center text-[0.86em] text-slate-400"
                             style={{ height: `${q.drawingBoxHeightMm}mm` }}
                           >
                             {isRtl ? 'مساحة مخصصة للرسم / الحل البياني' : 'Drawing / Diagram Workspace'}
@@ -2165,7 +2165,7 @@ export function A4ExamRenderer({
                               backgroundSize: '5mm 5mm',
                             }}
                           >
-                            <span className="absolute top-1 end-2 text-[9px] text-slate-500 bg-white/80 px-1">
+                            <span className="absolute top-1 end-2 text-[0.74em] text-slate-500 bg-white/80 px-1">
                               {isRtl ? 'شبكة الحل العملي / الرسم البياني' : 'Lab / Graph Grid'}
                             </span>
                           </div>
@@ -2174,7 +2174,7 @@ export function A4ExamRenderer({
                       {/* Oral & Performance Rubric Table (in_paper mode only) */}
                       {!isExternalSheet && tpl.answerLinesMode === 'rubric_table' && (
                         <div className="mt-2 ms-6">
-                          <table className="w-full border-collapse text-[10px]">
+                          <table className="w-full border-collapse text-[0.82em]">
                             <thead>
                               <tr className="bg-slate-100 text-slate-800">
                                 <th className="border border-slate-400 px-2 py-0.5 text-start">
@@ -2221,7 +2221,7 @@ export function A4ExamRenderer({
               {page.pageNumber === totalPages &&
                 activeQuestions.length > 0 &&
                 tpl.showClosingWishesOnLastPage !== false && (
-                  <div className="mt-4 pt-2 border-t border-dashed border-slate-300 text-center text-[11px] font-bold text-slate-800 tracking-wide">
+                  <div className="mt-4 pt-2 border-t border-dashed border-slate-300 text-center text-[0.9em] font-bold text-slate-800 tracking-wide">
                     ❖{' '}
                     {tpl.closingWishesText?.trim() ||
                       (/(تمني|توفيق|نجاح|wish|success|luck)/i.test(tpl.footerCenter || '')
@@ -2241,7 +2241,7 @@ export function A4ExamRenderer({
 
             {/* Compact Two-Up Cut Line Indicator */}
             {isCompactTwoUp && (
-              <div className="my-2 border-t-2 border-dashed border-slate-500 pt-1 text-center text-[10px] font-bold text-slate-500">
+              <div className="my-2 border-t-2 border-dashed border-slate-500 pt-1 text-center text-[0.82em] font-bold text-slate-500">
                 {isRtl
                   ? '✂ ─────────── خط القص (نسخة اختبار سريعة موفرة للورق) ─────────── ✂'
                   : '✂ ─────────── Cut Line (Paper-Saving Compact Quiz Edition) ─────────── ✂'}
@@ -2254,7 +2254,7 @@ export function A4ExamRenderer({
               const lastPageOnly = tpl.showFooterSignaturesOnLastPageOnly !== false;
               const showFullFooter = lastPageOnly ? isLastPage : true;
               return (
-                <footer className={`mt-3 pt-2 border-t-[1.5px] ${toneBorderClass} grid grid-cols-3 items-center gap-2 text-[10px] text-slate-700`}>
+                <footer className={`mt-3 pt-2 border-t-[1.5px] ${toneBorderClass} grid grid-cols-3 items-center gap-2 text-[0.82em] text-slate-700`}>
                   {showFullFooter ? (
                     <>
                       <div className="text-start font-medium text-slate-800 truncate">
@@ -2267,12 +2267,12 @@ export function A4ExamRenderer({
                       <div className="text-end flex items-center justify-end gap-1.5 min-w-0">
                         <span className="truncate font-medium text-slate-800">{tpl.footerLeft}</span>
                         {tpl.sealedExamMode && (
-                          <span className="text-[8px] font-bold uppercase tracking-wide border border-slate-800 px-1.5 py-0.5 text-slate-900 shrink-0 whitespace-nowrap">
+                          <span className="text-[0.75em] font-bold uppercase tracking-wide border border-slate-800 px-1.5 py-0.5 text-slate-900 shrink-0 whitespace-nowrap">
                             {isRtl ? 'نسخة سرية مغلقة' : 'SEALED EXAM'}
                           </span>
                         )}
                         {isProtected && (
-                          <span className="font-mono text-[8px] text-slate-600 border border-slate-300 px-1 rounded tabular-nums shrink-0">
+                          <span className="font-mono text-[0.75em] text-slate-600 border border-slate-300 px-1 rounded tabular-nums shrink-0">
                             {forensicFingerprint}
                           </span>
                         )}
@@ -2292,7 +2292,7 @@ export function A4ExamRenderer({
                           {isRtl ? 'يتبع في الصفحة التالية ◄' : 'Continued on next page ►'}
                         </span>
                         {isProtected && (
-                          <span className="font-mono text-[8px] text-slate-600 border border-slate-300 px-1 rounded tabular-nums shrink-0">
+                          <span className="font-mono text-[0.75em] text-slate-600 border border-slate-300 px-1 rounded tabular-nums shrink-0">
                             {forensicFingerprint}
                           </span>
                         )}
@@ -2322,6 +2322,12 @@ export function A4AnswerKeyRenderer({
 }) {
   const isRtl = exam.language === 'ar';
   const tpl = exam.template;
+  const fontClass =
+    tpl.fontFamily === 'amiri'
+      ? 'font-exam-serif'
+      : tpl.fontFamily === 'plus_jakarta'
+      ? 'font-sans'
+      : '';
   const isProtected = Boolean(tpl.antiCopyProtection || tpl.sealedExamMode);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const effectiveScale = useAutoFitA4Scale(stageRef);
@@ -2387,7 +2393,9 @@ export function A4AnswerKeyRenderer({
           <div
             key={pg.pageNumber}
             data-a4-page="true"
-            className="a4-paper shadow-lg border border-slate-200 flex flex-col justify-between p-[12mm]"
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className={`a4-paper shadow-lg border border-slate-200 flex flex-col justify-between p-[12mm] ${fontClass}`}
+            style={{ fontSize: `${tpl.fontSizePt || 11}pt` }}
           >
             <div className={`flex-1 flex flex-col justify-between ${getBorderWrapperClasses(tpl.borderStyle)}`}>
               <div>
@@ -2395,19 +2403,19 @@ export function A4AnswerKeyRenderer({
                   <header className="pb-2.5 mb-3 border-b-2 border-slate-900 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       {tpl.showInstitutionName !== false && tpl.institutionName && (
-                        <div className="text-xs font-bold text-slate-600">{tpl.institutionName}</div>
+                        <div className="text-[0.88em] font-bold text-slate-600">{tpl.institutionName}</div>
                       )}
-                      <h2 className="text-lg font-bold text-slate-950">
+                      <h2 className="text-[1.28em] font-bold text-slate-950">
                         {isRtl ? 'نموذج الإجابة الرسمي ومعايير التصحيح' : 'Official Answer Key & Grading Rubric'}
                       </h2>
-                      <div className="text-xs text-slate-700 mt-0.5">{tpl.examTitle || exam.title}</div>
+                      <div className="text-[0.9em] text-slate-700 mt-0.5">{tpl.examTitle || exam.title}</div>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <div className="text-end">
-                        <div className="inline-block border-2 border-slate-900 px-3 py-1 font-bold text-sm text-slate-950">
+                        <div className="inline-block border-2 border-slate-900 px-3 py-1 font-bold text-[1em] text-slate-950">
                           {isRtl ? `نموذج (${version.versionLabel})` : `Form (${version.versionLabel})`}
                         </div>
-                        <div className="text-xs font-mono text-slate-600 mt-1 tabular-nums">
+                        <div className="text-[0.86em] font-mono text-slate-600 mt-1 tabular-nums">
                           {isRtl ? 'الدرجة الكلية:' : 'Total:'} {version.totalMarks} · Seed #{version.seed}
                         </div>
                       </div>
@@ -2424,7 +2432,7 @@ export function A4AnswerKeyRenderer({
                     </div>
                   </header>
                 ) : (
-                  <header className="pb-2 mb-3 border-b border-slate-400 flex items-center justify-between text-xs text-slate-700">
+                  <header className="pb-2 mb-3 border-b border-slate-400 flex items-center justify-between text-[0.88em] text-slate-700">
                     <span className="font-bold">
                       {isRtl ? `تابع نموذج الإجابة — نموذج (${version.versionLabel})` : `Answer Key Cont. — Form (${version.versionLabel})`}
                     </span>
@@ -2432,7 +2440,7 @@ export function A4AnswerKeyRenderer({
                   </header>
                 )}
 
-                <table className="w-full border-collapse text-xs">
+                <table className="w-full border-collapse text-[0.92em]">
                   <thead>
                     <tr className="bg-slate-100 text-slate-900">
                       <th className="border border-slate-400 p-2 text-start w-14">
@@ -2459,20 +2467,20 @@ export function A4AnswerKeyRenderer({
                           {entry.correctLabel || '—'}
                         </td>
                         <td className="border border-slate-300 p-2 space-y-1 text-slate-900">
-                          <SafeRichContent html={entry.modelAnswerHtml} />
+                          <SafeRichContent html={entry.modelAnswerHtml} dir={isRtl ? 'rtl' : 'ltr'} />
                           {entry.rubricHtml && (
-                            <div className="text-[11px] text-slate-600 pt-1 border-t border-slate-200">
+                            <div className="text-[0.88em] text-slate-600 pt-1 border-t border-slate-200">
                               <span className="font-semibold">{isRtl ? 'معيار التصحيح: ' : 'Rubric: '}</span>
-                              <SafeRichContent html={entry.rubricHtml} />
+                              <SafeRichContent html={entry.rubricHtml} dir={isRtl ? 'rtl' : 'ltr'} />
                             </div>
                           )}
                           {entry.subAnswers && entry.subAnswers.length > 0 && (
                             <div className="mt-1 space-y-1 pt-1 border-t border-slate-200">
                               {entry.subAnswers.map((sa) => (
-                                <div key={sa.subNumber} className="text-[11px]">
+                                <div key={sa.subNumber} className="text-[0.9em]">
                                   <span className="font-bold">{sa.subNumber}: </span>
                                   {sa.correctLabel && <span className="font-bold text-blue-800">[{sa.correctLabel}] </span>}
-                                  <SafeRichContent html={sa.modelAnswerHtml} className="inline" />
+                                  <SafeRichContent html={sa.modelAnswerHtml} dir={isRtl ? 'rtl' : 'ltr'} className="inline" />
                                 </div>
                               ))}
                             </div>
@@ -2487,7 +2495,7 @@ export function A4AnswerKeyRenderer({
                 </table>
               </div>
 
-              <footer className="mt-4 pt-2 border-t border-slate-400 flex items-center justify-between text-[11px] text-slate-600">
+              <footer className="mt-4 pt-2 border-t border-slate-400 flex items-center justify-between text-[0.84em] text-slate-600">
                 <span>{isRtl ? 'وثيقة سرية خاصة بالمصحح' : 'Confidential — Examiner Use Only'}</span>
                 <span className="tabular-nums">
                   {isRtl ? `صفحة ${pg.pageNumber} من ${totalPages}` : `Page ${pg.pageNumber} of ${totalPages}`}
@@ -2959,6 +2967,12 @@ export function A4EssayBookletRenderer({
 }) {
   const isRtl = exam.language === 'ar';
   const tpl = exam.template;
+  const fontClass =
+    tpl.fontFamily === 'amiri'
+      ? 'font-exam-serif'
+      : tpl.fontFamily === 'plus_jakarta'
+      ? 'font-sans'
+      : '';
   const totalPages = Math.max(1, Math.min(20, Math.round(pagesCount || 1)));
   const isProtected = Boolean(tpl.antiCopyProtection || tpl.sealedExamMode);
   const [qrUrl, setQrUrl] = useState<string>('');
@@ -3082,12 +3096,14 @@ export function A4EssayBookletRenderer({
             <div
               key={pageNum}
               data-a4-page="true"
-              className="a4-paper shadow-lg border border-slate-200 flex flex-col justify-between p-[10mm] bg-white text-slate-950 relative"
+              dir={isRtl ? 'rtl' : 'ltr'}
+              className={`a4-paper shadow-lg border border-slate-200 flex flex-col justify-between p-[10mm] bg-white text-slate-950 relative ${fontClass}`}
+              style={{ fontSize: `${tpl.fontSizePt || 11}pt` }}
             >
               {/* Staple Corner Indicator on Top Corner */}
               <div
                 aria-hidden="true"
-                className={`absolute top-[6mm] ${isRtl ? 'right-[6mm]' : 'left-[6mm]'} border border-dashed border-slate-500 px-1.5 py-0.5 text-[8px] font-bold text-slate-600`}
+                className={`absolute top-[6mm] ${isRtl ? 'right-[6mm]' : 'left-[6mm]'} border border-dashed border-slate-500 px-1.5 py-0.5 text-[0.72em] font-bold text-slate-600`}
               >
                 {isRtl ? '⌖ مكان التدبيس' : '⌖ STAPLE HERE'}
               </div>
@@ -3104,23 +3120,23 @@ export function A4EssayBookletRenderer({
                           )}
                           <div className="min-w-0">
                             {tpl.showInstitutionName !== false && tpl.institutionName && (
-                              <div className="text-[11px] font-bold text-slate-600">{tpl.institutionName}</div>
+                              <div className="text-[0.86em] font-bold text-slate-600">{tpl.institutionName}</div>
                             )}
-                            <h2 className="text-base font-bold text-slate-950">
+                            <h2 className="text-[1.18em] font-bold text-slate-950">
                               {isRtl ? 'كراسة الإجابة المقالية المنفصلة' : 'Separate Essay Answer Booklet'}
                             </h2>
-                            <div className="text-xs text-slate-700">{tpl.examTitle || exam.title}</div>
+                            <div className="text-[0.9em] text-slate-700">{tpl.examTitle || exam.title}</div>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2.5 shrink-0">
                           <div className="text-end">
                             {showFormBadge && (
-                              <div className="inline-block border-2 border-slate-900 px-2.5 py-0.5 font-bold text-xs">
+                              <div className="inline-block border-2 border-slate-900 px-2.5 py-0.5 font-bold text-[0.9em]">
                                 {formBadge}
                               </div>
                             )}
-                            <div className="text-[10px] font-mono text-slate-600 mt-1 tabular-nums">
+                            <div className="text-[0.82em] font-mono text-slate-600 mt-1 tabular-nums">
                               {isRtl ? `عدد الأوراق: ${totalPages}` : `Pages: ${totalPages}`}
                             </div>
                           </div>
@@ -3138,7 +3154,7 @@ export function A4EssayBookletRenderer({
                       </header>
 
                       {/* Student Name & Manual Examiner Score Box — ONLY ON PAGE 1 */}
-                      <div className="grid grid-cols-12 gap-3 border border-slate-800 bg-slate-50/60 p-3 text-xs">
+                      <div className="grid grid-cols-12 gap-3 border border-slate-800 bg-slate-50/60 p-3 text-[0.9em]">
                         <div className="col-span-9 space-y-2.5">
                           <div className="grid grid-cols-2 gap-3">
                             <div className="flex items-end gap-1.5">
@@ -3163,7 +3179,7 @@ export function A4EssayBookletRenderer({
                         </div>
 
                         <div className="col-span-3 border-s border-slate-400 ps-2.5 flex flex-col items-center justify-center text-center">
-                          <span className="text-[10px] font-bold text-slate-700">
+                          <span className="text-[0.82em] font-bold text-slate-700">
                             {isRtl ? 'درجة المقالي (للمصحح)' : 'Essay Score'}
                           </span>
                           <div className="w-full h-9 border border-slate-800 bg-white mt-1" />
@@ -3171,7 +3187,7 @@ export function A4EssayBookletRenderer({
                       </div>
 
                       {/* Guide Strip Listing Essay Questions + Stapling Note */}
-                      <div className="px-3 py-1.5 border border-slate-300 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-800">
+                      <div className="px-3 py-1.5 border border-slate-300 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-[0.84em] text-slate-800">
                         <span>
                           <strong>{isRtl ? 'تنبيه للطالب:' : 'Instructions:'}</strong>{' '}
                           {essayQuestionLabels.length > 0
@@ -3196,7 +3212,7 @@ export function A4EssayBookletRenderer({
                 ) : (
                   <>
                     {/* Continuation Pages 2..N — Slim Header WITHOUT Repeating Student Name Block */}
-                    <header className="pb-2 mb-2 border-b border-slate-400 flex items-center justify-between text-[11px] text-slate-700">
+                    <header className="pb-2 mb-2 border-b border-slate-400 flex items-center justify-between text-[0.86em] text-slate-700">
                       <span className="font-bold text-slate-900">
                         {isRtl
                           ? `تابع كراسة الإجابة المقالية — ${tpl.examTitle || exam.title}`
@@ -3216,7 +3232,7 @@ export function A4EssayBookletRenderer({
                   </>
                 )}
 
-                <footer className="mt-2 pt-2 border-t border-slate-400 flex items-center justify-between text-[10px] text-slate-600">
+                <footer className="mt-2 pt-2 border-t border-slate-400 flex items-center justify-between text-[0.82em] text-slate-600">
                   <span>
                     {isRtl
                       ? 'إجابات الأسئلة المقالية للتصحيح اليدوي'

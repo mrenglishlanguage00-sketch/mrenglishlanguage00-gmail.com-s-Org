@@ -599,10 +599,15 @@ export function generateExamVersions(
  * Estimates vertical height (in mm) of a question for A4 automatic pagination.
  */
 export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig): number {
+  const fontScale = Math.max(0.82, Math.min(1.85, (tpl?.fontSizePt || 11) / 11));
   const plainText = (q.stemHtml || '').replace(/<[^>]+>/g, ' ').trim();
-  const lines = Math.max(1, Math.ceil(plainText.length / 72));
+  const charsPerLine = Math.max(34, Math.round(72 / fontScale));
+  const lines = Math.max(1, Math.ceil(plainText.length / charsPerLine));
   const tableRowsCount = (q.stemHtml || '').match(/<tr\b/gi)?.length || 0;
-  let height = 11 + lines * 5.6 + (tableRowsCount > 0 ? tableRowsCount * 7.5 + 6 : 0);
+  let height =
+    11 +
+    lines * (5.6 * fontScale) +
+    (tableRowsCount > 0 ? tableRowsCount * (7.5 * fontScale) + 6 : 0);
 
   if (q.geometryScene) {
     const scaleFactor = (q.geometryScalePct ?? 55) / 55;
@@ -663,44 +668,45 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
       }, 24);
       height += Math.ceil(q.options.length / 2) * maxOptHeight;
     } else {
-      const longOptions = q.options.some((o) => (o.textHtml || '').replace(/<[^>]+>/g, '').trim().length > 26);
-      height += longOptions ? q.options.length * 8 : Math.ceil(q.options.length / 2) * 8.5;
+      const longOptions = q.options.some((o) => (o.textHtml || '').replace(/<[^>]+>/g, '').trim().length > Math.round(26 / Math.sqrt(fontScale)));
+      height += (longOptions ? q.options.length * 8 : Math.ceil(q.options.length / 2) * 8.5) * fontScale;
     }
   }
 
   if (q.matchingPairs && q.matchingPairs.length > 0) {
-    height += q.matchingPairs.length * 8.5 + 9;
+    height += q.matchingPairs.length * (8.5 * fontScale) + 9;
   }
 
   if (q.orderingItems && q.orderingItems.length > 0) {
-    height += q.orderingItems.length * 7.5 + 8;
+    height += q.orderingItems.length * (7.5 * fontScale) + 8;
   }
 
   if (q.classificationItems && q.classificationItems.length > 0) {
-    height += q.classificationItems.length * 7.5 + 13;
+    height += q.classificationItems.length * (7.5 * fontScale) + 13;
   }
 
   const hasSubQuestions = Boolean(q.subQuestions && q.subQuestions.length > 0);
   if (hasSubQuestions && q.subQuestions) {
+    const sqChars = Math.max(32, Math.round(70 / fontScale));
     height += q.subQuestions.reduce((acc, sq) => {
-      const sqLines = Math.max(1, Math.ceil((sq.stemHtml || '').replace(/<[^>]+>/g, '').length / 70));
+      const sqLines = Math.max(1, Math.ceil((sq.stemHtml || '').replace(/<[^>]+>/g, '').length / sqChars));
       let extra = 0;
-      if (sq.options && sq.options.length > 0) extra += sq.options.length * 5.8;
+      if (sq.options && sq.options.length > 0) extra += sq.options.length * (5.8 * fontScale);
       if (sq.type === 'mcq_justify' || sq.type === 'true_false_justify') extra += 7;
       if (sq.type === 'true_false' || sq.type === 'true_false_justify') extra += 6;
-      if (sq.matchingPairs && sq.matchingPairs.length > 0) extra += sq.matchingPairs.length * 7.5 + 8;
-      if (sq.orderingItems && sq.orderingItems.length > 0) extra += sq.orderingItems.length * 6.5 + 6;
-      if (sq.classificationItems && sq.classificationItems.length > 0) extra += sq.classificationItems.length * 6.5 + 11;
+      if (sq.matchingPairs && sq.matchingPairs.length > 0) extra += sq.matchingPairs.length * (7.5 * fontScale) + 8;
+      if (sq.orderingItems && sq.orderingItems.length > 0) extra += sq.orderingItems.length * (6.5 * fontScale) + 6;
+      if (sq.classificationItems && sq.classificationItems.length > 0) extra += sq.classificationItems.length * (6.5 * fontScale) + 11;
       if (sq.wordBankWords && sq.wordBankWords.length > 0) extra += 10;
       if (sq.answerSpaceLines && sq.answerSpaceLines > 0) extra += sq.answerSpaceLines * 6;
       if (sq.drawingBoxHeightMm && sq.drawingBoxHeightMm > 0) extra += sq.drawingBoxHeightMm + 4;
       if (extra === 0) extra = 8;
-      return acc + 8 + sqLines * 5.2 + extra;
+      return acc + 8 + sqLines * (5.2 * fontScale) + extra;
     }, 6);
   }
 
   if (q.wordBankWords && q.wordBankWords.length > 0) {
-    height += 11;
+    height += 11 * fontScale;
   }
 
   const isExternalSheet = tpl?.paperGradingMode === 'external_sheet';
