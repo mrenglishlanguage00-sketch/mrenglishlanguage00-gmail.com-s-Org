@@ -49,6 +49,8 @@ import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
 import { pickDialect } from '../i18n/translations';
+import { ALGEBRA_PRESETS } from '../lib/algebraEngine';
+import { CHEMISTRY_PRESETS } from '../lib/chemistryEngine';
 import { GEOMETRY_PRESETS } from '../lib/geometryEngine';
 import { PHYSICS_PRESETS } from '../lib/physicsEngine';
 import { ACADEMIC_PRESETS } from '../lib/templatePresets';
@@ -1471,7 +1473,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
           </div>
         </header>
 
-        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-7 lg:py-9 max-w-[1600px] w-full mx-auto space-y-7">
+        <main className="flex-1 w-full px-[clamp(1rem,2.6vw,3rem)] py-6 lg:py-8 space-y-7">
           {loading ? (
             <div className="p-12 rounded-2xl surface-card text-center text-sm text-slate-500">
               {pickDialect(dialect, 'جاري تحميل بيانات الإدارة...', 'بنحمّل بيانات الإدارة...', 'Loading administration metrics...')}
@@ -1651,13 +1653,18 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                       </div>
                       <div className="p-5 rounded-2xl bg-[#F5F7FB] dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
                         <div className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                          {pickDialect(dialect, 'قوالب الهندسة والفيزياء', 'قوالب الهندسة والفيزياء', 'Geometry & Physics Presets')}
+                          {pickDialect(dialect, 'قوالب المختبرات الأربعة', 'قوالب المعامل الأربعة', 'All 4 Lab Presets')}
                         </div>
                         <div className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-slate-950 dark:text-white">
-                          {GEOMETRY_PRESETS.length} / {PHYSICS_PRESETS.length}
+                          {GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length + CHEMISTRY_PRESETS.length + ALGEBRA_PRESETS.length}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {pickDialect(dialect, 'قوالب علمية تفاعلية قابلة للتعديل', 'أشكال ومخططات قابلة للتعديل', 'Interactive editable vector templates')}
+                        <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          {pickDialect(
+                            dialect,
+                            `هندسة ${GEOMETRY_PRESETS.length} · فيزياء ${PHYSICS_PRESETS.length} · كيمياء ${CHEMISTRY_PRESETS.length} · جبر ${ALGEBRA_PRESETS.length}`,
+                            `هندسة ${GEOMETRY_PRESETS.length} · فيزياء ${PHYSICS_PRESETS.length} · كيمياء ${CHEMISTRY_PRESETS.length} · جبر ${ALGEBRA_PRESETS.length}`,
+                            `Geo ${GEOMETRY_PRESETS.length} · Phys ${PHYSICS_PRESETS.length} · Chem ${CHEMISTRY_PRESETS.length} · Alg ${ALGEBRA_PRESETS.length}`
+                          )}
                         </div>
                       </div>
                     </div>

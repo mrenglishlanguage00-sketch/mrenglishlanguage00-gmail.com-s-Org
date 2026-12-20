@@ -6,6 +6,7 @@ import {
   Download,
   Info,
   Lock,
+  Search,
   Settings,
   Store,
   Trash2,
@@ -14,7 +15,27 @@ import {
 import { LibraryIcon, LibraryIconBadge } from '../../components/LibraryIcon';
 import { getOrCreateDeviceFingerprint, useApp } from '../../context/AppContext';
 import { pickDialect } from '../../i18n/translations';
+import { ALGEBRA_PRESETS } from '../../lib/algebraEngine';
+import { CHEMISTRY_PRESETS } from '../../lib/chemistryEngine';
+import { GEOMETRY_PRESETS } from '../../lib/geometryEngine';
+import { PHYSICS_PRESETS } from '../../lib/physicsEngine';
 import type { AddonLibrary } from '../../types/exam';
+
+const LIVE_PRESET_COUNTS: Record<string, number> = {
+  plane_geometry: GEOMETRY_PRESETS.length,
+  physics_circuits: PHYSICS_PRESETS.length,
+  chemistry_organic: CHEMISTRY_PRESETS.length,
+  algebra_studio: ALGEBRA_PRESETS.length,
+};
+
+function sanitizeLabDisplayText(raw: string, dialect: string): string {
+  const s = String(raw || '');
+  if (dialect === 'en') {
+    return s.replace(/\bstudio\b/gi, 'Lab');
+  }
+  const replacement = dialect === 'ar_egyptian' ? 'معمل' : 'مختبر';
+  return s.replace(/استوديو|ستوديو/g, replacement);
+}
 
 export function LibrariesStorePage({
   onOpenLibrary,
@@ -33,6 +54,8 @@ export function LibrariesStorePage({
   const [confirmUninstallLib, setConfirmUninstallLib] = useState<AddonLibrary | null>(null);
   const [unlockChoiceLib, setUnlockChoiceLib] = useState<AddonLibrary | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'math' | 'science'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'installed' | 'available'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [diagramCounts, setDiagramCounts] = useState<{
     plane_geometry?: number;
     physics_circuits?: number;
@@ -203,23 +226,36 @@ export function LibrariesStorePage({
     }
   };
 
-  const filtered = libraries.filter((lib) => categoryFilter === 'all' || lib.category === categoryFilter);
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filtered = libraries.filter((lib) => {
+    if (categoryFilter !== 'all' && lib.category !== categoryFilter) return false;
+    const isInstalled = installedSlugs.includes(lib.slug);
+    if (statusFilter === 'installed' && !isInstalled) return false;
+    if (statusFilter === 'available' && !lib.isAvailable) return false;
+    if (normalizedSearch) {
+      const hay = `${lib.nameAr} ${lib.nameEn} ${lib.taglineAr} ${lib.taglineEn} ${lib.targetAudienceAr} ${lib.targetAudienceEn}`.toLowerCase();
+      if (!hay.includes(normalizedSearch)) return false;
+    }
+    return true;
+  });
   const isEn = dialect === 'en';
+  const totalLivePresets =
+    GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length + CHEMISTRY_PRESETS.length + ALGEBRA_PRESETS.length;
 
   return (
     <div className="space-y-8">
       {/* Open Architectural Header Band (No Boxy Gradient Card) */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
-          <div className="space-y-1.5 max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
+        <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-5">
+          <div className="space-y-2 max-w-3xl">
+            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-blue-700 dark:text-blue-400">
               <Store className="w-4 h-4" />
               <span>
                 {pickDialect(
                   dialect,
-                  'متجر الإضافات والمكتبات التخصصية',
-                  'متجر المكتبات التخصصية',
-                  'SPECIALIZED ADD-ON LIBRARIES'
+                  `متجر الإضافات والمكتبات التخصصية · ${totalLivePresets}+ قالباً جاهزاً`,
+                  `متجر المكتبات التخصصية · ${totalLivePresets}+ قالب جاهز`,
+                  `SPECIALIZED ADD-ON LIBRARIES · ${totalLivePresets}+ PRESETS`
                 )}
               </span>
             </div>
@@ -231,7 +267,7 @@ export function LibrariesStorePage({
                 'Subject-Specific Lab Libraries'
               )}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed">
               {pickDialect(
                 dialect,
                 'أضف إلى مساحة عملك أدوات رسم وهندسة ودوائر ومخططات فيزيائية احترافية تندمج مباشرة مع محرر الأسئلة والورقة الرسمية A4.',
@@ -241,30 +277,72 @@ export function LibrariesStorePage({
             </p>
           </div>
 
-          <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 shrink-0">
-            {(['all', 'math', 'science'] as const).map((cat) => (
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800">
+              {(['all', 'math', 'science'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`px-3.5 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 ${
+                    categoryFilter === cat
+                      ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-400'
+                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+                  }`}
+                >
+                  {cat === 'all'
+                    ? pickDialect(dialect, 'جميع المكتبات', 'كل المكتبات', 'All Libraries')
+                    : cat === 'math'
+                    ? pickDialect(dialect, 'الرياضيات والهندسة', 'الرياضيات والهندسة', 'Math & Geometry')
+                    : pickDialect(dialect, 'العلوم والكيمياء والفيزياء', 'الفيزياء والكيمياء', 'Science & Labs')}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Search + Availability Filter Row */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={pickDialect(
+                dialect,
+                'ابحث عن مكتبة أو أداة رسم...',
+                'دوّر على مكتبة أو أداة...',
+                'Search libraries or lab tools...'
+              )}
+              className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1526] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 native-segmented w-fit">
+            {([
+              { id: 'all', ar: 'الكل', eg: 'الكل', en: 'All' },
+              { id: 'available', ar: 'المتاحة للتفعيل', eg: 'المتاحة دلوقتي', en: 'Available' },
+              { id: 'installed', ar: `المثبّتة (${installedSlugs.length})`, eg: `الراكبة (${installedSlugs.length})`, en: `Installed (${installedSlugs.length})` },
+            ] as const).map((st) => (
               <button
-                key={cat}
+                key={st.id}
                 type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3.5 py-2 text-xs font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 ${
-                  categoryFilter === cat
-                    ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-400'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
+                onClick={() => setStatusFilter(st.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                  statusFilter === st.id
+                    ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {cat === 'all'
-                  ? pickDialect(dialect, 'جميع المكتبات', 'كل المكتبات', 'All Libraries')
-                  : cat === 'math'
-                  ? pickDialect(dialect, 'الرياضيات والهندسة', 'الرياضيات والهندسة', 'Math & Geometry')
-                  : pickDialect(dialect, 'العلوم والكيمياء والفيزياء', 'الفيزياء والكيمياء', 'Science & Labs')}
+                {pickDialect(dialect, st.ar, st.eg, st.en)}
               </button>
             ))}
           </div>
         </div>
 
         {/* Clean Hairline Policy Note */}
-        <div className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 bg-[#F4F7FB] dark:bg-slate-900/50 border-y border-slate-200/80 dark:border-slate-800 px-4 py-3 rounded-lg">
+        <div className="flex items-start gap-2.5 text-sm text-slate-600 dark:text-slate-400 bg-[#F4F7FB] dark:bg-slate-900/50 border-y border-slate-200/80 dark:border-slate-800 px-4 py-3 rounded-lg">
           <Info className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             <strong className="font-semibold text-slate-900 dark:text-white">
@@ -280,18 +358,36 @@ export function LibrariesStorePage({
         </div>
       </div>
 
-      {/* Balanced Responsive Card Grid (Zero Orphan Cell Holes) */}
+      {/* Balanced Responsive Card Grid (Full-Width on 2K/4K Screens) */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-72 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] p-6 animate-pulse" />
           ))}
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-12 rounded-2xl surface-card text-center space-y-2">
+          <p className="text-base font-bold text-slate-900 dark:text-white">
+            {pickDialect(dialect, 'لا توجد مكتبات مطابقة للبحث', 'مفيش مكتبات مطابقة لبحثك', 'No libraries match your filters')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setCategoryFilter('all');
+              setStatusFilter('all');
+            }}
+            className="text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+          >
+            {pickDialect(dialect, 'عرض جميع المكتبات', 'عرض كل المكتبات', 'Reset filters')}
+          </button>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
           {filtered.map((lib) => {
             const isInstalled = installedSlugs.includes(lib.slug);
             const isBusy = busySlug === lib.slug;
+            const livePresetCount = LIVE_PRESET_COUNTS[lib.slug];
             const savedCount =
               lib.slug === 'plane_geometry'
                 ? diagramCounts.plane_geometry
@@ -316,16 +412,17 @@ export function LibrariesStorePage({
                     <div className="flex items-start gap-3.5">
                       <LibraryIconBadge lib={lib} size="lg" />
                       <div>
-                        <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white leading-snug">
-                          {isEn ? lib.nameEn : lib.nameAr}
+                        <h2 className="text-lg font-bold text-slate-950 dark:text-white leading-snug">
+                          {sanitizeLabDisplayText(isEn ? lib.nameEn : lib.nameAr, dialect)}
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                           {isEn ? lib.targetAudienceEn : lib.targetAudienceAr} · v{lib.version}
+                          {livePresetCount ? ` · ${livePresetCount}+ ${pickDialect(dialect, 'قالب', 'قالب', 'presets')}` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-1 text-xs font-bold shrink-0 tabular-nums">
+                    <div className="flex flex-col items-end gap-1 text-xs sm:text-sm font-bold shrink-0 tabular-nums">
                       {!lib.isAvailable ? (
                         <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
                           <Lock className="w-3.5 h-3.5" />
@@ -356,7 +453,7 @@ export function LibrariesStorePage({
                       )}
 
                       {isInstalled && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-blue-400">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-400">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           {pickDialect(dialect, 'مثبّتة لديك', 'راكبة عندك', 'Installed')}
                           {typeof savedCount === 'number' && (
@@ -370,24 +467,24 @@ export function LibrariesStorePage({
                     </div>
                   </div>
 
-                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-                    {isEn ? lib.taglineEn : lib.taglineAr}
+                  <p className="text-sm sm:text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed">
+                    {sanitizeLabDisplayText(isEn ? lib.taglineEn : lib.taglineAr, dialect)}
                   </p>
 
                   {/* Hairline-Separated Usage Scope (Zero Nested Boxes) */}
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                     <span className="font-semibold text-slate-900 dark:text-slate-200">
                       {pickDialect(dialect, 'دليل الاستخدام والفئة المستهدفة: ', 'مناسبة لمين وطريقة شغلها: ', 'Scope & Usage: ')}
                     </span>
-                    {isEn ? lib.usageGuideEn : lib.usageGuideAr}
+                    {sanitizeLabDisplayText(isEn ? lib.usageGuideEn : lib.usageGuideAr, dialect)}
                   </div>
 
                   {/* Features List */}
-                  <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
                     {(isEn ? lib.featuresEn : lib.featuresAr).map((feat, fIdx) => (
                       <li key={fIdx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                        <span>{feat}</span>
+                        <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                        <span>{sanitizeLabDisplayText(feat, dialect)}</span>
                       </li>
                     ))}
                   </ul>

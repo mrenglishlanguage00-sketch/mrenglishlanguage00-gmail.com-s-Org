@@ -237,7 +237,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       : ['القسم الأول: الأسئلة الموضوعية', 'القسم الثاني: الأسئلة المقالية والتحليلية']
   );
 
-  // Search & Filter in Question Bank
+  // Search & Filter in Question Bank & Exam Folders
+  const [foldersSearch, setFoldersSearch] = useState('');
+  const [foldersStatusFilter, setFoldersStatusFilter] = useState<'all' | 'ready' | 'in_progress' | 'locked'>('all');
+  const [bankCardsSearch, setBankCardsSearch] = useState('');
   const [bankSearch, setBankSearch] = useState('');
   const [importBankFilterId, setImportBankFilterId] = useState<string>('all');
   const [bankTypeFilter, setBankTypeFilter] = useState<QuestionType | 'all'>('all');
@@ -2137,7 +2140,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           </div>
         </header>
 
-        <main className="flex-1 px-5 sm:px-8 lg:px-10 py-7 lg:py-9 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 w-full px-[clamp(1rem,2.6vw,3rem)] py-6 lg:py-8">
           {loading ? (
             <div className="space-y-4">
               <div className="h-12 w-72 rounded-xl surface-card flex items-center px-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -2738,39 +2741,121 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         <span>{pickDialect(dialect, 'إنشاء أول امتحان', 'اعمل أول امتحان', 'Create First Exam')}</span>
                       </button>
                     </div>
-                  ) : (
-                    <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden divide-y divide-slate-200 dark:divide-slate-800">
-                      {exams.map((ex) => {
-                        const qCount = allQuestions.filter((q) => q.examId === ex.id).length;
+                  ) : (() => {
+                    const qSearch = foldersSearch.trim().toLowerCase();
+                    const filteredExams = exams.filter((ex) => {
+                      const exQs = allQuestions.filter((q) => q.examId === ex.id);
+                      const addedMarks = exQs.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
+                      const isReady = ex.totalMarks > 0 && addedMarks >= ex.totalMarks && exQs.length > 0;
+                      if (foldersStatusFilter === 'ready' && !isReady) return false;
+                      if (foldersStatusFilter === 'in_progress' && (isReady || ex.isLocked)) return false;
+                      if (foldersStatusFilter === 'locked' && !ex.isLocked) return false;
+                      if (qSearch) {
+                        const hay = `${ex.title} ${ex.subject || ''} ${ex.gradeLevel || ''} ${ex.description || ''}`.toLowerCase();
+                        if (!hay.includes(qSearch)) return false;
+                      }
+                      return true;
+                    });
+                    return (
+                    <div className="space-y-4">
+                      {/* Search & Readiness Filter Toolbar */}
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="relative flex-1 max-w-md">
+                          <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={foldersSearch}
+                            onChange={(e) => setFoldersSearch(e.target.value)}
+                            placeholder={pickDialect(
+                              dialect,
+                              'ابحث باسم الامتحان أو المادة أو الصف...',
+                              'دوّر باسم الامتحان أو المادة أو الصف...',
+                              'Search exams by title, subject, or grade...'
+                            )}
+                            className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1526] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1 native-segmented w-fit">
+                          {([
+                            { id: 'all', ar: `الكل (${exams.length})`, eg: `الكل (${exams.length})`, en: `All (${exams.length})` },
+                            { id: 'ready', ar: 'مكتمل الدرجة', eg: 'جاهز ومكتمل', en: 'Ready' },
+                            { id: 'in_progress', ar: 'قيد الإعداد', eg: 'تحت التجهيز', en: 'In Progress' },
+                            { id: 'locked', ar: 'مقفل', eg: 'مقفول', en: 'Locked' },
+                          ] as const).map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setFoldersStatusFilter(tab.id)}
+                              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                                foldersStatusFilter === tab.id
+                                  ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {pickDialect(dialect, tab.ar, tab.eg, tab.en)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {filteredExams.length === 0 ? (
+                        <div className="p-10 rounded-xl surface-card text-center space-y-2">
+                          <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                            {pickDialect(dialect, 'لا توجد مجلدات مطابقة للتصفية الحالية', 'مفيش مجلدات مطابقة لبحثك', 'No matching exam folders')}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFoldersSearch('');
+                              setFoldersStatusFilter('all');
+                            }}
+                            className="text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                          >
+                            {pickDialect(dialect, 'إظهار جميع المجلدات', 'عرض كل المجلدات', 'Show all folders')}
+                          </button>
+                        </div>
+                      ) : (
+                    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden divide-y divide-slate-200 dark:divide-slate-800">
+                      {filteredExams.map((ex) => {
+                        const exQs = allQuestions.filter((q) => q.examId === ex.id);
+                        const qCount = exQs.length;
+                        const addedMarks = exQs.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
+                        const targetMarks = Math.max(Number(ex.totalMarks) || 0, 1);
+                        const pct = Math.min(100, Math.round((addedMarks / targetMarks) * 100));
+                        const markDelta = Number((addedMarks - ex.totalMarks).toFixed(2));
                         return (
                           <div
                             key={ex.id}
-                            className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                            className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                           >
-                            <div className="flex items-start gap-3.5 min-w-0">
-                              <div className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="flex items-start gap-4 min-w-0 flex-1">
+                              <div className="w-11 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 flex items-center justify-center shrink-0 mt-0.5">
                                 <FolderOpen className="w-5 h-5" style={{ color: ex.folderColor || '#1d4ed8' }} />
                               </div>
-                              <div className="min-w-0 space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h3 className="text-base font-bold text-slate-950 dark:text-white leading-snug">
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <h3 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white leading-snug">
                                     {ex.title}
                                   </h3>
                                   {ex.isLocked && (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
                                       <Lock className="w-3.5 h-3.5" />
                                       <span>{pickDialect(dialect, 'مقفل', 'مقفول', 'Locked')}</span>
                                     </span>
                                   )}
+                                  {qCount > 0 && markDelta === 0 && (
+                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>{pickDialect(dialect, 'جاهز ومكتمل الدرجة', 'مكتمل الدرجة', 'Marks Complete')}</span>
+                                    </span>
+                                  )}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
                                   <span className="font-semibold text-slate-700 dark:text-slate-300">{ex.subject}</span>
                                   <span>·</span>
                                   <span>{ex.gradeLevel}</span>
                                   <span>·</span>
                                   <span>{qCount} {pickDialect(dialect, 'سؤال', 'سؤال', 'questions')}</span>
-                                  <span>·</span>
-                                  <span>{ex.totalMarks} {pickDialect(dialect, 'درجة', 'درجة', 'marks')}</span>
                                   <span>·</span>
                                   <span>{ex.durationMinutes} {pickDialect(dialect, 'دقيقة', 'دقيقة', 'min')}</span>
                                   <span>·</span>
@@ -2778,6 +2863,24 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     {ex.template?.paperGradingMode === 'external_sheet'
                                       ? pickDialect(dialect, 'كراسة خارجية', 'كراسة خارجية', 'External Sheet')
                                       : pickDialect(dialect, 'تصحيح بالورقة', 'تصحيح في نفس الورقة', 'In-Paper')}
+                                  </span>
+                                </div>
+                                {/* Marks Readiness Progress Bar */}
+                                <div className="pt-1 flex items-center gap-3 max-w-md">
+                                  <div className="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full transition-all ${
+                                        markDelta === 0
+                                          ? 'bg-emerald-600'
+                                          : markDelta > 0
+                                          ? 'bg-amber-500'
+                                          : 'bg-blue-600'
+                                      }`}
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                  <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                    {addedMarks} / {ex.totalMarks} {pickDialect(dialect, 'درجة', 'درجة', 'marks')}
                                   </span>
                                 </div>
                               </div>
@@ -2838,7 +2941,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         );
                       })}
                     </div>
-                  )}
+                      )}
+                    </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -6031,9 +6137,43 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                             <span>{isAr ? 'إنشاء بنك أسئلة جديد' : 'Create Question Bank'}</span>
                           </button>
                         </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                          {questionBanks.map((bank) => {
+                      ) : (() => {
+                        const bq = bankCardsSearch.trim().toLowerCase();
+                        const visibleBanks = questionBanks.filter((bank) => {
+                          if (!bq) return true;
+                          const hay = `${bank.title} ${bank.subject || ''} ${bank.gradeLevel || ''} ${bank.chapter || ''} ${bank.institution || ''} ${bank.description || ''}`.toLowerCase();
+                          return hay.includes(bq);
+                        });
+                        return (
+                        <div className="space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="relative flex-1 max-w-md">
+                              <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                              <input
+                                type="text"
+                                value={bankCardsSearch}
+                                onChange={(e) => setBankCardsSearch(e.target.value)}
+                                placeholder={pickDialect(
+                                  dialect,
+                                  'ابحث في بنوك الأسئلة بالمادة أو الصف أو الوحدة...',
+                                  'دوّر في البنوك بالمادة أو الصف...',
+                                  'Search question banks by title, subject, or unit...'
+                                )}
+                                className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1526] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                              />
+                            </div>
+                            <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                              {pickDialect(
+                                dialect,
+                                `عرض ${visibleBanks.length} من ${questionBanks.length} بنك`,
+                                `ظاهر ${visibleBanks.length} من ${questionBanks.length} بنك`,
+                                `Showing ${visibleBanks.length} of ${questionBanks.length} banks`
+                              )}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
+                          {visibleBanks.map((bank) => {
                             const bankQuestions = allQuestions.filter((q) => q.bankId === bank.id);
                             const mediaCount = bankQuestions.filter((q) =>
                               Boolean(
@@ -6045,16 +6185,21 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   q.options?.some((o) => o.imageUrl)
                               )
                             ).length;
+                            const totalBankMarks = bankQuestions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
+                            const easyCount = bankQuestions.filter((q) => q.difficulty === 'easy').length;
+                            const medCount = bankQuestions.filter((q) => q.difficulty === 'medium').length;
+                            const hardCount = bankQuestions.filter((q) => q.difficulty === 'hard').length;
+                            const lockedMcqCount = bankQuestions.filter((q) => q.lockOptionOrder).length;
                             return (
                               <div
                                 key={bank.id}
-                                className="p-5 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-2xs transition-all flex flex-col justify-between gap-4"
+                                className="p-6 rounded-2xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-2xs transition-all flex flex-col justify-between gap-4"
                               >
-                                <div className="space-y-2.5">
+                                <div className="space-y-3">
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="h-1.5 w-14 rounded-full" style={{ backgroundColor: bank.bankColor || '#1d4ed8' }} />
-                                    <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-                                      {bank.language === 'en' ? 'English' : 'العربية'}
+                                    <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                                      {bank.language === 'en' ? 'English · LTR' : 'العربية · RTL'}
                                     </span>
                                   </div>
                                   <button
@@ -6063,11 +6208,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       setActiveBankId(bank.id);
                                       setSelectedBankIds([]);
                                     }}
-                                    className="text-start font-bold text-base text-slate-950 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 transition-colors block w-full truncate"
+                                    className="text-start font-bold text-lg text-slate-950 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 transition-colors block w-full truncate"
                                   >
                                     {bank.title}
                                   </button>
-                                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500">
                                     <span>{bank.subject || (isAr ? 'مادة عامة' : 'General')}</span>
                                     {bank.gradeLevel && (
                                       <>
@@ -6089,17 +6234,45 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     )}
                                   </div>
                                   {bank.description && (
-                                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">{bank.description}</p>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2">{bank.description}</p>
                                   )}
-                                  <div className="pt-1 flex items-center gap-3 text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300">
+                                  <div className="pt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-300">
                                     <span>
                                       {bankQuestions.length} {isAr ? 'سؤالاً' : 'questions'}
+                                    </span>
+                                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                                    <span>
+                                      {totalBankMarks} {pickDialect(dialect, 'درجة', 'درجة', 'marks')}
                                     </span>
                                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
                                     <span className="text-blue-700 dark:text-blue-400">
                                       {mediaCount} {isAr ? 'بالصور والرسوم' : 'with visuals'}
                                     </span>
                                   </div>
+                                  {bankQuestions.length > 0 && (
+                                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-slate-500 dark:text-slate-400 pt-1">
+                                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                                        {pickDialect(dialect, `سهل: ${easyCount}`, `سهل: ${easyCount}`, `Easy: ${easyCount}`)}
+                                      </span>
+                                      <span>·</span>
+                                      <span className="text-amber-700 dark:text-amber-400 font-semibold">
+                                        {pickDialect(dialect, `متوسط: ${medCount}`, `متوسط: ${medCount}`, `Med: ${medCount}`)}
+                                      </span>
+                                      <span>·</span>
+                                      <span className="text-rose-700 dark:text-rose-400 font-semibold">
+                                        {pickDialect(dialect, `صعب: ${hardCount}`, `صعب: ${hardCount}`, `Hard: ${hardCount}`)}
+                                      </span>
+                                      {lockedMcqCount > 0 && (
+                                        <>
+                                          <span>·</span>
+                                          <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-semibold">
+                                            <Lock className="w-3 h-3" />
+                                            {pickDialect(dialect, `${lockedMcqCount} مثبّت البدائل`, `${lockedMcqCount} بدائل ثابتة`, `${lockedMcqCount} locked`)}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -6147,8 +6320,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                               </div>
                             );
                           })}
+                          </div>
                         </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   ) : (
                     <>

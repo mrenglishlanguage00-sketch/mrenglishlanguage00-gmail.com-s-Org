@@ -722,20 +722,21 @@ async function syncAndMergeAddonLibraries(
 
   for (const seed of canonical) {
     const found = existingBySlug.get(seed.slug);
+    const hasLegacyStudioText =
+      Boolean(found) &&
+      /استوديو|ستوديو|\bstudio\b/i.test(
+        `${found?.nameAr || ''} ${found?.taglineAr || ''} ${found?.nameEn || ''} ${found?.taglineEn || ''}`
+      );
     const isStaleChem =
       seed.slug === 'chemistry_organic' &&
       found &&
-      (found.version === '0.8.0-beta' || !found.isAvailable);
+      (found.version !== seed.version || !found.isAvailable);
     const isStaleCore =
       found &&
       (found.featuresAr.length === 0 ||
         found.featuresEn.length === 0 ||
-        (seed.slug === 'algebra_studio' && found.version !== seed.version) ||
-        (seed.slug === 'physics_circuits' && found.version === '0.8.0-beta') ||
-        (seed.slug === 'plane_geometry' &&
-          (found.featuresAr[0]?.startsWith('15 نموذجاً') ||
-            found.featuresAr[0]?.startsWith('270 نموذجاً') ||
-            found.featuresAr[0]?.startsWith('+320 نموذجاً'))));
+        found.version !== seed.version ||
+        hasLegacyStudioText);
 
     if (!found) {
       merged.push(seed);

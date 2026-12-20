@@ -24,6 +24,8 @@ import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
 import { getUiCopy, pickDialect } from '../i18n/translations';
+import { ALGEBRA_PRESETS } from '../lib/algebraEngine';
+import { CHEMISTRY_PRESETS } from '../lib/chemistryEngine';
 import { GEOMETRY_PRESETS } from '../lib/geometryEngine';
 import { PHYSICS_PRESETS } from '../lib/physicsEngine';
 import { ACADEMIC_PRESETS } from '../lib/templatePresets';
@@ -255,9 +257,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 sub: pickDialect(dialect, 'تثبيت بدائل اختياري', 'تثبيت «جميع ما سبق»', 'Choice-order lock'),
               },
               {
-                val: `${GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length}+`,
-                label: pickDialect(dialect, 'مخطط علمي جاهز', 'رسم هندسي وفيزيائي', 'CAD Lab Presets'),
-                sub: pickDialect(dialect, 'تحرير حر ثنائي اللغة', 'تعديل حر عربي/إنجليزي', 'Bilingual vector edit'),
+                val: `${GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length + CHEMISTRY_PRESETS.length + ALGEBRA_PRESETS.length}+`,
+                label: pickDialect(dialect, 'مخطط علمي جاهز', 'رسم هندسي وعلمي', 'CAD Lab Presets'),
+                sub: pickDialect(dialect, 'هندسة · فيزياء · كيمياء · جبر', '4 معامل متكاملة', 'Geo · Phys · Chem · Alg'),
               },
               {
                 val: 'PDF · DOCX',
@@ -308,22 +310,22 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               heroStage === 'shield'
                 ? 'bg-[#071022]/94'
                 : heroStage === 'overview'
-                ? 'bg-gradient-to-t from-[#060D1E]/90 via-[#060D1E]/30 to-[#060D1E]/15'
+                ? 'bg-gradient-to-t from-[#050C1B]/95 via-[#050C1B]/55 to-[#050C1B]/12'
                 : 'bg-[#060D1E]/78 backdrop-blur-[2px]'
             }`}
           />
 
           {/* Top Quiet Specimen Stamp */}
-          <div className="relative z-10 flex items-center justify-between gap-4 px-6 sm:px-8 pt-6 text-xs font-mono text-white/80">
+          <div className="relative z-10 flex items-center justify-between gap-4 px-6 sm:px-8 pt-6 text-xs font-mono text-white/85 drop-shadow-sm">
             <span>EXAM STORE</span>
             <span className="tabular-nums">ISO 216 · A4</span>
           </div>
 
-          {/* Center Interactive Lens Showcase */}
-          <div className="relative z-10 px-6 sm:px-8 py-6 my-auto">
+          {/* Interactive Lens Showcase */}
+          <div className={`relative z-10 px-6 sm:px-8 py-6 ${heroStage === 'overview' ? 'mt-auto pt-20 pb-7 bg-gradient-to-t from-[#050C1B]/95 via-[#050C1B]/72 to-transparent' : 'my-auto'}`}>
             {heroStage === 'overview' && (
-              <div className="space-y-2.5 text-white max-w-md">
-                <div className="text-xs font-medium text-blue-200">
+              <div className="space-y-2.5 text-white max-w-lg">
+                <div className="text-xs sm:text-sm font-medium text-blue-200">
                   {pickDialect(
                     dialect,
                     'طباعة معتمدة · PDF A4 (300 DPI) + Word (.docx)',
@@ -331,7 +333,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     'Print Output · A4 PDF (300 DPI) + Editable DOCX'
                   )}
                 </div>
-                <h2 className="font-display text-xl sm:text-2xl font-bold leading-snug">
+                <h2 className="font-display text-xl sm:text-2xl font-bold leading-snug text-white">
                   {pickDialect(
                     dialect,
                     'ترويسة الصفحة الأولى فقط، قطع فهم مترابطة، وتوزيع تلقائي للأسئلة دون تدخل يدوي',
