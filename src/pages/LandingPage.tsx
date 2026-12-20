@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   Calculator,
-  CheckCircle2,
   Compass,
   Cpu,
   FileSpreadsheet,
@@ -57,52 +56,49 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
-  // Specimen sheet adapts seamlessly to LTR when International archetype is active
+  // Specimen sheet automatically switches direction to LTR for International archetype
   const specimenLtr = sampleStyle === 'international';
   const specimenDir = specimenLtr ? 'ltr' : 'rtl';
 
   const frameClass =
     sampleStyle === 'ministerial'
-      ? 'border-[3px] border-double border-slate-900 shadow-2xl'
+      ? 'border-[3px] border-double border-slate-900'
       : sampleStyle === 'stem'
-      ? 'border-2 border-blue-900 shadow-2xl'
-      : 'border border-slate-800 shadow-2xl';
+      ? 'border-2 border-blue-900'
+      : 'border border-slate-800';
 
   const headerBandClass =
     sampleStyle === 'ministerial'
       ? 'border-b-2 border-slate-900 pb-3'
       : sampleStyle === 'stem'
-      ? 'border-b-2 border-blue-900 bg-blue-50/80 -mx-5 sm:-mx-7 -mt-5 sm:-mt-7 px-5 sm:px-7 pt-5 pb-3 mb-3'
+      ? 'border-b-2 border-blue-900 bg-blue-50/85 -mx-5 sm:-mx-7 -mt-5 sm:-mt-7 px-5 sm:px-7 pt-5 pb-3 mb-3'
       : 'border-b border-slate-800 pb-3';
 
-  const heroFormBOrder = ['passage', 'physics'] as const;
-  const heroFormAOrder = ['physics', 'passage'] as const;
-
   return (
-    <div className="min-h-screen bg-white dark:bg-[#070B14] text-slate-900 dark:text-slate-100 transition-colors duration-200 flex flex-col">
-      {/* Calligraphic Bismillah Crown */}
+    <div className="min-h-screen w-full bg-white dark:bg-[#060B15] text-slate-900 dark:text-slate-100 transition-colors duration-200 flex flex-col">
+      {/* Subtle Full-Width Bismillah Calligraphic Crown */}
       <div
         dir="rtl"
-        className="border-b border-slate-200/70 dark:border-slate-800/70 bg-gradient-to-b from-slate-50/90 to-white dark:from-[#0B1325] dark:to-[#070B14] py-2.5 px-4"
+        className="w-full border-b border-slate-200/75 dark:border-slate-800/80 bg-[#FAFBFD] dark:bg-[#091121] py-2 px-4"
       >
-        <div className="max-w-[1440px] mx-auto flex items-center justify-center gap-6">
+        <div className="page-band flex items-center justify-center gap-5">
           <span
             aria-hidden="true"
-            className="hidden sm:block w-28 h-px bg-gradient-to-r from-transparent to-blue-800/30 dark:to-blue-400/35"
+            className="hidden sm:block h-px flex-1 max-w-44 bg-gradient-to-r from-transparent to-blue-800/25 dark:to-blue-400/30"
           />
-          <p className="bismillah-calligraphy text-lg sm:text-xl font-bold text-slate-900 dark:text-blue-100 tracking-normal select-none">
+          <p className="bismillah-calligraphy text-lg sm:text-xl font-bold text-slate-900 dark:text-blue-100 select-none">
             بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
           </p>
           <span
             aria-hidden="true"
-            className="hidden sm:block w-28 h-px bg-gradient-to-l from-transparent to-blue-800/30 dark:to-blue-400/35"
+            className="hidden sm:block h-px flex-1 max-w-44 bg-gradient-to-l from-transparent to-blue-800/25 dark:to-blue-400/30"
           />
         </div>
       </div>
 
-      {/* Strict 3-Zone Institutional Masthead */}
-      <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#070B14]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-4 flex items-center justify-between gap-8">
+      {/* Strict 3-Zone Edge-to-Edge Sticky Masthead */}
+      <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-[#060B15]/92 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
+        <div className="page-band h-16 sm:h-[4.25rem] flex items-center justify-between gap-6">
           {/* Zone 1: Brand Wordmark */}
           <a
             href="#top"
@@ -110,7 +106,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center gap-3 text-lg font-bold tracking-tight text-slate-950 dark:text-white whitespace-nowrap shrink-0"
+            className="flex items-center gap-3 text-slate-950 dark:text-white whitespace-nowrap shrink-0"
           >
             <img
               src="/assets/aistudio/image_23b4a220.png"
@@ -118,11 +114,13 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               referrerPolicy="no-referrer"
               className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 border border-slate-200 dark:border-slate-700"
             />
-            <span className="font-display text-base sm:text-lg whitespace-nowrap shrink-0">{copy.brand}</span>
+            <span className="font-display text-lg font-bold tracking-tight whitespace-nowrap shrink-0">
+              {copy.brand}
+            </span>
           </a>
 
-          {/* Zone 2: Concise Institutional Navigation */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
+          {/* Zone 2: Concise Single-Line Navigation */}
+          <nav className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
             <a
               href="#specimen"
               className="hover:text-blue-700 dark:hover:text-blue-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
@@ -156,473 +154,357 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             </button>
           </nav>
 
-          {/* Zone 3: Single Primary Entry Action */}
+          {/* Zone 3: Single Primary Action */}
           <div className="flex items-center shrink-0">
-            {user ? (
-              <button
-                type="button"
-                onClick={() => onNavigate(user.role === 'admin' ? 'admin' : 'dashboard')}
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-slate-950 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 rounded-xl transition-colors whitespace-nowrap shrink-0"
-              >
-                {copy.dashboard}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onNavigate('login')}
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-slate-950 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 rounded-xl transition-colors whitespace-nowrap shrink-0"
-              >
-                {copy.login}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate(user ? (user.role === 'admin' ? 'admin' : 'dashboard') : 'login')
+              }
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#0B152A] hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+            >
+              {user ? copy.dashboard : copy.login}
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Luminous Contemporary Hero Stage (Zero Square Grid Background) */}
-      <section id="top" className="bg-blueprint-grid border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 pt-6 pb-12 lg:pb-16">
-          {/* Calm Context & Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-10 lg:pb-14">
-            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+      {/* ACT I — FULL-BLEED ARCHITECTURAL SPLIT HERO (Zero Side Voids on Any Screen) */}
+      <section
+        id="top"
+        className="w-full border-b border-slate-200/80 dark:border-slate-800/80 grid grid-cols-1 lg:grid-cols-12 lg:min-h-[min(86svh,860px)]"
+      >
+        {/* Editorial Content Plane — Scales Fluidly Across 360px → 2560px+ */}
+        <div className="lg:col-span-7 bg-blueprint-grid flex flex-col justify-between gap-10 px-[clamp(1.25rem,4.2vw,5.25rem)] py-7 sm:py-10 lg:py-12">
+          {/* Calm Context & Mode Switch Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               <span className="font-semibold text-slate-900 dark:text-white">
                 {pickDialect(
                   dialect,
                   'منظومة التأليف والقياس الأكاديمي للامتحانات',
-                  'منصة إعداد وإدارة الامتحانات الرسمية',
+                  'منصة إعداد الامتحانات الرسمية والنماذج',
                   'Institutional Examination & Assessment Platform'
                 )}
               </span>
               <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
               <span className="font-mono text-xs tabular-nums">A4 · 210×297 mm</span>
-              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
-              <span>
-                {pickDialect(dialect, 'عربي RTL / إنجليزي LTR', 'عربي وإنجليزي متكامل', 'Bilingual RTL & LTR')}
-              </span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <DialectSwitcher />
               <ThemeToggleSwitch size="md" />
             </div>
           </div>
 
-          {/* Open Asymmetric Editorial Hero Split */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-16 items-center">
-            {/* Editorial Copy Column */}
-            <div className="lg:col-span-6 space-y-8">
-              <h1
-                className="font-display font-bold text-slate-950 dark:text-white leading-[1.15]"
-                style={{ fontSize: 'clamp(2.25rem, 3.9vw, 3.6rem)', textWrap: 'balance' }}
+          {/* Monumental Balanced Headline & Actions */}
+          <div className="space-y-6 lg:space-y-7 my-auto py-2">
+            <h1
+              className="font-display font-bold text-slate-950 dark:text-white leading-[1.16] max-w-[19ch]"
+              style={{ fontSize: 'clamp(2.1rem, 3.4vw, 3.9rem)', textWrap: 'balance' }}
+            >
+              {copy.heroTitle}
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-[58ch]">
+              {copy.heroSubtitle}
+            </p>
+
+            {/* Primary & Secondary Actions */}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigate(user ? (user.role === 'admin' ? 'admin' : 'dashboard') : 'register')
+                }
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 min-h-[48px] text-sm sm:text-base font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-lg shadow-blue-700/20 transition-all whitespace-nowrap shrink-0"
               >
-                {copy.heroTitle}
-              </h1>
+                <span>{user ? copy.dashboard : copy.heroCtaPrimary}</span>
+                <ArrowIcon className="w-4 h-4" />
+              </button>
 
-              <p className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                {copy.heroSubtitle}
-              </p>
+              <a
+                href="#specimen"
+                className="inline-flex items-center gap-2 py-2.5 text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 hover:text-blue-700 dark:hover:text-blue-400 underline decoration-slate-300 dark:decoration-slate-700 hover:decoration-blue-600 underline-offset-8 transition-colors whitespace-nowrap shrink-0"
+              >
+                <FileText className="w-4 h-4" />
+                <span>{pickDialect(dialect, 'معاينة ورقة A4', 'عينة ورقة A4', 'Inspect A4 Sheet')}</span>
+              </a>
 
-              {/* Refined Single-Column Architectural Highlights (No 2x2 Box Grid) */}
-              <div className="space-y-3 text-sm sm:text-base text-slate-700 dark:text-slate-200 max-w-xl">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
-                  <span>
-                    {pickDialect(
-                      dialect,
-                      'قطع فهم متكاملة تحفظ ترابط جميع الفروع أسفل النص في كل نموذج',
-                      'سؤال القطعة يحافظ على ترتيب كل فروعه تحته دايماً بدون تشتت',
-                      'Multi-type reading passages keep every sub-question anchored below'
-                    )}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-blue-700 dark:text-blue-400 shrink-0" />
-                  <span>
-                    {pickDialect(
-                      dialect,
-                      'تثبيت اختياري لترتيب البدائل لكل سؤال (مثل «جميع ما سبق»)',
-                      'تحكم لكل سؤال اختياري في تثبيت اختياراته زي «جميع ما سبق»',
-                      'Per-question option-order lock preserves «All of the above»'
-                    )}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
-                  <span>
-                    {pickDialect(
-                      dialect,
-                      'مختبرات رسم تخصصية اختيارية وأوراق تظليل OMR مع ختم QR موثّق',
-                      'معامل رسم تخصصية اختيارية وبابل شيت مع ختم QR موثّق',
-                      'Optional subject drawing labs, matched OMR sheets & QR seals'
-                    )}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate(user ? (user.role === 'admin' ? 'admin' : 'dashboard') : 'register')}
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm sm:text-base font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl shadow-lg shadow-blue-700/20 transition-all whitespace-nowrap shrink-0"
-                >
-                  <span>{user ? copy.dashboard : copy.heroCtaPrimary}</span>
-                  <ArrowIcon className="w-4 h-4" />
-                </button>
-                <a
-                  href="#specimen"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>{pickDialect(dialect, 'معاينة ورقة A4 الرسمية', 'شوف عينة ورقة A4', 'Inspect Official A4')}</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('guide')}
-                  className="inline-flex items-center gap-1.5 px-2 py-3 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>{copy.heroCtaSecondary}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Sweeping Borderless Visual Stage */}
-            <div className="lg:col-span-6 space-y-5">
-              <div className="relative rounded-[2rem] overflow-hidden shadow-[0_28px_64px_-24px_rgba(15,23,42,0.22)] dark:shadow-[0_28px_64px_-20px_rgba(0,0,0,0.65)] bg-slate-100 dark:bg-[#0D1526] min-h-[340px] sm:min-h-[410px] flex flex-col">
-                {heroStage === 'overview' && (
-                  <div className="relative flex-1 min-h-[340px] sm:min-h-[410px]">
-                    <img
-                      src={heroAtelierImg}
-                      alt={pickDialect(
-                        dialect,
-                        'أوراق امتحانات رسمية مطبوعة بدقة A4 على مكتب أكاديمي مشرق',
-                        'ورق امتحانات رسمي مطبوع بدقة A4',
-                        'Ivory printed A4 examination booklets arranged on a limestone academic desk'
-                      )}
-                      referrerPolicy="no-referrer"
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent" />
-                    <div className="absolute bottom-7 inset-x-7 space-y-1.5 text-white">
-                      <div className="text-xs font-medium text-blue-200">
-                        {pickDialect(
-                          dialect,
-                          'مخرجات طباعة رسمية · PDF A4 (300 DPI) + Word (.docx)',
-                          'مطبوعات جاهزة · PDF A4 + Word قابل للتعديل',
-                          'Official Print Output · A4 PDF (300 DPI) + Editable DOCX'
-                        )}
-                      </div>
-                      <div className="font-display text-lg sm:text-xl font-bold leading-snug max-w-lg">
-                        {pickDialect(
-                          dialect,
-                          'ترويسة الصفحة الأولى فقط، وتوزيع تلقائي للأسئلة وقطع الفهم دون تدخل يدوي',
-                          'ترويسة أول صفحة فقط، وترقيم وتوزيع مظبوط للأسئلة والقطع على ورق A4',
-                          'Page-1 official headers, millimeter pagination, and cryptographic QR seals'
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {heroStage === 'versions' && (
-                  <div className="flex-1 p-7 sm:p-9 bg-white dark:bg-[#0D1526] flex flex-col justify-between gap-6">
-                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-4">
-                      <div>
-                        <div className="text-xs font-mono text-blue-700 dark:text-blue-400">BALANCED GENERATION</div>
-                        <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white mt-0.5">
-                          {pickDialect(dialect, 'مقارنة نموذج (أ) ونموذج (ب)', 'مقارنة نموذج (أ) مع نموذج (ب)', 'Form (A) vs. Form (B) Parity')}
-                        </h3>
-                      </div>
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">Seed #48102 / #91744</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 flex-1">
-                      <div className="space-y-3">
-                        <div className="text-sm font-bold text-slate-950 dark:text-white">
-                          {pickDialect(dialect, 'نموذج ( أ )', 'نموذج ( أ )', 'Form (A)')}
-                        </div>
-                        <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 tabular-nums">
-                          {heroFormAOrder.map((k, idx) =>
-                            k === 'physics' ? (
-                              <div key="p-a" className="py-3 flex justify-between gap-2">
-                                <span>{pickDialect(dialect, `س${idx + 1}: الدائرة الكهربائية`, `س${idx + 1}: الدائرة الكهربائية`, `Q${idx + 1}: DC Circuit`)}</span>
-                                <span className="font-semibold text-amber-700 dark:text-amber-400 shrink-0">
-                                  {pickDialect(dialect, '(د) ثابت', '(د) مقفول', '(D) Fixed')}
-                                </span>
-                              </div>
-                            ) : (
-                              <div key="g-a" className="py-3 space-y-1">
-                                <div className="font-semibold text-slate-950 dark:text-white">
-                                  {pickDialect(dialect, `س${idx + 1}: القطعة التحليلية`, `س${idx + 1}: القطعة التحليلية`, `Q${idx + 1}: Case Passage`)}
-                                </div>
-                                <div className="text-xs text-slate-500">
-                                  {pickDialect(dialect, '٢.١ اختياري · ٢.٢ مقالي', '2.1 اختياري · 2.2 مقالي', '2.1 MCQ · 2.2 Essay')}
-                                </div>
-                              </div>
-                            )
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="space-y-3 sm:border-s sm:border-slate-200/80 dark:sm:border-slate-800 sm:ps-8">
-                        <div className="text-sm font-bold text-blue-700 dark:text-blue-400">
-                          {pickDialect(dialect, 'نموذج ( ب ) المتكافئ', 'نموذج ( ب ) المتوازن', 'Form (B) Balanced')}
-                        </div>
-                        <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 tabular-nums">
-                          {heroFormBOrder.map((k, idx) =>
-                            k === 'passage' ? (
-                              <div key="g-b" className="py-3 space-y-1">
-                                <div className="font-semibold text-slate-950 dark:text-white">
-                                  {pickDialect(dialect, `س${idx + 1}: القطعة التحليلية`, `س${idx + 1}: القطعة التحليلية`, `Q${idx + 1}: Case Passage`)}
-                                </div>
-                                <div className="text-xs text-slate-500">
-                                  {pickDialect(dialect, '١.١ مقالي · ١.٢ اختياري (تحت القطعة)', '1.1 مقالي · 1.2 اختياري', '1.1 Essay · 1.2 MCQ (Anchored)')}
-                                </div>
-                              </div>
-                            ) : (
-                              <div key="p-b" className="py-3 flex justify-between gap-2">
-                                <span>{pickDialect(dialect, `س${idx + 1}: الدائرة الكهربائية`, `س${idx + 1}: الدائرة الكهربائية`, `Q${idx + 1}: DC Circuit`)}</span>
-                                <span className="font-semibold text-amber-700 dark:text-amber-400 shrink-0">
-                                  {pickDialect(dialect, '(د) ثابت', '(د) مقفول', '(D) Fixed')}
-                                </span>
-                              </div>
-                            )
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {heroStage === 'cad' && (
-                  <div className="flex-1 p-7 sm:p-9 bg-white dark:bg-[#0D1526] flex flex-col justify-between gap-6">
-                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-4">
-                      <div>
-                        <div className="text-xs font-mono text-blue-700 dark:text-blue-400">VECTOR CAD LABS</div>
-                        <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white mt-0.5">
-                          {pickDialect(dialect, 'مختبرات الهندسة والفيزياء الدقيقة', 'معامل الهندسة والفيزياء الدقيقة', 'Precision Geometry & Physics Labs')}
-                        </h3>
-                      </div>
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">{GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length}+</span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center flex-1">
-                      <div className="space-y-2.5">
-                        <svg viewBox="0 0 180 115" className="w-full h-40 bg-[#F8FAFD] rounded-2xl p-2">
-                          <circle cx="90" cy="64" r="32" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 2" />
-                          <polygon points="36,96 90,18 148,96" fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2" strokeLinejoin="round" />
-                          <line x1="90" y1="18" x2="90" y2="96" stroke="#0284c7" strokeWidth="1.4" strokeDasharray="3 2" />
-                          <polyline points="90,86 100,86 100,96" fill="none" stroke="#0f172a" strokeWidth="1.3" />
-                          <text x="90" y="13" fontSize="10" textAnchor="middle" fontWeight="700" fill="#0f172a">أ</text>
-                          <text x="27" y="103" fontSize="10" fontWeight="700" fill="#0f172a">ب</text>
-                          <text x="152" y="103" fontSize="10" fontWeight="700" fill="#0f172a">جـ</text>
-                        </svg>
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {pickDialect(dialect, 'مختبر الهندسة المستوية', 'معمل الهندسة المستوية', 'Plane Geometry Lab')}
-                        </div>
-                      </div>
-                      <div className="space-y-2.5">
-                        <svg viewBox="0 0 180 115" className="w-full h-40 bg-[#F8FAFD] rounded-2xl p-2">
-                          <rect x="26" y="24" width="128" height="68" fill="none" stroke="#0f172a" strokeWidth="2" />
-                          <rect x="64" y="16" width="52" height="16" fill="#ffffff" stroke="#b45309" strokeWidth="1.8" />
-                          <text x="90" y="28" fontSize="9.5" textAnchor="middle" fontWeight="700" fill="#0f172a">6 Ω</text>
-                          <circle cx="26" cy="58" r="11" fill="#ffffff" stroke="#1d4ed8" strokeWidth="1.8" />
-                          <text x="26" y="61.5" fontSize="10" textAnchor="middle" fontWeight="700" fill="#1d4ed8">A</text>
-                          <rect x="76" y="84" width="28" height="14" fill="#ffffff" />
-                          <line x1="84" y1="81" x2="84" y2="102" stroke="#0f172a" strokeWidth="2.8" />
-                          <line x1="95" y1="77" x2="95" y2="106" stroke="#0f172a" strokeWidth="1.8" />
-                          <text x="90" y="113" fontSize="9" textAnchor="middle" fontWeight="700" fill="#0f172a">12 V</text>
-                        </svg>
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {pickDialect(dialect, 'مختبر الفيزياء والدوائر', 'معمل الفيزياء والدوائر', 'Physics & Circuits Lab')}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {heroStage === 'shield' && (
-                  <div className="flex-1 p-7 sm:p-9 bg-white dark:bg-[#0D1526] flex flex-col justify-between gap-6">
-                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-4">
-                      <div className="flex items-center gap-2.5">
-                        <ShieldCheck className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                        <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white">
-                          {pickDialect(dialect, 'طبقات العزل والاعتماد الرسمي', 'طبقات الأمان والحماية النشطة', 'Isolation & Verification Layers')}
-                        </h3>
-                      </div>
-                      <span className="font-mono text-xs text-slate-500">HMAC-SHA256</span>
-                    </div>
-
-                    <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-sm text-slate-700 dark:text-slate-300 flex-1 flex flex-col justify-center">
-                      <div className="py-4 flex items-center justify-between gap-4">
-                        <span>{pickDialect(dialect, 'عزل تام لقواعد البيانات والملفات لكل معلم', 'فصل كامل لبيانات وملفات كل معلم عن غيره', 'Strict per-educator row & media isolation')}</span>
-                        <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-400 shrink-0">RLS</span>
-                      </div>
-                      <div className="py-4 flex items-center justify-between gap-4">
-                        <span>{pickDialect(dialect, 'قفل مجلدات الامتحان المعتمدة ضد التعديل', 'قفل مجلدات الامتحانات المعتمدة ضد التعديل', 'Finalized exam folder lock protection')}</span>
-                        <span className="font-mono text-xs font-bold text-blue-700 dark:text-blue-400 shrink-0">LOCK</span>
-                      </div>
-                      <div className="py-4 flex items-center justify-between gap-4">
-                        <span>{pickDialect(dialect, 'ختم أصالة موقّع زمنياً عبر رمز QR لكل ورقة', 'ختم QR موثّق ومشفر على كل ورقة امتحان', 'Tamper-evident paper QR authenticity seal')}</span>
-                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200 shrink-0">HMAC</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Clean Floating Underline Stage Switcher (Below Media — Zero Box Chrome) */}
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-5 px-2">
-                {(
-                  [
-                    { id: 'overview', ar: 'بيئة الإعداد', eg: 'الورقة الرسمية', en: 'Official Paper' },
-                    { id: 'versions', ar: 'تعدد النماذج', eg: 'النماذج والقطع', en: 'Forms & Passages' },
-                    { id: 'cad', ar: 'مختبرات الرسم', eg: 'معامل الرسم', en: 'CAD Labs' },
-                    { id: 'shield', ar: 'الأمان والختم', eg: 'الحماية والختم', en: 'Seal & RLS' },
-                  ] as const
-                ).map((tab) => {
-                  const active = heroStage === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setHeroStage(tab.id)}
-                      className={`pb-1.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                        active
-                          ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-400'
-                          : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {pickDialect(dialect, tab.ar, tab.eg, tab.en)}
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('guide')}
+                className="inline-flex items-center gap-1.5 py-2.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>{copy.heroCtaSecondary}</span>
+              </button>
             </div>
           </div>
 
-          {/* Airy Unboxed Key Figures Strip (Zero Cell Borders / Zero Square Grid) */}
-          <div className="mt-16 pt-10 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+          {/* Flush Bottom Architectural Key Figures Ledger */}
+          <div className="pt-7 border-t border-slate-200/85 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5">
             {[
               {
                 val: `${ACADEMIC_PRESETS.length}+`,
-                ar: 'فورمة رسمية A4 متنوعة',
-                eg: `أكتر من ${ACADEMIC_PRESETS.length} فورمة A4`,
-                en: 'Official A4 Formats',
-                subAr: 'وزاري · جامعي · أزهري · STEM · دولي',
-                subEg: 'مدارس · جامعات · أزهر · دولي',
-                subEn: 'Ministerial · University · STEM · Intl',
+                label: pickDialect(dialect, 'فورمة رسمية A4', 'فورمة A4 جاهزة', 'Official A4 Forms'),
+                sub: pickDialect(dialect, 'وزاري · جامعي · دولي', 'مدارس وجامعات ودولي', 'School · Univ · Intl'),
               },
               {
                 val: '26+',
-                ar: 'نوع سؤال ومعادلات KaTeX',
-                eg: 'أكتر من 26 نوع سؤال + القطع',
-                en: 'Question Types + Passages',
-                subAr: 'اختياري مثبّت · مقالي · توصيل · قطع شاملة',
-                subEg: 'اختياري ثابت · مقالي · توصيل · قطع',
-                subEn: 'Locked MCQ · Essay · Matching · Passages',
+                label: pickDialect(dialect, 'نوع سؤال + القطع', 'نوع سؤال والقطع', 'Types & Passages'),
+                sub: pickDialect(dialect, 'تثبيت بدائل اختياري', 'تثبيت «جميع ما سبق»', 'Choice-order lock'),
               },
               {
                 val: `${GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length}+`,
-                ar: 'قالباً هندسياً وفيزيائياً جاهزاً',
-                eg: 'قوالب هندسة وفيزياء + رسم حر',
-                en: 'CAD Presets + Custom Draw',
-                subAr: 'تحرير حر بالماوس واللمس بالعربية والإنجليزية',
-                subEg: 'تعديل وتحريك حر للأشكال والنصوص',
-                subEn: 'Live mouse/touch bilingual vector editing',
+                label: pickDialect(dialect, 'مخطط علمي جاهز', 'رسم هندسي وفيزيائي', 'CAD Lab Presets'),
+                sub: pickDialect(dialect, 'تحرير حر ثنائي اللغة', 'تعديل حر عربي/إنجليزي', 'Bilingual vector edit'),
               },
               {
-                val: 'A4 / DOCX',
-                ar: 'تصدير طباعة وWord قابل للتعديل',
-                eg: 'حفظ PDF و Word مفتوح',
-                en: 'Print PDF & Editable Word',
-                subAr: 'ترقيم تلقائي بالمليمتر دون تدخل يدوي',
-                subEg: 'توزيع تلقائي للصفحات بدون لخبطة',
-                subEn: 'Automatic millimeter pagination',
+                val: 'PDF · DOCX',
+                label: pickDialect(dialect, 'تصدير طباعة وWord', 'حفظ PDF و Word', 'Print & Word'),
+                sub: pickDialect(dialect, 'ترقيم تلقائي دقيق', 'توزيع صفحات تلقائي', 'Auto mm pagination'),
               },
             ].map((stat) => (
-              <div key={stat.val} className="space-y-1.5">
-                <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-blue-700 dark:text-blue-400 tabular-nums">
+              <div key={stat.val} className="space-y-0.5">
+                <div className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-blue-700 dark:text-blue-400 tabular-nums whitespace-nowrap">
                   {stat.val}
                 </div>
-                <div className="text-sm sm:text-base font-bold text-slate-950 dark:text-white">
-                  {pickDialect(dialect, stat.ar, stat.eg, stat.en)}
+                <div className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white leading-snug">
+                  {stat.label}
                 </div>
-                <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  {pickDialect(dialect, stat.subAr, stat.subEg, stat.subEn)}
+                <div className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
+                  {stat.sub}
                 </div>
               </div>
             ))}
           </div>
         </div>
+
+        {/* Full-Bleed Architectural Photographic Stage (Zero Floating Box Borders) */}
+        <div className="lg:col-span-5 relative bg-[#0B152A] flex flex-col justify-between min-h-[400px] sm:min-h-[460px] lg:min-h-full overflow-hidden">
+          {/* Dynamic Full-Bleed Background Media */}
+          <img
+            src={
+              heroStage === 'versions'
+                ? versionsFlatlayImg
+                : heroStage === 'cad'
+                ? studiosBannerImg
+                : heroAtelierImg
+            }
+            alt={pickDialect(
+              dialect,
+              'بيئة إعداد وطباعة الامتحانات الورقية الرسمية A4',
+              'ورق امتحانات رسمي ومخططات دقيقة A4',
+              'Official A4 printed examination booklets and precision drafting tools'
+            )}
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
+          />
+
+          {/* Measured Contrast Scrim */}
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 transition-colors duration-300 ${
+              heroStage === 'shield'
+                ? 'bg-[#071022]/94'
+                : heroStage === 'overview'
+                ? 'bg-gradient-to-t from-[#060D1E]/90 via-[#060D1E]/30 to-[#060D1E]/15'
+                : 'bg-[#060D1E]/78 backdrop-blur-[2px]'
+            }`}
+          />
+
+          {/* Top Quiet Specimen Stamp */}
+          <div className="relative z-10 flex items-center justify-between gap-4 px-6 sm:px-8 pt-6 text-xs font-mono text-white/80">
+            <span>EXAM STORE</span>
+            <span className="tabular-nums">ISO 216 · A4</span>
+          </div>
+
+          {/* Center Interactive Lens Showcase */}
+          <div className="relative z-10 px-6 sm:px-8 py-6 my-auto">
+            {heroStage === 'overview' && (
+              <div className="space-y-2.5 text-white max-w-md">
+                <div className="text-xs font-medium text-blue-200">
+                  {pickDialect(
+                    dialect,
+                    'طباعة معتمدة · PDF A4 (300 DPI) + Word (.docx)',
+                    'مطبوعات جاهزة · PDF A4 و Word مفتوح',
+                    'Print Output · A4 PDF (300 DPI) + Editable DOCX'
+                  )}
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold leading-snug">
+                  {pickDialect(
+                    dialect,
+                    'ترويسة الصفحة الأولى فقط، قطع فهم مترابطة، وتوزيع تلقائي للأسئلة دون تدخل يدوي',
+                    'ترويسة أول صفحة بس، قطع فهم مترابطة، وترقيم وتوزيع مظبوط على ورق A4',
+                    'Page-1 headers, anchored reading passages, and exact millimeter pagination'
+                  )}
+                </h2>
+              </div>
+            )}
+
+            {heroStage === 'versions' && (
+              <div className="rounded-2xl bg-white/95 dark:bg-[#0D1526]/95 text-slate-900 dark:text-slate-100 p-5 sm:p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                  <h3 className="font-display text-base font-bold">
+                    {pickDialect(dialect, 'مقارنة نموذج (أ) ونموذج (ب)', 'مقارنة نموذج (أ) مع نموذج (ب)', 'Form (A) vs. Form (B) Parity')}
+                  </h3>
+                  <span className="font-mono text-xs text-blue-700 dark:text-blue-400 tabular-nums">#48102 / #91744</span>
+                </div>
+                <div className="grid grid-cols-2 gap-5 text-xs sm:text-sm tabular-nums">
+                  <div className="space-y-2">
+                    <div className="font-bold text-slate-950 dark:text-white">{pickDialect(dialect, 'نموذج ( أ )', 'نموذج ( أ )', 'Form (A)')}</div>
+                    <div className="space-y-1.5 text-slate-600 dark:text-slate-300">
+                      <div className="flex justify-between gap-2">
+                        <span>{pickDialect(dialect, 'س1: الدائرة', 'س1: الدائرة', 'Q1: Circuit')}</span>
+                        <span className="font-semibold text-amber-700 dark:text-amber-400">{pickDialect(dialect, '(د) ثابت', '(د) مقفول', '(D) Fixed')}</span>
+                      </div>
+                      <div className="font-medium text-slate-900 dark:text-white">{pickDialect(dialect, 'س2: القطعة وفروعها', 'س2: القطعة وفروعها', 'Q2: Case Passage')}</div>
+                      <div className="text-xs text-slate-500">{pickDialect(dialect, '٢.١ اختياري · ٢.٢ مقالي', '2.1 اختياري · 2.2 مقالي', '2.1 MCQ · 2.2 Essay')}</div>
+                    </div>
+                  </div>
+                  <div className="space-y-2 border-s border-slate-200 dark:border-slate-800 ps-4">
+                    <div className="font-bold text-blue-700 dark:text-blue-400">{pickDialect(dialect, 'نموذج ( ب )', 'نموذج ( ب )', 'Form (B)')}</div>
+                    <div className="space-y-1.5 text-slate-600 dark:text-slate-300">
+                      <div className="font-medium text-slate-900 dark:text-white">{pickDialect(dialect, 'س1: القطعة وفروعها', 'س1: القطعة وفروعها', 'Q1: Case Passage')}</div>
+                      <div className="text-xs text-slate-500">{pickDialect(dialect, '١.١ مقالي · ١.٢ اختياري', '1.1 مقالي · 1.2 اختياري', '1.1 Essay · 1.2 MCQ')}</div>
+                      <div className="flex justify-between gap-2">
+                        <span>{pickDialect(dialect, 'س2: الدائرة', 'س2: الدائرة', 'Q2: Circuit')}</span>
+                        <span className="font-semibold text-amber-700 dark:text-amber-400">{pickDialect(dialect, '(د) ثابت', '(د) مقفول', '(D) Fixed')}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {heroStage === 'cad' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-white/96 p-4 shadow-2xl space-y-2">
+                  <svg viewBox="0 0 180 115" className="w-full h-32">
+                    <circle cx="90" cy="64" r="32" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 2" />
+                    <polygon points="36,96 90,18 148,96" fill="#eff6ff" stroke="#1d4ed8" strokeWidth="2" strokeLinejoin="round" />
+                    <line x1="90" y1="18" x2="90" y2="96" stroke="#0284c7" strokeWidth="1.4" strokeDasharray="3 2" />
+                    <polyline points="90,86 100,86 100,96" fill="none" stroke="#0f172a" strokeWidth="1.3" />
+                    <text x="90" y="13" fontSize="10" textAnchor="middle" fontWeight="700" fill="#0f172a">أ</text>
+                    <text x="27" y="103" fontSize="10" fontWeight="700" fill="#0f172a">ب</text>
+                    <text x="152" y="103" fontSize="10" fontWeight="700" fill="#0f172a">جـ</text>
+                  </svg>
+                  <div className="text-xs font-bold text-slate-900">
+                    {pickDialect(dialect, 'مختبر الهندسة المستوية', 'معمل الهندسة المستوية', 'Plane Geometry Lab')}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white/96 p-4 shadow-2xl space-y-2">
+                  <svg viewBox="0 0 180 115" className="w-full h-32">
+                    <rect x="26" y="24" width="128" height="68" fill="none" stroke="#0f172a" strokeWidth="2" />
+                    <rect x="64" y="16" width="52" height="16" fill="#ffffff" stroke="#b45309" strokeWidth="1.8" />
+                    <text x="90" y="28" fontSize="9.5" textAnchor="middle" fontWeight="700" fill="#0f172a">6 Ω</text>
+                    <circle cx="26" cy="58" r="11" fill="#ffffff" stroke="#1d4ed8" strokeWidth="1.8" />
+                    <text x="26" y="61.5" fontSize="10" textAnchor="middle" fontWeight="700" fill="#1d4ed8">A</text>
+                    <rect x="76" y="84" width="28" height="14" fill="#ffffff" />
+                    <line x1="84" y1="81" x2="84" y2="102" stroke="#0f172a" strokeWidth="2.8" />
+                    <line x1="95" y1="77" x2="95" y2="106" stroke="#0f172a" strokeWidth="1.8" />
+                    <text x="90" y="113" fontSize="9" textAnchor="middle" fontWeight="700" fill="#0f172a">12 V</text>
+                  </svg>
+                  <div className="text-xs font-bold text-slate-900">
+                    {pickDialect(dialect, 'مختبر الفيزياء والدوائر', 'معمل الفيزياء والدوائر', 'Physics & Circuits Lab')}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {heroStage === 'shield' && (
+              <div className="text-white space-y-4">
+                <div className="flex items-center gap-2.5 text-teal-300">
+                  <ShieldCheck className="w-6 h-6" />
+                  <h3 className="font-display text-xl font-bold">
+                    {pickDialect(dialect, 'طبقات العزل والتوثيق الأمني', 'طبقات الحماية والتوثيق', 'Isolation & Paper Verification')}
+                  </h3>
+                </div>
+                <div className="divide-y divide-white/15 border-y border-white/15 text-sm">
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-slate-200">{pickDialect(dialect, 'عزل كامل لبنك أسئلة وملفات كل معلم', 'فصل تام لبنك أسئلة وملفات كل معلم', 'Per-educator row & storage isolation')}</span>
+                    <span className="font-mono text-xs font-bold text-teal-300 shrink-0">RLS</span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-slate-200">{pickDialect(dialect, 'قفل مجلدات الامتحانات المعتمدة', 'قفل المجلدات بعد المراجعة', 'Finalized exam folder lock')}</span>
+                    <span className="font-mono text-xs font-bold text-blue-300 shrink-0">LOCK</span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-slate-200">{pickDialect(dialect, 'ختم أصالة QR موقّع زمنياً لكل ورقة', 'ختم QR مشفر على كل ورقة امتحان', 'HMAC-SHA256 paper QR seal')}</span>
+                    <span className="font-mono text-xs font-bold text-white shrink-0">HMAC</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Edge Architectural Lens Switcher */}
+          <div className="relative z-10 border-t border-white/15 bg-[#050C1B]/70 backdrop-blur-md grid grid-cols-2 sm:grid-cols-4">
+            {(
+              [
+                { id: 'overview', num: '01', ar: 'الورقة A4', eg: 'الورقة A4', en: 'A4 Sheet' },
+                { id: 'versions', num: '02', ar: 'النماذج', eg: 'النماذج', en: 'Forms' },
+                { id: 'cad', num: '03', ar: 'المختبرات', eg: 'المعامل', en: 'CAD Labs' },
+                { id: 'shield', num: '04', ar: 'الأمان', eg: 'الحماية', en: 'Security' },
+              ] as const
+            ).map((tab) => {
+              const active = heroStage === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setHeroStage(tab.id)}
+                  className={`py-3.5 px-3 text-start transition-colors border-t-2 whitespace-nowrap ${
+                    active
+                      ? 'border-blue-400 bg-white/12 text-white'
+                      : 'border-transparent text-slate-300 hover:text-white hover:bg-white/6'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                    <span className={`font-mono text-[11px] tabular-nums ${active ? 'text-blue-300' : 'text-slate-400'}`}>
+                      {tab.num}
+                    </span>
+                    <span>{pickDialect(dialect, tab.ar, tab.eg, tab.en)}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
-      {/* Stage 1: Interactive Official A4 Specimen Workbench */}
-      <section id="specimen" className="band-alabaster border-b border-slate-200/80 dark:border-slate-800/80 py-20 lg:py-28">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 space-y-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
+      {/* ACT II — FULL-BLEED DEEP OBSIDIAN SPECIMEN THEATRE */}
+      <section
+        id="specimen"
+        className="w-full bg-[#081122] text-white border-b border-white/10 py-16 sm:py-24"
+      >
+        <div className="page-band space-y-12">
+          {/* Header & Format Selector Row */}
+          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-8 pb-8 border-b border-white/12">
+            <div className="space-y-3 max-w-3xl">
+              <div className="text-xs sm:text-sm font-semibold text-blue-300">
                 {pickDialect(
                   dialect,
-                  'المعاينة التفاعلية للورقة الرسمية A4',
-                  'معاينة حية لورقة الامتحان A4 والنماذج',
-                  'Interactive Official A4 Specimen'
+                  'المعاينة الحية للورقة الرسمية A4',
+                  'جرب بنفسك شكل ورقة الامتحان A4 والنماذج',
+                  'Interactive Official A4 Specimen Theatre'
                 )}
               </div>
               <h2
-                className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold text-slate-950 dark:text-white leading-tight"
-                style={{ textWrap: 'balance' }}
+                className="font-display font-bold text-white leading-tight"
+                style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.85rem)', textWrap: 'balance' }}
               >
                 {pickDialect(
                   dialect,
-                  'عينة حية لامتحان رسمي متكامل: نماذج، قطع فهم، واختيارات مثبّتة',
-                  'شوف بنفسك شكل الامتحان الرسمي بالقطع والاختيارات الثابتة والبابل شيت',
-                  'Official A4 Exam Specimen — Passages, Locked Choices & Keys'
+                  'شاهد تحوّل الامتحان بين النماذج ومفاتيح الإجابة والبابل شيت',
+                  'بدّل بين نموذج (أ) و(ب) وشوف الترتيب وثبات «جميع ما سبق» والقطعة',
+                  'Inspect Balanced Forms, Locked Options & Matched Answer Keys'
                 )}
               </h2>
-              <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                {pickDialect(
-                  dialect,
-                  'بدّل بين نموذج (أ) ونموذج (ب) لتشاهد كيف تتبدل الأسئلة والاختيارات مع بقاء خيار «جميع ما سبق» ثابتاً في مكانه، وبقاء فروع القطعة مترابطة أسفل نصها دائماً.',
-                  'بدّل بين نموذج (أ) ونموذج (ب) وشوف إزاي الأسئلة بتترتب مع ثبات «جميع ما سبق» في مكانه وبقاء أسئلة القطعة تحتها دايماً.',
-                  'Toggle Form (A), Form (B), Answer Keys, and OMR Sheet to inspect locked "All of the above" options and internally shuffled reading-passage sub-questions.'
-                )}
-              </p>
-            </div>
-            <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden aspect-[4/3] bg-slate-100 dark:bg-slate-900 shadow-xl">
-                <img
-                  src={versionsFlatlayImg}
-                  alt={pickDialect(
-                    dialect,
-                    'أربعة نماذج ورقية رسمية متكافئة A4 مرتبة بدقة طباعية',
-                    'أربع نماذج امتحان A4 متكافئة',
-                    'Four fanned official A4 examination forms with geometric alignment marks'
-                  )}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
-                <div className="absolute bottom-4 inset-x-5 flex items-center justify-between text-xs font-medium text-white">
-                  <span>{pickDialect(dialect, 'توليد متكافئ مع كسر الأنماط المتكررة', 'نماذج متوازنة بنفس الدرجة الكلية', 'Deterministic Balanced Forms')}</span>
-                  <span className="font-mono tabular-nums opacity-90">A · B · C · D</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
-            <div className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              {pickDialect(
-                dialect,
-                'اختر نمط الورقة الرسمية ومعاينة كل ملف ضمن الحزمة:',
-                'اختار شكل الورقة الرسمية وشوف كل ملف في الحزمة:',
-                'Select an official paper format to inspect the package:'
-              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 self-start">
-              <div className="native-segmented inline-flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/8 border border-white/12">
                 {(
                   [
                     { id: 'ministerial', ar: 'الوزاري المختوم', eg: 'الوزاري المختوم', en: 'Ministerial Seal' },
@@ -636,8 +518,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     onClick={() => setSampleStyle(st.id)}
                     className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                       sampleStyle === st.id
-                        ? 'bg-slate-950 text-white dark:bg-blue-700'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                        ? 'bg-white text-slate-950'
+                        : 'text-slate-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {pickDialect(dialect, st.ar, st.eg, st.en)}
@@ -648,18 +530,19 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               <button
                 type="button"
                 onClick={() => setSpecimenZoom((z) => (z === '100' ? '90' : '100'))}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-600 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-white/18 bg-white/5 hover:bg-white/12 text-white whitespace-nowrap shrink-0"
               >
-                <ZoomIn className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <ZoomIn className="w-4 h-4 text-blue-300" />
                 <span className="font-mono tabular-nums">{specimenZoom}%</span>
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* Sleek Open Document Switcher Rail */}
-            <div className="lg:col-span-4 space-y-6">
-              <div className="space-y-1.5">
+          {/* Open Asymmetric Theatre Grid */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-10 xl:gap-12 items-start">
+            {/* Sleek Document Index Rail */}
+            <div className="xl:col-span-4 space-y-6">
+              <div className="divide-y divide-white/12 border-y border-white/12">
                 {(
                   [
                     {
@@ -670,24 +553,24 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       en: 'Form (A) — Official Question Booklet',
                       subAr: 'سؤال الدائرة (تثبيت «جميع ما سبق») + القطعة التحليلية',
                       subEg: 'سؤال الدائرة («جميع ما سبق» ثابت) + القطعة وفروعها',
-                      subEn: 'Circuit MCQ (Locked option D) + Anchored Passage block',
+                      subEn: 'Circuit MCQ (Locked D) + Anchored Passage block',
                     },
                     {
                       id: 'form_b',
                       num: '02',
                       ar: 'نموذج (ب) — المعاد ترتيبه بإحكام',
                       eg: 'نموذج (ب) — مترتب بذكاء وإحكام',
-                      en: 'Form (B) — Smart Constrained Shuffle',
+                      en: 'Form (B) — Constrained Shuffle',
                       subAr: 'تبديل فروع القطعة أسفلها دون سبقها + ثبات «جميع ما سبق»',
                       subEg: 'ترتيب فروع القطعة تحتها بس + ثبات «جميع ما سبق»',
-                      subEn: 'Sub-questions shuffled under passage + locked option preserved',
+                      subEn: 'Sub-items shuffled under passage + locked choice kept',
                     },
                     {
                       id: 'key_a',
                       num: '03',
                       ar: 'مفتاح إجابة نموذج (أ)',
                       eg: 'نموذج إجابة (أ)',
-                      en: 'Form (A) Official Answer Key',
+                      en: 'Form (A) Answer Key',
                       subAr: 'جدول إجابات الأسئلة وفروع القطعة + معيار المقالي',
                       subEg: 'جدول الإجابات وفروع القطعة + درجات المقالي',
                       subEn: 'Synced answers incl. passage sub-items & rubric',
@@ -697,7 +580,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       num: '04',
                       ar: 'مفتاح إجابة نموذج (ب)',
                       eg: 'نموذج إجابة (ب)',
-                      en: 'Form (B) Official Answer Key',
+                      en: 'Form (B) Answer Key',
                       subAr: 'إعادة ربط تلقائية لترتيب الأسئلة والفروع الجديدة',
                       subEg: 'تحديث تلقائي لأرقام الأسئلة وحروف الإجابة',
                       subEn: 'Auto-remapped keys matching Form B hierarchy',
@@ -710,7 +593,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       en: 'Matched OMR Bubble Sheet',
                       subAr: 'دوائر الأسئلة وفروع القطعة الموضوعية + رقم الجلوس',
                       subEg: 'دوائر الأسئلة وفروع القطعة + خانات رقم الجلوس',
-                      subEn: 'Candidate seat grid + objective passage sub-bubbles',
+                      subEn: 'Candidate seat grid + objective passage bubbles',
                     },
                   ] as const
                 ).map((tab) => {
@@ -720,32 +603,22 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       key={tab.id}
                       type="button"
                       onClick={() => setSampleTab(tab.id)}
-                      className={`w-full text-start p-4 rounded-2xl transition-all flex items-start gap-3.5 ${
-                        active
-                          ? 'bg-slate-950 text-white dark:bg-blue-700 shadow-lg'
-                          : 'hover:bg-white/90 dark:hover:bg-slate-900/60'
+                      className={`w-full text-start py-4 px-4 transition-colors flex items-start gap-4 ${
+                        active ? 'bg-blue-600/25 text-white' : 'text-slate-300 hover:bg-white/6'
                       }`}
                     >
                       <span
-                        className={`font-mono text-xs font-bold tabular-nums pt-0.5 ${
-                          active ? 'text-blue-300' : 'text-blue-700 dark:text-blue-400'
+                        className={`font-mono text-xs font-bold tabular-nums pt-1 shrink-0 ${
+                          active ? 'text-blue-300' : 'text-slate-500'
                         }`}
                       >
                         {tab.num}
                       </span>
                       <span className="space-y-1 min-w-0">
-                        <span
-                          className={`block text-sm font-bold ${
-                            active ? 'text-white' : 'text-slate-950 dark:text-slate-100'
-                          }`}
-                        >
+                        <span className="block text-sm sm:text-base font-bold text-white">
                           {pickDialect(dialect, tab.ar, tab.eg, tab.en)}
                         </span>
-                        <span
-                          className={`block text-xs leading-snug ${
-                            active ? 'text-slate-300 dark:text-blue-100' : 'text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
+                        <span className="block text-xs text-slate-300/90 leading-snug">
                           {pickDialect(dialect, tab.subAr, tab.subEg, tab.subEn)}
                         </span>
                       </span>
@@ -754,54 +627,58 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 })}
               </div>
 
-              <div className="pt-4 border-t border-slate-200/90 dark:border-slate-800 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+              <div className="space-y-3 text-sm text-slate-300 px-1">
                 <div className="flex items-start gap-2.5">
-                  <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-1" />
+                  <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-1" />
                   <span>
                     {pickDialect(
                       dialect,
                       'يُثبّت خيار «جميع ما سبق» في الموضع (د) بينما تُرتب باقي البدائل تلقائياً.',
                       'خيار «جميع ما سبق» بيفضل ثابت في مكانه (د) حتى مع إعادة ترتيب باقي الاختيارات.',
-                      'Locked option stays fixed at (D) while (A, B, C) shuffle cleanly across forms.'
+                      'Locked option stays fixed at (D) while (A, B, C) shuffle cleanly.'
                     )}
                   </span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-1" />
+                  <Layers className="w-4 h-4 text-blue-300 shrink-0 mt-1" />
                   <span>
                     {pickDialect(
                       dialect,
                       'أسئلة القطعة تتبدل داخلياً أسفل النص ولا تتقدم عليه مطلقاً.',
                       'أسئلة القطعة ممكن تترتب بين بعضها تحتها بس من غير ما فرع يسبق القطعة.',
-                      'Mixed passage sub-questions shuffle only underneath their parent passage.'
+                      'Passage sub-questions shuffle only underneath their parent passage.'
                     )}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Clean Elevated Drafting Viewport */}
-            <div className="lg:col-span-8">
-              <div className="rounded-3xl bg-drafting-board p-4 sm:p-8 lg:p-10 shadow-2xl overflow-hidden">
-                <div className="flex items-center justify-between text-xs font-mono text-slate-400 pb-4 mb-6 border-b border-white/10">
-                  <span>ISO 216 · A4 · 210 × 297 MM</span>
-                  <span className="text-blue-300">
-                    {sampleTab === 'form_a'
-                      ? 'FORM-A'
-                      : sampleTab === 'form_b'
-                      ? 'FORM-B'
-                      : sampleTab === 'key_a'
-                      ? 'KEY-A'
-                      : sampleTab === 'key_b'
-                      ? 'KEY-B'
-                      : 'OMR-SHEET'}
-                  </span>
-                </div>
+            {/* Crisp Floating A4 Exam Paper */}
+            <div className="xl:col-span-8">
+              <div className="flex items-center justify-between text-xs font-mono text-slate-400 pb-3 mb-4 border-b border-white/12">
+                <span>ISO 216 · A4 · 210 × 297 MM</span>
+                <span className="text-blue-300">
+                  {sampleTab === 'form_a'
+                    ? 'FORM-A'
+                    : sampleTab === 'form_b'
+                    ? 'FORM-B'
+                    : sampleTab === 'key_a'
+                    ? 'KEY-A'
+                    : sampleTab === 'key_b'
+                    ? 'KEY-B'
+                    : 'OMR-SHEET'}
+                </span>
+              </div>
 
+              <div className="overflow-x-auto pb-2">
                 <div
                   dir={specimenDir}
-                  style={specimenZoom === '90' ? { transform: 'scale(0.92)', transformOrigin: 'top center' } : undefined}
-                  className={`bg-white text-slate-900 p-5 sm:p-7 rounded-sm space-y-4 text-xs sm:text-[13px] leading-relaxed transition-transform duration-200 ${frameClass}`}
+                  style={
+                    specimenZoom === '90'
+                      ? { transform: 'scale(0.92)', transformOrigin: 'top center' }
+                      : undefined
+                  }
+                  className={`bg-white text-slate-900 min-w-[600px] xl:min-w-0 p-6 sm:p-8 rounded-sm space-y-4 text-xs sm:text-[13px] leading-relaxed shadow-[0_32px_70px_-20px_rgba(0,0,0,0.65)] transition-transform duration-200 ${frameClass}`}
                 >
                   {/* Official 3-Column Header Box */}
                   <div className={`grid grid-cols-12 gap-3 items-center ${headerBandClass}`}>
@@ -917,7 +794,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                                     ? `Q${qNum}. In the DC circuit shown (EMF = 12 V, R = 6 Ω), which statement(s) hold true? [5 pts]`
                                     : `س${qNum}: في الدائرة الكهربائية المقابلة (ق.د.ك = 12 فولت، م = 6 أوم)، أي العبارات التالية صحيحة؟ [5 درجات]`}
                                 </p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11.5px] text-slate-800">
+                                <div className="grid grid-cols-2 gap-1.5 text-[11.5px] text-slate-800">
                                   {opts.map((o) => (
                                     <div
                                       key={o.l}
@@ -1081,44 +958,14 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                         <tbody className="tabular-nums">
                           {(sampleTab === 'key_a'
                             ? [
-                                {
-                                  q: specimenLtr ? 'Q1' : 'س1',
-                                  topic: specimenLtr ? 'DC Circuit (Locked Option D)' : 'الدائرة الكهربائية (تثبيت الخيار د)',
-                                  ans: specimenLtr ? '(D) All of the above' : '(د) جميع ما سبق',
-                                  pts: '5',
-                                },
-                                {
-                                  q: specimenLtr ? 'Q2.1' : 'س2.1',
-                                  topic: specimenLtr ? 'Passage — Right Triangle ∠C' : 'القطعة — قياس زاوية جـ',
-                                  ans: specimenLtr ? '(C) 60°' : '(ج) 60°',
-                                  pts: '5',
-                                },
-                                {
-                                  q: specimenLtr ? 'Q2.2' : 'س2.2',
-                                  topic: specimenLtr ? 'Passage — Mechanical Energy' : 'القطعة — حفظ الطاقة',
-                                  ans: specimenLtr ? 'True (✓)' : 'صح (✓)',
-                                  pts: '4',
-                                },
+                                { q: specimenLtr ? 'Q1' : 'س1', topic: specimenLtr ? 'DC Circuit (Locked Option D)' : 'الدائرة الكهربائية (تثبيت الخيار د)', ans: specimenLtr ? '(D) All of the above' : '(د) جميع ما سبق', pts: '5' },
+                                { q: specimenLtr ? 'Q2.1' : 'س2.1', topic: specimenLtr ? 'Passage — Right Triangle ∠C' : 'القطعة — قياس زاوية جـ', ans: specimenLtr ? '(C) 60°' : '(ج) 60°', pts: '5' },
+                                { q: specimenLtr ? 'Q2.2' : 'س2.2', topic: specimenLtr ? 'Passage — Mechanical Energy' : 'القطعة — حفظ الطاقة', ans: specimenLtr ? 'True (✓)' : 'صح (✓)', pts: '4' },
                               ]
                             : [
-                                {
-                                  q: specimenLtr ? 'Q1.1' : 'س1.1',
-                                  topic: specimenLtr ? 'Passage — Mechanical Energy' : 'القطعة — حفظ الطاقة',
-                                  ans: specimenLtr ? 'True (✓)' : 'صح (✓)',
-                                  pts: '4',
-                                },
-                                {
-                                  q: specimenLtr ? 'Q1.2' : 'س1.2',
-                                  topic: specimenLtr ? 'Passage — Right Triangle ∠C' : 'القطعة — قياس زاوية جـ',
-                                  ans: specimenLtr ? '(B) 60°' : '(ب) 60°',
-                                  pts: '5',
-                                },
-                                {
-                                  q: specimenLtr ? 'Q2' : 'س2',
-                                  topic: specimenLtr ? 'DC Circuit (Locked Option D)' : 'الدائرة الكهربائية (تثبيت الخيار د)',
-                                  ans: specimenLtr ? '(D) All of the above' : '(د) جميع ما سبق',
-                                  pts: '5',
-                                },
+                                { q: specimenLtr ? 'Q1.1' : 'س1.1', topic: specimenLtr ? 'Passage — Mechanical Energy' : 'القطعة — حفظ الطاقة', ans: specimenLtr ? 'True (✓)' : 'صح (✓)', pts: '4' },
+                                { q: specimenLtr ? 'Q1.2' : 'س1.2', topic: specimenLtr ? 'Passage — Right Triangle ∠C' : 'القطعة — قياس زاوية جـ', ans: specimenLtr ? '(B) 60°' : '(ب) 60°', pts: '5' },
+                                { q: specimenLtr ? 'Q2' : 'س2', topic: specimenLtr ? 'DC Circuit (Locked Option D)' : 'الدائرة الكهربائية (تثبيت الخيار د)', ans: specimenLtr ? '(D) All of the above' : '(د) جميع ما سبق', pts: '5' },
                               ]
                           ).map((row) => (
                             <tr key={row.q}>
@@ -1146,14 +993,14 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
 
                   {/* OMR Bubble Sheet Tab */}
                   {sampleTab === 'omr' && (
-                    <div className="space-y-4 py-1 relative">
+                    <div className="space-y-4 py-1">
                       <div className="flex items-center justify-between text-[11px] font-bold border border-slate-800 px-3 py-2 bg-slate-50">
                         <span>
                           {specimenLtr ? 'Shade the matching circle completely with dark ink' : 'ظلّل الدائرة المناسبة بالكامل بالقلم الأزرق أو الأسود'}
                         </span>
                         <span className="font-mono">OMR-A4-PRO</span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         {[
                           { q: specimenLtr ? 'Q1' : 'س1', type: 'mcq', filledIdx: 3 },
                           { q: specimenLtr ? 'Q2.1' : 'س2.1', type: 'mcq', filledIdx: 2 },
@@ -1166,12 +1013,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                             <span className="font-bold text-xs">{row.q}</span>
                             <div className="flex items-center gap-2">
                               {(row.type === 'tf'
-                                ? specimenLtr
-                                  ? ['T', 'F']
-                                  : ['ص', 'خ']
-                                : specimenLtr
-                                ? ['A', 'B', 'C', 'D']
-                                : ['أ', 'ب', 'ج', 'د']
+                                ? specimenLtr ? ['T', 'F'] : ['ص', 'خ']
+                                : specimenLtr ? ['A', 'B', 'C', 'D'] : ['أ', 'ب', 'ج', 'د']
                               ).map((lbl, idx) => (
                                 <span
                                   key={lbl}
@@ -1209,26 +1052,29 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* Stage 2: Open Editorial Capabilities Dossier (Zero Box Soup) */}
-      <section id="capabilities" className="bg-white dark:bg-[#070B14] border-b border-slate-200/80 dark:border-slate-800/80 py-20 lg:py-28">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 space-y-14">
+      {/* ACT III — FULL-BLEED EDITORIAL CAPABILITIES INDEX */}
+      <section
+        id="capabilities"
+        className="w-full bg-white dark:bg-[#060B15] border-b border-slate-200/80 dark:border-slate-800/80 py-16 sm:py-24"
+      >
+        <div className="page-band space-y-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-3xl space-y-3">
+            <div className="space-y-2.5 max-w-3xl">
               <div className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
                 {pickDialect(
                   dialect,
-                  'البنية الهندسية المتكاملة لمنصة التقييم',
+                  'البنية المتكاملة لمنصة التقييم',
                   'منظومة تغنيك عن التنسيق اليدوي المتعب',
                   'End-to-End Assessment Architecture'
                 )}
               </div>
               <h2
-                className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold text-slate-950 dark:text-white leading-tight"
-                style={{ textWrap: 'balance' }}
+                className="font-display font-bold text-slate-950 dark:text-white leading-tight"
+                style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.85rem)', textWrap: 'balance' }}
               >
                 {pickDialect(
                   dialect,
-                  'بيئة مؤسسية متقدمة لكل مراحل إعداد وتوزيع وتصحيح الامتحانات',
+                  'كل مراحل إعداد وتوزيع وتصحيح الامتحانات في بيئة مؤسسية واحدة',
                   'كل مراحل الامتحان من أول بنك الأسئلة لحد طباعة النماذج والتصحيح',
                   'Purpose-Built Assessment Suite From Authoring to Grading'
                 )}
@@ -1238,15 +1084,15 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             <button
               type="button"
               onClick={() => onNavigate(user ? 'dashboard' : 'register')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-950 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white text-sm font-semibold transition-colors whitespace-nowrap self-start shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0B152A] hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 text-white text-sm font-semibold transition-colors whitespace-nowrap self-start shrink-0"
             >
               <span>{pickDialect(dialect, 'فتح مساحة العمل', 'ادخل لمساحة العمل', 'Open Workspace')}</span>
               <ArrowIcon className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-            {/* Flowing Hairline Chapter List */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-16 items-start">
+            {/* Flowing Hairline Chapter Index */}
             <div className="lg:col-span-5 divide-y divide-slate-200 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800">
               {(
                 [
@@ -1258,7 +1104,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     enT: `${ACADEMIC_PRESETS.length}+ Official A4 Form Archetypes`,
                     arD: 'تحكم كامل بمربعات الترويسة، الشعار، رقم الجلوس، ونظامي التصحيح المدمج أو الكراسة الخارجية.',
                     egD: 'ترويسة مرنة بمربعات مستقلة، شعار المؤسسة، ونظام التصحيح في الورقة أو كراسة منفصلة.',
-                    enD: 'Modular header boxes, candidate seat grids, and In-Paper or External Booklet grading modes.',
+                    enD: 'Modular header boxes, seat grids, and In-Paper or External Booklet grading modes.',
                   },
                   {
                     id: 'banks' as const,
@@ -1266,9 +1112,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     arT: 'بنوك الأسئلة المعزولة وقطع الفهم الشاملة',
                     egT: 'بنك أسئلة خاص وسؤال القطعة لكل الأنواع',
                     enT: 'Isolated Question Banks & Passage Containers',
-                    arD: 'بناء قطع قراءة أو دراسات حالة تضم اختيارياً ومقالياً وتوصيلاً وصح وخطأ مع حفظها في بنك الأسئلة.',
+                    arD: 'قطع قراءة أو دراسات حالة تضم اختيارياً ومقالياً وتوصيلاً وصح وخطأ مع حفظها في البنك.',
                     egD: 'سؤال القطعة يشيل أي نوع سؤال جواه (اختياري، مقالي، توصيل، صح وغلط) ويتحفظ في البنك.',
-                    enD: 'Author multi-type passage items (MCQ, essay, matching, T/F) inside isolated Bloom-tagged banks.',
+                    enD: 'Author multi-type passage items inside isolated Bloom-tagged subject banks.',
                   },
                   {
                     id: 'versions' as const,
@@ -1278,7 +1124,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     enT: 'Constrained Shuffle & Per-Question Choice Lock',
                     arD: 'تبديل مستقل للأسئلة والاختيارات وفروع القطعة داخلياً دون سبقها للقطعة.',
                     egD: 'تحكم منفصل في ترتيب الأسئلة والاختيارات وفروع القطعة وتثبيت أسئلة «جميع ما سبق».',
-                    enD: 'Independent question, option, and intra-passage sub-question shuffling with per-item lock support.',
+                    enD: 'Independent question, option, and intra-passage shuffling with choice lock support.',
                   },
                   {
                     id: 'omr' as const,
@@ -1288,7 +1134,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     enT: 'OMR Bubble Sheets & Rapid Auto-Grader',
                     arD: 'تصدير أوراق التظليل لكل نموذج وتصحيح الاختياري بالكيبورد أو مسح الصورة وتحليل الأخطاء.',
                     egD: 'اطبع ورق التظليل مع النماذج وصحح الاختياري في ثوانٍ بالكيبورد أو بصورة الورقة.',
-                    enD: 'Print matched bubble sheets per form and score objective items via keyboard or photo scan.',
+                    enD: 'Print matched bubble sheets per form and score objective items via keyboard or scan.',
                   },
                   {
                     id: 'security' as const,
@@ -1296,9 +1142,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     arT: 'قفل المجلدات وختم الأصالة HMAC QR',
                     egT: 'قفل المجلدات وختم QR ضد التزوير',
                     enT: 'Folder Locking & HMAC QR Verification',
-                    arD: 'قفل مجلدات الامتحان، عزل قواعد البيانات لكل معلم، وفحص أصالة كل ورقة من لوحة الاعتماد.',
-                    egD: 'اقفل المجلد بعد المراجعة وامنع التعديل، وكل ورقة عليها رمز QR مشفر للتأكد من صحتها.',
-                    enD: 'Lock finalized exams, isolate educator workspaces with RLS, and verify paper seals via QR.',
+                    arD: 'قفل مجلدات الامتحان، عزل قواعد البيانات لكل معلم، وفحص أصالة كل ورقة.',
+                    egD: 'اقفل المجلد بعد المراجعة وامنع التعديل، وكل ورقة عليها رمز QR مشفر.',
+                    enD: 'Lock finalized exams, isolate workspaces with RLS, and verify paper seals via QR.',
                   },
                 ]
               ).map((item) => {
@@ -1310,8 +1156,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     onClick={() => setActiveCapability(item.id)}
                     className={`w-full text-start py-5 px-4 transition-colors flex items-start gap-4 ${
                       active
-                        ? 'bg-[#F5F7FB] dark:bg-blue-950/35'
-                        : 'hover:bg-slate-50/70 dark:hover:bg-slate-900/40'
+                        ? 'bg-[#F4F7FC] dark:bg-blue-950/35'
+                        : 'hover:bg-slate-50/80 dark:hover:bg-slate-900/40'
                     }`}
                   >
                     <span
@@ -1334,8 +1180,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
               })}
             </div>
 
-            {/* Spacious Unboxed Detail Canvas */}
-            <div className="lg:col-span-7 lg:ps-8 py-4 space-y-8">
+            {/* Airy Open Specification Canvas */}
+            <div className="lg:col-span-7 py-2 space-y-8">
               {activeCapability === 'a4' && (
                 <div className="space-y-8">
                   <div className="space-y-4">
@@ -1360,29 +1206,17 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                     </p>
                   </div>
                   <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-8">
-                    <div className="space-y-1.5">
-                      <div className="font-bold text-base text-slate-950 dark:text-white">
-                        {pickDialect(dialect, 'ترويسة الصفحة الأولى فقط', 'الترويسة في أول صفحة بس', 'Page-1 Only Header')}
-                      </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(dialect, 'توفير مساحة الطباعة في باقي الأوراق', 'بيوفر مساحة للأسئلة في باقي الورق', 'Preserves clean space across continuation pages')}
-                      </p>
+                    <div className="space-y-1">
+                      <div className="font-bold text-base text-slate-950 dark:text-white">{pickDialect(dialect, 'ترويسة الصفحة الأولى فقط', 'الترويسة في أول صفحة بس', 'Page-1 Only Header')}</div>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'توفير مساحة الطباعة في باقي الأوراق', 'بيوفر مساحة للأسئلة في باقي الورق', 'Clean continuation pages')}</p>
                     </div>
-                    <div className="space-y-1.5">
-                      <div className="font-bold text-base text-slate-950 dark:text-white">
-                        {pickDialect(dialect, '8 إطارات ورقية رسمية', '8 إطارات رسمية للورقة', '8 Official Paper Borders')}
-                      </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(dialect, 'مزدوج، وزاري مزخرف، أكاديمي، حديث', 'كلاسيكي، وزاري، حديث، وبدون إطار', 'Double, Ministerial, Academic & Modern')}
-                      </p>
+                    <div className="space-y-1">
+                      <div className="font-bold text-base text-slate-950 dark:text-white">{pickDialect(dialect, '8 إطارات ورقية رسمية', '8 إطارات رسمية للورقة', '8 Paper Borders')}</div>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'مزدوج، وزاري مزخرف، أكاديمي، حديث', 'كلاسيكي، وزاري، حديث، وبدون إطار', 'Double, Ministerial & Modern')}</p>
                     </div>
-                    <div className="space-y-1.5">
-                      <div className="font-bold text-base text-slate-950 dark:text-white">
-                        {pickDialect(dialect, 'تصدير PDF + DOCX', 'حفظ PDF و Word مفتوح', 'PDF + Editable DOCX')}
-                      </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(dialect, 'جودة طباعة حقيقية 210×297 مم', 'جاهز للطباعة أو التعديل الفوري', 'True 210×297mm print & Word export')}
-                      </p>
+                    <div className="space-y-1">
+                      <div className="font-bold text-base text-slate-950 dark:text-white">{pickDialect(dialect, 'تصدير PDF + DOCX', 'حفظ PDF و Word مفتوح', 'PDF + Editable DOCX')}</div>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'جودة طباعة حقيقية 210×297 مم', 'جاهز للطباعة أو التعديل الفوري', 'True 210×297mm fidelity')}</p>
                     </div>
                   </div>
                 </div>
@@ -1395,20 +1229,10 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       02 · QUESTION BANK &amp; PASSAGE CONTAINER
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white leading-snug">
-                      {pickDialect(
-                        dialect,
-                        'بنوك أسئلة مستقلة وقطع شاملة لجميع أنواع الأسئلة',
-                        'بنك أسئلة منظم لكل مادة وسؤال القطعة لكل الأنواع',
-                        'Structured Educator Banks & Universal Passage Blocks'
-                      )}
+                      {pickDialect(dialect, 'بنوك أسئلة مستقلة وقطع شاملة لجميع أنواع الأسئلة', 'بنك أسئلة منظم لكل مادة وسؤال القطعة لكل الأنواع', 'Structured Educator Banks & Universal Passage Blocks')}
                     </h3>
                     <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                      {pickDialect(
-                        dialect,
-                        'احفظ أسئلتك مصنّفة بمستوى بلوم والصعوبة والوسوم، وأنشئ قطعاً تضم اختيارياً ومقالياً وتوصيلاً وصح وخطأ وترتيباً وتصنيفاً تحت نص واحد.',
-                        'اجمع أسئلتك في بنوك حسب المنهج والصعوبة، واكتب القطعة وتحتها كل فروعها (اختياري، مقالي، توصيل، صح وغلط) في مكان واحد.',
-                        'Organize items by Bloom taxonomy and tags, and nest MCQ, Essay, Matching, Ordering, or True/False sub-items inside one reading passage.'
-                      )}
+                      {pickDialect(dialect, 'احفظ أسئلتك مصنّفة بمستوى بلوم والصعوبة والوسوم، وأنشئ قطعاً تضم اختيارياً ومقالياً وتوصيلاً وصح وخطأ وترتيباً وتصنيفاً تحت نص واحد.', 'اجمع أسئلتك في بنوك حسب المنهج والصعوبة، واكتب القطعة وتحتها كل فروعها (اختياري، مقالي، توصيل، صح وغلط) في مكان واحد.', 'Organize items by Bloom taxonomy and tags, and nest MCQ, Essay, Matching, Ordering, or True/False sub-items inside one passage.')}
                     </p>
                   </div>
                   <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-8 tabular-nums">
@@ -1434,44 +1258,20 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       03 · CONSTRAINED SHUFFLE &amp; LOCK ENGINE
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white leading-snug">
-                      {pickDialect(
-                        dialect,
-                        'ترتيب مُحكم للأسئلة والقطع مع احترام الأسئلة مثبّتة الاختيارات',
-                        'ترتيب ذكي ومضبوط للأسئلة والاختيارات والقطع بدون أخطاء',
-                        'Tight Constrained Shuffling & Choice-Order Preservation'
-                      )}
+                      {pickDialect(dialect, 'ترتيب مُحكم للأسئلة والقطع مع احترام الأسئلة مثبّتة الاختيارات', 'ترتيب ذكي ومضبوط للأسئلة والاختيارات والقطع بدون أخطاء', 'Tight Constrained Shuffling & Choice-Order Preservation')}
                     </h3>
                     <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                      {pickDialect(
-                        dialect,
-                        'يرصد المحرك تلقائياً عبارات مثل «جميع ما سبق» أو «كلا من أ و ب» لتثبيت ترتيب اختياراتها، كما يمنع أي فرع قطعة من التقدم على القطعة نفسها.',
-                        'النظام بيكتشف لو في «جميع ما سبق» أو «كلا من أ و ب» عشان يثبّت اختياراته، وبيسمح بترتيب فروع القطعة تحتها بس.',
-                        'Auto-detects "All of the above" / "Both A & B" to lock option order, while guaranteeing passage sub-questions shuffle only below their passage.'
-                      )}
+                      {pickDialect(dialect, 'يرصد المحرك تلقائياً عبارات مثل «جميع ما سبق» أو «كلا من أ و ب» لتثبيت ترتيب اختياراتها، كما يمنع أي فرع قطعة من التقدم على القطعة نفسها.', 'النظام بيكتشف لو في «جميع ما سبق» أو «كلا من أ و ب» عشان يثبّت اختياراته، وبيسمح بترتيب فروع القطعة تحتها بس.', 'Auto-detects "All of the above" / "Both A & B" to lock option order, while guaranteeing passage sub-questions shuffle only below their passage.')}
                     </p>
                   </div>
                   <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="font-bold text-base text-amber-700 dark:text-amber-400">Option Lock + Anti-Streak</div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(
-                          dialect,
-                          'تحكم في خلط الاختيارات على مستوى كل سؤال وعلى مستوى كل نموذج مع كسر تكرار الحروف.',
-                          'تحكم منفصل لكل سؤال في تثبيت اختياراته وتوليد النماذج بدون تكرار نفس الحرف.',
-                          'Per-question option-order lock respected by both shuffler and anti-streak guard.'
-                        )}
-                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'تحكم في خلط الاختيارات على مستوى كل سؤال وعلى مستوى كل نموذج مع كسر تكرار الحروف.', 'تحكم منفصل لكل سؤال في تثبيت اختياراته وتوليد النماذج بدون تكرار نفس الحرف.', 'Per-question option-order lock respected by both shuffler and anti-streak guard.')}</p>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="font-bold text-base text-indigo-700 dark:text-indigo-400">Passage-Anchored Tree</div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(
-                          dialect,
-                          'القطعة تظل رأس الكتلة دائماً والفروع تتبدل داخلها فقط مع تحديث مفتاح الإجابة.',
-                          'القطعة دايماً فوق أسئلتها ومفيش سؤال فرعي يسبقها أبداً في أي نموذج.',
-                          'Passages stay anchored above nested items while updating all keys & OMR sheets.'
-                        )}
-                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'القطعة تظل رأس الكتلة دائماً والفروع تتبدل داخلها فقط مع تحديث مفتاح الإجابة.', 'القطعة دايماً فوق أسئلتها ومفيش سؤال فرعي يسبقها أبداً في أي نموذج.', 'Passages stay anchored above nested items while updating all keys & OMR sheets.')}</p>
                     </div>
                   </div>
                 </div>
@@ -1484,38 +1284,20 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       04 · OMR &amp; RAPID AUTO-GRADING
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white leading-snug">
-                      {pickDialect(
-                        dialect,
-                        'التصحيح الآلي السريع للأسئلة الاختيارية وصح/خطأ',
-                        'تصحيح سريع للأسئلة الاختيارية بالكيبورد أو صورة البابل شيت',
-                        'High-Speed Objective Grading & Bubble Sheet Scanning'
-                      )}
+                      {pickDialect(dialect, 'التصحيح الآلي السريع للأسئلة الاختيارية وصح/خطأ', 'تصحيح سريع للأسئلة الاختيارية بالكيبورد أو صورة البابل شيت', 'High-Speed Objective Grading & Bubble Sheet Scanning')}
                     </h3>
                     <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                      {pickDialect(
-                        dialect,
-                        'يصحّح الاختيار من متعدد وصح/خطأ وفروع القطعة الموضوعية فوراً لكل نموذج مع تحليل الأسئلة الأكثر خطأً وتصدير كشف الدرجات.',
-                        'صحح أسئلة الاختياري وصح/غلط بسرعة لكل نموذج مع إحصائية للأخطاء وتصدير الدرجات Excel، والمقالي بيفضل تصحيح بشري.',
-                        'Scores MCQ, True/False, and objective passage branches per form with item analytics and CSV export.'
-                      )}
+                      {pickDialect(dialect, 'يصحّح الاختيار من متعدد وصح/خطأ وفروع القطعة الموضوعية فوراً لكل نموذج مع تحليل الأسئلة الأكثر خطأً وتصدير كشف الدرجات.', 'صحح أسئلة الاختياري وصح/غلط بسرعة لكل نموذج مع إحصائية للأخطاء وتصدير الدرجات Excel.', 'Scores MCQ, True/False, and objective passage branches per form with item analytics and CSV export.')}
                     </p>
                   </div>
                   <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                    <div className="space-y-2">
-                      <div className="font-bold text-base text-slate-950 dark:text-white">
-                        {pickDialect(dialect, 'وضع الكيبورد السريع', 'التصحيح بلوحة المفاتيح', 'Keyboard Rapid-Tap Mode')}
-                      </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(dialect, 'أدخل الإجابات بالمفاتيح (1–4 أو A–D) مع انتقال تلقائي للسؤال التالي.', 'اضغط 1–4 أو A–D للتصحيح والانتقال التلقائي في ثوانٍ.', 'Press keys 1–4 or A–D to record answers and advance instantly.')}
-                      </p>
+                    <div className="space-y-1.5">
+                      <div className="font-bold text-base text-slate-950 dark:text-white">{pickDialect(dialect, 'وضع الكيبورد السريع', 'التصحيح بلوحة المفاتيح', 'Keyboard Rapid-Tap Mode')}</div>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'أدخل الإجابات بالمفاتيح (1–4 أو A–D) مع انتقال تلقائي للسؤال التالي.', 'اضغط 1–4 أو A–D للتصحيح والانتقال التلقائي في ثوانٍ.', 'Press keys 1–4 or A–D to record answers instantly.')}</p>
                     </div>
-                    <div className="space-y-2">
-                      <div className="font-bold text-base text-slate-950 dark:text-white">
-                        {pickDialect(dialect, 'مسح ورقة البابل شيت', 'قراءة ورقة البابل شيت بالصورة', 'Bubble Sheet Photo Scanner')}
-                      </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {pickDialect(dialect, 'ارفع صورة ورقة التظليل لالتقاط الدوائر المظللة ومراجعتها قبل الحفظ.', 'ارفع صورة الورقة لقراءة التظليل ومراجعته قبل اعتماد الدرجة.', 'Upload scanned OMR sheet photos for automatic circle detection & audit.')}
-                      </p>
+                    <div className="space-y-1.5">
+                      <div className="font-bold text-base text-slate-950 dark:text-white">{pickDialect(dialect, 'مسح ورقة البابل شيت', 'قراءة ورقة البابل شيت بالصورة', 'Bubble Sheet Photo Scanner')}</div>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'ارفع صورة ورقة التظليل لالتقاط الدوائر المظللة ومراجعتها قبل الحفظ.', 'ارفع صورة الورقة لقراءة التظليل ومراجعته قبل اعتماد الدرجة.', 'Upload scanned OMR sheet photos for detection & audit.')}</p>
                     </div>
                   </div>
                 </div>
@@ -1528,40 +1310,24 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                       05 · ISOLATION &amp; PAPER SEAL
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white leading-snug">
-                      {pickDialect(
-                        dialect,
-                        'خصوصية تامة لبنوك المعلم وفحص أصالة الأوراق المطبوعة',
-                        'حماية كاملة لبنك أسئلتك وفحص صحة أي ورقة امتحان',
-                        'Strict Account Isolation & Cryptographic Paper Seals'
-                      )}
+                      {pickDialect(dialect, 'خصوصية تامة لبنوك المعلم وفحص أصالة الأوراق المطبوعة', 'حماية كاملة لبنك أسئلتك وفحص صحة أي ورقة امتحان', 'Strict Account Isolation & Cryptographic Paper Seals')}
                     </h3>
                     <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                      {pickDialect(
-                        dialect,
-                        'كل معلم يعمل داخل مساحة معزولة تماماً، وتُوقّع الأوراق المصدرة بختم HMAC-SHA256 مرتبط برمز البذرة للتحقق من سلامتها.',
-                        'حسابك وبنك أسئلتك مفصولين تماماً عن أي معلم تاني، وكل ورقة طالعة مختومة برمز QR موثق.',
-                        'Educators operate inside strictly isolated workspaces, and generated papers carry HMAC-SHA256 QR verification seals.'
-                      )}
+                      {pickDialect(dialect, 'كل معلم يعمل داخل مساحة معزولة تماماً، وتُوقّع الأوراق المصدرة بختم HMAC-SHA256 مرتبط برمز البذرة للتحقق من سلامتها.', 'حسابك وبنك أسئلتك مفصولين تماماً عن أي معلم تاني، وكل ورقة طالعة مختومة برمز QR موثق.', 'Educators operate inside strictly isolated workspaces, and generated papers carry HMAC-SHA256 QR verification seals.')}
                     </p>
                   </div>
                   <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-8">
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <div className="font-bold text-base text-teal-700 dark:text-teal-400">RLS Isolation</div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
-                        {pickDialect(dialect, 'عزل كامل لأسئلة كل معلم', 'فصل تام لأسئلة كل معلم', 'Per-teacher data isolation')}
-                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'عزل كامل لأسئلة كل معلم', 'فصل تام لأسئلة كل معلم', 'Per-teacher data isolation')}</p>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <div className="font-bold text-base text-blue-700 dark:text-blue-400">Exam Lock</div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
-                        {pickDialect(dialect, 'قفل المجلدات المعتمدة', 'قفل المجلد بعد المراجعة', 'Lock approved exam folders')}
-                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'قفل المجلدات المعتمدة', 'قفل المجلد بعد المراجعة', 'Lock approved exam folders')}</p>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <div className="font-bold text-base text-slate-900 dark:text-white">HMAC-256</div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
-                        {pickDialect(dialect, 'فحص صحة الورقة عبر QR', 'التأكد من أصل الورقة بـ QR', 'Instant QR seal check')}
-                      </p>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">{pickDialect(dialect, 'فحص صحة الورقة عبر QR', 'التأكد من أصل الورقة بـ QR', 'Instant QR seal check')}</p>
                     </div>
                   </div>
                 </div>
@@ -1571,11 +1337,14 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* Stage 3: Specialized Subject Labs — Open Editorial Showcase */}
-      <section id="libraries" className="band-alabaster border-b border-slate-200/80 dark:border-slate-800/80 py-20 lg:py-28">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 space-y-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-6 space-y-3">
+      {/* ACT IV — FULL-BLEED EDITORIAL DIPTYCH & SPECIALIST LABS */}
+      <section
+        id="libraries"
+        className="w-full band-alabaster border-b border-slate-200/80 dark:border-slate-800/80 py-16 sm:py-24"
+      >
+        <div className="page-band space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+            <div className="lg:col-span-7 space-y-2.5">
               <div className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
                 {pickDialect(
                   dialect,
@@ -1585,8 +1354,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 )}
               </div>
               <h2
-                className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold text-slate-950 dark:text-white leading-tight"
-                style={{ textWrap: 'balance' }}
+                className="font-display font-bold text-slate-950 dark:text-white leading-tight"
+                style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.85rem)', textWrap: 'balance' }}
               >
                 {pickDialect(
                   dialect,
@@ -1596,58 +1365,68 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 )}
               </h2>
             </div>
-            <p className="lg:col-span-6 text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl lg:ms-auto">
+            <p className="lg:col-span-5 text-base text-slate-600 dark:text-slate-300 leading-relaxed">
               {pickDialect(
                 dialect,
                 'لا تظهر لك أزرار أي مكتبة غير مثبتة في حسابك؛ فعّل من المتجر فقط المختبرات المرتبطة بمادتك لتندمج مباشرة داخل الورقة الرسمية A4.',
                 'مش هيظهرلك أي أزرار لمكتبات ما ركّبتهاش؛ فعّل بس المعامل اللي محتاجها في مادتك واطبعها جوه ورق A4.',
-                'Uninstalled libraries never clutter your authoring bars. Activate only the labs matching your discipline and print them crisply on A4.'
+                'Uninstalled libraries never clutter your authoring bars. Activate only the labs matching your discipline.'
               )}
             </p>
           </div>
 
-          <div className="relative rounded-3xl overflow-hidden aspect-[16/7] min-h-[250px] bg-slate-100 dark:bg-slate-900 shadow-xl">
-            <img
-              src={studiosBannerImg}
-              alt={pickDialect(
-                dialect,
-                'أدوات رسم هندسي ومنشور زجاجي وخطوط هندسية وجزيئية دقيقة على ورق أبيض',
-                'أدوات رسم هندسي وبصريات وكيمياء على ورق أبيض فاخر',
-                'Precision drafting compass, optical crystal prism, and embossed geometric linework on matte white paper'
-              )}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-900/15 to-transparent" />
-            <div className="absolute bottom-6 inset-x-7 flex flex-wrap items-end justify-between gap-4 text-white">
-              <div className="space-y-1 max-w-xl">
-                <div className="text-xs sm:text-sm font-medium text-blue-200">
-                  {pickDialect(
-                    dialect,
-                    'متجر المكتبات الموحّد · متزامن لحظياً بين النسخة المحلية والسحابية',
-                    'متجر مكتبات موحّد · كامل ومحدّث في كل مكان',
-                    'Unified Add-on Store · Synced Across Local & Cloud'
-                  )}
+          {/* Full-Width Balanced 2-Photo Editorial Diptych */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-8 relative rounded-3xl overflow-hidden min-h-[260px] lg:min-h-[380px] bg-slate-100 dark:bg-slate-900">
+              <img
+                src={studiosBannerImg}
+                alt={pickDialect(
+                  dialect,
+                  'أدوات رسم هندسي ومنشور زجاجي وخطوط هندسية وجزيئية دقيقة على ورق أبيض',
+                  'أدوات رسم هندسي وبصريات وكيمياء على ورق أبيض فاخر',
+                  'Precision drafting compass, optical crystal prism, and geometric linework'
+                )}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/78 via-slate-950/15 to-transparent" />
+              <div className="absolute bottom-6 inset-x-7 flex flex-wrap items-end justify-between gap-4 text-white">
+                <div className="space-y-1 max-w-xl">
+                  <div className="text-xs sm:text-sm font-medium text-blue-200">
+                    {pickDialect(dialect, 'متجر المكتبات الموحّد · متزامن لحظياً محلياً وسحابياً', 'متجر مكتبات موحّد · كامل ومحدّث دايماً', 'Unified Add-on Store · Synced Everywhere')}
+                  </div>
+                  <div className="font-display text-lg sm:text-2xl font-bold leading-snug">
+                    {pickDialect(dialect, 'هندسة مستوية · فيزياء ودوائر · كيمياء وتفاعلات · جبر شامل', 'هندسة · فيزياء · كيمياء · جبر متكامل', 'Geometry · Physics & Circuits · Chemistry · Algebra')}
+                  </div>
                 </div>
-                <div className="font-display text-lg sm:text-2xl font-bold leading-snug">
-                  {pickDialect(
-                    dialect,
-                    'هندسة مستوية · فيزياء ودوائر · كيمياء وتفاعلات · جبر شامل',
-                    'هندسة · فيزياء · كيمياء · جبر متكامل',
-                    'Plane Geometry · Physics & Circuits · Chemistry · Complete Algebra'
-                  )}
+                <button
+                  type="button"
+                  onClick={() => onNavigate(user ? 'dashboard' : 'register')}
+                  className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-950 hover:bg-blue-50 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {pickDialect(dialect, 'استكشف المختبرات', 'افتح المتجر', 'Explore Labs')}
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 relative rounded-3xl overflow-hidden min-h-[240px] lg:min-h-[380px] bg-slate-100 dark:bg-slate-900">
+              <img
+                src={versionsFlatlayImg}
+                alt={pickDialect(dialect, 'أربعة نماذج ورقية رسمية متكافئة A4', 'أربع نماذج امتحان A4 متكافئة', 'Four fanned official A4 examination forms')}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+              <div className="absolute bottom-6 inset-x-6 text-white space-y-1">
+                <div className="font-mono text-xs text-blue-200 tabular-nums">A · B · C · D</div>
+                <div className="font-display text-lg font-bold">
+                  {pickDialect(dialect, 'نماذج متعددة متوازنة الدرجة', 'نماذج متكافئة بنفس الدرجات', 'Balanced Multi-Form Output')}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate(user ? 'dashboard' : 'register')}
-                className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-950 hover:bg-blue-50 transition-colors whitespace-nowrap shrink-0"
-              >
-                {pickDialect(dialect, 'استكشف المختبرات', 'افتح المتجر', 'Explore Labs')}
-              </button>
             </div>
           </div>
 
+          {/* Open Full-Width Hairline Lab Ledger */}
           <div className="divide-y divide-slate-200/90 dark:divide-slate-800 border-y border-slate-200/90 dark:border-slate-800">
             {[
               {
@@ -1655,101 +1434,67 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 icon: <Compass className="w-6 h-6 text-blue-700 dark:text-blue-400" />,
                 title: pickDialect(dialect, 'مختبر الهندسة المستوية CAD', 'معمل الهندسة المستوية', 'Plane Geometry CAD Lab'),
                 meta: `${GEOMETRY_PRESETS.length}+ ${pickDialect(dialect, 'قالباً جاهزاً', 'شكل جاهز', 'Presets')}`,
-                desc: pickDialect(
-                  dialect,
-                  'مثلثات ودوائر ومماسات وتوازي وإحداثيات مع سحب حر للنصوص والأطوال وتسمية عربية وإنجليزية.',
-                  'مثلثات ودوائر ومماسات وتوازي وإحداثيات وتحريك حر للحروف والأطوال.',
-                  'Triangles, circles, tangents, parallels, and coordinate planes with live drag editing and bilingual vertex sets.'
-                ),
+                desc: pickDialect(dialect, 'مثلثات ودوائر ومماسات وتوازي وإحداثيات مع سحب حر للنصوص والأطوال وتسمية عربية وإنجليزية.', 'مثلثات ودوائر ومماسات وتوازي وإحداثيات وتحريك حر للحروف والأطوال.', 'Triangles, circles, tangents, parallels, and coordinate planes with live drag editing.'),
               },
               {
                 num: '02',
                 icon: <Cpu className="w-6 h-6 text-amber-700 dark:text-amber-400" />,
                 title: pickDialect(dialect, 'مختبر الفيزياء والدوائر والبصريات', 'معمل الفيزياء والدوائر', 'Physics, Circuits & Optics Lab'),
                 meta: `${PHYSICS_PRESETS.length}+ ${pickDialect(dialect, 'مخططاً علمياً', 'مخطط جاهز', 'Schematics')}`,
-                desc: pickDialect(
-                  dialect,
-                  'دوائر IEC/IEEE، محلل لحظي للتيار والمقاومة المكافئة، قوى وبكرات وميكانيكا، وعدسات ومرايا ومنشور.',
-                  'دوائر كهربائية ومحلل فوري للمقاومة والتيار وقوى وبكرات وعدسات ومرايا.',
-                  'IEC/IEEE circuits, live nodal solver, force vectors, pulleys, and optical ray tracing ready for print.'
-                ),
+                desc: pickDialect(dialect, 'دوائر IEC/IEEE، محلل لحظي للتيار والمقاومة المكافئة، قوى وبكرات وميكانيكا، وعدسات ومرايا ومنشور.', 'دوائر كهربائية ومحلل فوري للمقاومة والتيار وقوى وبكرات وعدسات ومرايا.', 'IEC/IEEE circuits, live nodal solver, force vectors, pulleys, and optical ray tracing.'),
               },
               {
                 num: '03',
                 icon: <FlaskConical className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />,
                 title: pickDialect(dialect, 'مختبر الكيمياء العضوية والمعادلات', 'معمل الكيمياء والتفاعلات', 'Organic Chemistry & Reactions Lab'),
                 meta: pickDialect(dialect, 'موازن معادلات + كتلة مولية', 'موازن معادلات وحساب مولات', 'Balancer + Molar Mass'),
-                desc: pickDialect(
-                  dialect,
-                  'حلقات البنزين والروابط التساهمية والأدوات المخبرية والخلايا الجلفانية مع موازنة تلقائية للمعادلات.',
-                  'حلقات بنزين وروابط وأدوات معمل وخلايا جلفانية وموازنة تلقائية للمعادلات.',
-                  'Benzene rings, skeletal bonds, lab glassware, galvanic cells, and automatic stoichiometric balancing.'
-                ),
+                desc: pickDialect(dialect, 'حلقات البنزين والروابط التساهمية والأدوات المخبرية والخلايا الجلفانية مع موازنة تلقائية للمعادلات.', 'حلقات بنزين وروابط وأدوات معمل وخلايا جلفانية وموازنة تلقائية للمعادلات.', 'Benzene rings, skeletal bonds, lab glassware, galvanic cells, and stoichiometric balancing.'),
               },
               {
                 num: '04',
                 icon: <Calculator className="w-6 h-6 text-indigo-700 dark:text-indigo-400" />,
                 title: pickDialect(dialect, 'مختبر الجبر الشامل', 'معمل الجبر الشامل', 'Complete Algebra Lab'),
                 meta: pickDialect(dialect, 'من الابتدائي للجامعي', 'كل المراحل الدراسية', 'Primary to University'),
-                desc: pickDialect(
-                  dialect,
-                  'خط الأعداد، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة ومستوى أرجاند، والمصفوفات والمحددات.',
-                  'خط الأعداد والدوال والمتباينات والأعداد المركبة ومستوى أرجاند والمصفوفات.',
-                  'Number lines, polynomials, inequalities, Argand complex plane, and matrix solvers in Arabic & English.'
-                ),
+                desc: pickDialect(dialect, 'خط الأعداد، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة ومستوى أرجاند، والمصفوفات والمحددات.', 'خط الأعداد والدوال والمتباينات والأعداد المركبة ومستوى أرجاند والمصفوفات.', 'Number lines, polynomials, inequalities, Argand complex plane, and matrix solvers.'),
               },
             ].map((row) => (
               <div
                 key={row.num}
-                className="py-7 grid grid-cols-1 md:grid-cols-12 gap-5 items-center hover:bg-white/70 dark:hover:bg-slate-900/40 px-2 transition-colors"
+                className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center hover:bg-white/75 dark:hover:bg-slate-900/40 px-2 transition-colors"
               >
-                <div className="md:col-span-5 flex items-center gap-5">
+                <div className="md:col-span-5 flex items-center gap-4">
                   <span className="font-mono text-sm font-semibold text-slate-400 tabular-nums shrink-0">{row.num}</span>
                   <div className="shrink-0">{row.icon}</div>
                   <div className="space-y-0.5 min-w-0">
-                    <h3 className="text-lg font-bold text-slate-950 dark:text-white leading-snug">
-                      {row.title}
-                    </h3>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white leading-snug">{row.title}</h3>
                     <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">{row.meta}</div>
                   </div>
                 </div>
-                <p className="md:col-span-7 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {row.desc}
-                </p>
+                <p className="md:col-span-7 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">{row.desc}</p>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
             <div className="flex items-start gap-4">
               <Sliders className="w-6 h-6 text-teal-700 dark:text-teal-400 shrink-0 mt-1" />
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <h3 className="text-lg font-bold text-slate-950 dark:text-white">
                   {pickDialect(dialect, `مصمم القوالب الرسمية A4 (${ACADEMIC_PRESETS.length}+ فورمة)`, `مصمم ورق A4 (${ACADEMIC_PRESETS.length}+ فورمة)`, `Official A4 Designer (${ACADEMIC_PRESETS.length}+ Formats)`)}
                 </h3>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {pickDialect(
-                    dialect,
-                    'ترويسة الصفحة الأولى فقط، خانات رقم الجلوس، العلامة المائية، ورمز QR مع حفظ قوالبك الخاصة.',
-                    'ترويسة أول صفحة بس، خانات رقم الجلوس، العلامة المائية، ورمز QR وحفظ قوالبك.',
-                    'Page-1-only headers, seat number boxes, custom watermarks, and QR seals with saved presets.'
-                  )}
+                  {pickDialect(dialect, 'ترويسة الصفحة الأولى فقط، خانات رقم الجلوس، العلامة المائية، ورمز QR مع حفظ قوالبك الخاصة.', 'ترويسة أول صفحة بس، خانات رقم الجلوس، العلامة المائية، ورمز QR وحفظ قوالبك.', 'Page-1-only headers, seat boxes, custom watermarks, and QR seals.')}
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-4">
               <FileSpreadsheet className="w-6 h-6 text-blue-700 dark:text-blue-400 shrink-0 mt-1" />
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <h3 className="text-lg font-bold text-slate-950 dark:text-white">
                   {pickDialect(dialect, 'الاستيراد الجماعي CSV وورق البابل شيت OMR', 'رفع الأسئلة من Excel وتصحيح البابل شيت', 'Bulk CSV Import & OMR Bubble Sheets')}
                 </h3>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {pickDialect(
-                    dialect,
-                    'استورد عشرات الأسئلة دفعة واحدة مع ضبط افتراضي لتثبيت ترتيب الاختيارات، واطبع أوراق التظليل المطابقة لكل نموذج.',
-                    'ارفع عشرات الأسئلة مرة واحدة مع تثبيت افتراضي للاختيارات، واطبع البابل شيت المطابق لكل نموذج.',
-                    'Import dozens of items with safe default fixed choices and print matched bubble sheets per form.'
-                  )}
+                  {pickDialect(dialect, 'استورد عشرات الأسئلة دفعة واحدة مع ضبط افتراضي لتثبيت ترتيب الاختيارات، واطبع أوراق التظليل المطابقة لكل نموذج.', 'ارفع عشرات الأسئلة مرة واحدة مع تثبيت افتراضي للاختيارات، واطبع البابل شيت المطابق لكل نموذج.', 'Import dozens of items with safe default fixed choices and print matched OMR sheets.')}
                 </p>
               </div>
             </div>
@@ -1757,19 +1502,25 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* Stage 4: Sleek Connected 4-Stage Timeline */}
-      <section id="workflow" className="bg-white dark:bg-[#070B14] border-b border-slate-200/80 dark:border-slate-800/80 py-20 lg:py-28">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 space-y-14">
-          <div className="space-y-3 max-w-2xl">
+      {/* ACT V — OPEN HORIZONTAL 4-STEP TIMELINE */}
+      <section
+        id="workflow"
+        className="w-full bg-white dark:bg-[#060B15] border-b border-slate-200/80 dark:border-slate-800/80 py-16 sm:py-24"
+      >
+        <div className="page-band space-y-12">
+          <div className="space-y-2.5 max-w-2xl">
             <div className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
               {pickDialect(dialect, 'مسار العمل المنهجي للمعلم', 'خطوات العمل داخل المنصة', '4-Step Educator Workflow')}
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-950 dark:text-white">
+            <h2
+              className="font-display font-bold text-slate-950 dark:text-white"
+              style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.65rem)' }}
+            >
               {pickDialect(dialect, 'كيف تبدأ العمل في المنصة؟', 'بتبدأ شغلك إزاي في 4 خطوات؟', 'How Exam Store Works')}
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 xl:gap-12">
             {[
               {
                 num: '01',
@@ -1796,7 +1547,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 enT: 'Author Items, Passages & CAD',
                 arD: 'أضف أسئلتك وقطع الفهم مع تثبيت اختيارات «جميع ما سبق» ومختبرات الرسم وتصميم القالب A4.',
                 egD: 'اكتب أسئلتك والقطع وفروعها وثبّت اختيارات «جميع ما سبق» وصمم ورقة A4 الرسمية.',
-                enD: 'Author questions, multi-type passages, locked-option MCQs, STEM CAD labs, and A4 headers.',
+                enD: 'Author questions, passages, locked-option MCQs, STEM CAD labs, and A4 headers.',
               },
               {
                 num: '04',
@@ -1805,12 +1556,12 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                 enT: 'Generate Forms & Print',
                 arD: 'أنشئ عدة نماذج متكافئة مع مفاتيح إجابتها وأوراق OMR واطبعها بصيغة PDF أو Word.',
                 egD: 'طلّع نماذج مختلفة بنفس الدرجات ومعاها نموذج الإجابة والبابل شيت واطبع PDF أو Word.',
-                enD: 'Generate parallel forms with matched answer keys & OMR sheets and export A4 PDF or DOCX.',
+                enD: 'Generate parallel forms with matched answer keys & OMR sheets and export PDF or DOCX.',
               },
             ].map((step, idx) => (
               <div key={step.num} className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <span className="w-10 h-10 rounded-full bg-slate-950 dark:bg-blue-700 text-white font-mono text-sm font-bold flex items-center justify-center tabular-nums shrink-0">
+                  <span className="w-10 h-10 rounded-full bg-[#0B152A] dark:bg-blue-700 text-white font-mono text-sm font-bold flex items-center justify-center tabular-nums shrink-0">
                     {step.num}
                   </span>
                   {idx < 3 && (
@@ -1829,32 +1580,32 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* Stage 5: Spacious Institutional Plans */}
-      <section id="pricing" className="band-alabaster py-20 lg:py-28">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 space-y-14">
-          <div className="max-w-2xl space-y-3">
-            <div className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
-              {pickDialect(dialect, 'تراخيص الاستخدام والأرصدة', 'باقات الاشتراك والاستخدام', 'Plans & Institutional Quotas')}
+      {/* ACT VI — FULL-WIDTH INSTITUTIONAL PLANS & SCENARIOS */}
+      <section id="pricing" className="w-full band-alabaster py-16 sm:py-24">
+        <div className="page-band space-y-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
+                {pickDialect(dialect, 'تراخيص الاستخدام والأرصدة', 'باقات الاشتراك والاستخدام', 'Plans & Institutional Quotas')}
+              </div>
+              <h2
+                className="font-display font-bold text-slate-950 dark:text-white"
+                style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.65rem)' }}
+              >
+                {pickDialect(dialect, 'الخطط والباقات المؤسسية', 'الخطط والباقات المتاحة', 'Institutional Plans & Licensing Tiers')}
+              </h2>
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-950 dark:text-white">
-              {pickDialect(
-                dialect,
-                'الخطط والباقات المؤسسية',
-                'الخطط والباقات المتاحة',
-                'Institutional Plans & Licensing Tiers'
-              )}
-            </h2>
-            <p className="text-base text-slate-600 dark:text-slate-400">
+            <p className="text-base text-slate-600 dark:text-slate-400 max-w-xl">
               {pickDialect(
                 dialect,
                 'اختر السعة المناسبة لحجم امتحاناتك وبنك أسئلتك، مع مرونة الترقية أو إضافة رصيد امتحانات حسب الاحتياج.',
                 'اختار الباقة المناسبة لعدد امتحاناتك وأسئلتك، وتقدر تزوّد رصيدك أو ترقّي باقتك في أي وقت.',
-                'Select the tier matched to your exam volume and question bank size, with flexible credit packs and departmental upgrades.'
+                'Select the tier matched to your exam volume and bank size, with flexible credit packs and upgrades.'
               )}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {plans.map((plan, pIdx) => {
               const featured = pIdx === 1;
               return (
@@ -1862,8 +1613,8 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   key={plan.id}
                   className={`p-8 sm:p-9 rounded-3xl flex flex-col justify-between space-y-8 transition-all ${
                     featured
-                      ? 'bg-[#0B152A] text-white shadow-2xl shadow-slate-950/20'
-                      : 'bg-white dark:bg-[#0D1526] border border-slate-200/80 dark:border-slate-800'
+                      ? 'bg-[#0A1326] text-white shadow-2xl shadow-slate-950/20'
+                      : 'bg-white dark:bg-[#0D1526] border border-slate-200/85 dark:border-slate-800'
                   }`}
                 >
                   <div className="space-y-5">
@@ -1899,47 +1650,19 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                           : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      <li>
-                        {pickDialect(
-                          dialect,
-                          `حتى ${plan.maxExams} مجلد امتحان`,
-                          `لحد ${plan.maxExams} مجلد امتحان`,
-                          `Up to ${plan.maxExams} exam folders`
-                        )}
-                      </li>
-                      <li>
-                        {pickDialect(
-                          dialect,
-                          `حتى ${plan.maxQuestions} سؤالاً في البنك`,
-                          `لحد ${plan.maxQuestions} سؤال في البنك`,
-                          `Up to ${plan.maxQuestions} bank questions`
-                        )}
-                      </li>
-                      <li>
-                        {pickDialect(
-                          dialect,
-                          `حتى ${plan.maxVersionsPerExam} نماذج لكل امتحان`,
-                          `لحد ${plan.maxVersionsPerExam} نماذج للامتحان`,
-                          `Up to ${plan.maxVersionsPerExam} forms per exam`
-                        )}
-                      </li>
-                      <li>
-                        {pickDialect(
-                          dialect,
-                          'تصدير PDF A4 و Word (.docx) ومفاتيح الإجابة',
-                          'تصدير PDF A4 و Word ونماذج الإجابة',
-                          'A4 PDF, DOCX & synchronized Answer Keys'
-                        )}
-                      </li>
+                      <li>{pickDialect(dialect, `حتى ${plan.maxExams} مجلد امتحان`, `لحد ${plan.maxExams} مجلد امتحان`, `Up to ${plan.maxExams} exam folders`)}</li>
+                      <li>{pickDialect(dialect, `حتى ${plan.maxQuestions} سؤالاً في البنك`, `لحد ${plan.maxQuestions} سؤال في البنك`, `Up to ${plan.maxQuestions} bank questions`)}</li>
+                      <li>{pickDialect(dialect, `حتى ${plan.maxVersionsPerExam} نماذج لكل امتحان`, `لحد ${plan.maxVersionsPerExam} نماذج للامتحان`, `Up to ${plan.maxVersionsPerExam} forms per exam`)}</li>
+                      <li>{pickDialect(dialect, 'تصدير PDF A4 و Word (.docx) ومفاتيح الإجابة', 'تصدير PDF A4 و Word ونماذج الإجابة', 'A4 PDF, DOCX & synchronized Answer Keys')}</li>
                     </ul>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate('register')}
-                    className={`w-full py-3.5 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap ${
+                    className={`w-full py-3.5 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap min-h-[46px] ${
                       featured
                         ? 'bg-white text-slate-950 hover:bg-blue-50'
-                        : 'bg-slate-950 dark:bg-blue-700 text-white hover:bg-blue-700 dark:hover:bg-blue-600'
+                        : 'bg-[#0B152A] dark:bg-blue-700 text-white hover:bg-blue-700 dark:hover:bg-blue-600'
                     }`}
                   >
                     {pickDialect(dialect, 'اختيار هذه الخطة', 'ابدأ بالباقة دي', 'Select This Tier')}
@@ -1952,12 +1675,7 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
           <div className="pt-12 border-t border-slate-200 dark:border-slate-800 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-display text-xl font-bold text-slate-950 dark:text-white">
-                {pickDialect(
-                  dialect,
-                  'نماذج تطبيقية لاستخدام أعضاء هيئة التدريس',
-                  'أمثلة عملية لشغل المعلمين جوه المنصة',
-                  'Illustrative Academic Use Cases'
-                )}
+                {pickDialect(dialect, 'نماذج تطبيقية لاستخدام أعضاء هيئة التدريس', 'أمثلة عملية لشغل المعلمين جوه المنصة', 'Illustrative Academic Use Cases')}
               </h3>
               <span className="text-xs sm:text-sm text-slate-500">
                 {pickDialect(dialect, 'سيناريوهات توضيحية للاستخدام', 'أمثلة توضيحية', 'Sample Scenarios')}

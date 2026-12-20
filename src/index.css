@@ -20,28 +20,30 @@
 
   html {
     font-family: var(--font-sans-ui);
-    font-size: 16px;
+    font-size: clamp(14.5px, calc(12.75px + 0.24vw), 18.5px);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-  }
-
-  @media (min-width: 1600px) {
-    html {
-      font-size: 16.5px;
-    }
-  }
-
-  @media (min-width: 1920px) {
-    html {
-      font-size: 17px;
-    }
+    overflow-x: clip;
   }
 
   body {
     font-family: var(--font-sans-ui);
     line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  .page-band {
+    width: 100%;
+    padding-inline: clamp(1rem, 4vw, 5.25rem);
+  }
+
+  .page-band-narrow {
+    width: 100%;
+    max-width: min(100%, 1680px);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3.5vw, 4.5rem);
   }
 
   h1,

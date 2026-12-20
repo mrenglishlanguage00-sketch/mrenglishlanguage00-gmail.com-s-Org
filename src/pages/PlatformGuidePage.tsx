@@ -436,8 +436,8 @@ export function PlatformGuidePage({
   return (
     <div className={embedded ? 'space-y-8' : 'min-h-screen bg-white dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col'}>
       {!embedded && onNavigate && (
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-xl px-6 py-3.5">
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-xl py-3.5">
+          <div className="page-band flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => onNavigate('landing')}
@@ -462,7 +462,7 @@ export function PlatformGuidePage({
 
       {/* Open Editorial Header Band */}
       <div className={embedded ? 'space-y-6' : 'border-b border-slate-200 dark:border-slate-800 bg-[#F4F7FB] dark:bg-[#090F1D]'}>
-        <div className={embedded ? 'space-y-5' : 'max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-10 space-y-6'}>
+        <div className={embedded ? 'space-y-5' : 'page-band py-10 space-y-6'}>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2 max-w-3xl">
               <div className="text-xs font-mono uppercase tracking-wider text-blue-700 dark:text-blue-400">
@@ -530,7 +530,7 @@ export function PlatformGuidePage({
       </div>
 
       {/* Chapters Ledger */}
-      <div className={embedded ? 'space-y-8' : 'flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-10 py-10'}>
+      <div className={embedded ? 'space-y-8' : 'flex-1 page-band py-10'}>
         {filteredChapters.length === 0 ? (
           <div className="py-16 border-y border-slate-200 dark:border-slate-800 text-center space-y-2">
             <HelpCircle className="w-7 h-7 mx-auto text-slate-400" />

@@ -23,6 +23,9 @@ import {
   Upload,
   User,
 } from 'lucide-react';
+import heroAtelierImg from '../assets/images/exam_landing_hero_1797679164477.jpg';
+import versionsFlatlayImg from '../assets/images/exam_landing_versions_1797679164780.jpg';
+import studiosBannerImg from '../assets/images/exam_landing_studios_1797679165314.jpg';
 import { DialectSwitcher } from '../components/DialectSwitcher';
 import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
@@ -44,17 +47,17 @@ function AuthPortalSwitcher({
     <div
       role="tablist"
       aria-label={pickDialect(dialect, 'وضع البوابة', 'اختيار الدخول أو التسجيل', 'Portal Mode')}
-      className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800"
+      className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
     >
       <button
         type="button"
         role="tab"
         aria-selected={active === 'login'}
         onClick={() => onNavigate('login')}
-        className={`py-2.5 px-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
+        className={`py-2.5 px-4 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-all min-h-[42px] ${
           active === 'login'
-            ? 'border-blue-700 dark:border-blue-400 text-slate-950 dark:text-white'
-            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            ? 'bg-white dark:bg-[#0D1526] text-slate-950 dark:text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
         {pickDialect(dialect, 'تسجيل الدخول', 'دخول المعلمين', 'Sign In')}
@@ -64,13 +67,13 @@ function AuthPortalSwitcher({
         role="tab"
         aria-selected={active === 'register'}
         onClick={() => onNavigate('register')}
-        className={`py-2.5 px-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
+        className={`py-2.5 px-4 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-all min-h-[42px] ${
           active === 'register'
-            ? 'border-blue-700 dark:border-blue-400 text-slate-950 dark:text-white'
-            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            ? 'bg-white dark:bg-[#0D1526] text-slate-950 dark:text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
         }`}
       >
-        {pickDialect(dialect, 'إنشاء حساب معلم جديد', 'تسجيل معلم جديد', 'Create Teacher Account')}
+        {pickDialect(dialect, 'إنشاء حساب معلم جديد', 'تسجيل معلم جديد', 'Create Account')}
       </button>
     </div>
   );
@@ -81,6 +84,7 @@ function AuthShell({
   subtitle,
   onNavigate,
   topSlot,
+  visualVariant = 'login',
   onHiddenPortalTrigger,
   children,
 }: {
@@ -88,6 +92,7 @@ function AuthShell({
   subtitle: string;
   onNavigate: (r: AppRoute) => void;
   topSlot?: React.ReactNode;
+  visualVariant?: 'login' | 'register' | 'security';
   onHiddenPortalTrigger?: () => void;
   children: React.ReactNode;
 }) {
@@ -109,12 +114,40 @@ function AuthShell({
     }
   };
 
+  const panelImg =
+    visualVariant === 'register'
+      ? versionsFlatlayImg
+      : visualVariant === 'security'
+      ? studiosBannerImg
+      : heroAtelierImg;
+
+  const panelHeadline =
+    visualVariant === 'register'
+      ? pickDialect(
+          dialect,
+          'ابدأ إعداد امتحاناتك الرسمية A4 وتوليد النماذج المتكافئة بخصوصية تامة',
+          'اعمل حساب معلم موثق وابدأ جهّز امتحاناتك والنماذج بخصوصية كاملة',
+          'Create a verified educator account for isolated A4 examination authoring'
+        )
+      : visualVariant === 'security'
+      ? pickDialect(
+          dialect,
+          'حماية متعددة الطبقات وعزل كامل لبنوك الأسئلة والملفات الأكاديمية',
+          'حماية كاملة لبنك أسئلتك وفصل تام لملفات كل معلم عن غيره',
+          'Multi-layer security and complete isolation for every academic bank'
+        )
+      : pickDialect(
+          dialect,
+          'بوابتك الرسمية لإعداد الامتحانات الورقية بدقة A4 وإدارة بنوك الأسئلة',
+          'بوابتك لإدارة مجلدات الامتحانات وتوليد النماذج ومفاتيح الإجابة',
+          'Your official workspace for A4 exam authoring, banks, and balanced versions'
+        );
+
   return (
-    <div className="min-h-screen bg-[#F4F7FB] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-300">
-      {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#070B14]/95 backdrop-blur-xl">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-3.5 flex items-center justify-between gap-6">
-          {/* Zone 1: Single-line Brand Wordmark */}
+    <div className="min-h-screen w-full bg-white dark:bg-[#060B15] text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-300">
+      {/* Full-Width 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-[#060B15]/95 backdrop-blur-xl">
+        <div className="page-band h-16 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={() => onNavigate('landing')}
@@ -131,25 +164,23 @@ function AuthShell({
             </span>
           </button>
 
-          {/* Zone 2: Clean single-line text links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
             <button
               type="button"
               onClick={() => onNavigate('landing')}
-              className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-blue-700 dark:hover:text-blue-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               {pickDialect(dialect, 'الصفحة الرئيسية', 'الرئيسية', 'Home')}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('guide')}
-              className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-blue-700 dark:hover:text-blue-400 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               {pickDialect(dialect, 'دليل المعلم والمنصة', 'دليل الاستخدام', 'Platform Guide')}
             </button>
           </nav>
 
-          {/* Zone 3: Language & Theme controls */}
           <div className="flex items-center gap-2.5 shrink-0">
             <DialectSwitcher />
             <ThemeToggleSwitch size="sm" />
@@ -157,107 +188,101 @@ function AuthShell({
         </div>
       </header>
 
-      <main className="flex-1 bg-blueprint-grid py-7 sm:py-12 px-4 sm:px-6 flex items-center">
-        <div className="max-w-[1280px] w-full mx-auto rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1526] shadow-[0_18px_50px_-28px_rgba(15,23,42,0.18)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* 50% Split: Unified Architectural Exam Store Emblem Showcase */}
-          <aside className="lg:col-span-6 bg-[#0B152A] text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 relative overflow-hidden border-b lg:border-b-0 lg:border-e border-slate-200 dark:border-slate-800">
-            {/* Subtle Architectural Drafting Lines */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-20"
-              style={{
-                backgroundImage:
-                  'linear-gradient(to right, rgba(148,163,184,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.16) 1px, transparent 1px)',
-                backgroundSize: '32px 32px',
-              }}
-            />
+      {/* FULL-VIEWPORT EDGE-TO-EDGE SPLIT ARCHITECTURAL PORTAL */}
+      <main className="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        {/* Visual Editorial Canvas Side */}
+        <aside className="lg:col-span-5 relative bg-[#081122] text-white overflow-hidden flex flex-col justify-between px-[clamp(1.25rem,3.5vw,4rem)] py-8 sm:py-10 lg:py-14 min-h-[260px] lg:min-h-full">
+          <img
+            src={panelImg}
+            alt="Exam Store"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#060D1E]/95 via-[#081327]/78 to-[#081327]/68"
+          />
 
-            <div className="relative z-10 flex items-center justify-between gap-3 text-[11px] font-mono text-blue-300/90">
-              <span>EXAM STORE</span>
-              <span className="tabular-nums">A4 · OMR · DOCX</span>
+          {/* Top Monogram Header */}
+          <div className="relative z-10 flex items-center justify-between gap-4 text-xs font-mono text-blue-200/90">
+            <span>EXAM STORE</span>
+            <span className="tabular-nums">A4 · OMR · DOCX</span>
+          </div>
+
+          {/* Middle Typographic Manifesto */}
+          <div className="relative z-10 my-8 lg:my-auto space-y-6 max-w-md">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2.5 shadow-2xl flex items-center justify-center">
+              <img
+                src="/assets/aistudio/image_23b4a220.png"
+                alt="Exam Store Seal"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
             </div>
 
-            {/* Centered Gracefully Sized Platform Logo Emblem */}
-            <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center py-6 space-y-5">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-xl flex items-center justify-center">
-                <img
-                  src="/assets/aistudio/image_23b4a220.png"
-                  alt="Exam Store"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-
-              <div className="space-y-2 max-w-sm">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                  Exam Store
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {pickDialect(
-                    dialect,
-                    'منصة التقييم والامتحانات الرسمية A4 وبنوك الأسئلة والنماذج المتوازنة.',
-                    'منصتك المتكاملة لتصميم الامتحانات الرسمية A4 وبنوك الأسئلة وتوليد النماذج.',
-                    'Official A4 examination authoring, isolated educator banks, and multi-version generation.'
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {/* Clean Hairline Highlights */}
-            <div className="relative z-10 divide-y divide-white/10 border-t border-white/10 text-xs text-slate-300">
-              <div className="py-2.5 flex items-center justify-between gap-3">
-                <span>
-                  {pickDialect(
-                    dialect,
-                    'أكثر من 26 نمط سؤال وقطع فهم متكاملة',
-                    'أكتر من 26 نوع سؤال وقطع قراءة متكاملة',
-                    '26+ question archetypes & reading passages'
-                  )}
-                </span>
-                <Layers className="w-4 h-4 text-blue-400 shrink-0" />
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-3">
-                <span>
-                  {pickDialect(
-                    dialect,
-                    'عزل كامل لأسئلة ومجلدات كل معلم',
-                    'بنك أسئلتك وملفاتك محفوظة ومعزولة ليك لوحدك',
-                    'Private & isolated bank for every educator'
-                  )}
-                </span>
-                <ShieldCheck className="w-4 h-4 text-teal-400 shrink-0" />
-              </div>
-              <div className="pt-2.5 flex items-center justify-between gap-3">
-                <span>
-                  {pickDialect(
-                    dialect,
-                    'تصدير مباشر بصيغة PDF A4 و Word (.docx)',
-                    'طباعة وحفظ PDF A4 وملفات Word (.docx) فوراً',
-                    'Direct A4 PDF print & editable Word (.docx) export'
-                  )}
-                </span>
-                <FileCheck2 className="w-4 h-4 text-blue-400 shrink-0" />
-              </div>
-            </div>
-          </aside>
-
-          {/* 50% Split: Open Architectural Form Half */}
-          <div className="lg:col-span-6 p-6 sm:p-8 lg:p-11 flex flex-col justify-center">
-            <div className="space-y-6">
-              {topSlot}
-              <div className="space-y-1.5 border-b border-slate-100 dark:border-slate-800 pb-5">
-                <h1
-                  onClick={handleSecretPortalTap}
-                  className="font-display text-2xl sm:text-[1.75rem] font-bold text-slate-950 dark:text-white tracking-tight"
-                >
-                  {title}
-                </h1>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{subtitle}</p>
-              </div>
-              {children}
+            <div className="space-y-3">
+              <h2
+                className="font-display font-bold text-white leading-snug"
+                style={{ fontSize: 'clamp(1.45rem, 2.15vw, 2.25rem)', textWrap: 'balance' }}
+              >
+                {panelHeadline}
+              </h2>
+              <p className="text-sm text-slate-200/90 leading-relaxed hidden sm:block">
+                {pickDialect(
+                  dialect,
+                  'منصة متكاملة لبناء الامتحانات العربية والإنجليزية، قطع الفهم الشاملة، وتوليد النماذج المتكافئة مع مفاتيح الإجابة وأوراق التظليل.',
+                  'منصتك لبناء امتحاناتك بالعربي أو الإنجليزي، قطع القراءة، النماذج المتوازنة، ونماذج الإجابة والبابل شيت.',
+                  'Build RTL & LTR exams, multi-type reading passages, balanced multi-form booklets, answer keys, and matched OMR sheets.'
+                )}
+              </p>
             </div>
           </div>
-        </div>
+
+          {/* Bottom Flush Numbered Guarantees */}
+          <div className="relative z-10 hidden sm:block divide-y divide-white/15 border-t border-white/15 text-xs sm:text-sm text-slate-100">
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-xs text-blue-300 tabular-nums">01</span>
+                <span>{pickDialect(dialect, 'أكثر من 26 نوع سؤال وقطع فهم شاملة', 'أكتر من 26 نوع سؤال وقطع فهم', '26+ question types & passages')}</span>
+              </div>
+              <Layers className="w-4 h-4 text-blue-300 shrink-0" />
+            </div>
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-xs text-teal-300 tabular-nums">02</span>
+                <span>{pickDialect(dialect, 'عزل تام لبنوك أسئلة وملفات كل معلم', 'بنك أسئلتك مفصول تماماً عن غيرك', 'Strict per-educator isolation')}</span>
+              </div>
+              <ShieldCheck className="w-4 h-4 text-teal-300 shrink-0" />
+            </div>
+            <div className="pt-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-xs text-blue-300 tabular-nums">03</span>
+                <span>{pickDialect(dialect, 'طباعة PDF A4 وتصدير Word (.docx)', 'تصدير PDF A4 و Word (.docx)', 'Direct A4 PDF & Word export')}</span>
+              </div>
+              <FileCheck2 className="w-4 h-4 text-blue-300 shrink-0" />
+            </div>
+          </div>
+        </aside>
+
+        {/* Expansive Open Form Canvas */}
+        <section className="lg:col-span-7 bg-white dark:bg-[#070C17] flex flex-col justify-center px-[clamp(1.25rem,5vw,5.5rem)] py-10 sm:py-12 lg:py-16">
+          <div className="w-full max-w-[600px] mx-auto space-y-7">
+            {topSlot}
+            <div className="space-y-2 border-b border-slate-200/80 dark:border-slate-800 pb-5">
+              <h1
+                onClick={handleSecretPortalTap}
+                className="font-display font-bold text-slate-950 dark:text-white tracking-tight leading-snug"
+                style={{ fontSize: 'clamp(1.55rem, 2.1vw, 2.15rem)' }}
+              >
+                {title}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+                {subtitle}
+              </p>
+            </div>
+            {children}
+          </div>
+        </section>
       </main>
 
       <PlatformFooter variant="compact" />
@@ -793,34 +818,55 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
         'Your 4-part Arabic name and verification document are reviewed by the accreditation team prior to activation.'
       )}
       onNavigate={onNavigate}
+      visualVariant="register"
       topSlot={<AuthPortalSwitcher active="register" onNavigate={onNavigate} />}
     >
-      {/* Clean Hairline 3-Step Interactive Progress Ledger */}
-      <nav aria-label="Registration steps" className="grid grid-cols-3 border border-slate-200 dark:border-slate-800 rounded-xl divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden bg-slate-50/60 dark:bg-slate-900/50">
-        {stepsMeta.map((s) => {
+      {/* Modern Connected 3-Step Registration Stepper */}
+      <nav aria-label="Registration steps" className="flex items-center justify-between gap-2 py-1">
+        {stepsMeta.map((s, idx) => {
           const isCurrent = step === s.num;
           const isDone =
             (s.num === 1 && !validateStep1() && step > 1) ||
             (s.num === 2 && !validateStep2() && step > 2);
           return (
-            <button
-              key={s.num}
-              type="button"
-              onClick={() => goToStep(s.num)}
-              className={`text-start px-3 py-2.5 transition-colors border-b-2 ${
-                isCurrent
-                  ? 'border-b-blue-700 dark:border-b-blue-400 bg-white dark:bg-[#0D1526] text-slate-950 dark:text-white'
-                  : isDone
-                  ? 'border-b-emerald-600 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300'
-                  : 'border-b-transparent text-slate-500 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1 text-[11px] font-mono tabular-nums">
-                <span>0{s.num}</span>
-                {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-              </div>
-              <div className="text-xs font-semibold truncate mt-0.5">{s.title}</div>
-            </button>
+            <div key={s.num} className="flex items-center gap-2 sm:gap-3 flex-1 last:flex-none min-w-0">
+              <button
+                type="button"
+                onClick={() => goToStep(s.num)}
+                className="flex items-center gap-2.5 text-start group min-w-0 shrink-0"
+              >
+                <span
+                  className={`w-8 h-8 rounded-full font-mono text-xs font-bold flex items-center justify-center tabular-nums transition-all shrink-0 ${
+                    isCurrent
+                      ? 'bg-blue-700 text-white shadow-md shadow-blue-700/25'
+                      : isDone
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-700'
+                  }`}
+                >
+                  {isDone ? <CheckCircle2 className="w-4 h-4" /> : `0${s.num}`}
+                </span>
+                <span
+                  className={`hidden sm:block text-xs font-bold whitespace-nowrap transition-colors ${
+                    isCurrent
+                      ? 'text-slate-950 dark:text-white'
+                      : isDone
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {s.title}
+                </span>
+              </button>
+              {idx < stepsMeta.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={`h-px flex-1 min-w-4 transition-colors ${
+                    isDone ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
+                  }`}
+                />
+              )}
+            </div>
           );
         })}
       </nav>
@@ -1462,6 +1508,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
         'Configure a non-.com administrator email and high-entropy password. This route locks permanently once claimed.'
       )}
       onNavigate={onNavigate}
+      visualVariant="security"
     >
       <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-blue-900 dark:text-blue-200">
@@ -1707,6 +1754,7 @@ export function ResetPasswordPage({
         'Enter your registered email to receive password recovery instructions.'
       )}
       onNavigate={onNavigate}
+      visualVariant="security"
     >
       {error && (
         <div
