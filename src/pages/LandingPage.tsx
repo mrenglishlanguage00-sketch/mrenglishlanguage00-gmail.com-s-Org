@@ -316,9 +316,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
           />
 
           {/* Top Quiet Specimen Stamp */}
-          <div className="relative z-10 flex items-center justify-between gap-4 px-6 sm:px-8 pt-6 text-xs font-mono text-white/85 drop-shadow-sm">
-            <span>EXAM STORE</span>
-            <span className="tabular-nums">ISO 216 · A4</span>
+          <div className="relative z-10 flex items-center justify-between gap-4 px-5 sm:px-7 pt-6 text-xs sm:text-sm font-mono text-white/90 drop-shadow-sm">
+            <span className="shrink-0">EXAM STORE</span>
+            <span className="tabular-nums shrink-0">ISO 216 · A4</span>
           </div>
 
           {/* Interactive Lens Showcase */}
@@ -456,17 +456,17 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
                   key={tab.id}
                   type="button"
                   onClick={() => setHeroStage(tab.id)}
-                  className={`py-3.5 px-3 text-start transition-colors border-t-2 whitespace-nowrap ${
+                  className={`py-3.5 px-3 sm:px-4 text-start transition-colors border-t-2 min-w-0 ${
                     active
                       ? 'border-blue-400 bg-white/12 text-white'
                       : 'border-transparent text-slate-300 hover:text-white hover:bg-white/6'
                   }`}
                 >
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
-                    <span className={`font-mono text-[11px] tabular-nums ${active ? 'text-blue-300' : 'text-slate-400'}`}>
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold min-w-0">
+                    <span className={`font-mono text-xs tabular-nums shrink-0 ${active ? 'text-blue-300' : 'text-slate-400'}`}>
                       {tab.num}
                     </span>
-                    <span>{pickDialect(dialect, tab.ar, tab.eg, tab.en)}</span>
+                    <span className="truncate">{pickDialect(dialect, tab.ar, tab.eg, tab.en)}</span>
                   </div>
                 </button>
               );

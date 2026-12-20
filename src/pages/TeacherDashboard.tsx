@@ -1950,7 +1950,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           className="no-print hidden lg:flex fixed top-20 start-0 z-30 items-center gap-1.5 px-2.5 py-2.5 rounded-e-xl bg-white dark:bg-[#0B1120] text-slate-800 dark:text-white border border-s-0 border-slate-200 dark:border-slate-700 shadow-md hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
         >
           <ExpandRailIcon className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-          <span className="text-[11px] font-bold">{isAr ? 'القائمة' : 'Menu'}</span>
+          <span className="text-xs font-bold">{isAr ? 'القائمة' : 'Menu'}</span>
         </button>
       )}
 
@@ -3076,7 +3076,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           }`}
                         >
                           <div className="font-bold">{isAr ? 'التصحيح في نفس الورقة' : 'In-Paper Grading'}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
                             {isAr ? 'تتضمن أسطر إجابة الطالب وجدول الدرجات.' : 'Includes writing lines and marks grid.'}
                           </div>
                         </button>
@@ -3090,7 +3090,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           }`}
                         >
                           <div className="font-bold">{isAr ? 'كراسة إجابة خارجية / أسئلة فقط' : 'External Answer Booklet'}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
                             {isAr ? 'ورقة أسئلة مكثفة بدون أسطر إجابة فارغة.' : 'Compact question sheet without blank lines.'}
                           </div>
                         </button>
@@ -3154,7 +3154,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                               </option>
                             ))}
                           </select>
-                          <div className="flex flex-wrap gap-1.5 text-[11px]">
+                          <div className="flex flex-wrap gap-1.5 text-xs">
                             {(
                               [
                                 { key: 'arabic_school', ar: 'الكلاسيكي', en: 'Classic' },
@@ -3537,7 +3537,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   placeholder={isAr ? 'تعليمات مختصرة للقسم (اختياري)' : 'Section instructions (optional)'}
                                   className="flex-1 min-w-[160px] px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                                 />
-                                <span className="text-[11px] text-slate-500 tabular-nums shrink-0 px-1.5">
+                                <span className="text-xs text-slate-500 tabular-nums shrink-0 px-1.5">
                                   {secCount} {isAr ? 'س' : 'Q'}
                                 </span>
                                 <div className="flex items-center gap-1 shrink-0">
@@ -3768,7 +3768,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
                                 >
                                   <div className="min-w-0 space-y-0.5">
-                                    <div className="text-[11px] text-slate-500 tabular-nums">
+                                    <div className="text-xs text-slate-500 tabular-nums">
                                       {cand.subject} · {getQuestionTypeLabel(cand.type, language)} ·{' '}
                                       <strong className="text-blue-700 dark:text-blue-400">
                                         {cand.marks} {isAr ? 'درجة' : 'pts'}
@@ -3977,7 +3977,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                         {exp.title}
                                       </h3>
                                     </div>
-                                    <span className="text-[11px] font-mono text-slate-500 shrink-0 tabular-nums">
+                                    <span className="text-xs font-mono text-slate-500 shrink-0 tabular-nums">
                                       {exp.questions.length} {isAr ? 'س' : 'Q'} · {exp.totalMarks} {isAr ? 'د' : 'pts'}
                                     </span>
                                   </div>
@@ -3985,7 +3985,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                     {isAr ? 'تخطيط الترويسة:' : 'Header Layout:'}{' '}
                                     <span className="font-semibold text-slate-800 dark:text-slate-200">{exp.templateName}</span>
                                     {exp.integrityDigest && (
-                                      <span className="ms-2 font-mono text-[11px] text-slate-400">#{exp.integrityDigest.slice(0, 8)}</span>
+                                      <span className="ms-2 font-mono text-xs text-slate-400">#{exp.integrityDigest.slice(0, 8)}</span>
                                     )}
                                   </div>
                                 </div>
@@ -4503,7 +4503,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   type="button"
                                   disabled={Boolean(activeExam.isLocked)}
                                   onClick={() => handleToggleQuestionOptionOrder(q)}
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-bold transition-colors disabled:opacity-60 ${
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-bold transition-colors disabled:opacity-60 ${
                                     q.lockOptionOrder
                                       ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
                                       : 'border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
@@ -4537,7 +4537,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                 <select
                                   value={q.sectionId || activeExam.sections[0]?.id}
                                   onChange={(e) => handleMoveQuestionSection(q, e.target.value)}
-                                  className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 max-w-[140px]"
+                                  className="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 max-w-[140px]"
                                   aria-label={isAr ? 'القسم' : 'Section'}
                                 >
                                   {activeExam.sections.map((sec) => (
@@ -5625,7 +5625,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   </div>
                                   <div className="space-y-1">
                                     <div className="font-bold text-sm text-slate-900 dark:text-white truncate">{shape.title}</div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-xs text-slate-500">
                                       {shape.category || (isAr ? 'هندسة مستوية' : 'Plane Geometry')} · {shape.gradeBand}
                                     </div>
                                   </div>
@@ -5771,7 +5771,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   </div>
                                   <div className="space-y-1">
                                     <div className="font-bold text-sm text-slate-900 dark:text-white truncate">{shape.title}</div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-xs text-slate-500">
                                       {shape.category || (isAr ? 'الفيزياء والدوائر' : 'Physics & Circuits')} · {shape.gradeBand}
                                     </div>
                                   </div>
@@ -5917,7 +5917,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   </div>
                                   <div className="space-y-1">
                                     <div className="font-bold text-sm text-slate-900 dark:text-white truncate">{shape.title}</div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-xs text-slate-500">
                                       {shape.category || (isAr ? 'الكيمياء والتفاعلات' : 'Chemistry & Reactions')} · {shape.gradeBand}
                                     </div>
                                   </div>
@@ -6063,7 +6063,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                   </div>
                                   <div className="space-y-1">
                                     <div className="font-bold text-sm text-slate-900 dark:text-white truncate">{shape.title}</div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-xs text-slate-500">
                                       {shape.category || (isAr ? 'الجبر والتفاضل' : 'Algebra & Calculus')} · {shape.gradeBand}
                                     </div>
                                   </div>
@@ -6953,10 +6953,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       <div>
                                         <span className="font-semibold tabular-nums">{sIdx + 1}. </span>
                                         <SafeRichContent html={sq.stemHtml} dir={qContentDir} className="inline" />
-                                        <span className="text-[11px] text-slate-500 ms-1.5 tabular-nums">[{sq.marks}]</span>
+                                        <span className="text-xs text-slate-500 ms-1.5 tabular-nums">[{sq.marks}]</span>
                                       </div>
                                       {sq.options && sq.options.length > 0 && (
-                                        <div className="text-[11px] text-slate-500 flex flex-wrap gap-2">
+                                        <div className="text-xs text-slate-500 flex flex-wrap gap-2">
                                           {sq.options.map((o, oi) => (
                                             <span key={o.id} className={`inline-flex items-baseline gap-1 ${o.isCorrect ? 'font-bold text-emerald-700 dark:text-emerald-400' : ''}`}>
                                               <span>({getOptionLabel(oi, q.language || qBank?.language)})</span>
@@ -7067,7 +7067,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                       ? pickDialect(dialect, '$0 / الأساسية', '$0 / الأساسية', '$0 / Starter')
                                       : `$${p.priceMonthly}/mo`}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 tabular-nums">
+                                  <div className="text-xs text-slate-500 tabular-nums">
                                     {p.maxExams} {pickDialect(dialect, 'امتحان', 'امتحان', 'exams')} · {p.maxVersionsPerExam}{' '}
                                     {pickDialect(dialect, 'نماذج', 'نماذج', 'forms')}
                                   </div>
@@ -7407,7 +7407,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   placeholder={user?.institution || (bankFormLang === 'en' ? 'Leave blank or enter institution' : 'اتركه فارغاً أو اكتب اسم الجهة')}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
-                <span className="text-[11px] text-slate-500 block">
+                <span className="text-xs text-slate-500 block">
                   {isAr
                     ? 'حقل اختياري يساعدك على فرز بنوك الأسئلة وتنظيمها إذا كنت تدرّس في أكثر من مدرسة أو قسم.'
                     : 'Optional helper field to organize banks if you teach across multiple schools or departments.'}

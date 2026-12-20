@@ -399,7 +399,7 @@ export function LoginPage({ onNavigate }: { onNavigate: (r: AppRoute) => void })
             />
           </div>
           {!emailLooksValid && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">
+            <p className="text-xs text-amber-700 dark:text-amber-400">
               {pickDialect(dialect, 'تحقق من صيغة البريد الإلكتروني.', 'اتأكد من كتابة الإيميل صح.', 'Check the email address format.')}
             </p>
           )}
@@ -446,7 +446,7 @@ export function LoginPage({ onNavigate }: { onNavigate: (r: AppRoute) => void })
             </button>
           </div>
           {capsLockOn && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">
+            <p className="text-xs text-amber-700 dark:text-amber-400">
               {pickDialect(
                 dialect,
                 'تنبيه: زر الأحرف الكبيرة (Caps Lock) مفعّل.',
@@ -1108,7 +1108,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                     />
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                   <span className={pwdHasMin ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
                     {pwdHasMin ? '✓ ' : ''}
                     {pickDialect(dialect, '8+ أحرف', '8+ خانات', '8+ chars')}
@@ -1307,7 +1307,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                         <span>{pickDialect(dialect, 'تم رفع الصورة وفحصها بنجاح', 'اترفعت الصورة واتأكدنا منها', 'Photo uploaded and verified')}</span>
                       </div>
                       {(idFileName || idFileSizeKb > 0) && (
-                        <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate tabular-nums">
+                        <div className="text-xs text-slate-600 dark:text-slate-400 truncate tabular-nums">
                           {idFileName}
                           {idFileSizeKb > 0 ? ` · ${idFileSizeKb} KB` : ''}
                         </div>
@@ -1342,7 +1342,7 @@ export function RegisterTeacherPage({ onNavigate }: { onNavigate: (r: AppRoute) 
                 </div>
               )}
 
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {pickDialect(
                   dialect,
                   'تُحفظ صورة الهوية داخل حاوية سحابية خاصة ومشفّرة وتُستخدم لأغراض اعتماد الهوية الأكاديمية فقط.',
@@ -1516,7 +1516,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
             <ShieldCheck className="w-4 h-4 text-blue-700 dark:text-blue-400" />
             <span>{pickDialect(dialect, 'توليد فوري لبيانات إدارة صعبة الاختراق', 'توليد سريع لحساب إدارة محصّن', 'Instant High-Entropy Credential Generator')}</span>
           </div>
-          <div className="mt-0.5 text-[11px] opacity-85">
+          <div className="mt-0.5 text-xs opacity-85">
             {pickDialect(
               dialect,
               'ينشئ بريداً بنطاق .academy (غير .com) وكلمة مرور عشوائية من 20 خانة مشفّرة.',
@@ -1577,7 +1577,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
             className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
           />
           {email && (
-            <div className={`text-[11px] font-semibold ${isNonCom ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+            <div className={`text-xs font-semibold ${isNonCom ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
               {isNonCom
                 ? pickDialect(dialect, '✓ بريد إداري متوافق (لا ينتهي بـ .com)', '✓ إيميل متوافق ومسموح', '✓ Valid non-.com admin domain')
                 : pickDialect(dialect, '✗ ممنوع استخدام .com — استبدله بنطاق مثل .academy أو .org أو .net', '✗ .com مرفوض — استخدم .academy أو .org', '✗ .com is blocked — use .academy, .org, or .net')}
@@ -1607,7 +1607,7 @@ export function AdminBootstrapPage({ onNavigate }: { onNavigate: (r: AppRoute) =
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1 text-[11px]">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1 text-xs">
             {[
               [hasMinLen, pickDialect(dialect, '12+ خانة', '12+ خانة', '12+ chars')],
               [hasUpper, pickDialect(dialect, 'حرف كبير', 'حرف كبير', 'Uppercase')],
@@ -1790,7 +1790,7 @@ export function ResetPasswordPage({
               <span>{pickDialect(dialect, 'تحقق من صندوق بريدك الإلكتروني', 'افتح صندوق بريدك الإلكتروني', 'Check Your Email Inbox')}</span>
             </div>
             <p className="text-xs leading-relaxed opacity-90">{infoMsg}</p>
-            <p className="text-[11px] opacity-75">
+            <p className="text-xs opacity-75">
               {pickDialect(
                 dialect,
                 'افتح الرسالة واضغط على رابط تعيين كلمة المرور، وسيتم توجيهك لإدخال كلمة مرور جديدة مباشرة.',

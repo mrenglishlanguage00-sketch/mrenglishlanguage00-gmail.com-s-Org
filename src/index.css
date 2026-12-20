@@ -20,7 +20,7 @@
 
   html {
     font-family: var(--font-sans-ui);
-    font-size: clamp(15px, calc(12.2px + 0.3vw), 20.5px);
+    font-size: clamp(15.5px, calc(12.2px + 0.34vw), 23px);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -364,6 +364,7 @@
   width: 210mm;
   min-height: 297mm;
   height: 297mm;
+  font-size: 16px;
   background: #ffffff !important;
   color: #0f172a !important;
   box-sizing: border-box;

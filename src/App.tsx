@@ -29,7 +29,7 @@ function SecurityBlockedScreen() {
               <ShieldAlert className="w-7 h-7" />
             </div>
             <div className="space-y-1">
-              <div className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+              <div className="text-xs font-semibold text-red-600 dark:text-red-400">
                 {isAr ? 'حماية الامتحانات والحسابات' : 'Exam & Account Security Shield'}
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white leading-tight">
@@ -45,12 +45,12 @@ function SecurityBlockedScreen() {
             </div>
             <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{deviceBlocked.reason}</p>
             {deviceBlocked.deviceId && (
-              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs font-mono text-slate-500 dark:text-slate-400">
                 <span>{isAr ? 'معرّف الجلسة/الجهاز:' : 'Reference ID:'}</span>
                 <span className="text-red-600 dark:text-red-300 truncate">{deviceBlocked.deviceId}</span>
               </div>
             )}
-            <div className="flex items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
               <span>{isAr ? 'مدة الإيقاف:' : 'Duration:'}</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200">
                 {deviceBlocked.expiresAt

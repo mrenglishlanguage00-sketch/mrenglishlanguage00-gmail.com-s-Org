@@ -1294,7 +1294,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
           className="hidden lg:flex fixed top-20 start-0 z-30 items-center gap-1.5 px-2.5 py-2.5 rounded-e-xl bg-white dark:bg-[#0B1120] text-slate-800 dark:text-white border border-s-0 border-slate-200 dark:border-slate-700 shadow-md hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
         >
           <ExpandRailIcon className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-          <span className="text-[11px] font-bold">{isAr ? 'القائمة' : 'Menu'}</span>
+          <span className="text-xs font-bold">{isAr ? 'القائمة' : 'Menu'}</span>
         </button>
       )}
 
@@ -1795,7 +1795,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                     alt={t.fullName}
                                     className="w-full h-full object-cover"
                                   />
-                                  <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-semibold gap-1">
+                                  <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1">
                                     <Eye className="w-3.5 h-3.5" />
                                     <span>{isAr ? 'فحص' : 'Inspect'}</span>
                                   </span>
@@ -1845,7 +1845,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                     key={presetReason}
                                     type="button"
                                     onClick={() => setActionNotes((p) => ({ ...p, [t.id]: presetReason }))}
-                                    className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 whitespace-nowrap"
+                                    className="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 whitespace-nowrap"
                                   >
                                     {presetReason}
                                   </button>
@@ -1987,7 +1987,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-slate-950 dark:text-white">{sb.fullName}</span>
                                 <span
-                                  className={`px-2 py-0.5 rounded font-semibold text-[11px] ${
+                                  className={`px-2 py-0.5 rounded font-semibold text-xs ${
                                     sb.status === 'approved'
                                       ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                                       : 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300'
@@ -1998,7 +1998,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                     : isAr ? 'مغلق / موقوف' : 'Closed / Banned'}
                                 </span>
                               </div>
-                              <div className="font-mono text-[11px] text-slate-500 mt-0.5" dir="ltr">
+                              <div className="font-mono text-xs text-slate-500 mt-0.5" dir="ltr">
                                 {sb.email}
                               </div>
                             </div>
@@ -2424,7 +2424,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                   key={lib.slug}
                                   type="button"
                                   onClick={() => handleToggleTeacherLibrary(t.id, lib.slug, hasLib ? 'revoke' : 'grant')}
-                                  className={`px-2.5 py-1 rounded border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                                  className={`px-2.5 py-1 rounded border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                                     hasLib
                                       ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
                                       : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -3148,7 +3148,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                   : isAr ? 'غير مهيأ (تخزين محلي فقط)' : 'Not Configured (Local Mode)'}
                               </div>
                               {dbHealth.cloudReadiness.supabaseKeyFormat && dbHealth.cloudReadiness.supabaseKeyFormat !== 'none' && (
-                                <div className="text-[11px] font-mono text-slate-500">
+                                <div className="text-xs font-mono text-slate-500">
                                   {dbHealth.cloudReadiness.supabaseKeyFormat === 'modern_secret'
                                     ? 'Key: sb_secret_* + JWKS'
                                     : 'Key: service_role'}
@@ -3184,7 +3184,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                   : isAr ? 'لم تُنفذ مزامنة بعد' : 'No sync yet'}
                               </div>
                               {dbHealth.cloudReadiness.lastCloudSyncError && (
-                                <div className="text-[11px] text-red-600 dark:text-red-400 truncate" title={dbHealth.cloudReadiness.lastCloudSyncError}>
+                                <div className="text-xs text-red-600 dark:text-red-400 truncate" title={dbHealth.cloudReadiness.lastCloudSyncError}>
                                   {dbHealth.cloudReadiness.lastCloudSyncError}
                                 </div>
                               )}
@@ -3197,7 +3197,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                 <div className="font-bold text-slate-900 dark:text-white">
                                   {isAr ? 'نتيجة الفحص المباشر لبنية Supabase' : 'Live Supabase Diagnostic Report'}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
+                                <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
                                   <span className={cloudVerifyReport.jwksReachable ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
                                     JWKS: {cloudVerifyReport.jwksReachable ? cloudVerifyReport.jwksAlgorithms.join('/') || 'OK' : 'FAIL'}
                                   </span>
@@ -3223,8 +3223,8 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                       key={t.table}
                                       className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5"
                                     >
-                                      <span className="font-mono text-[11px] truncate text-slate-700 dark:text-slate-300">{t.table}</span>
-                                      <span className={`font-bold text-[11px] ${t.accessible ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                                      <span className="font-mono text-xs truncate text-slate-700 dark:text-slate-300">{t.table}</span>
+                                      <span className={`font-bold text-xs ${t.accessible ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                                         {t.accessible ? (t.count ?? 'OK') : 'ERR'}
                                       </span>
                                     </div>
@@ -3300,7 +3300,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                             <div className="font-bold text-slate-900 dark:text-white">
                               {isAr ? 'جاهزية مخطط Supabase السحابي (29 جدولاً + RLS)' : 'Supabase Cloud Schema Readiness (29 Tables + RLS)'}
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                            <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800">
                                 <span className="text-slate-500">{isAr ? 'جداول معزولة بـ RLS:' : 'RLS-Isolated Tables:'}</span>{' '}
                                 <strong className="text-emerald-700 dark:text-emerald-400">29 / 29</strong>
@@ -3410,7 +3410,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                     <div className="absolute inset-0 bg-blueprint-grid opacity-15 pointer-events-none" />
                     <div className="relative flex flex-wrap items-center justify-between gap-4">
                       <div className="space-y-1">
-                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-red-500/20 border border-red-500/40 text-[11px] font-bold text-red-200">
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-red-500/20 border border-red-500/40 text-xs font-bold text-red-200">
                           <ShieldAlert className="w-3.5 h-3.5" />
                           <span>{isAr ? 'نظام الرصد المتقدم ومنع السرقة' : 'Multi-Layer Intrusion Defense & Device Banning'}</span>
                         </div>
@@ -3469,7 +3469,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                     {/* Manual Device / IP Ban Form */}
                     <form onSubmit={handleManualBanDevice} className="relative p-4 rounded-xl bg-slate-900/90 border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
                       <div className="md:col-span-4 space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-300 block">
+                        <label className="text-xs font-semibold text-slate-300 block">
                           {isAr ? 'معرّف الجهاز (Device ID) أو عنوان IP *' : 'Device ID or IP Address *'}
                         </label>
                         <input
@@ -3483,7 +3483,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                         />
                       </div>
                       <div className="md:col-span-4 space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-300 block">
+                        <label className="text-xs font-semibold text-slate-300 block">
                           {isAr ? 'سبب الحظر (يظهر للجهاز المحظور)' : 'Ban Reason (Displayed to Blocked Device)'}
                         </label>
                         <input
@@ -3495,7 +3495,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                         />
                       </div>
                       <div className="md:col-span-2 space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-300 block">
+                        <label className="text-xs font-semibold text-slate-300 block">
                           {isAr ? 'مدة الحظر' : 'Duration'}
                         </label>
                         <select
@@ -3552,10 +3552,10 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                 <tr key={b.id}>
                                   <td className="p-3 font-mono">
                                     <div className="font-bold text-slate-900 dark:text-white">{b.deviceId}</div>
-                                    <div className="text-[11px] text-slate-500">{b.ipAddress}</div>
+                                    <div className="text-xs text-slate-500">{b.ipAddress}</div>
                                   </td>
                                   <td className="p-3">
-                                    <span className="inline-block px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 font-mono text-[10px] font-bold">
+                                    <span className="inline-block px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 font-mono text-xs font-bold">
                                       {b.triggerCategory}
                                     </span>
                                     <div className="text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">{b.reason}</div>
@@ -3564,7 +3564,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                     <div className="font-bold text-red-600 dark:text-red-400">
                                       {b.blockedAttemptsCount} {isAr ? 'محاولة مرفوضة' : 'blocked'}
                                     </div>
-                                    <div className="text-[11px] text-slate-500">
+                                    <div className="text-xs text-slate-500">
                                       {b.expiresAt ? new Date(b.expiresAt).toLocaleString() : isAr ? 'حظر دائم' : 'Permanent'}
                                     </div>
                                   </td>
@@ -3598,7 +3598,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                             type="button"
                             disabled={securityBusy}
                             onClick={handleClearThreats}
-                            className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                           >
                             {isAr ? 'مسح السجل' : 'Clear Feed'}
                           </button>
@@ -3626,7 +3626,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                   <td className="p-3">
                                     <div className="flex items-center gap-1.5">
                                       <span
-                                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                        className={`px-1.5 py-0.5 rounded text-xs font-bold uppercase ${
                                           ev.severity === 'critical'
                                             ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                                             : ev.severity === 'high'
@@ -3638,9 +3638,9 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                       </span>
                                       <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{ev.category}</span>
                                     </div>
-                                    <div className="text-[11px] text-slate-500 mt-1">{ev.details}</div>
+                                    <div className="text-xs text-slate-500 mt-1">{ev.details}</div>
                                   </td>
-                                  <td className="p-3 font-mono text-[11px]">
+                                  <td className="p-3 font-mono text-xs">
                                     <div className="text-slate-900 dark:text-white">{ev.deviceId}</div>
                                     <div className="text-slate-500">
                                       {ev.ipAddress} · {ev.method} {ev.path}
@@ -3650,7 +3650,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                   <td className="p-3 text-end whitespace-nowrap space-y-1">
                                     <div>
                                       <span
-                                        className={`inline-block px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                                        className={`inline-block px-2 py-0.5 rounded font-mono text-xs font-bold ${
                                           ev.actionTaken === 'device_banned'
                                             ? 'bg-red-600 text-white'
                                             : ev.actionTaken === 'terminated_session'
@@ -3668,7 +3668,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                                           setBanTargetInput(ev.deviceId);
                                           setBanReasonInput(ev.details);
                                         }}
-                                        className="text-[11px] text-red-600 dark:text-red-400 hover:underline font-semibold"
+                                        className="text-xs text-red-600 dark:text-red-400 hover:underline font-semibold"
                                       >
                                         {isAr ? 'تحديد للحظر' : 'Target for Ban'}
                                       </button>
@@ -3728,7 +3728,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                         <ShieldCheck className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                         <span>{isAr ? 'مركز التحقق الإداري من أختام الأوراق ورموز QR' : 'Platform-Wide Paper Seal & QR Verification'}</span>
                       </div>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-500">
                         {isAr ? 'تحقق من أصالة أي نسخة امتحان أو بذرة عبر جميع حسابات المعلمين' : 'Verify authenticity of any saved form or seed across all teacher accounts'}
                       </span>
                     </div>
@@ -3790,14 +3790,14 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                         <div className="space-y-0.5">
                           <div className="font-bold">{isAr ? sealResult.messageAr : sealResult.messageEn}</div>
                           {sealResult.examTitle && (
-                            <div className="text-[11px] opacity-90 tabular-nums">
+                            <div className="text-xs opacity-90 tabular-nums">
                               {sealResult.examTitle} · {isAr ? 'نموذج' : 'Form'} ({sealResult.versionLabel}) · #{sealResult.seed} ·{' '}
                               {sealResult.isLocked ? (isAr ? 'مقفل ومختوم' : 'Sealed & Locked') : (isAr ? 'مفتوح' : 'Unlocked')}
                             </div>
                           )}
                         </div>
                         {sealResult.integrityDigest && (
-                          <span className="font-mono text-[11px] px-2 py-1 rounded bg-white/80 dark:bg-slate-900/80 border border-current/20">
+                          <span className="font-mono text-xs px-2 py-1 rounded bg-white/80 dark:bg-slate-900/80 border border-current/20">
                             {sealResult.integrityDigest}
                           </span>
                         )}
@@ -4238,7 +4238,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => vo
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-500">
                         {isAr
                           ? 'تلميح أمني: بعد التحديث تبقى جلستك الحالية مفتوحة وتُغلق أي جلسات قديمة تلقائياً.'
                           : 'Your current session stays active while all older tokens are invalidated.'}
