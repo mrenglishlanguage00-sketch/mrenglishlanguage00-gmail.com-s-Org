@@ -44,16 +44,16 @@ export function PlatformFooter({ variant = 'compact', className = '', links }: P
             <div className="flex flex-wrap items-center gap-3">
               <div
                 aria-hidden="true"
-                className="w-9 h-9 rounded-lg border-2 border-double border-blue-700/60 dark:border-blue-500/60 bg-blue-50/70 dark:bg-blue-950/40 flex items-center justify-center font-mono text-[11px] font-bold tracking-tighter text-blue-800 dark:text-blue-300 shrink-0"
+                className="w-9 h-9 rounded-lg border-2 border-double border-blue-700/60 dark:border-blue-500/60 bg-blue-50/70 dark:bg-blue-950/40 flex items-center justify-center font-mono text-xs font-bold tracking-tighter text-blue-800 dark:text-blue-300 shrink-0"
               >
                 ES·N
               </div>
               <div className="space-y-0.5">
-                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-100 tracking-tight">
+                <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 tracking-tight">
                   Designed &amp; Engineered by{' '}
                   <span className="font-display font-bold text-blue-700 dark:text-blue-400">Exam Store</span>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400">
+                <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                   Programmed &amp; Crafted by{' '}
                   <span className="font-display font-bold text-slate-950 dark:text-white underline decoration-blue-600/40 dark:decoration-blue-400/50 underline-offset-4">
                     Noor Mohamed El-Saeed
@@ -62,7 +62,7 @@ export function PlatformFooter({ variant = 'compact', className = '', links }: P
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex items-center gap-3 text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
               <span>A4 PRECISION ENGINE</span>
               <span aria-hidden="true">·</span>
               <span>© {year} EXAM STORE</span>
@@ -78,11 +78,11 @@ export function PlatformFooter({ variant = 'compact', className = '', links }: P
       dir="ltr"
       className={`no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#070B14]/85 backdrop-blur-md text-slate-600 dark:text-slate-400 ${className}`}
     >
-      <div className="page-band py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
+      <div className="page-band py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs sm:text-sm">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="w-6 h-6 rounded-md border border-blue-700/40 dark:border-blue-500/40 bg-blue-50/70 dark:bg-blue-950/40 flex items-center justify-center font-mono text-[9px] font-bold text-blue-800 dark:text-blue-300 shrink-0"
+            className="w-7 h-7 rounded-md border border-blue-700/40 dark:border-blue-500/40 bg-blue-50/70 dark:bg-blue-950/40 flex items-center justify-center font-mono text-xs font-bold text-blue-800 dark:text-blue-300 shrink-0"
           >
             ES
           </span>
