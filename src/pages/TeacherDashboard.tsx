@@ -110,6 +110,7 @@ import type {
 import type { AppRoute } from './LandingPage';
 import { PlatformGuidePage } from './PlatformGuidePage';
 import { AlgebraStudioPage } from './teacher/AlgebraStudioPage';
+import { BookletStudioPage } from './teacher/BookletStudioPage';
 import { BulkImportPage } from './teacher/BulkImportPage';
 import { ChemistryStudioPage } from './teacher/ChemistryStudioPage';
 import { LibrariesStorePage } from './teacher/LibrariesStorePage';
@@ -139,6 +140,7 @@ type TeacherView =
   | 'physics_studio'
   | 'chemistry_studio'
   | 'algebra_studio'
+  | 'booklets_studio'
   | 'settings'
   | 'billing'
   | 'guide';
@@ -1409,6 +1411,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   const hasPhysicsStudio = installedSlugs.includes('physics_circuits');
   const hasChemStudio = installedSlugs.includes('chemistry_organic');
   const hasAlgebraStudio = installedSlugs.includes('algebra_studio');
+  const hasBookletsStudio = installedSlugs.includes('booklets_studio');
 
   const installedPullSources = [
     {
@@ -1920,6 +1923,17 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
             labelEg: 'معمل الجبر الشامل',
             labelEn: 'Complete Algebra Lab',
             icon: <LibraryIcon lib={{ slug: 'algebra_studio', iconName: 'Calculator' }} className="w-4 h-4" />,
+          },
+        ]
+      : []),
+    ...(hasBookletsStudio
+      ? [
+          {
+            id: 'booklets_studio' as TeacherView,
+            labelAr: 'مكتبة المذكرات والملازم',
+            labelEg: 'مكتبة المذكرات والملازم',
+            labelEn: 'Booklets & Slides Library',
+            icon: <LibraryIcon lib={{ slug: 'booklets_studio', iconName: 'BookOpen' }} className="w-4 h-4" />,
           },
         ]
       : []),
@@ -2577,6 +2591,14 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                           accent: 'text-indigo-600 dark:text-indigo-400',
                           title: pickDialect(dialect, 'مختبر الجبر الشامل', 'معمل الجبر الشامل', 'Complete Algebra Lab'),
                           desc: pickDialect(dialect, 'مفعّل — خط الأعداد، الدوال، المتباينات، الأعداد المركبة، والمصفوفات.', 'شغّال — خط الأعداد والدوال والمتباينات والأعداد المركبة والمصفوفات.', 'Active — number lines, functions, inequalities, Argand plane & matrices.'),
+                        },
+                        hasBookletsStudio && {
+                          id: 'booklets_studio' as TeacherView,
+                          slug: 'booklets_studio',
+                          icon: 'BookOpen',
+                          accent: 'text-rose-600 dark:text-rose-400',
+                          title: pickDialect(dialect, 'مكتبة المذكرات والملازم والعروض', 'المذكرات والملازم والعروض', 'Booklets & Slides Studio'),
+                          desc: pickDialect(dialect, 'مفعّل — 64 غلافاً، 36 هوية تحريرية، ترقيم وفهرس آلي، وحماية PDF/Word.', 'شغّال — 64 غلاف و36 ثيم وترقيم آلي وحماية كاملة للطباعة والتصدير.', 'Active — 64 covers, 36 themes, auto-TOC & protected PDF/Word export.'),
                         },
                       ].filter(Boolean) as Array<{
                         id: TeacherView;
@@ -7162,6 +7184,9 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       setEditingQuestion(null);
                       setInitialAlgebraShapeId(null);
                       setView('algebra_studio');
+                    } else if (slug === 'booklets_studio') {
+                      setEditingQuestion(null);
+                      setView('booklets_studio');
                     }
                   }}
                   onOpenSettings={() => setView('settings')}
@@ -7297,6 +7322,14 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       setView('bank');
                     }
                   }}
+                />
+              )}
+
+              {/* BOOKLETS, STUDY GUIDES & SLIDES STUDIO */}
+              {view === 'booklets_studio' && (
+                <BookletStudioPage
+                  questions={allQuestions}
+                  onBack={() => setView('overview')}
                 />
               )}
 

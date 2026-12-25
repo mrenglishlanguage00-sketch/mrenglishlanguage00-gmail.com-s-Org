@@ -385,6 +385,8 @@ export async function verifySupabaseCloudConnection(): Promise<SupabaseLiveVerif
     'physics_shapes',
     'chemistry_shapes',
     'algebra_shapes',
+    'booklets',
+    'booklet_exports',
     'graded_submissions',
     'purchases',
     'banned_devices',

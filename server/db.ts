@@ -25,6 +25,7 @@ import type {
   ThreatEventRecord,
   UserProfile,
 } from '../src/types/exam.ts';
+import type { BookletExportRecord, BookletRecord } from '../src/types/booklet.ts';
 import { getSessionSecretDiagnostics, hashPassword } from './auth.ts';
 import { getEnvironmentReadinessDiagnostics, scheduleSupabaseSync } from './supabaseBridge.ts';
 
@@ -46,6 +47,8 @@ export interface DatabaseState {
   physicsShapes: PhysicsDiagramRecord[];
   chemistryShapes: ChemistryDiagramRecord[];
   algebraShapes: AlgebraDiagramRecord[];
+  booklets: BookletRecord[];
+  bookletExports: BookletExportRecord[];
   customTemplates: TeacherCustomTemplate[];
   plans: Plan[];
   purchases: Purchase[];
@@ -252,6 +255,8 @@ function createInitialSeed(): DatabaseState {
     physicsShapes: [],
     chemistryShapes: [],
     algebraShapes: [],
+    booklets: [],
+    bookletExports: [],
     customTemplates: [],
     plans,
     purchases: [],
@@ -365,6 +370,14 @@ export function loadDb(): DatabaseState {
     }
     if (!Array.isArray(parsed.algebraShapes)) {
       parsed.algebraShapes = [];
+      mutated = true;
+    }
+    if (!Array.isArray(parsed.booklets)) {
+      parsed.booklets = [];
+      mutated = true;
+    }
+    if (!Array.isArray(parsed.bookletExports)) {
+      parsed.bookletExports = [];
       mutated = true;
     }
     if (!Array.isArray(parsed.customTemplates)) {
@@ -483,7 +496,7 @@ export function loadDb(): DatabaseState {
       parsed.libraries.splice(legacyAlgIdx, 1);
       mutated = true;
     }
-    for (const slug of ['algebra_studio', 'calculus_analysis', 'statistics_probability'] as const) {
+    for (const slug of ['algebra_studio', 'calculus_analysis', 'statistics_probability', 'booklets_studio'] as const) {
       const seedLib = seeds.find((l) => l.slug === slug);
       const foundIdx = parsed.libraries.findIndex((l) => l.slug === slug);
       if (seedLib) {
@@ -493,7 +506,7 @@ export function loadDb(): DatabaseState {
         } else if (parsed.libraries[foundIdx].version !== seedLib.version) {
           parsed.libraries[foundIdx] = {
             ...seedLib,
-            isAvailable: slug === 'algebra_studio' ? true : parsed.libraries[foundIdx].isAvailable,
+            isAvailable: slug === 'algebra_studio' || slug === 'booklets_studio' ? true : parsed.libraries[foundIdx].isAvailable,
           };
           mutated = true;
         }
@@ -902,6 +915,8 @@ export interface DatabaseHealthReport {
     physicsShapes: number;
     chemistryShapes: number;
     algebraShapes: number;
+    booklets: number;
+    bookletExports: number;
     customTemplates: number;
     libraries: number;
     plans: number;
@@ -1017,6 +1032,8 @@ export function inspectDatabaseHealth(state: DatabaseState): DatabaseHealthRepor
       physicsShapes: (state.physicsShapes || []).length,
       chemistryShapes: (state.chemistryShapes || []).length,
       algebraShapes: (state.algebraShapes || []).length,
+      booklets: (state.booklets || []).length,
+      bookletExports: (state.bookletExports || []).length,
       customTemplates: state.customTemplates.length,
       libraries: state.libraries.length,
       plans: state.plans.length,
@@ -1069,6 +1086,8 @@ export function createSanitizedDbSnapshot(state: DatabaseState): Record<string, 
     physicsShapes: state.physicsShapes || [],
     chemistryShapes: state.chemistryShapes || [],
     algebraShapes: state.algebraShapes || [],
+    booklets: state.booklets || [],
+    bookletExports: state.bookletExports || [],
     customTemplates: state.customTemplates,
     plans: state.plans,
     purchases: state.purchases,
@@ -1341,6 +1360,10 @@ export function restoreDatabaseFromSnapshot(
     algebraShapes: Array.isArray(safeSnap.algebraShapes)
       ? (safeSnap.algebraShapes as AlgebraDiagramRecord[])
       : [],
+    booklets: Array.isArray(safeSnap.booklets) ? (safeSnap.booklets as BookletRecord[]) : [],
+    bookletExports: Array.isArray(safeSnap.bookletExports)
+      ? (safeSnap.bookletExports as BookletExportRecord[])
+      : [],
     customTemplates: Array.isArray(safeSnap.customTemplates)
       ? (safeSnap.customTemplates as TeacherCustomTemplate[])
       : [],
@@ -1396,6 +1419,8 @@ export function createTeacherExportBundle(state: DatabaseState, teacherId: strin
     physicsShapes: (state.physicsShapes || []).filter((s) => s.teacherId === teacherId),
     chemistryShapes: (state.chemistryShapes || []).filter((s) => s.teacherId === teacherId),
     algebraShapes: (state.algebraShapes || []).filter((s) => s.teacherId === teacherId),
+    booklets: (state.booklets || []).filter((b) => b.teacherId === teacherId),
+    bookletExports: (state.bookletExports || []).filter((e) => e.teacherId === teacherId),
     customTemplates: state.customTemplates.filter((t) => t.teacherId === teacherId),
   };
 }

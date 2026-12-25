@@ -16,6 +16,7 @@ import { LibraryIcon, LibraryIconBadge } from '../../components/LibraryIcon';
 import { getOrCreateDeviceFingerprint, useApp } from '../../context/AppContext';
 import { pickDialect } from '../../i18n/translations';
 import { ALGEBRA_PRESETS } from '../../lib/algebraEngine';
+import { BOOKLET_COVER_TEMPLATES, BOOKLET_THEMES } from '../../lib/bookletPresets';
 import { CHEMISTRY_PRESETS } from '../../lib/chemistryEngine';
 import { GEOMETRY_PRESETS } from '../../lib/geometryEngine';
 import { PHYSICS_PRESETS } from '../../lib/physicsEngine';
@@ -26,6 +27,7 @@ const LIVE_PRESET_COUNTS: Record<string, number> = {
   physics_circuits: PHYSICS_PRESETS.length,
   chemistry_organic: CHEMISTRY_PRESETS.length,
   algebra_studio: ALGEBRA_PRESETS.length,
+  booklets_studio: BOOKLET_COVER_TEMPLATES.length + BOOKLET_THEMES.length,
 };
 
 function sanitizeLabDisplayText(raw: string, dialect: string): string {
@@ -53,7 +55,7 @@ export function LibrariesStorePage({
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [confirmUninstallLib, setConfirmUninstallLib] = useState<AddonLibrary | null>(null);
   const [unlockChoiceLib, setUnlockChoiceLib] = useState<AddonLibrary | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'math' | 'science'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'math' | 'science' | 'publishing'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'installed' | 'available'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [diagramCounts, setDiagramCounts] = useState<{
@@ -61,6 +63,7 @@ export function LibrariesStorePage({
     physics_circuits?: number;
     chemistry_organic?: number;
     algebra_studio?: number;
+    booklets_studio?: number;
   }>({});
 
   useEffect(() => {
@@ -111,6 +114,15 @@ export function LibrariesStorePage({
             apiFetch<{ shapes: unknown[] }>('/api/algebra-shapes')
               .then((r) => {
                 if (active) setDiagramCounts((prev) => ({ ...prev, algebra_studio: (r.shapes || []).length }));
+              })
+              .catch(() => {})
+          );
+        }
+        if (slugs.includes('booklets_studio')) {
+          tasks.push(
+            apiFetch<{ booklets: unknown[] }>('/api/booklets')
+              .then((r) => {
+                if (active) setDiagramCounts((prev) => ({ ...prev, booklets_studio: (r.booklets || []).length }));
               })
               .catch(() => {})
           );
@@ -240,7 +252,12 @@ export function LibrariesStorePage({
   });
   const isEn = dialect === 'en';
   const totalLivePresets =
-    GEOMETRY_PRESETS.length + PHYSICS_PRESETS.length + CHEMISTRY_PRESETS.length + ALGEBRA_PRESETS.length;
+    GEOMETRY_PRESETS.length +
+    PHYSICS_PRESETS.length +
+    CHEMISTRY_PRESETS.length +
+    ALGEBRA_PRESETS.length +
+    BOOKLET_COVER_TEMPLATES.length +
+    BOOKLET_THEMES.length;
 
   return (
     <div className="space-y-8">
@@ -278,8 +295,8 @@ export function LibrariesStorePage({
           </div>
 
           <div className="flex flex-wrap items-center gap-4 shrink-0">
-            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800">
-              {(['all', 'math', 'science'] as const).map((cat) => (
+            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
+              {(['all', 'publishing', 'math', 'science'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -292,6 +309,8 @@ export function LibrariesStorePage({
                 >
                   {cat === 'all'
                     ? pickDialect(dialect, 'جميع المكتبات', 'كل المكتبات', 'All Libraries')
+                    : cat === 'publishing'
+                    ? pickDialect(dialect, 'المذكرات والنشر التعليمي', 'المذكرات والملازم', 'Booklets & Publishing')
                     : cat === 'math'
                     ? pickDialect(dialect, 'الرياضيات والهندسة', 'الرياضيات والهندسة', 'Math & Geometry')
                     : pickDialect(dialect, 'العلوم والكيمياء والفيزياء', 'الفيزياء والكيمياء', 'Science & Labs')}
@@ -395,6 +414,8 @@ export function LibrariesStorePage({
                 ? diagramCounts.physics_circuits
                 : lib.slug === 'chemistry_organic'
                 ? diagramCounts.chemistry_organic
+                : lib.slug === 'booklets_studio'
+                ? diagramCounts.booklets_studio
                 : diagramCounts.algebra_studio;
 
             return (

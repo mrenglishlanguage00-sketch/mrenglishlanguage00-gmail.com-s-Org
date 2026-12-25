@@ -147,6 +147,15 @@ export function resolveLibraryVisual(
       labelEn: 'Publishing & Data',
     };
   }
+  if (slug === 'booklets_studio') {
+    return {
+      Icon: BookOpen,
+      iconColorClass: 'text-rose-700 dark:text-rose-400',
+      badgeClass: 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-400',
+      labelAr: 'المذكرات والملازم',
+      labelEn: 'Booklets Studio',
+    };
+  }
   if (icon === 'BookOpen') {
     return {
       Icon: BookOpen,

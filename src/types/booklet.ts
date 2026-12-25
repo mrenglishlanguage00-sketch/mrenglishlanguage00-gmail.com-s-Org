@@ -1,0 +1,390 @@
+import type {
+  AlgebraScene,
+  AppLanguage,
+  ChemistryScene,
+  GeometryScene,
+  PhysicsScene,
+  QuestionOption,
+} from './exam';
+
+export type BookletFormat =
+  | 'a4_portrait'
+  | 'a5_pocket'
+  | 'b5_textbook'
+  | 'slides_16_9'
+  | 'handout_2up'
+  | 'handout_4up';
+
+export type BookletBindingMode = 'spiral' | 'staple' | 'perfect' | 'digital';
+
+export type BookletSubjectCategory =
+  | 'all'
+  | 'math'
+  | 'physics'
+  | 'chemistry'
+  | 'biology'
+  | 'arabic'
+  | 'english'
+  | 'languages'
+  | 'humanities'
+  | 'islamic'
+  | 'computer'
+  | 'commerce'
+  | 'technical'
+  | 'medical'
+  | 'university'
+  | 'primary_kids';
+
+export type BookletStageBand =
+  | 'primary'
+  | 'preparatory'
+  | 'secondary'
+  | 'university'
+  | 'vocational'
+  | 'adult_training'
+  | 'general';
+
+export type BookletBlockType =
+  | 'heading'
+  | 'text'
+  | 'definition'
+  | 'law_formula'
+  | 'tip_note'
+  | 'warning'
+  | 'worked_example'
+  | 'quick_exercise'
+  | 'summary'
+  | 'comparison_table'
+  | 'mind_steps'
+  | 'question_item'
+  | 'vocabulary_table'
+  | 'code_lab'
+  | 'quote_verse'
+  | 'diagram_scene'
+  | 'image_figure'
+  | 'student_notes'
+  | 'page_break';
+
+export type BookletBoxStyleId =
+  | 'editorial_hairline'
+  | 'classic_double'
+  | 'modern_tinted'
+  | 'blueprint_grid'
+  | 'bracket_frame'
+  | 'ribbon_header'
+  | 'floating_tab'
+  | 'minimal_underline'
+  | 'academic_rule'
+  | 'shadow_paper'
+  | 'ornate_corner'
+  | 'solid_banner';
+
+export type BookletQuestionBoxStyleId =
+  | 'q_classic_numbered'
+  | 'q_card_hairline'
+  | 'q_split_answer'
+  | 'q_exam_badge'
+  | 'q_dotted_worksheet'
+  | 'q_minimal_clean'
+  | 'q_two_column_grid'
+  | 'q_flash_drill';
+
+export type BookletPageFrameId =
+  | 'none'
+  | 'thin_hairline'
+  | 'classic_double'
+  | 'royal_ornate'
+  | 'modern_corners'
+  | 'blueprint_ticks'
+  | 'editorial_top_bottom'
+  | 'islamic_arch'
+  | 'side_spine_bar'
+  | 'dotted_frame'
+  | 'academic_triple'
+  | 'rounded_soft'
+  | 'minimal_offset'
+  | 'technical_grid';
+
+export type BookletRunningStyleId =
+  | 'classic_centered'
+  | 'editorial_split'
+  | 'modern_bar'
+  | 'minimal_hairline'
+  | 'accent_block'
+  | 'academic_serif'
+  | 'technical_spec'
+  | 'framed_pill_free'
+  | 'ornate_divider'
+  | 'clean_folio';
+
+export type BookletTocStyleId =
+  | 'dotted_classic'
+  | 'editorial_numbered'
+  | 'two_column_clean'
+  | 'chapter_cards'
+  | 'ruled_ledger'
+  | 'modern_sidebar'
+  | 'timeline_vertical'
+  | 'compact_syllabus'
+  | 'academic_roman'
+  | 'bold_magazine';
+
+export type BookletDividerStyleId =
+  | 'full_accent_hero'
+  | 'editorial_minimal'
+  | 'split_geometry'
+  | 'classic_ornate_band'
+  | 'numbered_giant'
+  | 'technical_blueprint'
+  | 'ribbon_centered'
+  | 'clean_half_tint';
+
+export type BookletCoverPattern =
+  | 'geometric_lines'
+  | 'radial_rings'
+  | 'diagonal_hatch'
+  | 'dot_matrix'
+  | 'arch_islamic'
+  | 'circuit_grid'
+  | 'wave_contours'
+  | 'editorial_grid'
+  | 'molecular_hex'
+  | 'plain_minimal'
+  | 'layered_waves'
+  | 'corner_ornaments';
+
+export interface BookletCoverTemplate {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  category: BookletSubjectCategory;
+  stage: BookletStageBand;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  surfaceColor: string;
+  textColor: string;
+  pattern: BookletCoverPattern;
+  layout:
+    | 'centered_frame'
+    | 'split_vertical'
+    | 'top_banner'
+    | 'bottom_editorial'
+    | 'diagonal_slice'
+    | 'minimal_border'
+    | 'badge_emblem'
+    | 'arch_classic';
+  isDarkCover?: boolean;
+}
+
+export interface BookletThemePreset {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  category: BookletSubjectCategory;
+  stage: BookletStageBand;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  tintBg: string;
+  fontFamily: 'ibm_plex' | 'amiri' | 'readex' | 'cairo_safe' | 'mono_tech';
+  frameId: BookletPageFrameId;
+  boxStyleId: BookletBoxStyleId;
+  questionBoxStyleId: BookletQuestionBoxStyleId;
+  runningStyleId: BookletRunningStyleId;
+  tocStyleId: BookletTocStyleId;
+  dividerStyleId: BookletDividerStyleId;
+  defaultCoverId: string;
+}
+
+export interface BookletTableRow {
+  cells: string[];
+}
+
+export interface BookletMindStep {
+  title: string;
+  detail: string;
+}
+
+export interface BookletVocabRow {
+  term: string;
+  pronunciation?: string;
+  meaning: string;
+  example?: string;
+}
+
+export interface BookletDiagramRef {
+  kind: 'geometry' | 'physics' | 'chemistry' | 'algebra';
+  shapeId?: string;
+  title?: string;
+  scene: GeometryScene | PhysicsScene | ChemistryScene | AlgebraScene;
+  scalePct?: number;
+}
+
+export interface BookletBlock {
+  id: string;
+  type: BookletBlockType;
+  title?: string;
+  badgeText?: string;
+  bodyHtml: string;
+  solutionHtml?: string;
+  formulaLatex?: string;
+  accentColor?: string;
+  boxStyleOverride?: BookletBoxStyleId;
+  questionBoxOverride?: BookletQuestionBoxStyleId;
+  // Question item fields (can be imported directly from Question Bank)
+  sourceQuestionId?: string;
+  questionMarks?: number;
+  questionOptions?: QuestionOption[];
+  questionTypeLabel?: string;
+  // Table / comparison fields
+  tableHeaders?: string[];
+  tableRows?: BookletTableRow[];
+  // Mind-map / flow steps
+  steps?: BookletMindStep[];
+  // Language vocabulary / glossary rows
+  vocabRows?: BookletVocabRow[];
+  // Code / Technical lab snippet
+  codeLanguage?: string;
+  codeSnippet?: string;
+  codeOutput?: string;
+  // Verse / Poetry / Quote attribution
+  attribution?: string;
+  // Media & diagrams
+  imageUrl?: string;
+  imageCaption?: string;
+  imageScalePct?: number;
+  diagram?: BookletDiagramRef;
+  // Spacing & student writing space
+  writingLines?: number;
+  drawingBoxHeightMm?: number;
+  keepTogether?: boolean;
+  startNewPageBefore?: boolean;
+  columns?: 1 | 2;
+}
+
+export interface BookletChapter {
+  id: string;
+  orderIndex: number;
+  numberLabel?: string;
+  title: string;
+  subtitle?: string;
+  objectivesHtml?: string;
+  showDividerPage?: boolean;
+  accentColor?: string;
+  hidden?: boolean;
+  blocks: BookletBlock[];
+}
+
+export interface BookletCoverConfig {
+  templateId: string;
+  customCoverImageUrl?: string;
+  customBackCoverImageUrl?: string;
+  logoUrl?: string;
+  seriesLabel?: string;
+  institutionName?: string;
+  title: string;
+  subtitle?: string;
+  subjectLabel?: string;
+  gradeLabel?: string;
+  termLabel?: string;
+  authorName?: string;
+  authorTitle?: string;
+  contactLine?: string;
+  editionLabel?: string;
+  yearLabel?: string;
+  showBackCover: boolean;
+  backCoverNote?: string;
+  showBarcodeOrQrOnBack?: boolean;
+}
+
+export interface BookletProtectionConfig {
+  watermarkEnabled: boolean;
+  watermarkText: string;
+  watermarkOpacity: number; // 0.04..0.28
+  watermarkStyle: 'diagonal' | 'tiled' | 'footer_stamp';
+  batchStampEnabled: boolean;
+  batchRecipientLabel?: string;
+  qrVerificationEnabled: boolean;
+  copyrightFooter: string;
+  serialCode: string;
+  disableScreenCopy?: boolean;
+  allowPrintExport?: boolean;
+}
+
+export interface BookletDesignConfig {
+  format: BookletFormat;
+  bindingMode: BookletBindingMode;
+  language: AppLanguage;
+  themeId: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  tintBg: string;
+  fontFamily: 'ibm_plex' | 'amiri' | 'readex' | 'cairo_safe' | 'mono_tech';
+  fontSizePt: number; // 9..15
+  lineHeight: number; // 1.3..1.9
+  marginMm: number; // 10..26
+  gutterExtraMm: number; // 0..14
+  alternatingMargins: boolean;
+  contentColumns: 1 | 2;
+  frameId: BookletPageFrameId;
+  boxStyleId: BookletBoxStyleId;
+  questionBoxStyleId: BookletQuestionBoxStyleId;
+  runningStyleId: BookletRunningStyleId;
+  tocStyleId: BookletTocStyleId;
+  dividerStyleId: BookletDividerStyleId;
+  showCover: boolean;
+  showToc: boolean;
+  showAnswerAppendix: boolean;
+  showRunningHeader: boolean;
+  showRunningFooter: boolean;
+  showPageNumbers: boolean;
+  pageNumberFormat: 'plain' | 'dash' | 'of_total' | 'parens';
+  headerTextLeft?: string;
+  headerTextRight?: string;
+  footerTextCenter?: string;
+  numeralMode: 'arabic_indic' | 'western';
+  cover: BookletCoverConfig;
+  protection: BookletProtectionConfig;
+}
+
+export interface BookletRecord {
+  id: string;
+  teacherId: string;
+  title: string;
+  subject: string;
+  category: BookletSubjectCategory;
+  stage: BookletStageBand;
+  gradeLevel: string;
+  language: AppLanguage;
+  description?: string;
+  pageCountEstimate: number;
+  config: BookletDesignConfig;
+  chapters: BookletChapter[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BookletExportRecord {
+  id: string;
+  bookletId: string;
+  teacherId: string;
+  format: BookletFormat;
+  fileType: 'pdf' | 'docx' | 'json';
+  pageCount: number;
+  recipientStamp?: string;
+  verificationHash: string;
+  createdAt: string;
+}
+
+export interface BookletLibrarySettings {
+  defaultFormat: BookletFormat;
+  defaultBindingMode: BookletBindingMode;
+  defaultThemeId: string;
+  defaultWatermarkText: string;
+  defaultAuthorName: string;
+  defaultContactLine: string;
+  defaultShowToc: boolean;
+  defaultShowAnswerAppendix: boolean;
+}

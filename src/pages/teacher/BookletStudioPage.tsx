@@ -1,0 +1,2059 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  BookOpen,
+  Copy,
+  Database,
+  Download,
+  Eye,
+  EyeOff,
+  FileJson,
+  FileText,
+  ImagePlus,
+  Layers,
+  LayoutTemplate,
+  Lock,
+  Palette,
+  Plus,
+  Printer,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import {
+  BookletCoverVisual,
+  BookletDocumentRenderer,
+  BookletPageView,
+} from '../../components/BookletRenderer';
+import { RichTextEditor } from '../../components/RichTextEditor';
+import { useApp } from '../../context/AppContext';
+import { pickDialect } from '../../i18n/translations';
+import {
+  computeBookletVerificationHash,
+  exportBookletToDocx,
+  exportBookletToPdf,
+  paginateBooklet,
+} from '../../lib/bookletEngine';
+import {
+  BOOKLET_BINDING_OPTIONS,
+  BOOKLET_BLOCK_META,
+  BOOKLET_BOX_STYLES,
+  BOOKLET_CATEGORIES,
+  BOOKLET_COVER_TEMPLATES,
+  BOOKLET_DIVIDER_STYLES,
+  BOOKLET_FONT_OPTIONS,
+  BOOKLET_FORMAT_SPECS,
+  BOOKLET_PAGE_FRAMES,
+  BOOKLET_QUESTION_BOX_STYLES,
+  BOOKLET_RUNNING_STYLES,
+  BOOKLET_STAGES,
+  BOOKLET_STARTER_BLUEPRINTS,
+  BOOKLET_THEMES,
+  BOOKLET_TOC_STYLES,
+  buildConfigFromTheme,
+  createEmptyBlock,
+  createNewBookletFromBlueprint,
+  generateBookletSerial,
+} from '../../lib/bookletPresets';
+import type {
+  BookletBlock,
+  BookletBlockType,
+  BookletChapter,
+  BookletDesignConfig,
+  BookletExportRecord,
+  BookletFormat,
+  BookletRecord,
+  BookletSubjectCategory,
+} from '../../types/booklet';
+import type {
+  AlgebraDiagramRecord,
+  ChemistryDiagramRecord,
+  PlaneGeometryShapeRecord,
+  PhysicsDiagramRecord,
+  Question,
+} from '../../types/exam';
+
+type SidebarTab = 'outline' | 'design' | 'cover' | 'protection';
+
+export function BookletStudioPage({
+  questions = [],
+  onBack,
+}: {
+  questions?: Question[];
+  onBack: () => void;
+}) {
+  const { user, dialect, language, apiFetch, uploadImage, notify } = useApp();
+  const isAr = language === 'ar';
+
+  const [booklets, setBooklets] = useState<BookletRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeBooklet, setActiveBooklet] = useState<BookletRecord | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Library Hub Filters
+  const [hubSearch, setHubSearch] = useState('');
+  const [hubCatFilter, setHubCatFilter] = useState<BookletSubjectCategory>('all');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Editor Workspace State
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('outline');
+  const [selectedChapterId, setSelectedChapterId] = useState<string>('');
+  const [selectedBlockId, setSelectedBlockId] = useState<string>('');
+  const [previewScope, setPreviewScope] = useState<'chapter' | 'full'>('full');
+  const [previewZoom, setPreviewZoom] = useState<number>(0.58);
+  const [designSubTab, setDesignSubTab] = useState<'themes' | 'covers' | 'boxes'>('themes');
+  const [coverCatFilter, setCoverCatFilter] = useState<BookletSubjectCategory>('all');
+  const [themeCatFilter, setThemeCatFilter] = useState<BookletSubjectCategory>('all');
+  const [showAddBlockMenu, setShowAddBlockMenu] = useState(false);
+
+  // Import from Question Bank modal
+  const [bankPickerOpen, setBankPickerOpen] = useState(false);
+  const [bankPickerSearch, setBankPickerSearch] = useState('');
+
+  // CAD Diagram picker modal
+  const [diagramPickerOpen, setDiagramPickerOpen] = useState(false);
+  const [diagramKind, setDiagramKind] = useState<'geometry' | 'physics' | 'chemistry' | 'algebra'>('geometry');
+  const [geoBank, setGeoBank] = useState<PlaneGeometryShapeRecord[]>([]);
+  const [phyBank, setPhyBank] = useState<PhysicsDiagramRecord[]>([]);
+  const [chemBank, setChemBank] = useState<ChemistryDiagramRecord[]>([]);
+  const [algBank, setAlgBank] = useState<AlgebraDiagramRecord[]>([]);
+
+  // Export & History State
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportProgress, setExportProgress] = useState<{ done: number; total: number } | null>(null);
+  const [exportingDocx, setExportingDocx] = useState(false);
+  const [exportLogs, setExportLogs] = useState<BookletExportRecord[]>([]);
+  const fullExportRef = useRef<HTMLDivElement | null>(null);
+  const coverUploadRef = useRef<HTMLInputElement | null>(null);
+  const logoUploadRef = useRef<HTMLInputElement | null>(null);
+
+  const loadBooklets = async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ booklets: BookletRecord[] }>('/api/booklets');
+      setBooklets(res.booklets || []);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : pickDialect(dialect, 'تعذر تحميل المذكرات', 'مشكلة في تحميل الملازم', 'Failed to load booklets'), 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadBooklets();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Load CAD diagram banks lazily when diagram picker opens
+  useEffect(() => {
+    if (!diagramPickerOpen) return;
+    const slugs = user?.installedLibraries || [];
+    if (slugs.includes('plane_geometry') && geoBank.length === 0) {
+      apiFetch<{ shapes: PlaneGeometryShapeRecord[] }>('/api/geometry-shapes').then((r) => setGeoBank(r.shapes || [])).catch(() => {});
+    }
+    if (slugs.includes('physics_circuits') && phyBank.length === 0) {
+      apiFetch<{ shapes: PhysicsDiagramRecord[] }>('/api/physics-shapes').then((r) => setPhyBank(r.shapes || [])).catch(() => {});
+    }
+    if (slugs.includes('chemistry_organic') && chemBank.length === 0) {
+      apiFetch<{ shapes: ChemistryDiagramRecord[] }>('/api/chemistry-shapes').then((r) => setChemBank(r.shapes || [])).catch(() => {});
+    }
+    if (slugs.includes('algebra_studio') && algBank.length === 0) {
+      apiFetch<{ shapes: AlgebraDiagramRecord[] }>('/api/algebra-shapes').then((r) => setAlgBank(r.shapes || [])).catch(() => {});
+    }
+  }, [diagramPickerOpen, user?.installedLibraries, apiFetch, geoBank.length, phyBank.length, chemBank.length, algBank.length]);
+
+  const openBooklet = (b: BookletRecord) => {
+    setActiveBooklet(b);
+    setDirty(false);
+    const firstCh = b.chapters[0];
+    setSelectedChapterId(firstCh?.id || '');
+    setSelectedBlockId(firstCh?.blocks[0]?.id || '');
+    setSidebarTab('outline');
+    setPreviewZoom(b.config.format === 'slides_16_9' ? 0.48 : b.config.format === 'a5_pocket' ? 0.72 : 0.56);
+    apiFetch<{ exports: BookletExportRecord[] }>(`/api/booklets/${b.id}/exports`)
+      .then((r) => setExportLogs(r.exports || []))
+      .catch(() => setExportLogs([]));
+  };
+
+  const handleCreateFromBlueprint = async (bpId: string) => {
+    const bp = BOOKLET_STARTER_BLUEPRINTS.find((x) => x.id === bpId) || BOOKLET_STARTER_BLUEPRINTS[0];
+    const draft = createNewBookletFromBlueprint(bp, user?.fullName || '', user?.institution || '', isAr ? 'ar' : 'en');
+    try {
+      const res = await apiFetch<{ booklet: BookletRecord }>('/api/booklets', {
+        method: 'POST',
+        body: JSON.stringify(draft),
+      });
+      setBooklets((prev) => [res.booklet, ...prev]);
+      openBooklet(res.booklet);
+      notify(pickDialect(dialect, 'تم إنشاء المذكرة بنجاح', 'تم إنشاء الملزمة بنجاح', 'Booklet created'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to create booklet', 'error');
+    }
+  };
+
+  const handleCreateBlank = async () => {
+    const lang = isAr ? 'ar' : 'en';
+    const theme = BOOKLET_THEMES[0];
+    const title = pickDialect(dialect, 'مذكرة تعليمية جديدة', 'ملزمة جديدة', 'New Study Guide');
+    const config = buildConfigFromTheme(theme, {}, { teacherName: user?.fullName || '', institution: user?.institution || '', lang, title });
+    const draft = {
+      title,
+      subject: user?.specialization || (isAr ? 'عام' : 'General'),
+      category: 'all' as BookletSubjectCategory,
+      stage: 'secondary' as const,
+      gradeLevel: isAr ? 'الصف الدراسي' : 'Grade Level',
+      language: lang as 'ar' | 'en',
+      description: '',
+      pageCountEstimate: 3,
+      config,
+      chapters: [
+        {
+          id: `ch_${Date.now()}`,
+          orderIndex: 0,
+          numberLabel: isAr ? 'الفصل الأول' : 'Chapter 1',
+          title: isAr ? 'الدرس الأول' : 'Lesson 1',
+          showDividerPage: true,
+          blocks: [createEmptyBlock('definition', lang), createEmptyBlock('text', lang)],
+        },
+      ],
+    };
+    try {
+      const res = await apiFetch<{ booklet: BookletRecord }>('/api/booklets', {
+        method: 'POST',
+        body: JSON.stringify(draft),
+      });
+      setBooklets((prev) => [res.booklet, ...prev]);
+      openBooklet(res.booklet);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to create booklet', 'error');
+    }
+  };
+
+  const handleDuplicate = async (id: string) => {
+    try {
+      const res = await apiFetch<{ booklet: BookletRecord }>(`/api/booklets/${id}/duplicate`, { method: 'POST' });
+      setBooklets((prev) => [res.booklet, ...prev]);
+      notify(pickDialect(dialect, 'تم نسخ المذكرة بنجاح', 'اتعملت نسخة من الملزمة', 'Booklet duplicated'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Duplicate failed', 'error');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await apiFetch(`/api/booklets/${id}`, { method: 'DELETE' });
+      setBooklets((prev) => prev.filter((b) => b.id !== id));
+      if (activeBooklet?.id === id) setActiveBooklet(null);
+      setConfirmDeleteId(null);
+      notify(pickDialect(dialect, 'تم حذف المذكرة', 'اتمسحت الملزمة', 'Booklet deleted'), 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Delete failed', 'error');
+    }
+  };
+
+  const updateBooklet = (updater: (prev: BookletRecord) => BookletRecord) => {
+    setActiveBooklet((prev) => {
+      if (!prev) return prev;
+      const next = updater(prev);
+      setDirty(true);
+      return next;
+    });
+  };
+
+  const updateConfig = (patch: Partial<BookletDesignConfig>) => {
+    updateBooklet((prev) => ({
+      ...prev,
+      config: { ...prev.config, ...patch },
+    }));
+  };
+
+  const handleSave = async () => {
+    if (!activeBooklet) return;
+    setSaving(true);
+    try {
+      const res = await apiFetch<{ booklet: BookletRecord }>(`/api/booklets/${activeBooklet.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: activeBooklet.title,
+          subject: activeBooklet.subject,
+          category: activeBooklet.category,
+          stage: activeBooklet.stage,
+          gradeLevel: activeBooklet.gradeLevel,
+          language: activeBooklet.language,
+          description: activeBooklet.description,
+          config: activeBooklet.config,
+          chapters: activeBooklet.chapters,
+          pageCountEstimate: paginatedFull.pages.length,
+        }),
+      });
+      setActiveBooklet(res.booklet);
+      setBooklets((prev) => prev.map((b) => (b.id === res.booklet.id ? res.booklet : b)));
+      setDirty(false);
+      notify(pickDialect(dialect, 'تم حفظ المذكرة والتعديلات بأمان', 'تم حفظ كل التعديلات', 'Booklet saved'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Save failed', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectedChapter: BookletChapter | undefined = useMemo(
+    () => activeBooklet?.chapters.find((c) => c.id === selectedChapterId) || activeBooklet?.chapters[0],
+    [activeBooklet, selectedChapterId]
+  );
+
+  const selectedBlock: BookletBlock | undefined = useMemo(
+    () => selectedChapter?.blocks.find((b) => b.id === selectedBlockId),
+    [selectedChapter, selectedBlockId]
+  );
+
+  const paginatedFull = useMemo(() => {
+    if (!activeBooklet) return { pages: [], tocEntries: [], answerEntries: [] };
+    return paginateBooklet(activeBooklet);
+  }, [activeBooklet]);
+
+  const previewPages = useMemo(() => {
+    if (previewScope === 'full' || !selectedChapter) return paginatedFull.pages;
+    const filtered = paginatedFull.pages.filter((p) => p.chapter?.id === selectedChapter.id);
+    return filtered.length > 0 ? filtered : paginatedFull.pages.slice(0, 2);
+  }, [paginatedFull.pages, previewScope, selectedChapter]);
+
+  // Chapter CRUD
+  const addChapter = () => {
+    if (!activeBooklet) return;
+    const idx = activeBooklet.chapters.length + 1;
+    const newCh: BookletChapter = {
+      id: `ch_${Date.now().toString(36)}`,
+      orderIndex: activeBooklet.chapters.length,
+      numberLabel: isAr ? `الفصل ${idx}` : `Chapter ${idx}`,
+      title: isAr ? `عنوان الفصل ${idx}` : `Chapter ${idx} Title`,
+      showDividerPage: true,
+      blocks: [createEmptyBlock('text', activeBooklet.language)],
+    };
+    updateBooklet((prev) => ({ ...prev, chapters: [...prev.chapters, newCh] }));
+    setSelectedChapterId(newCh.id);
+    setSelectedBlockId(newCh.blocks[0].id);
+  };
+
+  const updateChapter = (chId: string, patch: Partial<BookletChapter>) => {
+    updateBooklet((prev) => ({
+      ...prev,
+      chapters: prev.chapters.map((c) => (c.id === chId ? { ...c, ...patch } : c)),
+    }));
+  };
+
+  const moveChapter = (idx: number, delta: -1 | 1) => {
+    updateBooklet((prev) => {
+      const target = idx + delta;
+      if (target < 0 || target >= prev.chapters.length) return prev;
+      const arr = [...prev.chapters];
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      return { ...prev, chapters: arr.map((c, i) => ({ ...c, orderIndex: i })) };
+    });
+  };
+
+  const deleteChapter = (chId: string) => {
+    if (!activeBooklet || activeBooklet.chapters.length <= 1) return;
+    const remaining = activeBooklet.chapters.filter((c) => c.id !== chId);
+    updateBooklet((prev) => ({ ...prev, chapters: remaining.map((c, i) => ({ ...c, orderIndex: i })) }));
+    setSelectedChapterId(remaining[0].id);
+    setSelectedBlockId(remaining[0].blocks[0]?.id || '');
+  };
+
+  // Block CRUD
+  const addBlockToChapter = (type: BookletBlockType) => {
+    if (!activeBooklet || !selectedChapter) return;
+    const blk = createEmptyBlock(type, activeBooklet.language);
+    updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, blk] });
+    setSelectedBlockId(blk.id);
+    setShowAddBlockMenu(false);
+  };
+
+  const updateBlock = (blockId: string, patch: Partial<BookletBlock>) => {
+    if (!selectedChapter) return;
+    updateChapter(selectedChapter.id, {
+      blocks: selectedChapter.blocks.map((b) => (b.id === blockId ? { ...b, ...patch } : b)),
+    });
+  };
+
+  const moveBlock = (idx: number, delta: -1 | 1) => {
+    if (!selectedChapter) return;
+    const target = idx + delta;
+    if (target < 0 || target >= selectedChapter.blocks.length) return;
+    const arr = [...selectedChapter.blocks];
+    [arr[idx], arr[target]] = [arr[target], arr[idx]];
+    updateChapter(selectedChapter.id, { blocks: arr });
+  };
+
+  const deleteBlock = (blockId: string) => {
+    if (!selectedChapter) return;
+    const next = selectedChapter.blocks.filter((b) => b.id !== blockId);
+    updateChapter(selectedChapter.id, { blocks: next });
+    setSelectedBlockId(next[0]?.id || '');
+  };
+
+  const duplicateBlock = (blk: BookletBlock) => {
+    if (!selectedChapter) return;
+    const copy: BookletBlock = {
+      ...JSON.parse(JSON.stringify(blk)),
+      id: `blk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    };
+    updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, copy] });
+    setSelectedBlockId(copy.id);
+  };
+
+  const insertQuestionFromBank = (q: Question) => {
+    if (!selectedChapter) return;
+    const newBlk: BookletBlock = {
+      id: `blk_q_${Date.now().toString(36)}`,
+      type: 'question_item',
+      title: q.subject || (isAr ? 'سؤال من البنك' : 'Bank Question'),
+      badgeText: isAr ? 'من بنك الأسئلة' : 'Question Bank',
+      bodyHtml: q.stemHtml,
+      solutionHtml: q.modelAnswerHtml,
+      sourceQuestionId: q.id,
+      questionMarks: q.marks,
+      questionOptions: q.options,
+      questionTypeLabel: q.type,
+      writingLines: q.answerSpaceLines || (q.options?.length ? 0 : 3),
+      drawingBoxHeightMm: q.drawingBoxHeightMm || 0,
+      diagram: q.geometryScene
+        ? { kind: 'geometry', scene: q.geometryScene, scalePct: q.geometryScalePct || 70 }
+        : q.physicsScene
+        ? { kind: 'physics', scene: q.physicsScene, scalePct: q.physicsScalePct || 70 }
+        : q.chemistryScene
+        ? { kind: 'chemistry', scene: q.chemistryScene, scalePct: q.chemistryScalePct || 70 }
+        : q.algebraScene
+        ? { kind: 'algebra', scene: q.algebraScene, scalePct: q.algebraScalePct || 70 }
+        : undefined,
+    };
+    updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, newBlk] });
+    setSelectedBlockId(newBlk.id);
+    setBankPickerOpen(false);
+    notify(pickDialect(dialect, 'تم إدراج السؤال داخل الملزمة بنجاح', 'السؤال اتضاف جوه الملزمة', 'Question embedded'), 'success');
+  };
+
+  const insertDiagramFromLibrary = (
+    kind: 'geometry' | 'physics' | 'chemistry' | 'algebra',
+    title: string,
+    shapeId: string,
+    scene: unknown
+  ) => {
+    if (!selectedChapter) return;
+    const newBlk: BookletBlock = {
+      id: `blk_diag_${Date.now().toString(36)}`,
+      type: 'diagram_scene',
+      title,
+      badgeText: isAr ? 'رسم علمي' : 'CAD Figure',
+      bodyHtml: '',
+      imageCaption: title,
+      diagram: {
+        kind,
+        shapeId,
+        title,
+        scene: scene as NonNullable<BookletBlock['diagram']>['scene'],
+        scalePct: 78,
+      },
+    };
+    updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, newBlk] });
+    setSelectedBlockId(newBlk.id);
+    setDiagramPickerOpen(false);
+    notify(pickDialect(dialect, 'تم إدراج المخطط العلمي في الملزمة', 'الرسم اتضاف في الملزمة', 'Diagram added'), 'success');
+  };
+
+  const handleExportPdf = async () => {
+    if (!activeBooklet) return;
+    setExportingPdf(true);
+    setExportProgress({ done: 0, total: paginatedFull.pages.length });
+    try {
+      const total = await exportBookletToPdf(
+        fullExportRef.current,
+        `${activeBooklet.title}_${activeBooklet.config.format}`,
+        activeBooklet.config.format,
+        {
+          dpi: paginatedFull.pages.length > 40 ? 150 : 200,
+          onProgress: (done, t) => setExportProgress({ done, total: t }),
+        }
+      );
+      const hash = computeBookletVerificationHash(activeBooklet);
+      apiFetch<{ exportRecord: BookletExportRecord }>(`/api/booklets/${activeBooklet.id}/exports`, {
+        method: 'POST',
+        body: JSON.stringify({
+          format: activeBooklet.config.format,
+          fileType: 'pdf',
+          pageCount: total,
+          recipientStamp: activeBooklet.config.protection.batchRecipientLabel || '',
+          verificationHash: hash,
+        }),
+      })
+        .then((r) => setExportLogs((prev) => [r.exportRecord, ...prev]))
+        .catch(() => {});
+      notify(pickDialect(dialect, `تم تصدير ${total} صفحة بصيغة PDF بنجاح`, `تم تحميل ${total} صفحة PDF`, `Exported ${total} PDF pages`), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'PDF export failed', 'error');
+    } finally {
+      setExportingPdf(false);
+      setExportProgress(null);
+    }
+  };
+
+  const handleExportDocx = async () => {
+    if (!activeBooklet) return;
+    setExportingDocx(true);
+    try {
+      await exportBookletToDocx(activeBooklet);
+      apiFetch(`/api/booklets/${activeBooklet.id}/exports`, {
+        method: 'POST',
+        body: JSON.stringify({
+          format: activeBooklet.config.format,
+          fileType: 'docx',
+          pageCount: paginatedFull.pages.length,
+          recipientStamp: activeBooklet.config.protection.batchRecipientLabel || '',
+          verificationHash: computeBookletVerificationHash(activeBooklet),
+        }),
+      }).catch(() => {});
+      notify(pickDialect(dialect, 'تم تصدير ملف Word (.docx) بنجاح', 'تم تحميل ملف Word', 'Word (.docx) exported'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'DOCX export failed', 'error');
+    } finally {
+      setExportingDocx(false);
+    }
+  };
+
+  const handleExportJsonBackup = () => {
+    if (!activeBooklet) return;
+    const blob = new Blob([JSON.stringify(activeBooklet, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeBooklet.title.replace(/[^\w\u0600-\u06FF.-]+/g, '_')}_backup.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJsonBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<BookletRecord>;
+      if (!parsed.title || !Array.isArray(parsed.chapters) || !parsed.config) {
+        throw new Error(isAr ? 'ملف النسخة الاحتياطية غير صالح.' : 'Invalid booklet backup JSON.');
+      }
+      const res = await apiFetch<{ booklet: BookletRecord }>('/api/booklets', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: parsed.title,
+          subject: parsed.subject || '',
+          category: parsed.category || 'all',
+          stage: parsed.stage || 'general',
+          gradeLevel: parsed.gradeLevel || '',
+          language: parsed.language || 'ar',
+          description: parsed.description || '',
+          config: parsed.config,
+          chapters: parsed.chapters,
+        }),
+      });
+      setBooklets((prev) => [res.booklet, ...prev]);
+      openBooklet(res.booklet);
+      notify(pickDialect(dialect, 'تم استيراد المذكرة بنجاح', 'الملزمة اترجعت من النسخة الاحتياطية', 'Booklet imported'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Import failed', 'error');
+    } finally {
+      if (backupInputRef.current) backupInputRef.current.value = '';
+    }
+  };
+
+  const handleCoverOrLogoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'cover' | 'logo'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeBooklet) return;
+    try {
+      const url = await uploadImage(file, target === 'logo' ? 'logo' : 'question');
+      updateConfig({
+        cover: {
+          ...activeBooklet.config.cover,
+          ...(target === 'cover' ? { customCoverImageUrl: url } : { logoUrl: url }),
+        },
+      });
+      notify(pickDialect(dialect, 'تم رفع الصورة بنجاح', 'الصورة اترفعت بنجاح', 'Image uploaded'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'error');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  // ── HUB VIEW (Library Gallery + Starter Blueprints) ──
+  if (!activeBooklet) {
+    const filteredBooklets = booklets.filter((b) => {
+      if (hubCatFilter !== 'all' && b.category !== hubCatFilter) return false;
+      if (hubSearch.trim()) {
+        const hay = `${b.title} ${b.subject} ${b.gradeLevel}`.toLowerCase();
+        if (!hay.includes(hubSearch.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    return (
+      <div className="space-y-8">
+        {/* Header Band */}
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-3xl">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400"
+            >
+              <ArrowRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+              <span>{pickDialect(dialect, 'العودة للوحة المعلم', 'رجوع للوحة التحكم', 'Back to Dashboard')}</span>
+            </button>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+              {pickDialect(dialect, 'مختبر تصميم المذكرات والملازم والعروض', 'معمل المذكرات والملازم والشرائح', 'Booklets, Study Guides & Slides Lab')}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed tabular-nums">
+              {pickDialect(
+                dialect,
+                `${BOOKLET_COVER_TEMPLATES.length} غلافاً احترافياً · ${BOOKLET_THEMES.length} هوية كاملة لجميع المواد والمراحل · 14 إطاراً · 12 نمط شرح · 6 صيغ إخراج (A4 / A5 / B5 / شرائح 16:9 / ورق توزيع).`,
+                `${BOOKLET_COVER_TEMPLATES.length} غلاف احترافي · ${BOOKLET_THEMES.length} ثيم لكل المواد · 14 إطار · 12 شكل لصناديق الشرح · A4 وA5 وB5 وشرائح 16:9.`,
+                `${BOOKLET_COVER_TEMPLATES.length} covers · ${BOOKLET_THEMES.length} subject themes · 14 frames · 12 callout skins · 6 output formats (A4/A5/B5/Slides/Handouts).`
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <input ref={backupInputRef} type="file" accept=".json" className="hidden" onChange={handleImportJsonBackup} />
+            <button
+              type="button"
+              onClick={() => backupInputRef.current?.click()}
+              className="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2"
+            >
+              <Upload className="w-4 h-4" />
+              <span>{pickDialect(dialect, 'استيراد نسخة احتياطية', 'استرجاع ملزمة', 'Import JSON')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateBlank}
+              className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{pickDialect(dialect, 'إنشاء مذكرة جديدة', 'اعمل ملزمة جديدة', 'New Booklet')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* One-Click Starter Blueprints */}
+        <section className="space-y-3">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+            <span>{pickDialect(dialect, 'ابدأ فوراً بنموذج جاهز كامل قابل للتعديل', 'ابدأ بقالب جاهز وعدّل عليه براحتك', 'Start from a Ready Subject Blueprint')}</span>
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            {BOOKLET_STARTER_BLUEPRINTS.map((bp) => {
+              const theme = BOOKLET_THEMES.find((t) => t.id === bp.themeId) || BOOKLET_THEMES[0];
+              const cov = BOOKLET_COVER_TEMPLATES.find((c) => c.id === theme.defaultCoverId) || BOOKLET_COVER_TEMPLATES[0];
+              return (
+                <button
+                  key={bp.id}
+                  type="button"
+                  onClick={() => handleCreateFromBlueprint(bp.id)}
+                  className="text-start rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-600 dark:hover:border-blue-500 overflow-hidden transition-colors flex flex-col"
+                >
+                  <div className="h-32 w-full border-b border-slate-200 dark:border-slate-800">
+                    <BookletCoverVisual
+                      template={cov}
+                      cover={{
+                        templateId: cov.id,
+                        title: isAr ? bp.titleAr : bp.titleEn,
+                        subjectLabel: isAr ? bp.subjectAr : bp.subjectEn,
+                        showBackCover: false,
+                      }}
+                      dir={isAr ? 'rtl' : 'ltr'}
+                      thumbnail
+                    />
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <div className="text-xs font-bold text-slate-950 dark:text-white line-clamp-1">
+                      {isAr ? bp.titleAr : bp.titleEn}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {isAr ? bp.subjectAr : bp.subjectEn} · {isAr ? bp.gradeAr : bp.gradeEn}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Search & Filter */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <input
+              type="text"
+              value={hubSearch}
+              onChange={(e) => setHubSearch(e.target.value)}
+              placeholder={pickDialect(dialect, 'ابحث في مذكراتك وملازمك...', 'دوّر في ملازمك...', 'Search your booklets...')}
+              className="w-full ps-9 pe-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+            />
+          </div>
+          <select
+            value={hubCatFilter}
+            onChange={(e) => setHubCatFilter(e.target.value as BookletSubjectCategory)}
+            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+          >
+            {BOOKLET_CATEGORIES.map((c) => (
+              <option key={c.id} value={c.id}>
+                {isAr ? c.labelAr : c.labelEn}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Saved Booklets Shelf */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="h-64 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse" />
+            ))}
+          </div>
+        ) : filteredBooklets.length === 0 ? (
+          <div className="p-12 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3 bg-white dark:bg-slate-900/50">
+            <BookOpen className="w-10 h-10 mx-auto text-slate-400" />
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+              {pickDialect(dialect, 'لا توجد مذكرات محفوظة بعد — اختر أحد النماذج الجاهزة بالأعلى أو أنشئ مذكرة جديدة.', 'لسه مفيش ملازم محفوظة — اختار قالب من فوق أو اعمل ملزمة جديدة.', 'No booklets yet — pick a starter blueprint above or create a blank booklet.')}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {filteredBooklets.map((b) => {
+              const cov = BOOKLET_COVER_TEMPLATES.find((c) => c.id === b.config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0];
+              const spec = BOOKLET_FORMAT_SPECS[b.config.format];
+              return (
+                <div
+                  key={b.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
+                >
+                  <button type="button" onClick={() => openBooklet(b)} className="text-start w-full group">
+                    <div className="h-44 w-full border-b border-slate-200 dark:border-slate-800 overflow-hidden">
+                      <BookletCoverVisual
+                        template={cov}
+                        cover={b.config.cover}
+                        primaryOverride={b.config.primaryColor}
+                        accentOverride={b.config.accentColor}
+                        secondaryOverride={b.config.secondaryColor}
+                        dir={b.language === 'ar' ? 'rtl' : 'ltr'}
+                        thumbnail
+                      />
+                    </div>
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="font-bold text-sm text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 line-clamp-1">
+                        {b.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        {b.subject} · {b.chapters.length} {isAr ? 'فصل' : 'ch'} · ~{b.pageCountEstimate} {isAr ? 'ص' : 'pg'}
+                      </p>
+                      <p className="text-xs text-slate-400 font-mono tabular-nums">
+                        {isAr ? spec.labelAr : spec.labelEn} · {b.config.protection.serialCode}
+                      </p>
+                    </div>
+                  </button>
+                  <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openBooklet(b)}
+                      className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
+                    >
+                      {pickDialect(dialect, 'فتح وتصميم', 'فتح وتعديل', 'Open Studio')}
+                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicate(b.id)}
+                        title={isAr ? 'نسخ' : 'Duplicate'}
+                        className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(b.id)}
+                        title={isAr ? 'حذف' : 'Delete'}
+                        className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {confirmDeleteId && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4" onClick={() => setConfirmDeleteId(null)}>
+            <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-bold text-base text-slate-950 dark:text-white">
+                {pickDialect(dialect, 'تأكيد حذف المذكرة', 'متأكد تمسح الملزمة؟', 'Delete Booklet?')}
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {pickDialect(dialect, 'سيتم حذف المذكرة وفصولها نهائياً من حسابك.', 'هتتمسح الملزمة بكل فصولها نهائياً.', 'This booklet and its chapters will be permanently deleted.')}
+              </p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setConfirmDeleteId(null)} className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold">
+                  {pickDialect(dialect, 'إلغاء', 'إلغاء', 'Cancel')}
+                </button>
+                <button type="button" onClick={() => handleDelete(confirmDeleteId)} className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">
+                  {pickDialect(dialect, 'حذف نهائي', 'احذف', 'Delete')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── FULL-PAGE INTERACTIVE BOOKLET DESIGNER WORKSPACE ──
+  const filteredCovers = BOOKLET_COVER_TEMPLATES.filter((c) => coverCatFilter === 'all' || c.category === coverCatFilter);
+  const filteredThemes = BOOKLET_THEMES.filter((t) => themeCatFilter === 'all' || t.category === themeCatFilter);
+  const filteredBankQs = questions.filter((q) => {
+    if (!bankPickerSearch.trim()) return true;
+    return `${q.stemHtml} ${q.subject} ${q.gradeLevel}`.toLowerCase().includes(bankPickerSearch.trim().toLowerCase());
+  });
+  const currentSpec = BOOKLET_FORMAT_SPECS[activeBooklet.config.format];
+  const verHash = computeBookletVerificationHash(activeBooklet);
+
+  return (
+    <div className="space-y-4">
+      {/* Sticky Compact Action Bar */}
+      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveBooklet(null);
+              void loadBooklets();
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 inline-flex items-center gap-1"
+          >
+            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
+            <span>{isAr ? 'المذكرات' : 'Library'}</span>
+          </button>
+          <input
+            type="text"
+            value={activeBooklet.title}
+            onChange={(e) => {
+              const title = e.target.value;
+              updateBooklet((prev) => ({
+                ...prev,
+                title,
+                config: { ...prev.config, headerTextLeft: title, cover: { ...prev.config.cover, title } },
+              }));
+            }}
+            className="font-bold text-sm bg-transparent border-b border-transparent focus:border-blue-600 focus:outline-none min-w-[160px] flex-1 max-w-md text-slate-950 dark:text-white"
+          />
+          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap hidden sm:inline">
+            {paginatedFull.pages.length} {isAr ? 'صفحة' : 'pages'} · {isAr ? currentSpec.labelAr : currentSpec.labelEn}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <select
+            value={activeBooklet.config.format}
+            onChange={(e) => {
+              const format = e.target.value as BookletFormat;
+              updateConfig({ format });
+              setPreviewZoom(format === 'slides_16_9' ? 0.46 : format === 'a5_pocket' ? 0.7 : 0.54);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold"
+          >
+            {Object.values(BOOKLET_FORMAT_SPECS).map((sp) => (
+              <option key={sp.id} value={sp.id}>
+                {isAr ? sp.labelAr : sp.labelEn}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 ${
+              dirty ? 'bg-blue-700 hover:bg-blue-800 text-white' : 'border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{saving ? (isAr ? 'جاري الحفظ...' : 'Saving...') : dirty ? (isAr ? 'حفظ*' : 'Save*') : (isAr ? 'محفوظ' : 'Saved')}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={handleExportPdf}
+            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>
+              {exportingPdf && exportProgress
+                ? `PDF ${exportProgress.done}/${exportProgress.total}`
+                : 'PDF'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={exportingDocx}
+            onClick={handleExportDocx}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Word</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportJsonBackup}
+            title={isAr ? 'تحميل نسخة احتياطية JSON' : 'Download JSON Backup'}
+            className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <FileJson className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Main 3-Zone Responsive Authoring Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        {/* Zone 1: Outline / Design Gallery / Cover / Protection Tabs */}
+        <div className="xl:col-span-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="grid grid-cols-4 border-b border-slate-200 dark:border-slate-800 text-xs font-bold">
+            {(
+              [
+                { id: 'outline', labelAr: 'المحتوى', labelEn: 'Outline', Icon: Layers },
+                { id: 'design', labelAr: 'القوالب', labelEn: 'Themes', Icon: Palette },
+                { id: 'cover', labelAr: 'الغلاف', labelEn: 'Cover', Icon: LayoutTemplate },
+                { id: 'protection', labelAr: 'الحماية', labelEn: 'Protect', Icon: ShieldCheck },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSidebarTab(t.id)}
+                className={`py-2.5 px-1 inline-flex items-center justify-center gap-1 border-b-2 transition-colors ${
+                  sidebarTab === t.id
+                    ? 'border-blue-700 text-blue-700 dark:text-blue-400 bg-blue-50/40 dark:bg-blue-950/20'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                <t.Icon className="w-3.5 h-3.5" />
+                <span>{isAr ? t.labelAr : t.labelEn}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="p-4 space-y-4 max-h-[76vh] overflow-y-auto">
+            {/* TAB 1: OUTLINE (CHAPTERS & BLOCKS) */}
+            {sidebarTab === 'outline' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {isAr ? `الفصول والوحدات (${activeBooklet.chapters.length})` : `Chapters (${activeBooklet.chapters.length})`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={addChapter}
+                    className="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'فصل' : 'Add'}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  {activeBooklet.chapters.map((ch, idx) => {
+                    const isSel = ch.id === selectedChapter?.id;
+                    return (
+                      <div
+                        key={ch.id}
+                        className={`rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${
+                          isSel
+                            ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/30'
+                            : 'border-slate-200 dark:border-slate-800'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedChapterId(ch.id);
+                            setSelectedBlockId(ch.blocks[0]?.id || '');
+                          }}
+                          className="text-start flex-1 min-w-0"
+                        >
+                          <div className="text-xs font-bold truncate text-slate-900 dark:text-white">
+                            {idx + 1}. {ch.title}
+                          </div>
+                          <div className="text-xs text-slate-500 tabular-nums">
+                            {ch.blocks.length} {isAr ? 'عنصر' : 'blocks'}
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button type="button" onClick={() => moveChapter(idx, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => moveChapter(idx, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateChapter(ch.id, { hidden: !ch.hidden })}
+                            className="p-1 text-slate-500 hover:text-blue-700"
+                            title={ch.hidden ? 'Show' : 'Hide'}
+                          >
+                            {ch.hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                          {activeBooklet.chapters.length > 1 && (
+                            <button type="button" onClick={() => deleteChapter(ch.id)} className="p-1 text-red-500 hover:text-red-700">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Selected Chapter Metadata */}
+                {selectedChapter && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div className="grid grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={selectedChapter.numberLabel || ''}
+                        onChange={(e) => updateChapter(selectedChapter.id, { numberLabel: e.target.value })}
+                        placeholder={isAr ? 'الفصل الأول' : 'Ch. 1'}
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={selectedChapter.title}
+                        onChange={(e) => updateChapter(selectedChapter.id, { title: e.target.value })}
+                        placeholder={isAr ? 'عنوان الفصل' : 'Chapter Title'}
+                        className="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={selectedChapter.subtitle || ''}
+                      onChange={(e) => updateChapter(selectedChapter.id, { subtitle: e.target.value })}
+                      placeholder={isAr ? 'وصف مختصر يظهر في الفاصل والفهرس' : 'Subtitle for divider & TOC'}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                    />
+                    <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selectedChapter.showDividerPage)}
+                        onChange={(e) => updateChapter(selectedChapter.id, { showDividerPage: e.target.checked })}
+                        className="w-4 h-4 accent-blue-700"
+                      />
+                      <span>{isAr ? 'إدراج صفحة فاصل وحدة قبل هذا الفصل' : 'Show Chapter Divider Page'}</span>
+                    </label>
+
+                    {/* Add Block / Import Question / CAD Actions */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddBlockMenu((v) => !v)}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'إضافة عنصر / صندوق' : 'Add Block'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBankPickerOpen(true)}
+                        className="px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <Database className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'من بنك الأسئلة' : 'Bank Q'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDiagramPickerOpen(true)}
+                        className="px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <ImagePlus className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'رسم CAD' : 'Diagram'}</span>
+                      </button>
+                    </div>
+
+                    {showAddBlockMenu && (
+                      <div className="grid grid-cols-2 gap-1.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+                        {(Object.keys(BOOKLET_BLOCK_META) as BookletBlockType[]).map((bt) => (
+                          <button
+                            key={bt}
+                            type="button"
+                            onClick={() => addBlockToChapter(bt)}
+                            className="text-start px-2 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-600 truncate"
+                          >
+                            {isAr ? BOOKLET_BLOCK_META[bt].labelAr : BOOKLET_BLOCK_META[bt].labelEn}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Blocks List */}
+                    <div className="space-y-1.5 pt-2">
+                      {selectedChapter.blocks.map((blk, bIdx) => (
+                        <div
+                          key={blk.id}
+                          className={`rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${
+                            blk.id === selectedBlock?.id
+                              ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
+                              : 'border-slate-200 dark:border-slate-800'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBlockId(blk.id)}
+                            className="text-start flex-1 min-w-0"
+                          >
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {blk.title || (isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn)}
+                            </div>
+                            <div className="text-xs text-slate-500 truncate">
+                              {isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn}
+                            </div>
+                          </button>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button type="button" onClick={() => moveBlock(bIdx, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button type="button" onClick={() => moveBlock(bIdx, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button type="button" onClick={() => duplicateBlock(blk)} className="p-1 text-slate-500 hover:text-blue-700">
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button type="button" onClick={() => deleteBlock(blk.id)} className="p-1 text-red-500 hover:text-red-700">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Selected Block Inline Editor */}
+                    {selectedBlock && (
+                      <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                        <div className="text-xs font-extrabold text-blue-700 dark:text-blue-400">
+                          {isAr ? `تحرير: ${BOOKLET_BLOCK_META[selectedBlock.type].labelAr}` : `Edit: ${BOOKLET_BLOCK_META[selectedBlock.type].labelEn}`}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={selectedBlock.title || ''}
+                            onChange={(e) => updateBlock(selectedBlock.id, { title: e.target.value })}
+                            placeholder={isAr ? 'العنوان' : 'Title'}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={selectedBlock.badgeText || ''}
+                            onChange={(e) => updateBlock(selectedBlock.id, { badgeText: e.target.value })}
+                            placeholder={isAr ? 'الوسم العلوي' : 'Label'}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                          />
+                        </div>
+
+                        {selectedBlock.type === 'law_formula' && (
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={selectedBlock.formulaLatex || ''}
+                            onChange={(e) => updateBlock(selectedBlock.id, { formulaLatex: e.target.value })}
+                            placeholder="KaTeX e.g. E = mc^2"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono"
+                          />
+                        )}
+
+                        {selectedBlock.type === 'code_lab' && (
+                          <div className="space-y-2">
+                            <textarea
+                              dir="ltr"
+                              rows={4}
+                              value={selectedBlock.codeSnippet || ''}
+                              onChange={(e) => updateBlock(selectedBlock.id, { codeSnippet: e.target.value })}
+                              className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-950 text-slate-100 text-xs font-mono"
+                            />
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={selectedBlock.codeOutput || ''}
+                              onChange={(e) => updateBlock(selectedBlock.id, { codeOutput: e.target.value })}
+                              placeholder="Expected Output"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono"
+                            />
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'quote_verse' && (
+                          <input
+                            type="text"
+                            value={selectedBlock.attribution || ''}
+                            onChange={(e) => updateBlock(selectedBlock.id, { attribution: e.target.value })}
+                            placeholder={isAr ? 'المصدر / القائل' : 'Attribution'}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                          />
+                        )}
+
+                        {selectedBlock.type === 'comparison_table' && selectedBlock.tableHeaders && selectedBlock.tableRows && (
+                          <div className="space-y-2">
+                            <div className="flex gap-1">
+                              {selectedBlock.tableHeaders.map((h, hi) => (
+                                <input
+                                  key={hi}
+                                  value={h}
+                                  onChange={(e) => {
+                                    const next = [...selectedBlock.tableHeaders!];
+                                    next[hi] = e.target.value;
+                                    updateBlock(selectedBlock.id, { tableHeaders: next });
+                                  }}
+                                  className="w-full px-1.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-bold"
+                                />
+                              ))}
+                            </div>
+                            {selectedBlock.tableRows.map((row, ri) => (
+                              <div key={ri} className="flex gap-1">
+                                {row.cells.map((c, ci) => (
+                                  <input
+                                    key={ci}
+                                    value={c}
+                                    onChange={(e) => {
+                                      const nextRows = selectedBlock.tableRows!.map((rw, rIdx) =>
+                                        rIdx === ri ? { cells: rw.cells.map((cv, cIdx) => (cIdx === ci ? e.target.value : cv)) } : rw
+                                      );
+                                      updateBlock(selectedBlock.id, { tableRows: nextRows });
+                                    }}
+                                    className="w-full px-1.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                  />
+                                ))}
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBlock(selectedBlock.id, {
+                                  tableRows: [
+                                    ...selectedBlock.tableRows!,
+                                    { cells: selectedBlock.tableHeaders!.map(() => '—') },
+                                  ],
+                                })
+                              }
+                              className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
+                            >
+                              + {isAr ? 'إضافة صف' : 'Add Row'}
+                            </button>
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'vocabulary_table' && selectedBlock.vocabRows && (
+                          <div className="space-y-2">
+                            {selectedBlock.vocabRows.map((vr, vi) => (
+                              <div key={vi} className="grid grid-cols-2 gap-1 p-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                                <input
+                                  dir="ltr"
+                                  value={vr.term}
+                                  placeholder="Term"
+                                  onChange={(e) => {
+                                    const next = selectedBlock.vocabRows!.map((x, i) => (i === vi ? { ...x, term: e.target.value } : x));
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  value={vr.meaning}
+                                  placeholder={isAr ? 'المعنى' : 'Meaning'}
+                                  onChange={(e) => {
+                                    const next = selectedBlock.vocabRows!.map((x, i) => (i === vi ? { ...x, meaning: e.target.value } : x));
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  dir="ltr"
+                                  value={vr.pronunciation || ''}
+                                  placeholder="IPA"
+                                  onChange={(e) => {
+                                    const next = selectedBlock.vocabRows!.map((x, i) => (i === vi ? { ...x, pronunciation: e.target.value } : x));
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono"
+                                />
+                                <input
+                                  dir="ltr"
+                                  value={vr.example || ''}
+                                  placeholder="Example"
+                                  onChange={(e) => {
+                                    const next = selectedBlock.vocabRows!.map((x, i) => (i === vi ? { ...x, example: e.target.value } : x));
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBlock(selectedBlock.id, {
+                                  vocabRows: [...selectedBlock.vocabRows!, { term: '', pronunciation: '', meaning: '', example: '' }],
+                                })
+                              }
+                              className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
+                            >
+                              + {isAr ? 'إضافة مفردة' : 'Add Term'}
+                            </button>
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'mind_steps' && selectedBlock.steps && (
+                          <div className="space-y-1.5">
+                            {selectedBlock.steps.map((st, si) => (
+                              <div key={si} className="grid grid-cols-2 gap-1">
+                                <input
+                                  value={st.title}
+                                  onChange={(e) => {
+                                    const next = selectedBlock.steps!.map((x, i) => (i === si ? { ...x, title: e.target.value } : x));
+                                    updateBlock(selectedBlock.id, { steps: next });
+                                  }}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                                />
+                                <input
+                                  value={st.detail}
+                                  onChange={(e) => {
+                                    const next = selectedBlock.steps!.map((x, i) => (i === si ? { ...x, detail: e.target.value } : x));
+                                    updateBlock(selectedBlock.id, { steps: next });
+                                  }}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {selectedBlock.type !== 'heading' &&
+                          selectedBlock.type !== 'comparison_table' &&
+                          selectedBlock.type !== 'vocabulary_table' &&
+                          selectedBlock.type !== 'mind_steps' &&
+                          selectedBlock.type !== 'student_notes' &&
+                          selectedBlock.type !== 'page_break' && (
+                            <RichTextEditor
+                              compact
+                              value={selectedBlock.bodyHtml || ''}
+                              onChange={(html) => updateBlock(selectedBlock.id, { bodyHtml: html })}
+                              dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                              minHeightClass="min-h-[90px]"
+                            />
+                          )}
+
+                        {(selectedBlock.type === 'worked_example' || selectedBlock.type === 'question_item' || selectedBlock.type === 'quick_exercise') && (
+                          <div className="space-y-1">
+                            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                              {isAr ? 'الإجابة النموذجية / الحل:' : 'Model Answer / Solution:'}
+                            </span>
+                            <RichTextEditor
+                              compact
+                              value={selectedBlock.solutionHtml || ''}
+                              onChange={(html) => updateBlock(selectedBlock.id, { solutionHtml: html })}
+                              dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                              minHeightClass="min-h-[70px]"
+                            />
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <label className="space-y-1">
+                            <span className="text-slate-500">{isAr ? 'أسطر كتابة للطالب' : 'Writing Lines'}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={20}
+                              value={selectedBlock.writingLines || 0}
+                              onChange={(e) => updateBlock(selectedBlock.id, { writingLines: Number(e.target.value) || 0 })}
+                              className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                            />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="text-slate-500">{isAr ? 'لون الصندوق' : 'Box Accent'}</span>
+                            <input
+                              type="color"
+                              value={selectedBlock.accentColor || activeBooklet.config.primaryColor}
+                              onChange={(e) => updateBlock(selectedBlock.id, { accentColor: e.target.value })}
+                              className="w-full h-7 rounded border border-slate-300 dark:border-slate-700 cursor-pointer"
+                            />
+                          </label>
+                        </div>
+
+                        <label className="flex items-center gap-2 text-xs cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(selectedBlock.startNewPageBefore)}
+                            onChange={(e) => updateBlock(selectedBlock.id, { startNewPageBefore: e.target.checked })}
+                            className="w-4 h-4 accent-blue-700"
+                          />
+                          <span>{isAr ? 'بدء صفحة جديدة قبل هذا العنصر' : 'Force page break before block'}</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: DESIGN GALLERY (36 THEMES + 64 COVERS + 14 FRAMES + 12 BOXES) */}
+            {sidebarTab === 'design' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setDesignSubTab('themes')}
+                    className={`py-1.5 rounded-md ${designSubTab === 'themes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : ''}`}
+                  >
+                    {isAr ? `هويات (${BOOKLET_THEMES.length})` : `Themes (${BOOKLET_THEMES.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDesignSubTab('covers')}
+                    className={`py-1.5 rounded-md ${designSubTab === 'covers' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : ''}`}
+                  >
+                    {isAr ? `أغلفة (${BOOKLET_COVER_TEMPLATES.length})` : `Covers (${BOOKLET_COVER_TEMPLATES.length})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDesignSubTab('boxes')}
+                    className={`py-1.5 rounded-md ${designSubTab === 'boxes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : ''}`}
+                  >
+                    {isAr ? 'إطارات وصناديق' : 'Frames & Boxes'}
+                  </button>
+                </div>
+
+                {designSubTab === 'themes' && (
+                  <div className="space-y-3">
+                    <select
+                      value={themeCatFilter}
+                      onChange={(e) => setThemeCatFilter(e.target.value as BookletSubjectCategory)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
+                    >
+                      {BOOKLET_CATEGORIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {isAr ? c.labelAr : c.labelEn}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="grid grid-cols-1 gap-2">
+                      {filteredThemes.map((th) => (
+                        <button
+                          key={th.id}
+                          type="button"
+                          onClick={() =>
+                            updateConfig({
+                              themeId: th.id,
+                              primaryColor: th.primaryColor,
+                              secondaryColor: th.secondaryColor,
+                              accentColor: th.accentColor,
+                              tintBg: th.tintBg,
+                              fontFamily: th.fontFamily,
+                              frameId: th.frameId,
+                              boxStyleId: th.boxStyleId,
+                              questionBoxStyleId: th.questionBoxStyleId,
+                              runningStyleId: th.runningStyleId,
+                              tocStyleId: th.tocStyleId,
+                              dividerStyleId: th.dividerStyleId,
+                              cover: { ...activeBooklet.config.cover, templateId: th.defaultCoverId },
+                            })
+                          }
+                          className={`p-2.5 rounded-xl border text-start flex items-center justify-between gap-2 ${
+                            activeBooklet.config.themeId === th.id
+                              ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/30'
+                              : 'border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{isAr ? th.nameAr : th.nameEn}</div>
+                            <div className="text-xs text-slate-500">{isAr ? BOOKLET_STAGES.find((s) => s.id === th.stage)?.labelAr : th.stage}</div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="w-4 h-4 rounded-full border border-white/60" style={{ backgroundColor: th.primaryColor }} />
+                            <span className="w-4 h-4 rounded-full border border-white/60" style={{ backgroundColor: th.accentColor }} />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {designSubTab === 'covers' && (
+                  <div className="space-y-3">
+                    <select
+                      value={coverCatFilter}
+                      onChange={(e) => setCoverCatFilter(e.target.value as BookletSubjectCategory)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
+                    >
+                      {BOOKLET_CATEGORIES.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {isAr ? c.labelAr : c.labelEn}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {filteredCovers.map((cov) => (
+                        <button
+                          key={cov.id}
+                          type="button"
+                          onClick={() =>
+                            updateConfig({
+                              primaryColor: cov.primaryColor,
+                              secondaryColor: cov.secondaryColor,
+                              accentColor: cov.accentColor,
+                              cover: { ...activeBooklet.config.cover, templateId: cov.id, customCoverImageUrl: undefined },
+                            })
+                          }
+                          className={`rounded-lg border overflow-hidden text-start ${
+                            activeBooklet.config.cover.templateId === cov.id
+                              ? 'border-blue-600 ring-2 ring-blue-500/30'
+                              : 'border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          <div className="h-28 w-full">
+                            <BookletCoverVisual
+                              template={cov}
+                              cover={{ templateId: cov.id, title: activeBooklet.title, subjectLabel: activeBooklet.subject, showBackCover: false }}
+                              dir={isAr ? 'rtl' : 'ltr'}
+                              thumbnail
+                            />
+                          </div>
+                          <div className="p-1.5 text-xs font-semibold truncate">{isAr ? cov.nameAr : cov.nameEn}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {designSubTab === 'boxes' && (
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-3 gap-2">
+                      <label className="space-y-1">
+                        <span>{isAr ? 'الرئيسي' : 'Primary'}</span>
+                        <input type="color" value={activeBooklet.config.primaryColor} onChange={(e) => updateConfig({ primaryColor: e.target.value })} className="w-full h-8 rounded cursor-pointer" />
+                      </label>
+                      <label className="space-y-1">
+                        <span>{isAr ? 'الثانوي' : 'Secondary'}</span>
+                        <input type="color" value={activeBooklet.config.secondaryColor} onChange={(e) => updateConfig({ secondaryColor: e.target.value })} className="w-full h-8 rounded cursor-pointer" />
+                      </label>
+                      <label className="space-y-1">
+                        <span>{isAr ? 'المميّز' : 'Accent'}</span>
+                        <input type="color" value={activeBooklet.config.accentColor} onChange={(e) => updateConfig({ accentColor: e.target.value })} className="w-full h-8 rounded cursor-pointer" />
+                      </label>
+                    </div>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'خط المذكرة' : 'Typography'}</span>
+                      <select
+                        value={activeBooklet.config.fontFamily}
+                        onChange={(e) => updateConfig({ fontFamily: e.target.value as BookletDesignConfig['fontFamily'] })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      >
+                        {BOOKLET_FONT_OPTIONS.map((f) => (
+                          <option key={f.id} value={f.id}>{isAr ? f.labelAr : f.labelEn}</option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span>{isAr ? 'حجم الخط (pt)' : 'Font (pt)'}</span>
+                        <input type="number" min={8.5} max={15} step={0.5} value={activeBooklet.config.fontSizePt} onChange={(e) => updateConfig({ fontSizePt: Number(e.target.value) || 11 })} className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
+                      </label>
+                      <label className="space-y-1">
+                        <span>{isAr ? 'أعمدة الشرح' : 'Columns'}</span>
+                        <select value={activeBooklet.config.contentColumns} onChange={(e) => updateConfig({ contentColumns: Number(e.target.value) as 1 | 2 })} className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                          <option value={1}>{isAr ? 'عمود واحد' : '1 Column'}</option>
+                          <option value={2}>{isAr ? 'عمودان' : '2 Columns'}</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'إطار الصفحة (14 نمطاً)' : 'Page Frame (14)'}</span>
+                      <select value={activeBooklet.config.frameId} onChange={(e) => updateConfig({ frameId: e.target.value as BookletDesignConfig['frameId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                        {BOOKLET_PAGE_FRAMES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'تصميم صناديق الشرح (12 نمطاً)' : 'Explanation Boxes (12)'}</span>
+                      <select value={activeBooklet.config.boxStyleId} onChange={(e) => updateConfig({ boxStyleId: e.target.value as BookletDesignConfig['boxStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                        {BOOKLET_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'تصميم مربعات الأسئلة (8 أنماط)' : 'Question Boxes (8)'}</span>
+                      <select value={activeBooklet.config.questionBoxStyleId} onChange={(e) => updateConfig({ questionBoxStyleId: e.target.value as BookletDesignConfig['questionBoxStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                        {BOOKLET_QUESTION_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'شكل الترويسة والتذييل (10)' : 'Header/Footer (10)'}</span>
+                      <select value={activeBooklet.config.runningStyleId} onChange={(e) => updateConfig({ runningStyleId: e.target.value as BookletDesignConfig['runningStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                        {BOOKLET_RUNNING_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'تصميم الفهرس التلقائي (10)' : 'Table of Contents (10)'}</span>
+                      <select value={activeBooklet.config.tocStyleId} onChange={(e) => updateConfig({ tocStyleId: e.target.value as BookletDesignConfig['tocStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                        {BOOKLET_TOC_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'فاصل الوحدات والفصول (8)' : 'Chapter Divider (8)'}</span>
+                      <select value={activeBooklet.config.dividerStyleId} onChange={(e) => updateConfig({ dividerStyleId: e.target.value as BookletDesignConfig['dividerStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                        {BOOKLET_DIVIDER_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">{isAr ? 'نوع التجليد وهامش السلك' : 'Binding & Gutter Margin'}</span>
+                      <select
+                        value={activeBooklet.config.bindingMode}
+                        onChange={(e) => {
+                          const opt = BOOKLET_BINDING_OPTIONS.find((o) => o.id === e.target.value)!;
+                          updateConfig({ bindingMode: opt.id, gutterExtraMm: opt.gutterMm, alternatingMargins: opt.alternating });
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      >
+                        {BOOKLET_BINDING_OPTIONS.map((o) => <option key={o.id} value={o.id}>{isAr ? o.labelAr : o.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span>{isAr ? 'تنسيق الرقم' : 'Page Label'}</span>
+                        <select value={activeBooklet.config.pageNumberFormat} onChange={(e) => updateConfig({ pageNumberFormat: e.target.value as BookletDesignConfig['pageNumberFormat'] })} className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                          <option value="of_total">{isAr ? 'صفحة 1 من 10' : 'Page 1 of 10'}</option>
+                          <option value="dash">— 1 —</option>
+                          <option value="parens">(1)</option>
+                          <option value="plain">1</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span>{isAr ? 'الأرقام' : 'Numerals'}</span>
+                        <select value={activeBooklet.config.numeralMode} onChange={(e) => updateConfig({ numeralMode: e.target.value as BookletDesignConfig['numeralMode'] })} className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                          <option value="arabic_indic">٠١٢٣٤٥٦٧٨٩</option>
+                          <option value="western">0123456789</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: COVER & METADATA */}
+            {sidebarTab === 'cover' && (
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-2">
+                  <input ref={coverUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'cover')} />
+                  <input ref={logoUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'logo')} />
+                  <button type="button" onClick={() => coverUploadRef.current?.click()} className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'رفع صورة غلاف' : 'Upload Cover'}</span>
+                  </button>
+                  <button type="button" onClick={() => logoUploadRef.current?.click()} className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'رفع الشعار' : 'Upload Logo'}</span>
+                  </button>
+                </div>
+
+                {(
+                  [
+                    ['seriesLabel', isAr ? 'اسم السلسلة' : 'Series'],
+                    ['institutionName', isAr ? 'المؤسسة / المركز / المدرسة' : 'Institution'],
+                    ['title', isAr ? 'عنوان الغلاف الرئيسي' : 'Cover Title'],
+                    ['subtitle', isAr ? 'العنوان الفرعي' : 'Subtitle'],
+                    ['subjectLabel', isAr ? 'المادة' : 'Subject'],
+                    ['gradeLabel', isAr ? 'الصف / الفرقة' : 'Grade'],
+                    ['termLabel', isAr ? 'الفصل الدراسي' : 'Term'],
+                    ['authorName', isAr ? 'اسم المعلم / المؤلف' : 'Author'],
+                    ['contactLine', isAr ? 'بيانات التواصل / الهاتف' : 'Contact Line'],
+                    ['editionLabel', isAr ? 'رقم الطبعة' : 'Edition'],
+                    ['yearLabel', isAr ? 'العام الدراسي' : 'Year'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block space-y-1">
+                    <span className="font-semibold text-slate-600 dark:text-slate-400">{label}</span>
+                    <input
+                      type="text"
+                      value={String(activeBooklet.config.cover[key] || '')}
+                      onChange={(e) =>
+                        updateConfig({ cover: { ...activeBooklet.config.cover, [key]: e.target.value } })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </label>
+                ))}
+
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  {(
+                    [
+                      ['showCover', isAr ? 'إظهار الغلاف الأمامي' : 'Show Front Cover'],
+                      ['showToc', isAr ? 'توليد فهرس محتويات تلقائي' : 'Auto Table of Contents'],
+                      ['showAnswerAppendix', isAr ? 'إرفاق ملحق الإجابات النموذجية' : 'Include Answer Appendix'],
+                      ['showRunningHeader', isAr ? 'إظهار الترويسة المتكررة' : 'Running Header'],
+                      ['showPageNumbers', isAr ? 'ترقيم الصفحات تلقائياً' : 'Auto Page Numbers'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(activeBooklet.config[key])}
+                        onChange={(e) => updateConfig({ [key]: e.target.checked })}
+                        className="w-4 h-4 accent-blue-700"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(activeBooklet.config.cover.showBackCover)}
+                      onChange={(e) => updateConfig({ cover: { ...activeBooklet.config.cover, showBackCover: e.target.checked } })}
+                      className="w-4 h-4 accent-blue-700"
+                    />
+                    <span>{isAr ? 'إظهار الغلاف الخلفي ببيانات التحقق' : 'Show Back Cover with QR'}</span>
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: ANTI-PIRACY PROTECTION & EXPORT LOG */}
+            {sidebarTab === 'protection' && (
+              <div className="space-y-3.5 text-xs">
+                <div className="p-3 rounded-lg border border-blue-200 dark:border-blue-900/70 bg-blue-50/50 dark:bg-blue-950/30 space-y-1">
+                  <div className="font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'بصمة التحقق الرقمي' : 'Verification Fingerprint'}</span>
+                  </div>
+                  <div className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                    {activeBooklet.config.protection.serialCode} · {verHash}
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 cursor-pointer font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={activeBooklet.config.protection.watermarkEnabled}
+                    onChange={(e) =>
+                      updateConfig({ protection: { ...activeBooklet.config.protection, watermarkEnabled: e.target.checked } })
+                    }
+                    className="w-4 h-4 accent-blue-700"
+                  />
+                  <span>{isAr ? 'تفعيل العلامة المائية لمنع التسريب والتصوير' : 'Enable Anti-Piracy Watermark'}</span>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>{isAr ? 'نص العلامة المائية' : 'Watermark Text'}</span>
+                  <input
+                    type="text"
+                    value={activeBooklet.config.protection.watermarkText}
+                    onChange={(e) =>
+                      updateConfig({ protection: { ...activeBooklet.config.protection, watermarkText: e.target.value } })
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  />
+                </label>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span>{isAr ? 'نمط التوزيع' : 'Pattern'}</span>
+                    <select
+                      value={activeBooklet.config.protection.watermarkStyle}
+                      onChange={(e) =>
+                        updateConfig({
+                          protection: {
+                            ...activeBooklet.config.protection,
+                            watermarkStyle: e.target.value as BookletDesignConfig['protection']['watermarkStyle'],
+                          },
+                        })
+                      }
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    >
+                      <option value="diagonal">{isAr ? 'مائل وسط الصفحة' : 'Diagonal Center'}</option>
+                      <option value="tiled">{isAr ? 'متكرر على كامل الورقة' : 'Tiled Full Page'}</option>
+                      <option value="footer_stamp">{isAr ? 'ختم التذييل فقط' : 'Footer Stamp'}</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span>{isAr ? `الشفافية ${Math.round(activeBooklet.config.protection.watermarkOpacity * 100)}%` : `Opacity ${Math.round(activeBooklet.config.protection.watermarkOpacity * 100)}%`}</span>
+                    <input
+                      type="range"
+                      min={0.04}
+                      max={0.28}
+                      step={0.02}
+                      value={activeBooklet.config.protection.watermarkOpacity}
+                      onChange={(e) =>
+                        updateConfig({
+                          protection: { ...activeBooklet.config.protection, watermarkOpacity: Number(e.target.value) },
+                        })
+                      }
+                      className="w-full accent-blue-700"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex items-center gap-2 cursor-pointer font-semibold pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={activeBooklet.config.protection.batchStampEnabled}
+                    onChange={(e) =>
+                      updateConfig({ protection: { ...activeBooklet.config.protection, batchStampEnabled: e.target.checked } })
+                    }
+                    className="w-4 h-4 accent-blue-700"
+                  />
+                  <span>{isAr ? 'ختم نسخة باسم طالب / مركز محدد' : 'Stamp Version for Specific Student/Center'}</span>
+                </label>
+                {activeBooklet.config.protection.batchStampEnabled && (
+                  <input
+                    type="text"
+                    value={activeBooklet.config.protection.batchRecipientLabel || ''}
+                    onChange={(e) =>
+                      updateConfig({ protection: { ...activeBooklet.config.protection, batchRecipientLabel: e.target.value } })
+                    }
+                    placeholder={isAr ? 'مثال: نسخة الطالب أحمد محمد — 010xxxxxxxx' : 'e.g., Licensed to John Doe'}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  />
+                )}
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={activeBooklet.config.protection.qrVerificationEnabled}
+                    onChange={(e) =>
+                      updateConfig({ protection: { ...activeBooklet.config.protection, qrVerificationEnabled: e.target.checked } })
+                    }
+                    className="w-4 h-4 accent-blue-700"
+                  />
+                  <span>{isAr ? 'تضمين رمز QR وبصمة التحقق في التذييل والظهر' : 'Embed QR Verification Code'}</span>
+                </label>
+
+                <label className="block space-y-1">
+                  <span>{isAr ? 'حقوق الملكية أسفل كل صفحة' : 'Copyright Footer'}</span>
+                  <input
+                    type="text"
+                    value={activeBooklet.config.protection.copyrightFooter}
+                    onChange={(e) =>
+                      updateConfig({ protection: { ...activeBooklet.config.protection, copyrightFooter: e.target.value } })
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateConfig({
+                      protection: { ...activeBooklet.config.protection, serialCode: generateBookletSerial() },
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{isAr ? 'توليد رقم تسلسلي وبصمة جديدة' : 'Regenerate Serial & Hash'}</span>
+                </button>
+
+                {exportLogs.length > 0 && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <div className="font-bold">{isAr ? 'سجل النسخ المصدّرة' : 'Export History'}</div>
+                    {exportLogs.slice(0, 6).map((log) => (
+                      <div key={log.id} className="p-2 rounded border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between">
+                        <span className="font-mono">{log.verificationHash} · {log.fileType.toUpperCase()}</span>
+                        <span className="text-slate-500 tabular-nums">{log.pageCount} {isAr ? 'ص' : 'pg'}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Zone 2: Live Paginated Multi-Format Preview Stage */}
+        <div className="xl:col-span-8 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
+          <div className="px-4 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPreviewScope('full')}
+                className={`px-2.5 py-1 rounded-md font-bold ${previewScope === 'full' ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              >
+                {isAr ? `الكتاب الكامل (${paginatedFull.pages.length})` : `Full (${paginatedFull.pages.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewScope('chapter')}
+                className={`px-2.5 py-1 rounded-md font-bold ${previewScope === 'chapter' ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              >
+                {isAr ? 'الفصل الحالي (سريع)' : 'Current Chapter'}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 tabular-nums">
+              <button type="button" onClick={() => setPreviewZoom((z) => Math.max(0.32, Number((z - 0.06).toFixed(2))))} className="p-1 rounded border border-slate-200 dark:border-slate-700">
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <span className="font-mono font-bold w-11 text-center">{Math.round(previewZoom * 100)}%</span>
+              <button type="button" onClick={() => setPreviewZoom((z) => Math.min(1.05, Number((z + 0.06).toFixed(2))))} className="p-1 rounded border border-slate-200 dark:border-slate-700">
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="p-5 overflow-auto max-h-[76vh] flex justify-center">
+            <div
+              data-booklet-scale="true"
+              style={{
+                zoom: previewZoom,
+              }}
+            >
+              {previewScope === 'full' ? (
+                <BookletDocumentRenderer booklet={activeBooklet} pages={paginatedFull.pages} />
+              ) : (
+                <div className="space-y-6">
+                  {previewPages.map((pg) => (
+                    <BookletPageView key={pg.id} booklet={activeBooklet} page={pg} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Off-screen Full-Resolution Export Stage (guarantees full multi-page PDF export regardless of preview scope!) */}
+      <div
+        ref={fullExportRef}
+        aria-hidden="true"
+        className="fixed -left-[99999px] top-0 pointer-events-none"
+      >
+        {exportingPdf && (
+          <BookletDocumentRenderer booklet={activeBooklet} pages={paginatedFull.pages} />
+        )}
+      </div>
+
+      {/* Import Question from Exam Question Bank Modal */}
+      {bankPickerOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4" onClick={() => setBankPickerOpen(false)}>
+          <div className="w-full max-w-2xl max-h-[80vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-sm">{isAr ? 'استيراد سؤال من بنك الأسئلة' : 'Embed Question from Bank'}</h3>
+              <button type="button" onClick={() => setBankPickerOpen(false)} className="p-1"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800">
+              <input
+                type="text"
+                value={bankPickerSearch}
+                onChange={(e) => setBankPickerSearch(e.target.value)}
+                placeholder={isAr ? 'ابحث في نص السؤال أو المادة...' : 'Search question text or subject...'}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+              />
+            </div>
+            <div className="p-4 overflow-y-auto space-y-2 flex-1">
+              {filteredBankQs.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-8">{isAr ? 'لا توجد أسئلة مطابقة.' : 'No matching questions.'}</p>
+              ) : (
+                filteredBankQs.slice(0, 40).map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => insertQuestionFromBank(q)}
+                    className="w-full text-start p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-600 space-y-1"
+                  >
+                    <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                      {q.stemHtml.replace(/<[^>]+>/g, ' ')}
+                    </div>
+                    <div className="text-xs text-slate-500 tabular-nums">
+                      {q.subject} · {q.marks} {isAr ? 'درجة' : 'pts'} · {q.type}
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Insert CAD Vector Diagram Modal */}
+      {diagramPickerOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4" onClick={() => setDiagramPickerOpen(false)}>
+          <div className="w-full max-w-2xl max-h-[80vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-sm">{isAr ? 'إدراج مخطط علمي CAD من مكتباتك' : 'Insert CAD Diagram'}</h3>
+              <button type="button" onClick={() => setDiagramPickerOpen(false)} className="p-1"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex gap-2 text-xs font-bold">
+              {(['geometry', 'physics', 'chemistry', 'algebra'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setDiagramKind(k)}
+                  className={`px-3 py-1.5 rounded-lg ${diagramKind === k ? 'bg-blue-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}
+                >
+                  {k === 'geometry' ? (isAr ? 'هندسة' : 'Geometry') : k === 'physics' ? (isAr ? 'فيزياء' : 'Physics') : k === 'chemistry' ? (isAr ? 'كيمياء' : 'Chemistry') : (isAr ? 'جبر' : 'Algebra')}
+                </button>
+              ))}
+            </div>
+            <div className="p-4 overflow-y-auto space-y-2 flex-1">
+              {(() => {
+                const list =
+                  diagramKind === 'geometry' ? geoBank : diagramKind === 'physics' ? phyBank : diagramKind === 'chemistry' ? chemBank : algBank;
+                if (list.length === 0) {
+                  return (
+                    <p className="text-xs text-slate-500 text-center py-8">
+                      {isAr ? 'لا توجد أشكال محفوظة في هذه المكتبة بعد — احفظ أي شكل من مختبر الرسم ليظهر هنا فوراً.' : 'No saved diagrams in this library yet.'}
+                    </p>
+                  );
+                }
+                return list.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => insertDiagramFromLibrary(diagramKind, item.title, item.id, item.scene)}
+                    className="w-full text-start p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-600 flex items-center justify-between"
+                  >
+                    <span className="text-xs font-bold">{item.title}</span>
+                    <Download className="w-4 h-4 text-blue-600" />
+                  </button>
+                ));
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

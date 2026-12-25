@@ -1468,6 +1468,7 @@ export interface TeacherPreferences {
     physics_circuits?: PhysicsLibrarySettings;
     chemistry_organic?: ChemistryLibrarySettings;
     algebra_studio?: AlgebraLibrarySettings;
+    booklets_studio?: import('./booklet').BookletLibrarySettings;
   };
   isSandbox?: boolean;
   sandboxCreatedAt?: string;

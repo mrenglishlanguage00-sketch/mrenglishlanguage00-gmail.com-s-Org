@@ -229,6 +229,40 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
         'Conditional probability trees, shaded Venn set operations, and descriptive statistics solver',
       ],
     },
+    {
+      id: 'lib_booklets_studio',
+      slug: 'booklets_studio',
+      nameAr: 'مكتبة المذكرات والملازم والعروض الاحترافية',
+      nameEn: 'Booklets, Study Guides & Slides Studio',
+      taglineAr:
+        'منصة نشر تعليمي متكاملة لتصميم الملازم والمذكرات (من ١٠ إلى ١٠٠+ صفحة) والشرائح 16:9 وورق التوزيع وكتيبات المراجعة لجميع المواد واللغات والمراحل.',
+      taglineEn:
+        'Complete educational publishing engine for printable A4/A5/B5 booklets (10–100+ pages), 16:9 presentation slides, and 2-up/4-up handouts across every subject.',
+      usageGuideAr:
+        'مخصصة للمدرسين، أعضاء هيئة التدريس، مراكز التدريب، والتعليم الفني والمهني في جميع التخصصات واللغات. تتيح تصميم الملازم بـ ٦٤+ غلافاً احترافياً، ٣٦+ هوية تحريرية للمواد، ١٤ إطاراً للصفحات، ١٢ نمطاً لصناديق الشرح، فهرس تلقائي بأرقام الصفحات الفعلية، هامش تجليد متناوب، سحب الأسئلة من بنك الأسئلة، وحماية النسخ بعلامات مائية ورمز QR.',
+      usageGuideEn:
+        'Built for teachers, professors, vocational instructors, and language centers across every discipline. Includes 64+ custom covers, 36+ subject editorial themes, 14 page frames, 12 callout box skins, auto-paginated Table of Contents, alternating binding gutter margins, live Question Bank embedding, and QR/watermark copy protection.',
+      category: 'publishing',
+      targetAudienceAr: 'جميع المعلمين والدكاترة والتعليم الفني والمهني واللغات',
+      targetAudienceEn: 'All Educators, Professors, Vocational & Language Centers',
+      iconName: 'BookOpen',
+      isAvailable: true,
+      isFree: false,
+      priceMonthly: 14,
+      version: '1.0.0',
+      featuresAr: [
+        '+64 غلافاً احترافياً و36+ هوية كاملة لكل المواد واللغات والتعليم الأساسي والجامعي والمهني والفني مع إمكانية رفع غلاف خارجي',
+        '6 صيغ إخراج من نفس المحتوى: ملزمة A4 للطباعة، كتيب مراجعة A5، كتاب جامعي B5، عروض شرائح 16:9، وورق توزيع (2 أو 4 شرائح بالصفحة)',
+        '19 نوع بلوك تعليمي متطور (تعريف، قانون KaTeX، مثال محلول، تحذير، جدول مقارنة، مفردات لغات، كود وتجارب فنية، خريطة خطوات، أسئلة البنك، رسوم CAD)',
+        'فهرس تلقائي بأرقام الصفحات الفعلية + ترقيم متناوب + هامش تدبيس/سلك + حماية بالعلامة المائية المتغيرة ورمز QR + تصدير PDF وWord ونسخ احتياطي JSON',
+      ],
+      featuresEn: [
+        '64+ custom cover designs & 36+ subject themes for K–12, university, languages, STEM & vocational courses — plus custom cover upload',
+        '6 output formats from one source: A4 Booklet, A5 Pocket Review, B5 Textbook, 16:9 Slides, 2-up & 4-up Handouts',
+        '19 modular blocks: Definitions, KaTeX Laws, Worked Examples, Warnings, Comparison Tables, Language Vocab, Code/Technical Labs, Mind-Steps, Exam Bank Qs & CAD Diagrams',
+        'Auto-numbered Table of Contents, alternating binding gutter margins, dynamic QR & watermark piracy protection, PDF/DOCX export & JSON backup',
+      ],
+    },
   ];
 }
 

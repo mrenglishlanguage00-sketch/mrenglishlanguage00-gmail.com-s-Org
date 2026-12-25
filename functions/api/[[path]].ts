@@ -746,7 +746,7 @@ async function syncAndMergeAddonLibraries(
         ...seed,
         id: found.id || seed.id,
         isAvailable:
-          seed.slug === 'chemistry_organic' || seed.slug === 'algebra_studio'
+          seed.slug === 'chemistry_organic' || seed.slug === 'algebra_studio' || seed.slug === 'booklets_studio'
             ? true
             : found.isAvailable,
       };
@@ -2739,6 +2739,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         'physics_shapes',
         'chemistry_shapes',
         'algebra_shapes',
+        'booklets',
+        'booklet_exports',
         'graded_submissions',
         'purchases',
         'banned_devices',
@@ -2956,9 +2958,14 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
             ? 'chemistry_shapes'
             : slug === 'algebra_studio'
             ? 'algebra_shapes'
+            : slug === 'booklets_studio'
+            ? 'booklets'
             : null;
         if (shapeTable) {
           await supaRest(cfg.url, cfg.serviceKey, `${shapeTable}?teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+        }
+        if (slug === 'booklets_studio') {
+          await supaRest(cfg.url, cfg.serviceKey, `booklet_exports?teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
         }
       }
       const refreshed = await fetchFullUserContext(cfg.url, cfg.serviceKey, authUser.id);
@@ -3716,6 +3723,204 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         await supaRest(cfg.url, cfg.serviceKey, `${sc.table}?id=eq.${sid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
         return jsonResponse({ ok: true });
       }
+    }
+  }
+
+  // ==================== BOOKLETS & STUDY GUIDES STUDIO ====================
+  const mapBookletRow = (r: Record<string, unknown>) => ({
+    id: String(r.id || ''),
+    teacherId: String(r.teacher_id || ''),
+    title: String(r.title || ''),
+    subject: String(r.subject || ''),
+    category: String(r.category || 'math'),
+    stage: String(r.stage || 'secondary'),
+    gradeLevel: String(r.grade_level || ''),
+    language: r.language === 'en' ? 'en' : 'ar',
+    description: r.description ? String(r.description) : undefined,
+    pageCountEstimate: Number(r.page_count_estimate) || 1,
+    config: r.config && typeof r.config === 'object' ? r.config : {},
+    chapters: Array.isArray(r.chapters) ? r.chapters : [],
+    createdAt: String(r.created_at || new Date().toISOString()),
+    updatedAt: String(r.updated_at || new Date().toISOString()),
+  });
+
+  const mapBookletExportRow = (r: Record<string, unknown>) => ({
+    id: String(r.id || ''),
+    bookletId: String(r.booklet_id || ''),
+    teacherId: String(r.teacher_id || ''),
+    format: String(r.format || 'a4_portrait'),
+    fileType: r.file_type === 'docx' || r.file_type === 'json' ? r.file_type : 'pdf',
+    pageCount: Number(r.page_count) || 1,
+    recipientStamp: r.recipient_stamp ? String(r.recipient_stamp) : undefined,
+    verificationHash: String(r.verification_hash || ''),
+    createdAt: String(r.created_at || new Date().toISOString()),
+  });
+
+  if (path === '/api/booklets' && method === 'GET') {
+    const res = await supaRest<Array<Record<string, unknown>>>(
+      cfg.url,
+      cfg.serviceKey,
+      `booklets?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=updated_at.desc`
+    );
+    return jsonResponse({ booklets: Array.isArray(res.data) ? res.data.map(mapBookletRow) : [] });
+  }
+
+  if (path === '/api/booklets' && method === 'POST') {
+    const installed = Array.isArray(teacher?.installed_libraries) ? teacher!.installed_libraries : [];
+    if (!installed.includes('booklets_studio')) {
+      return jsonResponse({ error: 'يرجى تثبيت مكتبة المذكرات والملازم والعروض أولاً من متجر الإضافات.' }, 403);
+    }
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const title = cleanText(body.title, 220);
+    if (!title) return jsonResponse({ error: 'عنوان المذكرة مطلوب.' }, 400);
+    const now = new Date().toISOString();
+    const id = `bk_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const insertRow = {
+      id,
+      teacher_id: authUser.id,
+      title,
+      subject: cleanText(body.subject, 120) || 'مادة عامة',
+      category: cleanText(body.category, 40) || 'math',
+      stage: cleanText(body.stage, 40) || 'secondary',
+      grade_level: cleanText(body.gradeLevel, 120),
+      language: body.language === 'en' ? 'en' : 'ar',
+      description: body.description ? cleanText(body.description, 600) : null,
+      page_count_estimate: Math.max(1, Math.min(500, Math.round(Number(body.pageCountEstimate) || 1))),
+      config: body.config && typeof body.config === 'object' ? body.config : {},
+      chapters: Array.isArray(body.chapters) ? body.chapters.slice(0, 60) : [],
+      created_at: now,
+      updated_at: now,
+    };
+    const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'booklets', {
+      method: 'POST',
+      body: JSON.stringify(insertRow),
+    });
+    return jsonResponse(
+      { booklet: Array.isArray(created.data) && created.data[0] ? mapBookletRow(created.data[0]) : null },
+      created.ok ? 201 : created.status
+    );
+  }
+
+  const bookletDupMatch = path.match(/^\/api\/booklets\/([a-zA-Z0-9_-]+)\/duplicate$/);
+  if (bookletDupMatch && method === 'POST') {
+    const installed = Array.isArray(teacher?.installed_libraries) ? teacher!.installed_libraries : [];
+    if (!installed.includes('booklets_studio')) {
+      return jsonResponse({ error: 'يرجى تثبيت مكتبة المذكرات والملازم والعروض أولاً.' }, 403);
+    }
+    const srcRes = await supaRest<Array<Record<string, unknown>>>(
+      cfg.url,
+      cfg.serviceKey,
+      `booklets?id=eq.${encodeURIComponent(bookletDupMatch[1])}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&limit=1`
+    );
+    const src = Array.isArray(srcRes.data) ? srcRes.data[0] : null;
+    if (!src) return jsonResponse({ error: 'المذكرة غير موجودة.' }, 404);
+    const now = new Date().toISOString();
+    const copyId = `bk_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'booklets', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...src,
+        id: copyId,
+        teacher_id: authUser.id,
+        title: `${String(src.title || '')} (نسخة)`.slice(0, 220),
+        created_at: now,
+        updated_at: now,
+      }),
+    });
+    return jsonResponse(
+      { booklet: Array.isArray(created.data) && created.data[0] ? mapBookletRow(created.data[0]) : null },
+      created.ok ? 201 : created.status
+    );
+  }
+
+  const bookletExportsMatch = path.match(/^\/api\/booklets\/([a-zA-Z0-9_-]+)\/exports$/);
+  if (bookletExportsMatch) {
+    const bid = bookletExportsMatch[1];
+    if (method === 'GET') {
+      const res = await supaRest<Array<Record<string, unknown>>>(
+        cfg.url,
+        cfg.serviceKey,
+        `booklet_exports?booklet_id=eq.${encodeURIComponent(bid)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&order=created_at.desc&limit=60`
+      );
+      return jsonResponse({ exports: Array.isArray(res.data) ? res.data.map(mapBookletExportRow) : [] });
+    }
+    if (method === 'POST') {
+      const ownRes = await supaRest<Array<Record<string, unknown>>>(
+        cfg.url,
+        cfg.serviceKey,
+        `booklets?id=eq.${encodeURIComponent(bid)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id&limit=1`
+      );
+      if (!Array.isArray(ownRes.data) || !ownRes.data[0]) {
+        return jsonResponse({ error: 'المذكرة غير موجودة.' }, 404);
+      }
+      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const fileType = body.fileType === 'docx' || body.fileType === 'json' ? body.fileType : 'pdf';
+      const id = `bkx_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+      const created = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'booklet_exports', {
+        method: 'POST',
+        body: JSON.stringify({
+          id,
+          booklet_id: bid,
+          teacher_id: authUser.id,
+          format: cleanText(body.format, 40) || 'a4_portrait',
+          file_type: fileType,
+          page_count: Math.max(1, Math.min(500, Math.round(Number(body.pageCount) || 1))),
+          recipient_stamp: body.recipientStamp ? cleanText(body.recipientStamp, 160) : null,
+          verification_hash: cleanText(body.verificationHash, 60) || `ES-${id.slice(-8).toUpperCase()}`,
+          created_at: new Date().toISOString(),
+        }),
+      });
+      return jsonResponse(
+        { exportRecord: Array.isArray(created.data) && created.data[0] ? mapBookletExportRow(created.data[0]) : null },
+        created.ok ? 201 : created.status
+      );
+    }
+  }
+
+  const bookletMatch = path.match(/^\/api\/booklets\/([a-zA-Z0-9_-]+)$/);
+  if (bookletMatch) {
+    const bid = encodeURIComponent(bookletMatch[1]);
+    if (method === 'GET') {
+      const res = await supaRest<Array<Record<string, unknown>>>(
+        cfg.url,
+        cfg.serviceKey,
+        `booklets?id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=*&limit=1`
+      );
+      if (!Array.isArray(res.data) || !res.data[0]) return jsonResponse({ error: 'المذكرة غير موجودة.' }, 404);
+      return jsonResponse({ booklet: mapBookletRow(res.data[0]) });
+    }
+    if (method === 'PUT') {
+      const installed = Array.isArray(teacher?.installed_libraries) ? teacher!.installed_libraries : [];
+      if (!installed.includes('booklets_studio')) {
+        return jsonResponse({ error: 'يرجى تثبيت مكتبة المذكرات والملازم والعروض أولاً.' }, 403);
+      }
+      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (body.title !== undefined) patch.title = cleanText(body.title, 220);
+      if (body.subject !== undefined) patch.subject = cleanText(body.subject, 120);
+      if (body.category !== undefined) patch.category = cleanText(body.category, 40);
+      if (body.stage !== undefined) patch.stage = cleanText(body.stage, 40);
+      if (body.gradeLevel !== undefined) patch.grade_level = cleanText(body.gradeLevel, 120);
+      if (body.language === 'ar' || body.language === 'en') patch.language = body.language;
+      if (body.description !== undefined) patch.description = cleanText(body.description, 600);
+      if (body.pageCountEstimate !== undefined) {
+        patch.page_count_estimate = Math.max(1, Math.min(500, Math.round(Number(body.pageCountEstimate) || 1)));
+      }
+      if (body.config && typeof body.config === 'object') patch.config = body.config;
+      if (Array.isArray(body.chapters)) patch.chapters = body.chapters.slice(0, 60);
+      const upd = await supaRest<Array<Record<string, unknown>>>(
+        cfg.url,
+        cfg.serviceKey,
+        `booklets?id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`,
+        { method: 'PATCH', body: JSON.stringify(patch) }
+      );
+      if (!Array.isArray(upd.data) || !upd.data[0]) return jsonResponse({ error: 'المذكرة غير موجودة.' }, 404);
+      return jsonResponse({ booklet: mapBookletRow(upd.data[0]) });
+    }
+    if (method === 'DELETE') {
+      await supaRest(cfg.url, cfg.serviceKey, `booklet_exports?booklet_id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+      await supaRest(cfg.url, cfg.serviceKey, `booklets?id=eq.${bid}&teacher_id=eq.${encodeURIComponent(authUser.id)}`, { method: 'DELETE' });
+      return jsonResponse({ ok: true });
     }
   }
 

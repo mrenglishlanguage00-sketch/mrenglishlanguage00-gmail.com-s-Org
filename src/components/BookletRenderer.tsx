@@ -1,0 +1,1575 @@
+import React, { useEffect, useRef, useState } from 'react';
+import katex from 'katex';
+import QRCode from 'qrcode';
+import {
+  computeBookletVerificationHash,
+  formatBookletNumber,
+  formatBookletPageLabel,
+  type BookletVirtualPage,
+} from '../lib/bookletEngine';
+import {
+  BOOKLET_BLOCK_META,
+  BOOKLET_COVER_TEMPLATES,
+  BOOKLET_FONT_OPTIONS,
+  BOOKLET_FORMAT_SPECS,
+} from '../lib/bookletPresets';
+import type {
+  BookletBlock,
+  BookletBoxStyleId,
+  BookletCoverPattern,
+  BookletCoverTemplate,
+  BookletDesignConfig,
+  BookletPageFrameId,
+  BookletRecord,
+} from '../types/booklet';
+import type { AlgebraScene, ChemistryScene, GeometryScene, PhysicsScene } from '../types/exam';
+import { AlgebraSvgRenderer } from './AlgebraSvgRenderer';
+import { ChemistrySvgRenderer } from './ChemistrySvgRenderer';
+import { GeometrySvgRenderer } from './GeometrySvgRenderer';
+import { PhysicsSvgRenderer } from './PhysicsSvgRenderer';
+import { SafeRichContent } from './SafeRichContent';
+
+function isSafeImgUrl(url?: string): boolean {
+  if (!url) return false;
+  const t = url.trim();
+  if (t.startsWith('/api/uploads/') || t.startsWith('/assets/')) return true;
+  if (/^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(t)) return true;
+  try {
+    return new URL(t).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function getFontCss(family: BookletDesignConfig['fontFamily']): string {
+  return BOOKLET_FONT_OPTIONS.find((f) => f.id === family)?.cssFamily || BOOKLET_FONT_OPTIONS[0].cssFamily;
+}
+
+function BookletKatex({ latex }: { latex: string }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    try {
+      katex.render(latex.slice(0, 1500), ref.current, {
+        displayMode: true,
+        throwOnError: false,
+        trust: false,
+        strict: false,
+      });
+    } catch {
+      ref.current.textContent = latex;
+    }
+  }, [latex]);
+  return <div ref={ref} dir="ltr" className="my-1.5 text-center overflow-x-auto" />;
+}
+
+function BookletQrBadge({ value, size = 56 }: { value: string; size?: number }) {
+  const [src, setSrc] = useState<string>('');
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(value, { width: size * 2, margin: 1, errorCorrectionLevel: 'M' })
+      .then((url) => {
+        if (active) setSrc(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [value, size]);
+
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt="Verification QR"
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      className="rounded border border-slate-200 bg-white p-0.5 shrink-0"
+    />
+  );
+}
+
+// ── Decorative SVG Cover Patterns (pure vector, ultra-crisp in 300 DPI PDF) ──
+function CoverVectorPattern({
+  pattern,
+  color,
+  opacity = 0.14,
+}: {
+  pattern: BookletCoverPattern;
+  color: string;
+  opacity?: number;
+}) {
+  const pid = `pat_${pattern}_${color.replace('#', '')}`;
+  return (
+    <svg
+      className="absolute inset-0 w-full h-full pointer-events-none"
+      viewBox="0 0 400 560"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        {pattern === 'dot_matrix' && (
+          <pattern id={pid} width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="4" cy="4" r="1.8" fill={color} fillOpacity={opacity * 1.4} />
+          </pattern>
+        )}
+        {pattern === 'diagonal_hatch' && (
+          <pattern id={pid} width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+            <line x1="0" y1="0" x2="0" y2="18" stroke={color} strokeWidth="1.2" strokeOpacity={opacity * 1.2} />
+          </pattern>
+        )}
+        {pattern === 'editorial_grid' && (
+          <pattern id={pid} width="32" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke={color} strokeWidth="0.7" strokeOpacity={opacity} />
+          </pattern>
+        )}
+        {pattern === 'molecular_hex' && (
+          <pattern id={pid} width="56" height="48" patternUnits="userSpaceOnUse">
+            <polygon
+              points="14,2 28,10 28,26 14,34 0,26 0,10"
+              fill="none"
+              stroke={color}
+              strokeWidth="1"
+              strokeOpacity={opacity * 1.2}
+            />
+            <polygon
+              points="42,26 56,34 56,50 42,58 28,50 28,34"
+              fill="none"
+              stroke={color}
+              strokeWidth="1"
+              strokeOpacity={opacity}
+            />
+          </pattern>
+        )}
+      </defs>
+
+      {(pattern === 'dot_matrix' || pattern === 'diagonal_hatch' || pattern === 'editorial_grid' || pattern === 'molecular_hex') && (
+        <rect width="400" height="560" fill={`url(#${pid})`} />
+      )}
+
+      {pattern === 'geometric_lines' && (
+        <g stroke={color} strokeOpacity={opacity * 1.2} fill="none" strokeWidth="1.2">
+          <line x1="0" y1="110" x2="400" y2="20" />
+          <line x1="0" y1="145" x2="400" y2="55" />
+          <line x1="0" y1="450" x2="400" y2="360" />
+          <polygon points="310,40 385,85 385,175 310,220 235,175 235,85" strokeOpacity={opacity} />
+          <polygon points="60,360 120,395 120,465 60,500 0,465 0,395" strokeOpacity={opacity * 0.9} />
+        </g>
+      )}
+
+      {pattern === 'radial_rings' && (
+        <g stroke={color} fill="none">
+          {[55, 100, 145, 195, 250].map((r) => (
+            <circle key={r} cx="200" cy="240" r={r} strokeWidth="1.1" strokeOpacity={opacity} />
+          ))}
+        </g>
+      )}
+
+      {pattern === 'circuit_grid' && (
+        <g stroke={color} fill="none" strokeOpacity={opacity * 1.3} strokeWidth="1.2">
+          <path d="M0 90 H90 L120 120 H220" />
+          <circle cx="220" cy="120" r="4" fill={color} fillOpacity={opacity * 1.5} />
+          <path d="M400 170 H300 L270 200 H190" />
+          <circle cx="190" cy="200" r="4" fill={color} fillOpacity={opacity * 1.5} />
+          <path d="M0 430 H120 L155 395 H280 L310 425 H400" />
+          <circle cx="155" cy="395" r="4" />
+          <rect x="30" y="30" width="44" height="44" strokeDasharray="4 4" />
+          <rect x="326" y="476" width="44" height="44" strokeDasharray="4 4" />
+        </g>
+      )}
+
+      {pattern === 'wave_contours' && (
+        <g stroke={color} fill="none" strokeOpacity={opacity * 1.3} strokeWidth="1.2">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <path
+              key={i}
+              d={`M-20 ${360 + i * 28} Q 100 ${320 + i * 22}, 200 ${365 + i * 25} T 420 ${350 + i * 26}`}
+            />
+          ))}
+        </g>
+      )}
+
+      {pattern === 'layered_waves' && (
+        <g fill={color}>
+          <path d="M0 420 Q120 380 240 430 T400 400 L400 560 L0 560 Z" fillOpacity={opacity * 0.75} />
+          <path d="M0 465 Q140 435 270 480 T400 455 L400 560 L0 560 Z" fillOpacity={opacity * 1.15} />
+        </g>
+      )}
+
+      {pattern === 'arch_islamic' && (
+        <g stroke={color} fill="none" strokeOpacity={opacity * 1.4} strokeWidth="1.4">
+          <path d="M60 510 L60 210 Q60 95 200 60 Q340 95 340 210 L340 510" />
+          <path d="M74 500 L74 218 Q74 115 200 80 Q326 115 326 218 L326 500" strokeOpacity={opacity * 0.9} />
+          <polygon points="200,32 214,46 200,60 186,46" fill={color} fillOpacity={opacity} />
+        </g>
+      )}
+
+      {pattern === 'corner_ornaments' && (
+        <g stroke={color} fill="none" strokeOpacity={opacity * 1.6} strokeWidth="1.6">
+          <path d="M26 68 V26 H68" />
+          <path d="M332 26 H374 V68" />
+          <path d="M26 492 V534 H68" />
+          <path d="M332 534 H374 V492" />
+          <rect x="20" y="20" width="12" height="12" transform="rotate(45 26 26)" fill={color} fillOpacity={opacity * 0.9} />
+          <rect x="368" y="528" width="12" height="12" transform="rotate(45 374 534)" fill={color} fillOpacity={opacity * 0.9} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+// ── Reusable Cover Visual (full page OR gallery thumbnail) ──
+export function BookletCoverVisual({
+  template,
+  cover,
+  primaryOverride,
+  accentOverride,
+  secondaryOverride,
+  fontFamily = 'ibm_plex',
+  dir = 'rtl',
+  thumbnail = false,
+  serialCode,
+}: {
+  template: BookletCoverTemplate;
+  cover: BookletDesignConfig['cover'];
+  primaryOverride?: string;
+  accentOverride?: string;
+  secondaryOverride?: string;
+  fontFamily?: BookletDesignConfig['fontFamily'];
+  dir?: 'rtl' | 'ltr';
+  thumbnail?: boolean;
+  serialCode?: string;
+}) {
+  const p = primaryOverride || template.primaryColor;
+  const s = secondaryOverride || template.secondaryColor;
+  const a = accentOverride || template.accentColor;
+  const isDark = Boolean(template.isDarkCover);
+  const bg = template.surfaceColor;
+  const fg = template.textColor;
+  const patColor = isDark ? a : p;
+
+  if (!thumbnail && isSafeImgUrl(cover.customCoverImageUrl)) {
+    return (
+      <div className="relative w-full h-full overflow-hidden bg-slate-900" dir={dir}>
+        <img
+          src={cover.customCoverImageUrl}
+          alt={cover.title}
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
+        <div className="relative z-10 h-full flex flex-col justify-between p-12 text-white">
+          <div className="flex items-center justify-between gap-4">
+            {cover.institutionName && <span className="text-sm font-bold tracking-wide">{cover.institutionName}</span>}
+            {isSafeImgUrl(cover.logoUrl) && (
+              <img src={cover.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-14 w-auto object-contain bg-white/95 rounded-lg p-1.5" />
+            )}
+          </div>
+          <div className="space-y-4">
+            {cover.seriesLabel && <div className="text-sm font-semibold text-amber-300">{cover.seriesLabel}</div>}
+            <h1 className="text-4xl font-extrabold leading-tight">{cover.title}</h1>
+            {cover.subtitle && <p className="text-base text-slate-200 leading-relaxed max-w-xl">{cover.subtitle}</p>}
+            <div className="pt-4 border-t border-white/25 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span className="font-bold">{cover.authorName || ''}</span>
+              <span className="text-slate-200">{[cover.subjectLabel, cover.gradeLabel, cover.yearLabel].filter(Boolean).join(' · ')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      dir={dir}
+      className="relative w-full h-full overflow-hidden select-none flex flex-col justify-between"
+      style={{ backgroundColor: bg, color: fg, fontFamily: getFontCss(fontFamily) }}
+    >
+      <CoverVectorPattern pattern={template.pattern} color={patColor} opacity={isDark ? 0.22 : 0.14} />
+
+      {/* Layout Variations */}
+      {template.layout === 'split_vertical' && (
+        <div
+          className="absolute inset-y-0 start-0"
+          style={{ width: thumbnail ? '22%' : '18%', background: `linear-gradient(180deg, ${p}, ${s})` }}
+        >
+          <div
+            className="absolute inset-y-0 end-0"
+            style={{ width: thumbnail ? 3 : 6, backgroundColor: a }}
+          />
+        </div>
+      )}
+
+      {template.layout === 'top_banner' && (
+        <div
+          className="absolute inset-x-0 top-0"
+          style={{ height: thumbnail ? '30%' : '26%', background: `linear-gradient(135deg, ${p}, ${s})` }}
+        >
+          <div className="absolute inset-x-0 bottom-0" style={{ height: thumbnail ? 3 : 6, backgroundColor: a }} />
+        </div>
+      )}
+
+      {template.layout === 'bottom_editorial' && (
+        <div
+          className="absolute inset-x-0 bottom-0"
+          style={{ height: thumbnail ? '34%' : '30%', background: `linear-gradient(135deg, ${p}, ${s})` }}
+        >
+          <div className="absolute inset-x-0 top-0" style={{ height: thumbnail ? 3 : 6, backgroundColor: a }} />
+        </div>
+      )}
+
+      {template.layout === 'diagonal_slice' && (
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 560" preserveAspectRatio="none">
+          <polygon points="0,0 400,0 400,210 0,295" fill={p} />
+          <polygon points="0,295 400,210 400,224 0,309" fill={a} />
+          <polygon points="0,515 400,480 400,560 0,560" fill={s} />
+        </svg>
+      )}
+
+      {template.layout === 'centered_frame' && (
+        <div
+          className="absolute pointer-events-none"
+          style={{
+            inset: thumbnail ? 7 : 26,
+            border: `${thumbnail ? 1.5 : 3}px double ${isDark ? a : p}`,
+          }}
+        />
+      )}
+
+      {template.layout === 'minimal_border' && (
+        <div
+          className="absolute pointer-events-none"
+          style={{
+            inset: thumbnail ? 8 : 30,
+            border: `1px solid ${isDark ? a : p}`,
+            borderTopWidth: thumbnail ? 3 : 8,
+          }}
+        />
+      )}
+
+      {template.layout === 'badge_emblem' && (
+        <div
+          className="absolute inset-x-0 top-0"
+          style={{ height: thumbnail ? 6 : 16, backgroundColor: p }}
+        />
+      )}
+
+      {/* Content Zone */}
+      {thumbnail ? (
+        <div
+          className={`relative z-10 h-full flex flex-col justify-between p-2.5 ${
+            template.layout === 'split_vertical' ? 'ps-[28%]' : ''
+          }`}
+        >
+          <div
+            className="text-[7px] font-bold truncate"
+            style={{
+              color:
+                template.layout === 'top_banner' || template.layout === 'diagonal_slice' || isDark
+                  ? '#ffffff'
+                  : p,
+            }}
+          >
+            {cover.subjectLabel || template.nameAr}
+          </div>
+          <div className="space-y-1">
+            <div
+              className="h-1.5 w-3/4 rounded-full"
+              style={{
+                backgroundColor:
+                  template.layout === 'bottom_editorial' || isDark ? '#ffffff' : p,
+              }}
+            />
+            <div
+              className="h-1 w-1/2 rounded-full"
+              style={{ backgroundColor: a }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`relative z-10 h-full flex flex-col justify-between ${
+            template.layout === 'split_vertical'
+              ? 'ps-[24%] pe-12 py-12'
+              : template.layout === 'centered_frame' || template.layout === 'arch_classic'
+              ? 'p-16 text-center items-center'
+              : 'p-12'
+          }`}
+        >
+          {/* Top Header Zone */}
+          <div
+            className={`w-full flex items-start justify-between gap-4 ${
+              template.layout === 'centered_frame' || template.layout === 'arch_classic' ? 'flex-col items-center' : ''
+            }`}
+            style={{
+              color:
+                template.layout === 'top_banner' || template.layout === 'diagonal_slice' || isDark
+                  ? '#ffffff'
+                  : fg,
+            }}
+          >
+            <div className="space-y-1.5">
+              {cover.institutionName && (
+                <div className="text-sm font-bold tracking-wide opacity-95">{cover.institutionName}</div>
+              )}
+              {cover.seriesLabel && (
+                <div
+                  className="text-xs font-bold tracking-wide"
+                  style={{
+                    color:
+                      template.layout === 'top_banner' || template.layout === 'diagonal_slice' || isDark
+                        ? '#fde68a'
+                        : a,
+                  }}
+                >
+                  {cover.seriesLabel}
+                </div>
+              )}
+            </div>
+            {isSafeImgUrl(cover.logoUrl) && (
+              <img
+                src={cover.logoUrl}
+                alt="Logo"
+                referrerPolicy="no-referrer"
+                className="h-16 w-auto object-contain bg-white rounded-lg p-1.5 shadow-sm"
+              />
+            )}
+          </div>
+
+          {/* Main Title Hero Zone */}
+          <div
+            className={`space-y-5 my-auto py-8 max-w-2xl ${
+              template.layout === 'centered_frame' || template.layout === 'arch_classic' ? 'text-center mx-auto' : ''
+            }`}
+            style={{
+              color:
+                template.layout === 'diagonal_slice'
+                  ? '#ffffff'
+                  : isDark
+                  ? fg
+                  : template.layout === 'bottom_editorial'
+                  ? fg
+                  : fg,
+            }}
+          >
+            {template.layout === 'badge_emblem' && (
+              <div
+                className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-2xl font-extrabold shadow-md mb-4"
+                style={{ background: `linear-gradient(135deg, ${p}, ${s})`, borderBottom: `4px solid ${a}` }}
+              >
+                {(cover.subjectLabel || cover.title || 'E').slice(0, 2)}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold justify-inherit"
+              style={{
+                justifyContent:
+                  template.layout === 'centered_frame' || template.layout === 'arch_classic'
+                    ? 'center'
+                    : 'flex-start',
+                color:
+                  template.layout === 'diagonal_slice' || isDark
+                    ? a
+                    : p,
+              }}
+            >
+              <span>{cover.subjectLabel}</span>
+              {cover.gradeLabel && <span>· {cover.gradeLabel}</span>}
+              {cover.termLabel && <span>· {cover.termLabel}</span>}
+            </div>
+
+            <h1
+              className="font-extrabold leading-[1.22] text-balance"
+              style={{
+                fontSize: '2.65rem',
+                color: template.layout === 'diagonal_slice' ? '#ffffff' : isDark ? '#ffffff' : p,
+                textShadow: template.layout === 'diagonal_slice' ? '0 2px 12px rgba(0,0,0,0.22)' : 'none',
+              }}
+            >
+              {cover.title}
+            </h1>
+
+            <div
+              className="h-1.5 w-28 rounded-full"
+              style={{
+                backgroundColor: a,
+                marginInline: template.layout === 'centered_frame' || template.layout === 'arch_classic' ? 'auto' : undefined,
+              }}
+            />
+
+            {cover.subtitle && (
+              <p
+                className="text-base leading-relaxed"
+                style={{
+                  color:
+                    template.layout === 'diagonal_slice'
+                      ? '#e2e8f0'
+                      : isDark
+                      ? '#cbd5e1'
+                      : '#334155',
+                }}
+              >
+                {cover.subtitle}
+              </p>
+            )}
+          </div>
+
+          {/* Footer / Author Metadata Zone */}
+          <div
+            className={`w-full pt-5 border-t flex flex-wrap items-end justify-between gap-4 ${
+              template.layout === 'centered_frame' || template.layout === 'arch_classic' ? 'flex-col items-center text-center' : ''
+            }`}
+            style={{
+              borderColor:
+                template.layout === 'bottom_editorial' || isDark
+                  ? 'rgba(255,255,255,0.25)'
+                  : `${p}30`,
+              color:
+                template.layout === 'bottom_editorial' || template.layout === 'diagonal_slice' || isDark
+                  ? '#ffffff'
+                  : fg,
+            }}
+          >
+            <div className="space-y-1">
+              {cover.authorTitle && (
+                <div className="text-xs opacity-80">{cover.authorTitle}</div>
+              )}
+              {cover.authorName && (
+                <div className="text-lg font-extrabold">{cover.authorName}</div>
+              )}
+              {cover.contactLine && (
+                <div className="text-xs opacity-85" dir="ltr">
+                  {cover.contactLine}
+                </div>
+              )}
+            </div>
+            <div className="text-xs space-y-1 opacity-90 text-end">
+              {cover.editionLabel && <div className="font-bold">{cover.editionLabel}</div>}
+              <div className="font-mono tabular-nums">
+                {[cover.yearLabel, serialCode].filter(Boolean).join(' · ')}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── 14 Crisp Vector Page Frames ──
+function BookletFrameOverlay({
+  frameId,
+  primary,
+  accent,
+  marginMm,
+}: {
+  frameId: BookletPageFrameId;
+  primary: string;
+  accent: string;
+  marginMm: number;
+}) {
+  if (frameId === 'none') return null;
+  const insetPx = Math.max(12, Math.round(marginMm * 2.2) - 10);
+
+  if (frameId === 'thin_hairline') {
+    return (
+      <div
+        className="absolute pointer-events-none"
+        style={{ inset: insetPx, border: `1px solid ${primary}55` }}
+      />
+    );
+  }
+  if (frameId === 'classic_double') {
+    return (
+      <div
+        className="absolute pointer-events-none"
+        style={{ inset: insetPx, border: `3px double ${primary}` }}
+      />
+    );
+  }
+  if (frameId === 'academic_triple') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx - 3, border: `1.5px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 2, border: `1px solid ${accent}` }} />
+      </>
+    );
+  }
+  if (frameId === 'royal_ornate' || frameId === 'islamic_arch') {
+    return (
+      <>
+        <div
+          className="absolute pointer-events-none"
+          style={{
+            inset: insetPx,
+            border: `2px solid ${primary}`,
+            borderRadius: frameId === 'islamic_arch' ? '18px 18px 2px 2px' : 0,
+          }}
+        />
+        <div
+          className="absolute pointer-events-none"
+          style={{
+            inset: insetPx + 4,
+            border: `1px solid ${accent}`,
+            borderRadius: frameId === 'islamic_arch' ? '14px 14px 1px 1px' : 0,
+          }}
+        />
+        {['top-3 start-3', 'top-3 end-3', 'bottom-3 start-3', 'bottom-3 end-3'].map((pos) => (
+          <div
+            key={pos}
+            className={`absolute ${pos} w-2.5 h-2.5 rotate-45 pointer-events-none`}
+            style={{ backgroundColor: accent }}
+          />
+        ))}
+      </>
+    );
+  }
+  if (frameId === 'modern_corners' || frameId === 'technical_grid') {
+    const cornerStyle = (vert: 'top' | 'bottom', horiz: 'left' | 'right'): React.CSSProperties => ({
+      position: 'absolute',
+      [vert]: insetPx,
+      [horiz]: insetPx,
+      width: 24,
+      height: 24,
+      borderColor: frameId === 'technical_grid' ? accent : primary,
+      borderTopWidth: vert === 'top' ? 2.5 : 0,
+      borderBottomWidth: vert === 'bottom' ? 2.5 : 0,
+      borderLeftWidth: horiz === 'left' ? 2.5 : 0,
+      borderRightWidth: horiz === 'right' ? 2.5 : 0,
+      pointerEvents: 'none',
+    });
+    return (
+      <>
+        {frameId === 'technical_grid' && (
+          <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: `1px dashed ${primary}35` }} />
+        )}
+        <div style={cornerStyle('top', 'left')} />
+        <div style={cornerStyle('top', 'right')} />
+        <div style={cornerStyle('bottom', 'left')} />
+        <div style={cornerStyle('bottom', 'right')} />
+      </>
+    );
+  }
+  if (frameId === 'blueprint_ticks') {
+    return (
+      <div
+        className="absolute pointer-events-none"
+        style={{ inset: insetPx, border: `1.5px solid ${primary}85` }}
+      >
+        <div className="absolute -top-1.5 start-1/2 -translate-x-1/2 w-10 h-1" style={{ backgroundColor: accent }} />
+        <div className="absolute -bottom-1.5 start-1/2 -translate-x-1/2 w-10 h-1" style={{ backgroundColor: accent }} />
+      </div>
+    );
+  }
+  if (frameId === 'editorial_top_bottom') {
+    return (
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          inset: insetPx,
+          borderTop: `2.5px solid ${primary}`,
+          borderBottom: `1.5px solid ${accent}`,
+        }}
+      />
+    );
+  }
+  if (frameId === 'side_spine_bar') {
+    return (
+      <div
+        className="absolute inset-y-0 start-0 w-2 pointer-events-none"
+        style={{ background: `linear-gradient(180deg, ${primary}, ${accent})` }}
+      />
+    );
+  }
+  if (frameId === 'dotted_frame') {
+    return (
+      <div
+        className="absolute pointer-events-none rounded-lg"
+        style={{ inset: insetPx, border: `2px dashed ${accent}` }}
+      />
+    );
+  }
+  if (frameId === 'rounded_soft') {
+    return (
+      <div
+        className="absolute pointer-events-none rounded-2xl"
+        style={{ inset: insetPx, border: `2px solid ${primary}66` }}
+      />
+    );
+  }
+  // minimal_offset
+  return (
+    <>
+      <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1px solid ${primary}65` }} />
+      <div className="absolute pointer-events-none" style={{ inset: insetPx - 4, left: insetPx + 4, top: insetPx + 4, border: `1px solid ${accent}45` }} />
+    </>
+  );
+}
+
+// ── 12 Explanation & Callout Box Skins ──
+function getBoxSkinClasses(styleId: BookletBoxStyleId, primary: string, accent: string, tintBg: string): React.CSSProperties {
+  switch (styleId) {
+    case 'classic_double':
+      return { border: `3px double ${primary}`, backgroundColor: '#ffffff', borderRadius: 4 };
+    case 'modern_tinted':
+      return { border: `1px solid ${accent}33`, backgroundColor: tintBg, borderRadius: 10 };
+    case 'blueprint_grid':
+      return {
+        border: `1.5px solid ${primary}`,
+        backgroundColor: '#f8fafc',
+        backgroundImage: `linear-gradient(${primary}0d 1px, transparent 1px), linear-gradient(90deg, ${primary}0d 1px, transparent 1px)`,
+        backgroundSize: '14px 14px',
+        borderRadius: 6,
+      };
+    case 'bracket_frame':
+      return { borderTop: `2px solid ${primary}`, borderBottom: `2px solid ${primary}`, backgroundColor: '#ffffff', borderRadius: 0 };
+    case 'ribbon_header':
+      return { border: `1px solid ${primary}45`, backgroundColor: '#ffffff', borderRadius: 8, overflow: 'hidden' };
+    case 'floating_tab':
+      return { border: `1.5px solid ${accent}85`, backgroundColor: '#ffffff', borderRadius: 10 };
+    case 'minimal_underline':
+      return { borderBottom: `2px solid ${accent}`, backgroundColor: 'transparent', paddingInline: 4 };
+    case 'academic_rule':
+      return { borderTop: `2.5px solid ${primary}`, borderBottom: `1px solid ${primary}55`, backgroundColor: tintBg, borderRadius: 0 };
+    case 'shadow_paper':
+      return { border: `1px solid #e2e8f0`, backgroundColor: '#ffffff', borderRadius: 10, boxShadow: '0 4px 14px rgba(15,23,42,0.06)' };
+    case 'ornate_corner':
+      return { border: `1.5px solid ${primary}`, outline: `1px solid ${accent}88`, outlineOffset: 3, backgroundColor: '#fffdf9', borderRadius: 2 };
+    case 'solid_banner':
+      return { border: `1.5px solid ${primary}`, backgroundColor: '#ffffff', borderRadius: 8, overflow: 'hidden' };
+    default: // editorial_hairline
+      return { border: `1px solid ${primary}35`, backgroundColor: '#ffffff', borderRadius: 8 };
+  }
+}
+
+function renderDiagram(block: BookletBlock) {
+  const diag = block.diagram;
+  if (!diag?.scene) return null;
+  const pct = Math.max(30, Math.min(100, diag.scalePct || 75));
+  return (
+    <div className="my-2 flex justify-center">
+      <div style={{ width: `${pct}%` }} className="max-w-full border border-slate-200 rounded-lg bg-white p-2">
+        {diag.kind === 'geometry' && <GeometrySvgRenderer scene={diag.scene as GeometryScene} />}
+        {diag.kind === 'physics' && <PhysicsSvgRenderer scene={diag.scene as PhysicsScene} />}
+        {diag.kind === 'chemistry' && <ChemistrySvgRenderer scene={diag.scene as ChemistryScene} />}
+        {diag.kind === 'algebra' && <AlgebraSvgRenderer scene={diag.scene as AlgebraScene} />}
+      </div>
+    </div>
+  );
+}
+
+function renderWritingLines(count = 0, drawingBoxHeightMm = 0) {
+  return (
+    <>
+      {count > 0 && (
+        <div className="mt-2.5 space-y-4">
+          {Array.from({ length: Math.min(count, 20) }).map((_, idx) => (
+            <div key={idx} className="border-b border-dashed border-slate-300 h-2.5" />
+          ))}
+        </div>
+      )}
+      {drawingBoxHeightMm > 0 && (
+        <div
+          className="mt-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60"
+          style={{
+            height: `${Math.min(140, drawingBoxHeightMm)}mm`,
+            backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+            backgroundSize: '12px 12px',
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function BookletBlockView({
+  block,
+  config,
+  questionCounter,
+}: {
+  block: BookletBlock;
+  config: BookletDesignConfig;
+  questionCounter?: number;
+}) {
+  const isAr = config.language === 'ar';
+  const dir = isAr ? 'rtl' : 'ltr';
+  const meta = BOOKLET_BLOCK_META[block.type];
+  const color = block.accentColor || (block.type === 'warning' ? '#b91c1c' : block.type === 'tip_note' ? '#0f766e' : block.type === 'summary' ? '#b45309' : config.primaryColor);
+  const accent = block.accentColor || config.accentColor;
+  const skin = block.boxStyleOverride || config.boxStyleId;
+  const qSkin = block.questionBoxOverride || config.questionBoxStyleId;
+  const badge = block.badgeText || (isAr ? meta.defaultBadgeAr : meta.defaultBadgeEn);
+
+  if (block.type === 'page_break') return null;
+
+  if (block.type === 'heading') {
+    return (
+      <div className="pt-2 pb-1 mb-2 border-b-2" style={{ borderColor: accent }} dir={dir}>
+        <h3 className="font-extrabold leading-snug" style={{ color, fontSize: `${Math.round(config.fontSizePt * 1.25)}pt` }}>
+          {block.title}
+        </h3>
+      </div>
+    );
+  }
+
+  if (block.type === 'text') {
+    return (
+      <div className="mb-3" dir={dir} style={{ fontSize: `${config.fontSizePt}pt`, lineHeight: config.lineHeight }}>
+        {block.title && (
+          <div className="font-bold mb-1" style={{ color }}>
+            {block.title}
+          </div>
+        )}
+        <SafeRichContent html={block.bodyHtml} dir={dir} />
+      </div>
+    );
+  }
+
+  if (block.type === 'question_item') {
+    const qStyle: React.CSSProperties =
+      qSkin === 'q_minimal_clean'
+        ? { borderBottom: '1px solid #e2e8f0', paddingBottom: 10 }
+        : qSkin === 'q_dotted_worksheet'
+        ? { border: '1.5px dashed #94a3b8', borderRadius: 8, padding: 12, backgroundColor: '#ffffff' }
+        : qSkin === 'q_exam_badge'
+        ? { border: `1.5px solid ${config.primaryColor}`, borderRadius: 6, overflow: 'hidden', backgroundColor: '#ffffff' }
+        : qSkin === 'q_flash_drill'
+        ? { border: `1.5px solid ${accent}66`, borderRadius: 10, padding: 12, backgroundColor: config.tintBg }
+        : { border: `1px solid ${config.primaryColor}35`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' };
+
+    return (
+      <div className="mb-3.5" style={qStyle} dir={dir}>
+        <div
+          className={`flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-slate-200 ${
+            qSkin === 'q_exam_badge' ? 'px-3 py-1.5 text-white border-b-0 mb-0' : ''
+          }`}
+          style={qSkin === 'q_exam_badge' ? { backgroundColor: config.primaryColor } : undefined}
+        >
+          <div className="flex items-center gap-2 font-bold" style={{ fontSize: `${config.fontSizePt}pt`, color: qSkin === 'q_exam_badge' ? '#ffffff' : color }}>
+            <span>
+              {isAr ? 'س' : 'Q'}
+              {questionCounter ? formatBookletNumber(questionCounter, config.numeralMode) : ''}
+              {block.title ? ` · ${block.title}` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-semibold tabular-nums opacity-90">
+            {block.questionTypeLabel && <span>{block.questionTypeLabel}</span>}
+            {typeof block.questionMarks === 'number' && block.questionMarks > 0 && (
+              <span>
+                [{formatBookletNumber(block.questionMarks, config.numeralMode)} {isAr ? 'درجة' : 'pts'}]
+              </span>
+            )}
+          </div>
+        </div>
+        <div className={qSkin === 'q_exam_badge' ? 'p-3' : ''} style={{ fontSize: `${config.fontSizePt}pt`, lineHeight: config.lineHeight }}>
+          <SafeRichContent html={block.bodyHtml} dir={dir} />
+          {block.diagram && renderDiagram(block)}
+          {block.questionOptions && block.questionOptions.length > 0 && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
+              {block.questionOptions.map((opt, idx) => (
+                <div key={opt.id || idx} className="flex items-baseline gap-1.5">
+                  <span className="font-bold shrink-0" style={{ color }}>
+                    ({isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'][idx] || idx + 1 : ['A', 'B', 'C', 'D', 'E'][idx] || idx + 1})
+                  </span>
+                  <SafeRichContent html={opt.textHtml} dir={dir} />
+                </div>
+              ))}
+            </div>
+          )}
+          {renderWritingLines(
+            qSkin === 'q_dotted_worksheet' ? Math.max(3, block.writingLines || 3) : block.writingLines || 0,
+            block.drawingBoxHeightMm || 0
+          )}
+          {qSkin === 'q_split_answer' && !block.writingLines && (
+            <div className="mt-2 pt-2 border-t border-dashed border-slate-300 text-xs text-slate-400">
+              {isAr ? 'مساحة الحل والإجابة:' : 'Solution space:'}
+              {renderWritingLines(3, 0)}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Standard Study / Content / Media Boxes
+  const hasRibbon = skin === 'ribbon_header' || skin === 'solid_banner';
+  const boxStyle = getBoxSkinClasses(skin, color, accent, config.tintBg);
+
+  return (
+    <div
+      className="mb-3.5 relative break-inside-avoid"
+      dir={dir}
+      style={{
+        ...boxStyle,
+        padding: hasRibbon ? 0 : '10px 14px',
+        fontSize: `${config.fontSizePt}pt`,
+        lineHeight: config.lineHeight,
+      }}
+    >
+      {/* Box Header */}
+      {(badge || block.title) && (
+        <div
+          className={`flex items-center justify-between gap-2 ${
+            hasRibbon
+              ? 'px-3.5 py-1.5 font-bold text-white'
+              : skin === 'floating_tab'
+              ? 'mb-1.5 -mt-4 bg-white inline-flex px-2 font-bold'
+              : 'mb-1.5 pb-1 border-b border-slate-200/80 font-bold'
+          }`}
+          style={
+            skin === 'solid_banner'
+              ? { backgroundColor: color }
+              : skin === 'ribbon_header'
+              ? { backgroundColor: color }
+              : { color }
+          }
+        >
+          <span>
+            {badge && <span className={hasRibbon ? 'opacity-90' : ''}>{badge}</span>}
+            {badge && block.title && <span className="mx-1.5 opacity-60">·</span>}
+            {block.title && <span>{block.title}</span>}
+          </span>
+        </div>
+      )}
+
+      {/* Body Content */}
+      <div className={hasRibbon ? 'p-3' : ''}>
+        {block.formulaLatex && (
+          <div className="my-1.5 py-2 px-3 rounded-md bg-white/90 border border-slate-200">
+            <BookletKatex latex={block.formulaLatex} />
+          </div>
+        )}
+
+        {block.bodyHtml && <SafeRichContent html={block.bodyHtml} dir={dir} />}
+
+        {block.type === 'quote_verse' && block.attribution && (
+          <div className="mt-1.5 text-xs font-semibold opacity-75 text-end">— {block.attribution}</div>
+        )}
+
+        {block.type === 'worked_example' && block.solutionHtml && (
+          <div className="mt-2 pt-2 border-t border-dashed border-slate-300">
+            <SafeRichContent html={block.solutionHtml} dir={dir} />
+          </div>
+        )}
+
+        {block.type === 'comparison_table' && block.tableHeaders && block.tableRows && (
+          <table className="w-full border-collapse mt-1.5 text-xs">
+            <thead>
+              <tr style={{ backgroundColor: color, color: '#ffffff' }}>
+                {block.tableHeaders.map((h, i) => (
+                  <th key={i} className="border border-slate-300 px-2.5 py-1.5 text-start font-bold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.tableRows.map((row, ri) => (
+                <tr key={ri} className={ri % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
+                  {row.cells.map((cell, ci) => (
+                    <td key={ci} className="border border-slate-300 px-2.5 py-1.5">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {block.type === 'vocabulary_table' && block.vocabRows && (
+          <table className="w-full border-collapse mt-1.5 text-xs">
+            <thead>
+              <tr style={{ backgroundColor: color, color: '#ffffff' }}>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{isAr ? 'المصطلح' : 'Term'}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{isAr ? 'النطق' : 'IPA'}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{isAr ? 'المعنى' : 'Meaning'}</th>
+                <th className="border border-slate-300 px-2 py-1.5 text-start">{isAr ? 'مثال' : 'Example'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {block.vocabRows.map((v, i) => (
+                <tr key={i} className={i % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
+                  <td className="border border-slate-300 px-2 py-1.5 font-bold" dir="ltr">{v.term}</td>
+                  <td className="border border-slate-300 px-2 py-1.5 font-mono text-slate-500" dir="ltr">{v.pronunciation || '—'}</td>
+                  <td className="border border-slate-300 px-2 py-1.5">{v.meaning}</td>
+                  <td className="border border-slate-300 px-2 py-1.5 text-slate-600" dir="ltr">{v.example || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {block.type === 'mind_steps' && block.steps && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1.5">
+            {block.steps.map((st, idx) => (
+              <div key={idx} className="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div className="text-xs font-extrabold mb-0.5" style={{ color }}>
+                  {st.title}
+                </div>
+                <div className="text-xs text-slate-600">{st.detail}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {block.type === 'code_lab' && (
+          <div className="mt-1.5 space-y-2">
+            <pre
+              dir="ltr"
+              className="rounded-lg bg-slate-950 text-slate-100 p-3 text-xs font-mono leading-relaxed overflow-x-auto"
+            >
+              <code>{block.codeSnippet}</code>
+            </pre>
+            {block.codeOutput && (
+              <div dir="ltr" className="rounded-md bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs font-mono text-emerald-800">
+                Output: {block.codeOutput}
+              </div>
+            )}
+          </div>
+        )}
+
+        {block.type === 'diagram_scene' && renderDiagram(block)}
+
+        {block.type === 'image_figure' && isSafeImgUrl(block.imageUrl) && (
+          <figure className="my-1.5 flex flex-col items-center gap-1.5">
+            <img
+              src={block.imageUrl}
+              alt={block.imageCaption || block.title || 'Booklet figure'}
+              referrerPolicy="no-referrer"
+              style={{ width: `${Math.max(25, Math.min(100, block.imageScalePct || 80))}%` }}
+              className="rounded border border-slate-200 object-contain max-h-96"
+            />
+            {block.imageCaption && (
+              <figcaption className="text-xs text-slate-500 text-center">{block.imageCaption}</figcaption>
+            )}
+          </figure>
+        )}
+
+        {(block.type === 'quick_exercise' || block.type === 'student_notes') &&
+          renderWritingLines(block.writingLines || 0, block.drawingBoxHeightMm || 0)}
+      </div>
+    </div>
+  );
+}
+
+// ── Single Full-Resolution Booklet Page (A4 / B5 / A5 / 16:9 Slide) ──
+export function BookletPageView({
+  booklet,
+  page,
+  isDeckUnit = false,
+}: {
+  booklet: BookletRecord;
+  page: BookletVirtualPage;
+  isDeckUnit?: boolean;
+}) {
+  const { config } = booklet;
+  const isAr = config.language === 'ar';
+  const dir = isAr ? 'rtl' : 'ltr';
+  const spec = BOOKLET_FORMAT_SPECS[isDeckUnit ? 'slides_16_9' : config.format];
+  const coverTemplate =
+    BOOKLET_COVER_TEMPLATES.find((c) => c.id === config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0];
+  const verHash = computeBookletVerificationHash(booklet);
+  const qrPayload = `EXAMSTORE|BOOKLET|${config.protection.serialCode}|${verHash}|${config.protection.batchRecipientLabel || booklet.title}`;
+
+  // Alternating binding gutter margin (even/odd spread physics)
+  const gutterPx = config.alternatingMargins ? Math.round(config.gutterExtraMm * 3.1) : 0;
+  const basePadPx = Math.round(config.marginMm * 3.2);
+  const padLeft = page.isEvenSide ? basePadPx : basePadPx + (dir === 'ltr' ? gutterPx : 0);
+  const padRight = page.isEvenSide ? basePadPx : basePadPx + (dir === 'rtl' ? gutterPx : 0);
+
+  const pageShellStyle: React.CSSProperties = {
+    width: `${spec.previewW}px`,
+    height: `${spec.previewH}px`,
+    fontFamily: getFontCss(config.fontFamily),
+    backgroundColor: '#ffffff',
+    color: '#0f172a',
+  };
+
+  // Watermark Layer
+  const renderWatermark = () => {
+    if (!config.protection.watermarkEnabled || !config.protection.watermarkText) return null;
+    const text = config.protection.batchStampEnabled && config.protection.batchRecipientLabel
+      ? `${config.protection.watermarkText} · ${config.protection.batchRecipientLabel}`
+      : config.protection.watermarkText;
+    if (config.protection.watermarkStyle === 'footer_stamp') return null;
+
+    if (config.protection.watermarkStyle === 'tiled') {
+      return (
+        <div
+          className="absolute inset-0 pointer-events-none overflow-hidden flex flex-wrap items-center justify-around content-around gap-10 p-6"
+          style={{ opacity: config.protection.watermarkOpacity }}
+          aria-hidden="true"
+        >
+          {Array.from({ length: 12 }).map((_, i) => (
+            <span
+              key={i}
+              className="text-lg font-extrabold -rotate-24 whitespace-nowrap select-none"
+              style={{ color: config.primaryColor }}
+            >
+              {text}
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden"
+        aria-hidden="true"
+      >
+        <span
+          className="text-4xl font-extrabold -rotate-30 whitespace-nowrap select-none"
+          style={{ color: config.primaryColor, opacity: config.protection.watermarkOpacity }}
+        >
+          {text}
+        </span>
+      </div>
+    );
+  };
+
+  // Cover Page
+  if (page.kind === 'cover') {
+    return (
+      <div
+        data-booklet-page={!isDeckUnit ? 'true' : undefined}
+        className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0"
+        style={pageShellStyle}
+      >
+        <BookletCoverVisual
+          template={coverTemplate}
+          cover={config.cover}
+          primaryOverride={config.primaryColor}
+          accentOverride={config.accentColor}
+          secondaryOverride={config.secondaryColor}
+          fontFamily={config.fontFamily}
+          dir={dir}
+          serialCode={config.protection.serialCode}
+        />
+      </div>
+    );
+  }
+
+  // Back Cover Page
+  if (page.kind === 'back_cover') {
+    return (
+      <div
+        data-booklet-page={!isDeckUnit ? 'true' : undefined}
+        dir={dir}
+        className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0 flex flex-col justify-between p-12"
+        style={{
+          ...pageShellStyle,
+          backgroundColor: coverTemplate.isDarkCover ? coverTemplate.primaryColor : '#f8fafc',
+          color: coverTemplate.isDarkCover ? '#ffffff' : '#0f172a',
+        }}
+      >
+        <CoverVectorPattern pattern={coverTemplate.pattern} color={config.accentColor} opacity={0.12} />
+        <div className="relative z-10 text-center space-y-2 pt-8">
+          <div className="text-sm font-bold" style={{ color: config.accentColor }}>
+            {config.cover.seriesLabel}
+          </div>
+          <h2 className="text-2xl font-extrabold">{config.cover.title}</h2>
+        </div>
+
+        <div className="relative z-10 max-w-lg mx-auto text-center space-y-5">
+          {config.cover.backCoverNote && (
+            <p className="text-sm leading-relaxed opacity-85">{config.cover.backCoverNote}</p>
+          )}
+          <div className="text-sm font-bold">{config.cover.authorName}</div>
+          {config.cover.contactLine && (
+            <div className="text-xs opacity-80" dir="ltr">
+              {config.cover.contactLine}
+            </div>
+          )}
+        </div>
+
+        <div className="relative z-10 flex items-center justify-between gap-4 border-t border-slate-300/40 pt-5">
+          <div className="text-xs space-y-0.5 opacity-80">
+            <div>{config.protection.copyrightFooter}</div>
+            <div className="font-mono tabular-nums">
+              {config.protection.serialCode} · {verHash}
+            </div>
+          </div>
+          {config.cover.showBarcodeOrQrOnBack && config.protection.qrVerificationEnabled && (
+            <BookletQrBadge value={qrPayload} size={64} />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Running Header & Footer helper
+  const renderHeader = () => {
+    if (!config.showRunningHeader) return null;
+    const isTinted = config.runningStyleId === 'modern_bar';
+    const isCentered = config.runningStyleId === 'classic_centered';
+    const isOrnate = config.runningStyleId === 'ornate_divider';
+    return (
+      <div
+        className={`relative z-10 flex items-center ${isCentered ? 'justify-center gap-4' : 'justify-between'} pb-2 mb-3 text-xs border-b ${isTinted ? 'px-3 py-1.5 rounded-md border-b-0' : ''}`}
+        style={{
+          borderColor: config.runningStyleId === 'framed_pill_free' ? config.primaryColor : `${config.primaryColor}35`,
+          backgroundColor: isTinted ? config.tintBg : undefined,
+          color: config.primaryColor,
+        }}
+      >
+        <span className="font-bold truncate">{page.chapter?.title || config.headerTextRight || booklet.title}</span>
+        {isOrnate && <span style={{ color: config.accentColor }}>◆</span>}
+        <span className="truncate opacity-80">{config.headerTextLeft || booklet.subject}</span>
+      </div>
+    );
+  };
+
+  const renderFooter = () => {
+    if (!config.showRunningFooter && !config.showPageNumbers) return null;
+    const pageLabel = formatBookletPageLabel(
+      page.displayNumber,
+      page.totalContentPages,
+      config.pageNumberFormat,
+      config.numeralMode,
+      config.language
+    );
+    return (
+      <div
+        className="relative z-10 mt-auto pt-2 border-t flex items-center justify-between gap-3 text-xs"
+        style={{ borderColor: `${config.primaryColor}30`, color: '#475569' }}
+      >
+        <div className="flex items-center gap-2 min-w-0 truncate">
+          {config.protection.qrVerificationEnabled && (
+            <span className="font-mono tabular-nums text-slate-500">{verHash}</span>
+          )}
+          <span className="truncate">{config.footerTextCenter || config.protection.copyrightFooter}</span>
+        </div>
+        {config.protection.batchStampEnabled && config.protection.batchRecipientLabel && (
+          <span className="font-semibold text-slate-600 truncate max-w-[180px]">
+            {config.protection.batchRecipientLabel}
+          </span>
+        )}
+        {config.showPageNumbers && (
+          <span
+            className={`font-bold tabular-nums shrink-0 ${
+              config.runningStyleId === 'accent_block' ? 'px-2.5 py-0.5 rounded text-white' : ''
+            }`}
+            style={
+              config.runningStyleId === 'accent_block'
+                ? { backgroundColor: config.primaryColor }
+                : { color: config.primaryColor }
+            }
+          >
+            {pageLabel}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // Table of Contents Page
+  if (page.kind === 'toc') {
+    const entries = page.tocEntries || [];
+    const tocStyle = config.tocStyleId;
+    return (
+      <div
+        data-booklet-page={!isDeckUnit ? 'true' : undefined}
+        dir={dir}
+        className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0 flex flex-col"
+        style={{ ...pageShellStyle, paddingTop: basePadPx, paddingBottom: basePadPx - 8, paddingLeft: padLeft, paddingRight: padRight }}
+      >
+        <BookletFrameOverlay frameId={config.frameId} primary={config.primaryColor} accent={config.accentColor} marginMm={config.marginMm} />
+        {renderWatermark()}
+        {renderHeader()}
+
+        <div className="relative z-10 flex-1 space-y-6">
+          <div className="pb-3 border-b-2 flex items-end justify-between" style={{ borderColor: config.primaryColor }}>
+            <div>
+              <div className="text-xs font-bold mb-1" style={{ color: config.accentColor }}>
+                {booklet.subject} · {booklet.gradeLevel}
+              </div>
+              <h2 className="text-2xl font-extrabold" style={{ color: config.primaryColor }}>
+                {isAr ? 'فهرس المحتويات' : 'Table of Contents'}
+              </h2>
+            </div>
+            <div className="text-xs font-mono tabular-nums text-slate-500">
+              {entries.length} {isAr ? 'وحدات / فصول' : 'Chapters'}
+            </div>
+          </div>
+
+          <div
+            className={
+              tocStyle === 'two_column_clean' || tocStyle === 'chapter_cards'
+                ? 'grid grid-cols-2 gap-3.5'
+                : 'space-y-3'
+            }
+          >
+            {entries.map((entry, idx) => (
+              <div
+                key={entry.chapterId}
+                className={
+                  tocStyle === 'chapter_cards'
+                    ? 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2'
+                    : tocStyle === 'ruled_ledger'
+                    ? 'py-2.5 border-b border-slate-300 flex items-center justify-between gap-3'
+                    : 'flex items-baseline gap-2.5'
+                }
+              >
+                <div className="flex items-baseline gap-2.5 min-w-0">
+                  <span
+                    className="font-extrabold tabular-nums shrink-0"
+                    style={{
+                      color: entry.accentColor || config.accentColor,
+                      fontSize: tocStyle === 'editorial_numbered' || tocStyle === 'bold_magazine' ? '1.25rem' : '0.9rem',
+                    }}
+                  >
+                    {formatBookletNumber(idx + 1, config.numeralMode)}.
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold truncate" style={{ color: config.primaryColor }}>
+                      {entry.numberLabel ? `${entry.numberLabel}: ` : ''}
+                      {entry.title}
+                    </div>
+                    {entry.subtitle && <div className="text-xs text-slate-500 truncate">{entry.subtitle}</div>}
+                  </div>
+                </div>
+                {tocStyle === 'dotted_classic' && (
+                  <div className="flex-1 border-b border-dotted border-slate-400 mx-2 translate-y-[-3px]" />
+                )}
+                <span className="font-extrabold tabular-nums shrink-0" style={{ color: config.primaryColor }}>
+                  {formatBookletNumber(entry.pageNumber, config.numeralMode)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {renderFooter()}
+      </div>
+    );
+  }
+
+  // Chapter Divider Page
+  if (page.kind === 'chapter_divider' && page.chapter) {
+    const ch = page.chapter;
+    const cColor = ch.accentColor || config.primaryColor;
+    const divStyle = config.dividerStyleId;
+    const isHero = divStyle === 'full_accent_hero';
+    return (
+      <div
+        data-booklet-page={!isDeckUnit ? 'true' : undefined}
+        dir={dir}
+        className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0 flex flex-col justify-center"
+        style={{
+          ...pageShellStyle,
+          backgroundColor: isHero ? cColor : divStyle === 'clean_half_tint' ? config.tintBg : '#ffffff',
+          color: isHero ? '#ffffff' : '#0f172a',
+          padding: basePadPx + 14,
+        }}
+      >
+        {!isHero && (
+          <BookletFrameOverlay frameId={config.frameId} primary={cColor} accent={config.accentColor} marginMm={config.marginMm} />
+        )}
+        {divStyle === 'split_geometry' && (
+          <div className="absolute inset-y-0 start-0 w-1/3" style={{ backgroundColor: cColor }} />
+        )}
+        <div
+          className={`relative z-10 space-y-5 max-w-xl ${
+            divStyle === 'split_geometry' ? 'ms-[38%]' : 'mx-auto text-center'
+          }`}
+        >
+          {ch.numberLabel && (
+            <div
+              className="text-sm font-extrabold tracking-wide"
+              style={{ color: isHero ? '#fde68a' : config.accentColor }}
+            >
+              {ch.numberLabel}
+            </div>
+          )}
+          <h2 className="text-4xl font-extrabold leading-tight" style={{ color: isHero ? '#ffffff' : cColor }}>
+            {ch.title}
+          </h2>
+          {ch.subtitle && <p className={`text-base ${isHero ? 'text-white/85' : 'text-slate-600'}`}>{ch.subtitle}</p>}
+          {ch.objectivesHtml && (
+            <div
+              className={`mt-4 text-start p-4 rounded-xl border ${
+                isHero ? 'bg-white/10 border-white/25 text-white' : 'bg-white border-slate-200 text-slate-800'
+              }`}
+              style={{ fontSize: `${config.fontSizePt}pt` }}
+            >
+              <div className="font-bold text-xs mb-1.5" style={{ color: isHero ? '#fde68a' : cColor }}>
+                {isAr ? 'أهداف التعلم في هذه الوحدة:' : 'Learning Objectives:'}
+              </div>
+              <SafeRichContent html={ch.objectivesHtml} dir={dir} />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Answer Key Appendix Page
+  if (page.kind === 'answer_appendix') {
+    const entries = page.answerEntries || [];
+    return (
+      <div
+        data-booklet-page={!isDeckUnit ? 'true' : undefined}
+        dir={dir}
+        className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0 flex flex-col"
+        style={{ ...pageShellStyle, paddingTop: basePadPx, paddingBottom: basePadPx - 8, paddingLeft: padLeft, paddingRight: padRight }}
+      >
+        <BookletFrameOverlay frameId={config.frameId} primary={config.primaryColor} accent={config.accentColor} marginMm={config.marginMm} />
+        {renderWatermark()}
+        {renderHeader()}
+
+        <div className="relative z-10 flex-1 space-y-4">
+          <div className="pb-2 border-b-2" style={{ borderColor: config.accentColor }}>
+            <h2 className="text-xl font-extrabold" style={{ color: config.primaryColor }}>
+              {isAr ? 'ملحق الإجابات النموذجية' : 'Model Answer Appendix'}
+            </h2>
+          </div>
+          <div className="space-y-3">
+            {entries.map((e) => (
+              <div key={e.index} className="p-3 rounded-lg border border-slate-200 bg-slate-50/70" style={{ fontSize: `${config.fontSizePt}pt` }}>
+                <div className="flex items-center justify-between gap-2 font-bold mb-1" style={{ color: config.primaryColor }}>
+                  <span>
+                    {formatBookletNumber(e.index, config.numeralMode)}. {e.label}
+                  </span>
+                  <span className="text-xs text-slate-500">{e.chapterTitle}</span>
+                </div>
+                <SafeRichContent html={e.solutionHtml} dir={dir} />
+              </div>
+            ))}
+          </div>
+        </div>
+        {renderFooter()}
+      </div>
+    );
+  }
+
+  // Regular Content Page or Slide
+  let qCounter = 0;
+  return (
+    <div
+      data-booklet-page={!isDeckUnit ? 'true' : undefined}
+      dir={dir}
+      className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0 flex flex-col"
+      style={{
+        ...pageShellStyle,
+        paddingTop: basePadPx,
+        paddingBottom: basePadPx - 8,
+        paddingLeft: padLeft,
+        paddingRight: padRight,
+      }}
+    >
+      <BookletFrameOverlay frameId={config.frameId} primary={config.primaryColor} accent={config.accentColor} marginMm={config.marginMm} />
+      {renderWatermark()}
+      {renderHeader()}
+
+      <div
+        className={`relative z-10 flex-1 ${
+          !isDeckUnit && config.contentColumns === 2 ? 'columns-2 gap-5' : ''
+        }`}
+      >
+        {page.blocks.map((blk) => {
+          if (blk.type === 'question_item') qCounter += 1;
+          return (
+            <BookletBlockView
+              key={blk.id}
+              block={blk}
+              config={config}
+              questionCounter={blk.type === 'question_item' ? qCounter : undefined}
+            />
+          );
+        })}
+      </div>
+
+      {renderFooter()}
+    </div>
+  );
+}
+
+// ── Full Multi-Page / Multi-Format Renderer (supports 2-up & 4-up Handout Grouping!) ──
+export function BookletDocumentRenderer({
+  booklet,
+  pages,
+}: {
+  booklet: BookletRecord;
+  pages: BookletVirtualPage[];
+}) {
+  const { config } = booklet;
+  const isAr = config.language === 'ar';
+
+  if (config.format === 'handout_2up' || config.format === 'handout_4up') {
+    const perSheet = config.format === 'handout_2up' ? 2 : 4;
+    const sheets: BookletVirtualPage[][] = [];
+    for (let i = 0; i < pages.length; i += perSheet) {
+      sheets.push(pages.slice(i, i + perSheet));
+    }
+    return (
+      <div className="space-y-6">
+        {sheets.map((group, sIdx) => (
+          <div
+            key={`sheet_${sIdx}`}
+            data-booklet-page="true"
+            dir={isAr ? 'rtl' : 'ltr'}
+            className="relative bg-white text-slate-900 shadow-lg border border-slate-200 mx-auto p-7 flex flex-col gap-5 shrink-0"
+            style={{ width: '794px', height: '1123px', fontFamily: getFontCss(config.fontFamily) }}
+          >
+            <div className="flex items-center justify-between text-xs border-b pb-2" style={{ borderColor: config.primaryColor }}>
+              <span className="font-bold" style={{ color: config.primaryColor }}>{booklet.title}</span>
+              <span className="text-slate-500 tabular-nums">
+                {isAr ? `ورقة توزيع ${sIdx + 1} من ${sheets.length}` : `Handout ${sIdx + 1} / ${sheets.length}`}
+              </span>
+            </div>
+
+            {perSheet === 2 ? (
+              <div className="flex-1 flex flex-col gap-6">
+                {group.map((pg) => (
+                  <div key={pg.id} className="flex-1 flex items-stretch gap-4">
+                    <div className="w-[460px] h-[258px] overflow-hidden rounded border border-slate-300 relative shrink-0 bg-white">
+                      <div style={{ transform: 'scale(0.41)', transformOrigin: isAr ? 'top right' : 'top left', width: '1123px', height: '631px' }}>
+                        <BookletPageView booklet={booklet} page={pg} isDeckUnit />
+                      </div>
+                    </div>
+                    <div className="flex-1 flex flex-col justify-between py-2">
+                      <div className="text-xs font-bold text-slate-500">
+                        {isAr ? 'ملاحظات الطالب:' : 'Notes:'}
+                      </div>
+                      {Array.from({ length: 7 }).map((_, li) => (
+                        <div key={li} className="border-b border-dashed border-slate-300" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-5">
+                {group.map((pg) => (
+                  <div key={pg.id} className="flex flex-col gap-2">
+                    <div className="w-[356px] h-[200px] overflow-hidden rounded border border-slate-300 relative bg-white">
+                      <div style={{ transform: 'scale(0.317)', transformOrigin: isAr ? 'top right' : 'top left', width: '1123px', height: '631px' }}>
+                        <BookletPageView booklet={booklet} page={pg} isDeckUnit />
+                      </div>
+                    </div>
+                    <div className="space-y-3 pt-1">
+                      {Array.from({ length: 4 }).map((_, li) => (
+                        <div key={li} className="border-b border-dashed border-slate-300" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {pages.map((pg) => (
+        <BookletPageView key={pg.id} booklet={booklet} page={pg} />
+      ))}
+    </div>
+  );
+}

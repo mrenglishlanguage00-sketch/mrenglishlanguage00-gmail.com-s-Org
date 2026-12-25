@@ -24,6 +24,8 @@ import type {
   TeacherPreferences,
   UserProfile,
 } from './src/types/exam.ts';
+import type { BookletExportRecord, BookletRecord } from './src/types/booklet.ts';
+import { buildDefaultBookletLibrarySettings } from './src/lib/bookletPresets.ts';
 import {
   buildDefaultAlgebraLibrarySettings,
   buildDefaultChemistryLibrarySettings,
@@ -105,6 +107,10 @@ import {
 import {
   sanitizeAlgebraSceneServer,
   sanitizeAnswerKeyEntries,
+  sanitizeBookletCategoryServer,
+  sanitizeBookletChaptersServer,
+  sanitizeBookletConfigServer,
+  sanitizeBookletStageServer,
   sanitizeChemistrySceneServer,
   sanitizeExamTemplateInput,
   sanitizeGeometrySceneServer,
@@ -173,6 +179,7 @@ app.use(
     '/api/physics-shapes',
     '/api/chemistry-shapes',
     '/api/algebra-shapes',
+    '/api/booklets',
     '/api/billing',
   ],
   (_req, res, next) => {
@@ -3831,7 +3838,7 @@ app.post('/api/libraries/:id/install', requireApprovedTeacher, (req, res) => {
 
   currentInstalled.add(lib.slug);
   db.users[uIdx].installedLibraries = Array.from(currentInstalled);
-  if (lib.slug === 'plane_geometry' || lib.slug === 'physics_circuits' || lib.slug === 'chemistry_organic' || lib.slug === 'algebra_studio') {
+  if (lib.slug === 'plane_geometry' || lib.slug === 'physics_circuits' || lib.slug === 'chemistry_organic' || lib.slug === 'algebra_studio' || lib.slug === 'booklets_studio') {
     const existingPrefs =
       db.users[uIdx].preferences ||
       buildDefaultPreferencesForTeacher(
@@ -3859,6 +3866,11 @@ app.post('/api/libraries/:id/install', requireApprovedTeacher, (req, res) => {
       nextLibSettings.algebra_studio =
         nextLibSettings.algebra_studio ||
         buildDefaultAlgebraLibrarySettings(db.users[uIdx].preferredLanguage);
+    }
+    if (lib.slug === 'booklets_studio') {
+      nextLibSettings.booklets_studio =
+        nextLibSettings.booklets_studio ||
+        buildDefaultBookletLibrarySettings(db.users[uIdx].preferredLanguage, db.users[uIdx].fullName);
     }
     db.users[uIdx].preferences = {
       ...existingPrefs,
@@ -3952,6 +3964,22 @@ app.post('/api/libraries/:id/uninstall', requireApprovedTeacher, (req, res) => {
       const beforeLen = prevList.length;
       db.algebraShapes = prevList.filter((s) => s.teacherId !== user.id);
       deletedDrawingsCount = beforeLen - db.algebraShapes.length;
+    }
+  } else if (slugToRemove === 'booklets_studio') {
+    if (db.users[uIdx].preferences?.librarySettings?.booklets_studio) {
+      const nextLibSettings = { ...db.users[uIdx].preferences.librarySettings };
+      delete nextLibSettings.booklets_studio;
+      db.users[uIdx].preferences = {
+        ...db.users[uIdx].preferences,
+        librarySettings: nextLibSettings,
+      };
+    }
+    if (deleteDrawings) {
+      const prevList = db.booklets || [];
+      const beforeLen = prevList.length;
+      db.booklets = prevList.filter((b) => b.teacherId !== user.id);
+      db.bookletExports = (db.bookletExports || []).filter((ex) => ex.teacherId !== user.id);
+      deletedDrawingsCount = beforeLen - db.booklets.length;
     }
   }
   saveDb(db);
@@ -4462,6 +4490,237 @@ app.delete('/api/algebra-shapes/:id', requireApprovedTeacher, (req, res) => {
   res.json({ ok: true });
 });
 
+// ======================== BOOKLETS & STUDY GUIDES STUDIO ROUTES ========================
+function requireInstalledBookletsStudio(user: StoredUser, db: ReturnType<typeof loadDb>): string | null {
+  const lib = db.libraries.find((l) => l.slug === 'booklets_studio');
+  if (!lib || !lib.isAvailable) {
+    return 'مكتبة المذكرات والملازم والعروض معطّلة مؤقتاً من قِبل إدارة المنصة.';
+  }
+  if (!(user.installedLibraries || []).includes('booklets_studio')) {
+    return 'يرجى تثبيت مكتبة المذكرات والملازم والعروض أولاً من متجر الإضافات.';
+  }
+  return null;
+}
+
+app.get('/api/booklets', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const booklets = (db.booklets || [])
+    .filter((b) => b.teacherId === user.id)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  res.json({ booklets });
+});
+
+app.get('/api/booklets/:id', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const booklet = (db.booklets || []).find((b) => b.id === req.params.id && b.teacherId === user.id);
+  if (!booklet) {
+    res.status(404).json({ error: 'المذكرة غير موجودة.' });
+    return;
+  }
+  res.json({ booklet });
+});
+
+app.post('/api/booklets', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const accessError = requireInstalledBookletsStudio(user, db);
+  if (accessError) {
+    res.status(403).json({ error: accessError });
+    return;
+  }
+  const body = (req.body || {}) as Partial<BookletRecord>;
+  const cleanTitle = sanitizePlainString(body.title, 220);
+  if (!cleanTitle) {
+    res.status(400).json({ error: 'عنوان المذكرة مطلوب.' });
+    return;
+  }
+  const teacherBookletsCount = (db.booklets || []).filter((b) => b.teacherId === user.id).length;
+  if (teacherBookletsCount >= 120) {
+    res.status(400).json({ error: 'تم الوصول للحد الأقصى لعدد المذكرات المحفوظة (120).' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const record: BookletRecord = {
+    id: `bk_${crypto.randomBytes(6).toString('hex')}`,
+    teacherId: user.id,
+    title: cleanTitle,
+    subject: sanitizePlainString(body.subject, 120) || 'مادة عامة',
+    category: sanitizeBookletCategoryServer(body.category),
+    stage: sanitizeBookletStageServer(body.stage),
+    gradeLevel: sanitizePlainString(body.gradeLevel, 120),
+    language: body.language === 'en' ? 'en' : 'ar',
+    description: body.description ? sanitizePlainString(body.description, 600) : undefined,
+    pageCountEstimate: Number.isFinite(Number(body.pageCountEstimate))
+      ? Math.max(1, Math.min(500, Math.round(Number(body.pageCountEstimate))))
+      : 1,
+    config: sanitizeBookletConfigServer(body.config, cleanTitle),
+    chapters: sanitizeBookletChaptersServer(body.chapters),
+    createdAt: now,
+    updatedAt: now,
+  };
+  if (!Array.isArray(db.booklets)) db.booklets = [];
+  db.booklets.unshift(record);
+  saveDb(db);
+  appendAudit(
+    { id: user.id, email: user.email },
+    'BOOKLET_CREATED',
+    'booklet',
+    record.id,
+    `Created booklet: ${record.title}`
+  );
+  res.status(201).json({ booklet: record });
+});
+
+app.put('/api/booklets/:id', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const accessError = requireInstalledBookletsStudio(user, db);
+  if (accessError) {
+    res.status(403).json({ error: accessError });
+    return;
+  }
+  if (!Array.isArray(db.booklets)) db.booklets = [];
+  const idx = db.booklets.findIndex((b) => b.id === req.params.id && b.teacherId === user.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'المذكرة غير موجودة.' });
+    return;
+  }
+  const existing = db.booklets[idx];
+  const updates = (req.body || {}) as Partial<BookletRecord>;
+  const nextTitle =
+    updates.title !== undefined ? sanitizePlainString(updates.title, 220) || existing.title : existing.title;
+  const updated: BookletRecord = {
+    ...existing,
+    title: nextTitle,
+    subject: updates.subject !== undefined ? sanitizePlainString(updates.subject, 120) : existing.subject,
+    category: updates.category !== undefined ? sanitizeBookletCategoryServer(updates.category) : existing.category,
+    stage: updates.stage !== undefined ? sanitizeBookletStageServer(updates.stage) : existing.stage,
+    gradeLevel:
+      updates.gradeLevel !== undefined ? sanitizePlainString(updates.gradeLevel, 120) : existing.gradeLevel,
+    language: updates.language === 'en' ? 'en' : updates.language === 'ar' ? 'ar' : existing.language,
+    description:
+      updates.description !== undefined ? sanitizePlainString(updates.description, 600) : existing.description,
+    pageCountEstimate:
+      updates.pageCountEstimate !== undefined && Number.isFinite(Number(updates.pageCountEstimate))
+        ? Math.max(1, Math.min(500, Math.round(Number(updates.pageCountEstimate))))
+        : existing.pageCountEstimate,
+    config: updates.config !== undefined ? sanitizeBookletConfigServer(updates.config, nextTitle) : existing.config,
+    chapters: updates.chapters !== undefined ? sanitizeBookletChaptersServer(updates.chapters) : existing.chapters,
+    id: existing.id,
+    teacherId: existing.teacherId,
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+  db.booklets[idx] = updated;
+  saveDb(db);
+  res.json({ booklet: updated });
+});
+
+app.post('/api/booklets/:id/duplicate', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const accessError = requireInstalledBookletsStudio(user, db);
+  if (accessError) {
+    res.status(403).json({ error: accessError });
+    return;
+  }
+  const source = (db.booklets || []).find((b) => b.id === req.params.id && b.teacherId === user.id);
+  if (!source) {
+    res.status(404).json({ error: 'المذكرة غير موجودة.' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const copy: BookletRecord = {
+    ...JSON.parse(JSON.stringify(source)),
+    id: `bk_${crypto.randomBytes(6).toString('hex')}`,
+    teacherId: user.id,
+    title: `${source.title} (نسخة)`.slice(0, 220),
+    createdAt: now,
+    updatedAt: now,
+  };
+  copy.config.protection.serialCode = `BK-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${new Date().getFullYear().toString().slice(-2)}`;
+  if (!Array.isArray(db.booklets)) db.booklets = [];
+  db.booklets.unshift(copy);
+  saveDb(db);
+  res.status(201).json({ booklet: copy });
+});
+
+app.delete('/api/booklets/:id', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const prevList = db.booklets || [];
+  const exists = prevList.some((b) => b.id === req.params.id && b.teacherId === user.id);
+  if (!exists) {
+    res.status(404).json({ error: 'المذكرة غير موجودة.' });
+    return;
+  }
+  db.booklets = prevList.filter((b) => !(b.id === req.params.id && b.teacherId === user.id));
+  db.bookletExports = (db.bookletExports || []).filter((e) => !(e.bookletId === req.params.id && e.teacherId === user.id));
+  saveDb(db);
+  appendAudit(
+    { id: user.id, email: user.email },
+    'BOOKLET_DELETED',
+    'booklet',
+    req.params.id,
+    'Deleted booklet and associated export logs'
+  );
+  res.json({ ok: true });
+});
+
+app.get('/api/booklets/:id/exports', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const owns = (db.booklets || []).some((b) => b.id === req.params.id && b.teacherId === user.id);
+  if (!owns) {
+    res.status(404).json({ error: 'المذكرة غير موجودة.' });
+    return;
+  }
+  const exportsList = (db.bookletExports || [])
+    .filter((e) => e.bookletId === req.params.id && e.teacherId === user.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 60);
+  res.json({ exports: exportsList });
+});
+
+app.post('/api/booklets/:id/exports', requireApprovedTeacher, (req, res) => {
+  const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
+  const db = loadDb();
+  const booklet = (db.booklets || []).find((b) => b.id === req.params.id && b.teacherId === user.id);
+  if (!booklet) {
+    res.status(404).json({ error: 'المذكرة غير موجودة.' });
+    return;
+  }
+  const body = (req.body || {}) as Partial<BookletExportRecord>;
+  const fileType = body.fileType === 'docx' || body.fileType === 'json' ? body.fileType : 'pdf';
+  const allowedFormats = new Set(['a4_portrait', 'a5_pocket', 'b5_textbook', 'slides_16_9', 'handout_2up', 'handout_4up']);
+  const format = typeof body.format === 'string' && allowedFormats.has(body.format) ? body.format : booklet.config.format;
+  const rec: BookletExportRecord = {
+    id: `bkx_${crypto.randomBytes(6).toString('hex')}`,
+    bookletId: booklet.id,
+    teacherId: user.id,
+    format: format as BookletExportRecord['format'],
+    fileType,
+    pageCount: Number.isFinite(Number(body.pageCount)) ? Math.max(1, Math.min(500, Math.round(Number(body.pageCount)))) : 1,
+    recipientStamp: body.recipientStamp ? sanitizePlainString(body.recipientStamp, 160) : undefined,
+    verificationHash: sanitizePlainString(body.verificationHash, 60) || `ES-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+    createdAt: new Date().toISOString(),
+  };
+  if (!Array.isArray(db.bookletExports)) db.bookletExports = [];
+  db.bookletExports.unshift(rec);
+  if (db.bookletExports.length > 1000) db.bookletExports = db.bookletExports.slice(0, 1000);
+  saveDb(db);
+  appendAudit(
+    { id: user.id, email: user.email },
+    'BOOKLET_EXPORTED',
+    'booklet',
+    booklet.id,
+    `Exported ${fileType.toUpperCase()} (${format}, ${rec.pageCount} pages, hash=${rec.verificationHash})`
+  );
+  res.status(201).json({ exportRecord: rec });
+});
+
 // Teacher Custom Saved Official A4 Templates
 app.get('/api/custom-templates', requireApprovedTeacher, (req, res) => {
   const user = (req as express.Request & { currentUser: StoredUser }).currentUser;
@@ -4748,7 +5007,7 @@ app.post('/api/admin/teachers/:id/libraries', requireAdmin, (req, res) => {
   const current = new Set(db.users[idx].installedLibraries || []);
   if (action === 'grant') {
     current.add(cleanSlug);
-    if (cleanSlug === 'plane_geometry' || cleanSlug === 'physics_circuits' || cleanSlug === 'chemistry_organic' || cleanSlug === 'algebra_studio') {
+    if (cleanSlug === 'plane_geometry' || cleanSlug === 'physics_circuits' || cleanSlug === 'chemistry_organic' || cleanSlug === 'algebra_studio' || cleanSlug === 'booklets_studio') {
       const existingPrefs =
         db.users[idx].preferences ||
         buildDefaultPreferencesForTeacher(
@@ -4776,6 +5035,11 @@ app.post('/api/admin/teachers/:id/libraries', requireAdmin, (req, res) => {
         nextLibSettings.algebra_studio =
           nextLibSettings.algebra_studio ||
           buildDefaultAlgebraLibrarySettings(db.users[idx].preferredLanguage);
+      }
+      if (cleanSlug === 'booklets_studio') {
+        nextLibSettings.booklets_studio =
+          nextLibSettings.booklets_studio ||
+          buildDefaultBookletLibrarySettings(db.users[idx].preferredLanguage, db.users[idx].fullName);
       }
       db.users[idx].preferences = {
         ...existingPrefs,

@@ -1,0 +1,762 @@
+import {
+  AlignmentType,
+  BorderStyle,
+  Document,
+  HeadingLevel,
+  Packer,
+  Paragraph,
+  Table,
+  TableCell,
+  TableRow,
+  TextRun,
+  WidthType,
+} from 'docx';
+import { saveAs } from 'file-saver';
+import { toPng } from 'html-to-image';
+import { jsPDF } from 'jspdf';
+import type {
+  BookletBlock,
+  BookletChapter,
+  BookletDesignConfig,
+  BookletRecord,
+} from '../types/booklet';
+import { BOOKLET_BLOCK_META, BOOKLET_FORMAT_SPECS } from './bookletPresets';
+
+export interface BookletTocEntry {
+  chapterId: string;
+  numberLabel: string;
+  title: string;
+  subtitle?: string;
+  pageNumber: number;
+  blockCount: number;
+  accentColor?: string;
+}
+
+export interface BookletAnswerEntry {
+  index: number;
+  chapterTitle: string;
+  label: string;
+  solutionHtml: string;
+  marks?: number;
+}
+
+export type BookletVirtualPageKind =
+  | 'cover'
+  | 'toc'
+  | 'chapter_divider'
+  | 'content'
+  | 'answer_appendix'
+  | 'back_cover';
+
+export interface BookletVirtualPage {
+  id: string;
+  pageNumber: number; // 1-indexed printed folio (cover excluded from content count if preferred, or sequential)
+  displayNumber: number;
+  totalContentPages: number;
+  kind: BookletVirtualPageKind;
+  isEvenSide: boolean;
+  chapter?: BookletChapter;
+  blocks: BookletBlock[];
+  tocEntries?: BookletTocEntry[];
+  answerEntries?: BookletAnswerEntry[];
+  slideSubtitle?: string;
+  slideIndex?: number;
+}
+
+export function formatBookletNumber(n: number, mode: BookletDesignConfig['numeralMode']): string {
+  const s = String(n);
+  if (mode !== 'arabic_indic') return s;
+  return s.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+}
+
+export function formatBookletPageLabel(
+  pageNumber: number,
+  totalPages: number,
+  style: BookletDesignConfig['pageNumberFormat'],
+  numeralMode: BookletDesignConfig['numeralMode'],
+  lang: 'ar' | 'en'
+): string {
+  const p = formatBookletNumber(pageNumber, numeralMode);
+  const t = formatBookletNumber(totalPages, numeralMode);
+  if (style === 'dash') return `— ${p} —`;
+  if (style === 'parens') return `(${p})`;
+  if (style === 'of_total') {
+    return lang === 'ar' ? `صفحة ${p} من ${t}` : `Page ${p} of ${t}`;
+  }
+  return p;
+}
+
+export function computeBookletVerificationHash(booklet: Pick<BookletRecord, 'title' | 'config' | 'chapters'>): string {
+  const raw = [
+    booklet.config.protection.serialCode,
+    booklet.title,
+    booklet.config.protection.batchRecipientLabel || '',
+    String(booklet.chapters.length),
+    String(booklet.chapters.reduce((sum, ch) => sum + ch.blocks.length, 0)),
+  ].join('|');
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const partA = (h1 >>> 0).toString(16).padStart(8, '0').toUpperCase();
+  const partB = (h2 >>> 0).toString(16).padStart(8, '0').toUpperCase();
+  return `ES-${partA.slice(0, 4)}-${partB.slice(0, 4)}`;
+}
+
+function stripHtmlPlain(html?: string): string {
+  if (!html) return '';
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Estimates vertical block height in millimeters so pages paginate cleanly
+ * across A4, B5, A5, and 16:9 slide canvases without awkward clipping.
+ */
+function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig): number {
+  if (block.type === 'page_break') return 9999;
+
+  const spec = BOOKLET_FORMAT_SPECS[config.format === 'handout_2up' || config.format === 'handout_4up' ? 'slides_16_9' : config.format];
+  const isSlide = config.format === 'slides_16_9' || config.format === 'handout_2up' || config.format === 'handout_4up';
+  const fontScale = config.fontSizePt / 11;
+  const lineMm = 4.6 * fontScale * (config.lineHeight / 1.55);
+  const availWidthMm = Math.max(80, spec.widthMm - config.marginMm * 2 - config.gutterExtraMm);
+  const effectiveCols = isSlide ? 1 : config.contentColumns;
+  const charsPerLine = Math.max(24, Math.floor((availWidthMm / effectiveCols) * 0.68 / fontScale));
+
+  const bodyLen = stripHtmlPlain(block.bodyHtml).length;
+  const solLen = stripHtmlPlain(block.solutionHtml).length;
+  const bodyLines = Math.ceil(bodyLen / charsPerLine);
+  const solLines = Math.ceil(solLen / charsPerLine);
+
+  let h = 10; // Base box padding + margin
+
+  switch (block.type) {
+    case 'heading':
+      return 14 * fontScale;
+    case 'text':
+      return Math.max(12, bodyLines * lineMm + 8);
+    case 'definition':
+    case 'tip_note':
+    case 'warning':
+    case 'summary':
+    case 'quote_verse':
+      h = 16 + Math.max(1, bodyLines) * lineMm + (block.title ? 8 : 0);
+      break;
+    case 'law_formula':
+      h = 26 + Math.max(1, bodyLines) * lineMm + (block.formulaLatex ? 14 : 0);
+      break;
+    case 'worked_example':
+      h = 24 + Math.max(1, bodyLines) * lineMm + Math.max(1, solLines) * lineMm + 8;
+      break;
+    case 'quick_exercise':
+      h = 18 + Math.max(1, bodyLines) * lineMm + (block.writingLines || 0) * 7.5;
+      break;
+    case 'question_item': {
+      const optCount = block.questionOptions?.length || 0;
+      const optRows = optCount > 0 ? Math.ceil(optCount / 2) : 0;
+      h = 18 + Math.max(1, bodyLines) * lineMm + optRows * 8.5 + (block.writingLines || 0) * 7.5 + (block.drawingBoxHeightMm || 0);
+      break;
+    }
+    case 'comparison_table': {
+      const rows = (block.tableRows?.length || 2) + 1;
+      h = 16 + rows * 9.5;
+      break;
+    }
+    case 'vocabulary_table': {
+      const rows = (block.vocabRows?.length || 2) + 1;
+      h = 16 + rows * 10;
+      break;
+    }
+    case 'mind_steps': {
+      const steps = block.steps?.length || 3;
+      h = 16 + Math.ceil(steps / 2) * 20;
+      break;
+    }
+    case 'code_lab': {
+      const lines = (block.codeSnippet || '').split('\n').length;
+      h = 22 + lines * 4.7 + (block.codeOutput ? 12 : 0) + bodyLines * lineMm;
+      break;
+    }
+    case 'diagram_scene': {
+      const pct = (block.diagram?.scalePct || 75) / 100;
+      h = 18 + Math.max(36, 72 * pct);
+      break;
+    }
+    case 'image_figure': {
+      const pct = (block.imageScalePct || 80) / 100;
+      h = 20 + Math.max(36, 82 * pct);
+      break;
+    }
+    case 'student_notes':
+      h = 14 + (block.writingLines || 6) * 7.5 + (block.drawingBoxHeightMm || 0);
+      break;
+    default:
+      h = 24;
+  }
+
+  // Divide height when flowing inside 2-column layout (except wide blocks)
+  if (!isSlide && config.contentColumns === 2 && !['comparison_table', 'vocabulary_table', 'diagram_scene', 'image_figure', 'code_lab', 'mind_steps'].includes(block.type)) {
+    h = h * 0.62;
+  }
+
+  return Math.max(12, Math.round(h));
+}
+
+export function collectAnswerAppendix(chapters: BookletChapter[]): BookletAnswerEntry[] {
+  const entries: BookletAnswerEntry[] = [];
+  let idx = 1;
+  for (const ch of chapters) {
+    if (ch.hidden) continue;
+    for (const blk of ch.blocks) {
+      if (blk.solutionHtml && stripHtmlPlain(blk.solutionHtml).length > 0 && blk.type !== 'worked_example') {
+        entries.push({
+          index: idx++,
+          chapterTitle: ch.title,
+          label: blk.title || blk.badgeText || `${idx - 1}`,
+          solutionHtml: blk.solutionHtml,
+          marks: blk.questionMarks,
+        });
+      }
+    }
+  }
+  return entries;
+}
+
+export function paginateBooklet(booklet: BookletRecord): {
+  pages: BookletVirtualPage[];
+  tocEntries: BookletTocEntry[];
+  answerEntries: BookletAnswerEntry[];
+} {
+  const { config } = booklet;
+  const visibleChapters = booklet.chapters.filter((ch) => !ch.hidden);
+  const isDeck = config.format === 'slides_16_9' || config.format === 'handout_2up' || config.format === 'handout_4up';
+  const baseSpec = BOOKLET_FORMAT_SPECS[isDeck ? 'slides_16_9' : config.format];
+
+  const headerReserveMm = config.showRunningHeader ? (isDeck ? 11 : 14) : 4;
+  const footerReserveMm = config.showRunningFooter || config.showPageNumbers ? (isDeck ? 10 : 13) : 4;
+  const pageBodyCapacityMm = Math.max(
+    75,
+    baseSpec.heightMm - config.marginMm * 2 - headerReserveMm - footerReserveMm
+  );
+
+  const pages: BookletVirtualPage[] = [];
+  const tocEntries: BookletTocEntry[] = [];
+  const answerEntries = config.showAnswerAppendix ? collectAnswerAppendix(visibleChapters) : [];
+
+  const pushPage = (p: Omit<BookletVirtualPage, 'pageNumber' | 'displayNumber' | 'totalContentPages' | 'isEvenSide'>) => {
+    const seq = pages.length + 1;
+    pages.push({
+      ...p,
+      pageNumber: seq,
+      displayNumber: seq,
+      totalContentPages: 0,
+      isEvenSide: seq % 2 === 0,
+    });
+  };
+
+  // 1. Cover page
+  if (config.showCover) {
+    pushPage({
+      id: 'pg_cover',
+      kind: 'cover',
+      blocks: [],
+    });
+  }
+
+  // Reserve TOC page(s) slot — dynamically compute pages needed based on chapter count
+  const tocStartIndex = pages.length;
+  const chaptersPerTocPage = isDeck ? 8 : config.format === 'a5_pocket' ? 10 : 16;
+  const tocPageCount =
+    config.showToc && visibleChapters.length > 0
+      ? Math.max(1, Math.ceil(visibleChapters.length / chaptersPerTocPage))
+      : 0;
+
+  for (let i = 0; i < tocPageCount; i++) {
+    pushPage({
+      id: `pg_toc_${i + 1}`,
+      kind: 'toc',
+      blocks: [],
+      tocEntries: [],
+    });
+  }
+
+  // 2. Chapters & Content Pages
+  for (const ch of visibleChapters) {
+    const chStartPageNumber = pages.length + 1;
+    tocEntries.push({
+      chapterId: ch.id,
+      numberLabel: ch.numberLabel || '',
+      title: ch.title,
+      subtitle: ch.subtitle,
+      pageNumber: chStartPageNumber,
+      blockCount: ch.blocks.filter((b) => b.type !== 'page_break').length,
+      accentColor: ch.accentColor,
+    });
+
+    if (ch.showDividerPage || isDeck) {
+      pushPage({
+        id: `pg_div_${ch.id}`,
+        kind: 'chapter_divider',
+        chapter: ch,
+        blocks: [],
+      });
+    }
+
+    let currentBlocks: BookletBlock[] = [];
+    let currentUsedMm = 0;
+    let chPageIdx = 1;
+
+    const flush = () => {
+      if (currentBlocks.length === 0) return;
+      pushPage({
+        id: `pg_${ch.id}_${chPageIdx++}`,
+        kind: 'content',
+        chapter: ch,
+        blocks: currentBlocks,
+        slideIndex: pages.length + 1,
+        slideSubtitle: ch.title,
+      });
+      currentBlocks = [];
+      currentUsedMm = 0;
+    };
+
+    for (const blk of ch.blocks) {
+      if (blk.type === 'page_break') {
+        flush();
+        continue;
+      }
+      if (blk.startNewPageBefore && currentBlocks.length > 0) {
+        flush();
+      }
+      const estMm = estimateBlockHeightMm(blk, config);
+      // Slide mode favors crisp, airy slides (max ~2 blocks or 1 heavy block per slide)
+      const slideOverfull = isDeck && (currentBlocks.length >= 2 || (currentBlocks.length >= 1 && currentUsedMm + estMm > pageBodyCapacityMm * 0.92));
+      const printOverfull = !isDeck && currentBlocks.length > 0 && currentUsedMm + estMm > pageBodyCapacityMm;
+      if (slideOverfull || printOverfull) {
+        flush();
+      }
+      currentBlocks.push(blk);
+      currentUsedMm += estMm;
+    }
+    flush();
+
+    if (ch.blocks.length === 0 && !ch.showDividerPage && !isDeck) {
+      pushPage({
+        id: `pg_${ch.id}_empty`,
+        kind: 'content',
+        chapter: ch,
+        blocks: [],
+      });
+    }
+  }
+
+  // 3. Answer Key Appendix
+  if (answerEntries.length > 0) {
+    const perPage = isDeck ? 4 : config.format === 'a5_pocket' ? 6 : 10;
+    for (let i = 0; i < answerEntries.length; i += perPage) {
+      pushPage({
+        id: `pg_ans_${Math.floor(i / perPage) + 1}`,
+        kind: 'answer_appendix',
+        blocks: [],
+        answerEntries: answerEntries.slice(i, i + perPage),
+      });
+    }
+  }
+
+  // 4. Back Cover
+  if (config.showCover && config.cover.showBackCover) {
+    pushPage({
+      id: 'pg_back_cover',
+      kind: 'back_cover',
+      blocks: [],
+    });
+  }
+
+  // Inject real computed TOC entries into reserved TOC page(s)
+  for (let i = 0; i < tocPageCount; i++) {
+    const slice = tocEntries.slice(i * chaptersPerTocPage, (i + 1) * chaptersPerTocPage);
+    if (pages[tocStartIndex + i]) {
+      pages[tocStartIndex + i].tocEntries = slice;
+    }
+  }
+
+  // Compute display folio numbers (skip front/back covers from numeric folio count)
+  const contentPages = pages.filter((p) => p.kind !== 'cover' && p.kind !== 'back_cover');
+  const totalContent = contentPages.length;
+  let runningDisplay = 0;
+  for (const p of pages) {
+    if (p.kind !== 'cover' && p.kind !== 'back_cover') {
+      runningDisplay += 1;
+      p.displayNumber = runningDisplay;
+      p.totalContentPages = totalContent;
+    } else {
+      p.displayNumber = 0;
+      p.totalContentPages = totalContent;
+    }
+  }
+
+  // Sync TOC page numbers to exact displayNumber so printed folio matches 100%
+  for (const entry of tocEntries) {
+    const matchPage = pages.find(
+      (pg) => (pg.kind === 'chapter_divider' || pg.kind === 'content') && pg.chapter?.id === entry.chapterId
+    );
+    if (matchPage) {
+      entry.pageNumber = matchPage.displayNumber;
+    }
+  }
+
+  return { pages, tocEntries, answerEntries };
+}
+
+/**
+ * Exports all rendered booklet pages (`[data-booklet-page="true"]`) inside containerEl
+ * into a multi-page PDF matching the selected format (A4, B5, A5, 16:9 Landscape, or Handout).
+ */
+export async function exportBookletToPdf(
+  containerEl: HTMLElement | null,
+  filename: string,
+  format: BookletDesignConfig['format'],
+  options?: { dpi?: 150 | 200 | 300; onProgress?: (done: number, total: number) => void }
+): Promise<number> {
+  if (!containerEl) throw new Error('Booklet preview container is not mounted');
+  const spec = BOOKLET_FORMAT_SPECS[format];
+  const dpi = options?.dpi || 200;
+  const pixelRatio = dpi === 300 ? 2.6 : dpi === 200 ? 2 : 1.5;
+
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready.catch(() => {});
+  }
+
+  const pages = Array.from(containerEl.querySelectorAll<HTMLElement>('[data-booklet-page="true"]'));
+  if (pages.length === 0) {
+    throw new Error('No pages rendered to export');
+  }
+
+  // Temporarily clear zoom/transform on preview wrapper
+  const stageEls = Array.from(containerEl.querySelectorAll<HTMLElement>('[data-booklet-scale="true"]'));
+  const saved = stageEls.map((el) => ({ el, t: el.style.transform, z: el.style.zoom }));
+  try {
+    stageEls.forEach((el) => {
+      el.style.transform = 'none';
+      el.style.zoom = '1';
+    });
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+
+    const pdf = new jsPDF({
+      orientation: spec.orientation,
+      unit: 'mm',
+      format: [spec.widthMm, spec.heightMm],
+      compress: true,
+    });
+
+    for (let i = 0; i < pages.length; i++) {
+      const el = pages[i];
+      const w = el.offsetWidth || spec.previewW;
+      const h = el.offsetHeight || spec.previewH;
+      const png = await toPng(el, {
+        width: w,
+        height: h,
+        pixelRatio,
+        backgroundColor: '#ffffff',
+        cacheBust: true,
+        style: {
+          transform: 'none',
+          zoom: '1',
+          margin: '0',
+          boxShadow: 'none',
+          borderRadius: '0',
+        },
+      });
+      if (i > 0) {
+        pdf.addPage([spec.widthMm, spec.heightMm], spec.orientation);
+      }
+      pdf.addImage(png, 'PNG', 0, 0, spec.widthMm, spec.heightMm, undefined, dpi === 300 ? 'SLOW' : 'FAST');
+      options?.onProgress?.(i + 1, pages.length);
+    }
+
+    const safeName = (filename || 'booklet').replace(/[^\w\u0600-\u06FF.-]+/g, '_');
+    pdf.save(safeName.toLowerCase().endsWith('.pdf') ? safeName : `${safeName}.pdf`);
+    return pages.length;
+  } finally {
+    saved.forEach(({ el, t, z }) => {
+      el.style.transform = t;
+      el.style.zoom = z;
+    });
+  }
+}
+
+/**
+ * Exports the booklet into an editable Microsoft Word (.docx) file
+ * preserving RTL/LTR direction, chapters, study boxes, tables, vocab, and answer appendix.
+ */
+export async function exportBookletToDocx(booklet: BookletRecord): Promise<void> {
+  const isRtl = booklet.language === 'ar';
+  const align = isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT;
+  const children: Array<Paragraph | Table> = [];
+
+  // Title Page Block
+  if (booklet.config.cover.seriesLabel) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        bidirectional: isRtl,
+        spacing: { before: 400, after: 120 },
+        children: [new TextRun({ text: booklet.config.cover.seriesLabel, bold: true, size: 22, color: booklet.config.accentColor.replace('#', '') })],
+      })
+    );
+  }
+  children.push(
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      bidirectional: isRtl,
+      spacing: { before: 300, after: 160 },
+      children: [new TextRun({ text: booklet.config.cover.title || booklet.title, bold: true, size: 48, color: booklet.config.primaryColor.replace('#', '') })],
+    })
+  );
+  if (booklet.config.cover.subtitle) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        bidirectional: isRtl,
+        spacing: { after: 200 },
+        children: [new TextRun({ text: booklet.config.cover.subtitle, size: 24, color: '475569' })],
+      })
+    );
+  }
+  const metaLine = [booklet.subject, booklet.gradeLevel, booklet.config.cover.authorName].filter(Boolean).join('  ·  ');
+  if (metaLine) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        bidirectional: isRtl,
+        spacing: { after: 400 },
+        children: [new TextRun({ text: metaLine, size: 22, color: '334155', bold: true })],
+      })
+    );
+  }
+  if (booklet.config.protection.copyrightFooter) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        bidirectional: isRtl,
+        spacing: { before: 200, after: 200 },
+        children: [new TextRun({ text: booklet.config.protection.copyrightFooter, size: 18, color: '64748B' })],
+      })
+    );
+  }
+
+  for (const ch of booklet.chapters.filter((c) => !c.hidden)) {
+    children.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_1,
+        alignment: align,
+        bidirectional: isRtl,
+        pageBreakBefore: true,
+        spacing: { before: 200, after: 140 },
+        children: [
+          new TextRun({
+            text: `${ch.numberLabel ? `${ch.numberLabel}: ` : ''}${ch.title}`,
+            bold: true,
+            size: 34,
+            color: (ch.accentColor || booklet.config.primaryColor).replace('#', ''),
+          }),
+        ],
+      })
+    );
+    if (ch.subtitle) {
+      children.push(
+        new Paragraph({
+          alignment: align,
+          bidirectional: isRtl,
+          spacing: { after: 160 },
+          children: [new TextRun({ text: ch.subtitle, italics: true, size: 22, color: '475569' })],
+        })
+      );
+    }
+
+    for (const blk of ch.blocks) {
+      if (blk.type === 'page_break') {
+        children.push(new Paragraph({ pageBreakBefore: true, children: [] }));
+        continue;
+      }
+      const meta = BOOKLET_BLOCK_META[blk.type];
+      const label = blk.badgeText || (isRtl ? meta.labelAr : meta.labelEn);
+      if (blk.title || (label && blk.type !== 'text')) {
+        children.push(
+          new Paragraph({
+            alignment: align,
+            bidirectional: isRtl,
+            spacing: { before: 180, after: 60 },
+            children: [
+              ...(label && blk.type !== 'heading' && blk.type !== 'text'
+                ? [new TextRun({ text: `[${label}] `, bold: true, size: 20, color: booklet.config.accentColor.replace('#', '') })]
+                : []),
+              ...(blk.title
+                ? [new TextRun({ text: blk.title, bold: true, size: blk.type === 'heading' ? 28 : 24, color: '0F172A' })]
+                : []),
+            ],
+          })
+        );
+      }
+      if (blk.formulaLatex) {
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 60, after: 80 },
+            children: [new TextRun({ text: blk.formulaLatex, bold: true, size: 24, color: booklet.config.primaryColor.replace('#', '') })],
+          })
+        );
+      }
+      const plain = stripHtmlPlain(blk.bodyHtml);
+      if (plain) {
+        children.push(
+          new Paragraph({
+            alignment: align,
+            bidirectional: isRtl,
+            spacing: { after: 100 },
+            children: [new TextRun({ text: plain, size: 22 })],
+          })
+        );
+      }
+      if (blk.codeSnippet) {
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.LEFT,
+            spacing: { before: 60, after: 80 },
+            border: {
+              top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+              bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+              left: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+              right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+            },
+            children: [new TextRun({ text: blk.codeSnippet, font: 'Courier New', size: 19, color: '0F172A' })],
+          })
+        );
+      }
+      if (blk.type === 'comparison_table' && blk.tableHeaders && blk.tableRows) {
+        const rows = [
+          new TableRow({
+            children: blk.tableHeaders.map(
+              (h) =>
+                new TableCell({
+                  children: [new Paragraph({ alignment: align, bidirectional: isRtl, children: [new TextRun({ text: h, bold: true, size: 20 })] })],
+                })
+            ),
+          }),
+          ...blk.tableRows.map(
+            (r) =>
+              new TableRow({
+                children: r.cells.map(
+                  (c) =>
+                    new TableCell({
+                      children: [new Paragraph({ alignment: align, bidirectional: isRtl, children: [new TextRun({ text: c, size: 20 })] })],
+                    })
+                ),
+              })
+          ),
+        ];
+        children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }));
+      }
+      if (blk.type === 'vocabulary_table' && blk.vocabRows) {
+        const rows = [
+          new TableRow({
+            children: (isRtl ? ['المصطلح', 'النطق', 'المعنى', 'مثال'] : ['Term', 'IPA', 'Meaning', 'Example']).map(
+              (h) =>
+                new TableCell({
+                  children: [new Paragraph({ alignment: align, bidirectional: isRtl, children: [new TextRun({ text: h, bold: true, size: 20 })] })],
+                })
+            ),
+          }),
+          ...blk.vocabRows.map(
+            (v) =>
+              new TableRow({
+                children: [v.term, v.pronunciation || '', v.meaning, v.example || ''].map(
+                  (c) =>
+                    new TableCell({
+                      children: [new Paragraph({ alignment: align, bidirectional: isRtl, children: [new TextRun({ text: c, size: 19 })] })],
+                    })
+                ),
+              })
+          ),
+        ];
+        children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }));
+      }
+      if (blk.solutionHtml && blk.type === 'worked_example') {
+        children.push(
+          new Paragraph({
+            alignment: align,
+            bidirectional: isRtl,
+            spacing: { after: 120 },
+            children: [new TextRun({ text: stripHtmlPlain(blk.solutionHtml), size: 21, color: '065F46' })],
+          })
+        );
+      }
+      if (blk.questionOptions && blk.questionOptions.length > 0) {
+        for (let oi = 0; oi < blk.questionOptions.length; oi++) {
+          const opt = blk.questionOptions[oi];
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 40 },
+              children: [new TextRun({ text: `${oi + 1}) ${stripHtmlPlain(opt.textHtml)}`, size: 21 })],
+            })
+          );
+        }
+      }
+    }
+  }
+
+  // Answer Appendix
+  const answers = booklet.config.showAnswerAppendix ? collectAnswerAppendix(booklet.chapters) : [];
+  if (answers.length > 0) {
+    children.push(
+      new Paragraph({
+        heading: HeadingLevel.HEADING_1,
+        alignment: align,
+        bidirectional: isRtl,
+        pageBreakBefore: true,
+        spacing: { before: 200, after: 140 },
+        children: [new TextRun({ text: isRtl ? 'ملحق الإجابات النموذجية' : 'Model Answer Appendix', bold: true, size: 32, color: booklet.config.primaryColor.replace('#', '') })],
+      })
+    );
+    for (const ans of answers) {
+      children.push(
+        new Paragraph({
+          alignment: align,
+          bidirectional: isRtl,
+          spacing: { after: 90 },
+          children: [
+            new TextRun({ text: `${ans.index}. ${ans.label}: `, bold: true, size: 21 }),
+            new TextRun({ text: stripHtmlPlain(ans.solutionHtml), size: 21, color: '065F46' }),
+          ],
+        })
+      );
+    }
+  }
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {},
+        children,
+      },
+    ],
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const safeName = (booklet.title || 'booklet').replace(/[^\w\u0600-\u06FF.-]+/g, '_');
+  saveAs(blob, `${safeName}.docx`);
+}

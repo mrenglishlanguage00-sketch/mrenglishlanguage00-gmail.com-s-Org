@@ -1,0 +1,1182 @@
+import type {
+  BookletBindingMode,
+  BookletBlock,
+  BookletBlockType,
+  BookletBoxStyleId,
+  BookletChapter,
+  BookletCoverTemplate,
+  BookletDesignConfig,
+  BookletDividerStyleId,
+  BookletFormat,
+  BookletLibrarySettings,
+  BookletPageFrameId,
+  BookletQuestionBoxStyleId,
+  BookletRecord,
+  BookletRunningStyleId,
+  BookletStageBand,
+  BookletSubjectCategory,
+  BookletThemePreset,
+  BookletTocStyleId,
+} from '../types/booklet';
+
+export const BOOKLET_FORMAT_SPECS: Record<
+  BookletFormat,
+  {
+    id: BookletFormat;
+    labelAr: string;
+    labelEn: string;
+    descAr: string;
+    descEn: string;
+    widthMm: number;
+    heightMm: number;
+    orientation: 'portrait' | 'landscape';
+    previewW: number;
+    previewH: number;
+    defaultMarginMm: number;
+    defaultFontPt: number;
+  }
+> = {
+  a4_portrait: {
+    id: 'a4_portrait',
+    labelAr: 'ملزمة A4 رسمية',
+    labelEn: 'A4 Printable Booklet',
+    descAr: '210×297 مم · مثالية للطباعة والسلك والتدبيس',
+    descEn: '210×297mm · Ideal for spiral & staple binding',
+    widthMm: 210,
+    heightMm: 297,
+    orientation: 'portrait',
+    previewW: 794,
+    previewH: 1123,
+    defaultMarginMm: 16,
+    defaultFontPt: 11,
+  },
+  b5_textbook: {
+    id: 'b5_textbook',
+    labelAr: 'كتاب جامعي B5',
+    labelEn: 'B5 Academic Textbook',
+    descAr: '176×250 مم · مقاس الكتب الدراسية والجامعية',
+    descEn: '176×250mm · Classic textbook & course pack size',
+    widthMm: 176,
+    heightMm: 250,
+    orientation: 'portrait',
+    previewW: 665,
+    previewH: 945,
+    defaultMarginMm: 14,
+    defaultFontPt: 10.5,
+  },
+  a5_pocket: {
+    id: 'a5_pocket',
+    labelAr: 'كتيب مراجعة A5',
+    labelEn: 'A5 Pocket Summary',
+    descAr: '148×210 مم · مراجعة نهائية سريعة وملخصات',
+    descEn: '148×210mm · Compact pocket revision guide',
+    widthMm: 148,
+    heightMm: 210,
+    orientation: 'portrait',
+    previewW: 560,
+    previewH: 794,
+    defaultMarginMm: 12,
+    defaultFontPt: 9.5,
+  },
+  slides_16_9: {
+    id: 'slides_16_9',
+    labelAr: 'عروض شرائح 16:9',
+    labelEn: '16:9 Presentation Slides',
+    descAr: '297×167 مم · للشرح على الشاشة التفاعلية والأونلاين',
+    descEn: '297×167mm · Widescreen classroom & online deck',
+    widthMm: 297,
+    heightMm: 167,
+    orientation: 'landscape',
+    previewW: 1123,
+    previewH: 631,
+    defaultMarginMm: 14,
+    defaultFontPt: 13.5,
+  },
+  handout_2up: {
+    id: 'handout_2up',
+    labelAr: 'ورق توزيع (شريحتان/A4)',
+    labelEn: '2-up Handout Sheet',
+    descAr: 'شريحتان في ورقة A4 مع أسطر لملاحظات الطالب',
+    descEn: '2 slides per A4 portrait with student note lines',
+    widthMm: 210,
+    heightMm: 297,
+    orientation: 'portrait',
+    previewW: 794,
+    previewH: 1123,
+    defaultMarginMm: 12,
+    defaultFontPt: 10,
+  },
+  handout_4up: {
+    id: 'handout_4up',
+    labelAr: 'مكثف طباعة (4 شرائح/A4)',
+    labelEn: '4-up Compact Handout',
+    descAr: '4 شرائح بالورقة A4 لتوفير تكلفة الطباعة',
+    descEn: '4 slides per A4 sheet for economical printing',
+    widthMm: 210,
+    heightMm: 297,
+    orientation: 'portrait',
+    previewW: 794,
+    previewH: 1123,
+    defaultMarginMm: 10,
+    defaultFontPt: 9,
+  },
+};
+
+export const BOOKLET_BINDING_OPTIONS: Array<{
+  id: BookletBindingMode;
+  labelAr: string;
+  labelEn: string;
+  gutterMm: number;
+  alternating: boolean;
+}> = [
+  { id: 'spiral', labelAr: 'تجليد سلك / حلزوني (+10 مم)', labelEn: 'Spiral / Coil (+10mm)', gutterMm: 10, alternating: true },
+  { id: 'perfect', labelAr: 'تجليد كعب / كتاب (+12 مم)', labelEn: 'Perfect / Book Spine (+12mm)', gutterMm: 12, alternating: true },
+  { id: 'staple', labelAr: 'تدبيس جانبي (+6 مم)', labelEn: 'Side Staple (+6mm)', gutterMm: 6, alternating: true },
+  { id: 'digital', labelAr: 'رقمي متماثل (PDF/شاشات)', labelEn: 'Digital Symmetric', gutterMm: 0, alternating: false },
+];
+
+export const BOOKLET_CATEGORIES: Array<{ id: BookletSubjectCategory; labelAr: string; labelEn: string }> = [
+  { id: 'all', labelAr: 'جميع التخصصات', labelEn: 'All Subjects' },
+  { id: 'math', labelAr: 'الرياضيات', labelEn: 'Mathematics' },
+  { id: 'physics', labelAr: 'الفيزياء', labelEn: 'Physics' },
+  { id: 'chemistry', labelAr: 'الكيمياء', labelEn: 'Chemistry' },
+  { id: 'biology', labelAr: 'الأحياء والجيولوجيا', labelEn: 'Biology & Earth' },
+  { id: 'arabic', labelAr: 'اللغة العربية', labelEn: 'Arabic Language' },
+  { id: 'english', labelAr: 'اللغة الإنجليزية', labelEn: 'English' },
+  { id: 'languages', labelAr: 'اللغات الأخرى', labelEn: 'World Languages' },
+  { id: 'humanities', labelAr: 'التاريخ والجغرافيا', labelEn: 'Social Studies' },
+  { id: 'islamic', labelAr: 'الشرعيات والأزهر', labelEn: 'Islamic Studies' },
+  { id: 'computer', labelAr: 'الحاسب والبرمجة', labelEn: 'CS & Programming' },
+  { id: 'commerce', labelAr: 'التجارة والمحاسبة والقانون', labelEn: 'Business & Law' },
+  { id: 'technical', labelAr: 'التعليم الفني والهندسي', labelEn: 'Technical & Vocational' },
+  { id: 'medical', labelAr: 'الطب والصيدلة والتمريض', labelEn: 'Medicine & Health' },
+  { id: 'university', labelAr: 'الجامعة والدراسات العليا', labelEn: 'University & Research' },
+  { id: 'primary_kids', labelAr: 'التعليم الأساسي والتأسيس', labelEn: 'Primary & Foundations' },
+];
+
+export const BOOKLET_STAGES: Array<{ id: BookletStageBand; labelAr: string; labelEn: string }> = [
+  { id: 'primary', labelAr: 'المرحلة الابتدائية', labelEn: 'Primary' },
+  { id: 'preparatory', labelAr: 'المرحلة الإعدادية', labelEn: 'Preparatory' },
+  { id: 'secondary', labelAr: 'المرحلة الثانوية', labelEn: 'Secondary' },
+  { id: 'university', labelAr: 'التعليم الجامعي', labelEn: 'University' },
+  { id: 'vocational', labelAr: 'التعليم الفني والمهني', labelEn: 'Vocational / Tech' },
+  { id: 'adult_training', labelAr: 'مراكز التدريب واللغات', labelEn: 'Training Centers' },
+  { id: 'general', labelAr: 'عام لجميع المراحل', labelEn: 'All Levels' },
+];
+
+export const BOOKLET_FONT_OPTIONS: Array<{
+  id: BookletDesignConfig['fontFamily'];
+  labelAr: string;
+  labelEn: string;
+  cssFamily: string;
+}> = [
+  { id: 'ibm_plex', labelAr: 'أكاديمي حديث (IBM Plex Arabic)', labelEn: 'IBM Plex Sans Arabic', cssFamily: '"IBM Plex Sans Arabic", system-ui, sans-serif' },
+  { id: 'amiri', labelAr: 'كلاسيكي طباعي (Amiri)', labelEn: 'Amiri Editorial Serif', cssFamily: '"Amiri", Georgia, serif' },
+  { id: 'readex', labelAr: 'عصري واضح (Readex Pro)', labelEn: 'Readex Pro Display', cssFamily: '"Readex Pro", "IBM Plex Sans Arabic", sans-serif' },
+  { id: 'cairo_safe', labelAr: 'مناهج وملازم (Sans Clear)', labelEn: 'Clean Curriculum Sans', cssFamily: '"IBM Plex Sans Arabic", "Readex Pro", sans-serif' },
+  { id: 'mono_tech', labelAr: 'تقني وبرمجي (Mono + Sans)', labelEn: 'Technical Mono + Sans', cssFamily: '"IBM Plex Sans Arabic", "JetBrains Mono", monospace' },
+];
+
+export const BOOKLET_PAGE_FRAMES: Array<{ id: BookletPageFrameId; labelAr: string; labelEn: string }> = [
+  { id: 'none', labelAr: 'بدون إطار (تحريري مفتوح)', labelEn: 'Frameless Open' },
+  { id: 'thin_hairline', labelAr: 'خط شعري دقيق', labelEn: 'Fine Hairline' },
+  { id: 'classic_double', labelAr: 'إطار مزدوج كلاسيكي', labelEn: 'Classic Double' },
+  { id: 'royal_ornate', labelAr: 'إطار رسمي بزوايا مزخرفة', labelEn: 'Royal Corner Ornate' },
+  { id: 'modern_corners', labelAr: 'زوايا هندسية حديثة', labelEn: 'Modern Corner L-Brackets' },
+  { id: 'blueprint_ticks', labelAr: 'إطار هندسي بعلامات قياس', labelEn: 'Blueprint Scale Ticks' },
+  { id: 'editorial_top_bottom', labelAr: 'خطان علوي وسفلي للكتاب', labelEn: 'Top & Bottom Editorial Rules' },
+  { id: 'islamic_arch', labelAr: 'إطار أزهري / عربي مزدوج', labelEn: 'Heritage Double Arch' },
+  { id: 'side_spine_bar', labelAr: 'شريط كعب جانبي ملون', labelEn: 'Colored Spine Band' },
+  { id: 'dotted_frame', labelAr: 'إطار منقط للأنشطة والتدريب', labelEn: 'Dotted Worksheet Frame' },
+  { id: 'academic_triple', labelAr: 'ثلاثي الخطوط الجامعي', labelEn: 'University Triple Rule' },
+  { id: 'rounded_soft', labelAr: 'إطار ناعم للتعليم الأساسي', labelEn: 'Soft Rounded Frame' },
+  { id: 'minimal_offset', labelAr: 'إطار متداخل عصري', labelEn: 'Offset Layered Frame' },
+  { id: 'technical_grid', labelAr: 'هامش تقني محدد بالزوايا', labelEn: 'Technical Crosshair Margin' },
+];
+
+export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string; labelEn: string }> = [
+  { id: 'editorial_hairline', labelAr: 'إطار شعري ناعم', labelEn: 'Editorial Hairline' },
+  { id: 'classic_double', labelAr: 'صندوق مزدوج رسمي', labelEn: 'Classic Double Box' },
+  { id: 'modern_tinted', labelAr: 'خلفية لونية هادئة', labelEn: 'Soft Tinted Surface' },
+  { id: 'blueprint_grid', labelAr: 'شبكة هندسية علمية', labelEn: 'Blueprint Grid Box' },
+  { id: 'bracket_frame', labelAr: 'أقواس زوايا مفتوحة', labelEn: 'Open Corner Brackets' },
+  { id: 'ribbon_header', labelAr: 'شريط عنوان علوي ملون', labelEn: 'Top Ribbon Header' },
+  { id: 'floating_tab', labelAr: 'عنوان بارز فوق الإطار', labelEn: 'Floating Tab Label' },
+  { id: 'minimal_underline', labelAr: 'خط سفلي تحريري فقط', labelEn: 'Minimal Underline' },
+  { id: 'academic_rule', labelAr: 'شريط علوي وسفلي أكاديمي', labelEn: 'Academic Top/Bottom Rule' },
+  { id: 'shadow_paper', labelAr: 'ورقة بارزة بظل طباعي', labelEn: 'Elevated Paper Card' },
+  { id: 'ornate_corner', labelAr: 'زوايا ماسية للكتب', labelEn: 'Ornate Diamond Corners' },
+  { id: 'solid_banner', labelAr: 'عنوان كامل بلون قوي', labelEn: 'Solid Color Header Banner' },
+];
+
+export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId; labelAr: string; labelEn: string }> = [
+  { id: 'q_classic_numbered', labelAr: 'سؤال مرقّم رسمي بالدرجة', labelEn: 'Classic Numbered + Marks' },
+  { id: 'q_card_hairline', labelAr: 'بطاقة سؤال منظمة', labelEn: 'Hairline Question Card' },
+  { id: 'q_split_answer', labelAr: 'مقسم: السؤال + مساحة الحل', labelEn: 'Split Stem & Solution Area' },
+  { id: 'q_exam_badge', labelAr: 'نمط امتحان وزاري رسمي', labelEn: 'Official Exam Strip' },
+  { id: 'q_dotted_worksheet', labelAr: 'ورقة عمل بأسطر حل واضحة', labelEn: 'Dotted Worksheet Lines' },
+  { id: 'q_minimal_clean', labelAr: 'نظيف ومباشر (الكتب الجامعية)', labelEn: 'Minimal University Style' },
+  { id: 'q_two_column_grid', labelAr: 'بطاقة مضغوطة للمراجعات', labelEn: 'Compact Drill Card' },
+  { id: 'q_flash_drill', labelAr: 'بطاقة «اختبر نفسك» التفاعلية', labelEn: 'Quick Self-Check Card' },
+];
+
+export const BOOKLET_RUNNING_STYLES: Array<{ id: BookletRunningStyleId; labelAr: string; labelEn: string }> = [
+  { id: 'classic_centered', labelAr: 'توسيط كلاسيكي', labelEn: 'Classic Centered' },
+  { id: 'editorial_split', labelAr: 'موزع يمين ويسار', labelEn: 'Editorial Split' },
+  { id: 'modern_bar', labelAr: 'شريط علوي خفيف', labelEn: 'Modern Tinted Bar' },
+  { id: 'minimal_hairline', labelAr: 'خط شعري بسيط', labelEn: 'Minimal Hairline' },
+  { id: 'accent_block', labelAr: 'مربع رقم صفحة ملون', labelEn: 'Solid Page Number Block' },
+  { id: 'academic_serif', labelAr: 'طباعي بالخط الكلاسيكي', labelEn: 'Academic Serif Line' },
+  { id: 'technical_spec', labelAr: 'مواصفات فنية مقسمة', labelEn: 'Technical Spec Strip' },
+  { id: 'framed_pill_free', labelAr: 'مزدوج الخطوط بدون حشو', labelEn: 'Double Rule Clean' },
+  { id: 'ornate_divider', labelAr: 'فاصل ماسي وسط السطر', labelEn: 'Ornate Center Divider' },
+  { id: 'clean_folio', labelAr: 'رقم صفحة صافي فقط', labelEn: 'Clean Folio Number' },
+];
+
+export const BOOKLET_TOC_STYLES: Array<{ id: BookletTocStyleId; labelAr: string; labelEn: string }> = [
+  { id: 'dotted_classic', labelAr: 'فهرس نقاط كلاسيكي', labelEn: 'Classic Dotted Leader' },
+  { id: 'editorial_numbered', labelAr: 'فهرس مرقّم تحريري', labelEn: 'Editorial Big Numbers' },
+  { id: 'two_column_clean', labelAr: 'عمودان مضغوطان', labelEn: 'Compact Two-Column' },
+  { id: 'chapter_cards', labelAr: 'بطاقات وحدات ملونة', labelEn: 'Chapter Overview Cards' },
+  { id: 'ruled_ledger', labelAr: 'جدول محتويات مسطّر', labelEn: 'Ruled Contents Ledger' },
+  { id: 'modern_sidebar', labelAr: 'عمود أرقام جانبي', labelEn: 'Numbered Index Column' },
+  { id: 'timeline_vertical', labelAr: 'خطة دراسية متسلسلة', labelEn: 'Sequential Syllabus Flow' },
+  { id: 'compact_syllabus', labelAr: 'دليل المقرر المختصر', labelEn: 'Compact Course Outline' },
+  { id: 'academic_roman', labelAr: 'أكاديمي بأقواس رسمية', labelEn: 'Formal Academic Index' },
+  { id: 'bold_magazine', labelAr: 'تصميم مجلة تعليمية', labelEn: 'Modern Magazine Contents' },
+];
+
+export const BOOKLET_DIVIDER_STYLES: Array<{ id: BookletDividerStyleId; labelAr: string; labelEn: string }> = [
+  { id: 'full_accent_hero', labelAr: 'صفحة كاملة بلون الوحدة', labelEn: 'Full Color Chapter Hero' },
+  { id: 'editorial_minimal', labelAr: 'فاصل تحريري أبيض فاخر', labelEn: 'Luxury White Editorial' },
+  { id: 'split_geometry', labelAr: 'مقسم نصفين هندسي', labelEn: 'Split Geometric Panel' },
+  { id: 'classic_ornate_band', labelAr: 'شريط رسمي بزوايا كلاسيكية', labelEn: 'Classic Ornate Band' },
+  { id: 'numbered_giant', labelAr: 'رقم وحدة بارز ومهيب', labelEn: 'Prominent Chapter Numeral' },
+  { id: 'technical_blueprint', labelAr: 'لوحة تقنية شبكية', labelEn: 'Technical Blueprint Sheet' },
+  { id: 'ribbon_centered', labelAr: 'إطار مركزي بالأهداف', labelEn: 'Centered Objectives Frame' },
+  { id: 'clean_half_tint', labelAr: 'نصف ملون هادئ بالأسفل', labelEn: 'Half-Tinted Calm Divider' },
+];
+
+export const BOOKLET_BLOCK_META: Record<
+  BookletBlockType,
+  { labelAr: string; labelEn: string; defaultBadgeAr: string; defaultBadgeEn: string; group: 'content' | 'study' | 'practice' | 'media' }
+> = {
+  heading: { labelAr: 'عنوان فرعي', labelEn: 'Subheading', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
+  text: { labelAr: 'فقرة شرح غنية', labelEn: 'Rich Explanation', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
+  definition: { labelAr: 'تعريف / مفهوم أساسي', labelEn: 'Definition / Concept', defaultBadgeAr: 'تعريف', defaultBadgeEn: 'Definition', group: 'study' },
+  law_formula: { labelAr: 'قانون / قاعدة رياضية', labelEn: 'Law / Formula (KaTeX)', defaultBadgeAr: 'قانون', defaultBadgeEn: 'Formula', group: 'study' },
+  tip_note: { labelAr: 'ملاحظة مهمة / فكرة', labelEn: 'Key Tip / Insight', defaultBadgeAr: 'ملاحظة', defaultBadgeEn: 'Key Note', group: 'study' },
+  warning: { labelAr: 'خطأ شائع / انتبه', labelEn: 'Warning / Pitfall', defaultBadgeAr: 'انتبه', defaultBadgeEn: 'Watch Out', group: 'study' },
+  worked_example: { labelAr: 'مثال محلول بالخطوات', labelEn: 'Worked Example', defaultBadgeAr: 'مثال محلول', defaultBadgeEn: 'Worked Example', group: 'study' },
+  quick_exercise: { labelAr: 'جرّب بنفسك (تطبيق)', labelEn: 'Try Yourself', defaultBadgeAr: 'تطبيق سريع', defaultBadgeEn: 'Practice', group: 'practice' },
+  summary: { labelAr: 'خلاصة ذهبية للدرس', labelEn: 'Golden Summary', defaultBadgeAr: 'خلاصة الدرس', defaultBadgeEn: 'Summary', group: 'study' },
+  comparison_table: { labelAr: 'جدول مقارنة منظم', labelEn: 'Comparison Table', defaultBadgeAr: 'مقارنة', defaultBadgeEn: 'Comparison', group: 'content' },
+  mind_steps: { labelAr: 'خريطة خطوات / تسلسل', labelEn: 'Mind-Map / Flow Steps', defaultBadgeAr: 'خطوات الحل', defaultBadgeEn: 'Process Flow', group: 'study' },
+  question_item: { labelAr: 'سؤال (أو من بنك الأسئلة)', labelEn: 'Question Item', defaultBadgeAr: 'سؤال', defaultBadgeEn: 'Question', group: 'practice' },
+  vocabulary_table: { labelAr: 'جدول مفردات وترجمة', labelEn: 'Vocabulary & Glossary', defaultBadgeAr: 'المفردات', defaultBadgeEn: 'Vocabulary', group: 'content' },
+  code_lab: { labelAr: 'كود برمجي / خطوة فنية', labelEn: 'Code / Technical Lab', defaultBadgeAr: 'مختبر عملي', defaultBadgeEn: 'Lab Snippet', group: 'media' },
+  quote_verse: { labelAr: 'آية / حديث / نص / شاهد', labelEn: 'Verse / Quote / Text', defaultBadgeAr: 'نص وشاهد', defaultBadgeEn: 'Citation', group: 'content' },
+  diagram_scene: { labelAr: 'رسم علمي CAD من المكتبات', labelEn: 'CAD Vector Diagram', defaultBadgeAr: 'شكل توضيحي', defaultBadgeEn: 'Figure', group: 'media' },
+  image_figure: { labelAr: 'صورة أو لوحة بتعليق', labelEn: 'Image Figure', defaultBadgeAr: 'صورة', defaultBadgeEn: 'Figure', group: 'media' },
+  student_notes: { labelAr: 'مساحة تدوين / رسم للطالب', labelEn: 'Student Notes / Grid', defaultBadgeAr: 'ملاحظاتك', defaultBadgeEn: 'Notes', group: 'practice' },
+  page_break: { labelAr: 'فاصل صفحة جديدة', labelEn: 'Page Break', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
+};
+
+// ──────────────────────────────────────────────────────────────────────────
+// 64 DISTINCT PROFESSIONAL COVER TEMPLATES (every subject, stage, language)
+// ──────────────────────────────────────────────────────────────────────────
+type CoverSeed = [
+  id: string,
+  nameAr: string,
+  nameEn: string,
+  cat: BookletSubjectCategory,
+  stage: BookletStageBand,
+  p: string,
+  s: string,
+  a: string,
+  bg: string,
+  txt: string,
+  pat: BookletCoverTemplate['pattern'],
+  layout: BookletCoverTemplate['layout'],
+  dark?: boolean
+];
+
+const COVER_SEEDS: CoverSeed[] = [
+  // Mathematics (6)
+  ['cov_math_blueprint', 'المخطط الهندسي الأزرق', 'Blue Geometry Grid', 'math', 'secondary', '#0f296b', '#1d4ed8', '#38bdf8', '#f8fafc', '#0f172a', 'geometric_lines', 'split_vertical'],
+  ['cov_math_royal', 'الرياضيات الملكي الداكن', 'Royal Dark Calculus', 'math', 'university', '#0b132b', '#1c2541', '#f59e0b', '#0b132b', '#ffffff', 'radial_rings', 'centered_frame', true],
+  ['cov_math_emerald', 'جبر وهندسة كلاسيكي', 'Emerald Proof Edition', 'math', 'preparatory', '#064e3b', '#047857', '#d97706', '#ffffff', '#0f172a', 'corner_ornaments', 'minimal_border'],
+  ['cov_math_chalk', 'موسوعة المسائل التفاعلية', 'Diagonal Problem Set', 'math', 'secondary', '#1e3a8a', '#2563eb', '#0d9488', '#f8fafc', '#0f172a', 'diagonal_hatch', 'diagonal_slice'],
+  ['cov_math_primary', 'أبطال الحساب المبتكر', 'Bright Primary Math', 'math', 'primary', '#0369a1', '#0284c7', '#f59e0b', '#ffffff', '#0f172a', 'dot_matrix', 'top_banner'],
+  ['cov_math_pure', 'تحليل رياضي جامعي', 'Pure Monograph White', 'math', 'university', '#1e293b', '#334155', '#2563eb', '#ffffff', '#0f172a', 'editorial_grid', 'bottom_editorial'],
+
+  // Physics (5)
+  ['cov_phy_circuit', 'الدوائر والكهربية الداكن', 'Dark Circuit Lab', 'physics', 'secondary', '#0a192f', '#172a45', '#f59e0b', '#0a192f', '#f8fafc', 'circuit_grid', 'split_vertical', true],
+  ['cov_phy_optics', 'البصريات والموجات الحديثة', 'Optics Wave Spectrum', 'physics', 'secondary', '#1e293b', '#0284c7', '#f97316', '#f8fafc', '#0f172a', 'wave_contours', 'top_banner'],
+  ['cov_phy_mechanics', 'الميكانيكا والديناميكا', 'Mechanics Slate Edition', 'physics', 'university', '#1f2937', '#374151', '#0ea5e9', '#ffffff', '#0f172a', 'geometric_lines', 'diagonal_slice'],
+  ['cov_phy_amber', 'الكهرومغناطيسية المتقدمة', 'Amber Induction Cover', 'physics', 'secondary', '#78350f', '#b45309', '#fbbf24', '#fffbeb', '#1c1917', 'radial_rings', 'badge_emblem'],
+  ['cov_phy_clean', 'الفيزياء التحليلية البسيطة', 'Analytical Clean Frame', 'physics', 'university', '#0f172a', '#1d4ed8', '#06b6d4', '#ffffff', '#0f172a', 'dot_matrix', 'centered_frame'],
+
+  // Chemistry (5)
+  ['cov_chem_hex', 'حلقات الكيمياء العضوية', 'Organic Hex Lattice', 'chemistry', 'secondary', '#065f46', '#059669', '#0d9488', '#f0fdf4', '#064e3b', 'molecular_hex', 'split_vertical'],
+  ['cov_chem_dark', 'المختبر الكيميائي الداكن', 'Obsidian Lab Monograph', 'chemistry', 'university', '#042f2e', '#0f766e', '#2dd4bf', '#042f2e', '#f8fafc', 'molecular_hex', 'bottom_editorial', true],
+  ['cov_chem_stoich', 'المعادلات والاتزان الكيميائي', 'Emerald Top Banner', 'chemistry', 'secondary', '#115e59', '#0d9488', '#d97706', '#ffffff', '#0f172a', 'wave_contours', 'top_banner'],
+  ['cov_chem_acid', 'التحليلية والكهربية', 'Analytical Indigo Teal', 'chemistry', 'university', '#1e3a5f', '#0d9488', '#f59e0b', '#f8fafc', '#0f172a', 'geometric_lines', 'diagonal_slice'],
+  ['cov_chem_minimal', 'مراجعة الكيمياء السريعة', 'Clean Formula Cover', 'chemistry', 'preparatory', '#047857', '#10b981', '#0f172a', '#ffffff', '#0f172a', 'plain_minimal', 'minimal_border'],
+
+  // Biology (4)
+  ['cov_bio_botany', 'الأحياء وعلوم الحياة', 'Botanical Emerald', 'biology', 'secondary', '#14532d', '#15803d', '#84cc16', '#f7fee7', '#14532d', 'layered_waves', 'split_vertical'],
+  ['cov_bio_dna', 'الوراثة والبيولوجيا الجزيئية', 'Deep Forest Genetics', 'biology', 'university', '#052e16', '#166534', '#22c55e', '#052e16', '#f8fafc', 'dot_matrix', 'centered_frame', true],
+  ['cov_bio_earth', 'الجيولوجيا وعلوم الأرض', 'Terra Strata Edition', 'biology', 'secondary', '#44403c', '#78716c', '#0d9488', '#fafaf9', '#1c1917', 'wave_contours', 'bottom_editorial'],
+  ['cov_bio_clean', 'تشريح ووظائف الأعضاء', 'Clinical Bio Guide', 'biology', 'university', '#0f766e', '#0d9488', '#e11d48', '#ffffff', '#0f172a', 'editorial_grid', 'top_banner'],
+
+  // Arabic Language (5)
+  ['cov_ar_heritage', 'التراث والديوان العربي', 'Classic Arabic Heritage', 'arabic', 'secondary', '#7f1d1d', '#991b1b', '#b45309', '#fffdf9', '#1c1917', 'arch_islamic', 'arch_classic'],
+  ['cov_ar_royal', 'النحو والبلاغة الملكي', 'Royal Crimson Rhetoric', 'arabic', 'secondary', '#450a0a', '#7f1d1d', '#d97706', '#450a0a', '#fef3c7', 'arch_islamic', 'centered_frame', true],
+  ['cov_ar_modern', 'القواعد والأدب المعاصر', 'Modern Ink Arabic', 'arabic', 'preparatory', '#1e293b', '#991b1b', '#ca8a04', '#ffffff', '#0f172a', 'corner_ornaments', 'minimal_border'],
+  ['cov_ar_primary', 'لغتي الجميلة (تأسيس)', 'Primary Arabic Bright', 'arabic', 'primary', '#0f766e', '#14b8a6', '#d97706', '#ffffff', '#0f172a', 'dot_matrix', 'badge_emblem'],
+  ['cov_ar_callig', 'فنون الخط والنصوص', 'Manuscript Cream Arch', 'arabic', 'university', '#3b2f2f', '#7c2d12', '#b45309', '#fdfbf7', '#292524', 'arch_islamic', 'top_banner'],
+
+  // English Language (4)
+  ['cov_en_oxford', 'أوكسفورد الإنجليزية الكلاسيكي', 'Oxford Navy Classic', 'english', 'secondary', '#0f172a', '#1e3a8a', '#be123c', '#ffffff', '#0f172a', 'editorial_grid', 'split_vertical'],
+  ['cov_en_cambridge', 'كامبريدج للمحادثة والمهارات', 'Modern Cambridge Teal', 'english', 'adult_training', '#134e4a', '#0f766e', '#f59e0b', '#f8fafc', '#0f172a', 'diagonal_hatch', 'diagonal_slice'],
+  ['cov_en_dark', 'الإنجليزي المتقدم والآيلتس', 'IELTS Executive Dark', 'english', 'adult_training', '#111827', '#1f2937', '#38bdf8', '#111827', '#f8fafc', 'geometric_lines', 'bottom_editorial', true],
+  ['cov_en_kids', 'إنجليزي التأسيس المرح', 'Primary English Edition', 'english', 'primary', '#1d4ed8', '#3b82f6', '#f59e0b', '#ffffff', '#0f172a', 'dot_matrix', 'top_banner'],
+
+  // World Languages (4)
+  ['cov_lang_french', 'اللغة الفرنسية والأدب', 'Tricolore Académique', 'languages', 'secondary', '#1e3a8a', '#334155', '#dc2626', '#f8fafc', '#0f172a', 'editorial_grid', 'split_vertical'],
+  ['cov_lang_german', 'اللغة الألمانية الحديثة', 'Deutsch Struktur', 'languages', 'secondary', '#18181b', '#3f3f46', '#d97706', '#ffffff', '#0f172a', 'geometric_lines', 'minimal_border'],
+  ['cov_lang_spanish', 'الإسبانية والإيطالية', 'Mediterranean Warmth', 'languages', 'adult_training', '#9a3412', '#c2410c', '#0284c7', '#fff7ed', '#1c1917', 'layered_waves', 'top_banner'],
+  ['cov_lang_poly', 'معهد اللغات والترجمة', 'Polyglot Translation Deck', 'languages', 'university', '#312e81', '#4338ca', '#14b8a6', '#f8fafc', '#0f172a', 'corner_ornaments', 'badge_emblem'],
+
+  // Humanities & Social Studies (4)
+  ['cov_hum_history', 'التاريخ والحضارات العريقة', 'Ancient Chronicle', 'humanities', 'secondary', '#451a03', '#78350f', '#d97706', '#fefce8', '#292524', 'arch_islamic', 'centered_frame'],
+  ['cov_hum_geo', 'الجغرافيا والخرائط والأطلس', 'Atlas Contour Edition', 'humanities', 'preparatory', '#1e3a5f', '#0369a1', '#b45309', '#f8fafc', '#0f172a', 'wave_contours', 'split_vertical'],
+  ['cov_hum_civics', 'الفلسفة والاجتماع والمنطق', 'Philosophy Monograph', 'humanities', 'secondary', '#27272a', '#52525b', '#0d9488', '#fafafa', '#18181b', 'editorial_grid', 'bottom_editorial'],
+  ['cov_hum_dark', 'الدراسات الاستراتيجية الداكن', 'Midnight Archive', 'humanities', 'university', '#1c1917', '#292524', '#ca8a04', '#1c1917', '#fafaf9', 'corner_ornaments', 'minimal_border', true],
+
+  // Islamic & Azhar Studies (4)
+  ['cov_isl_azhar', 'الأزهري الزمردي الفاخر', 'Emerald Heritage Arch', 'islamic', 'secondary', '#064e3b', '#065f46', '#ca8a04', '#fafaf5', '#064e3b', 'arch_islamic', 'arch_classic'],
+  ['cov_isl_gold', 'القرآن وعلومه بالذهب الداكن', 'Night Gold Sanctuary', 'islamic', 'general', '#022c22', '#064e3b', '#eab308', '#022c22', '#fef9c3', 'arch_islamic', 'centered_frame', true],
+  ['cov_isl_fiqh', 'الفقه والأصول الكلاسيكي', 'Classic Manuscript Fiqh', 'islamic', 'university', '#3f2e1f', '#713f12', '#a16207', '#fefdf9', '#1c1917', 'corner_ornaments', 'minimal_border'],
+  ['cov_isl_kids', 'التربية الإسلامية المبسطة', 'Gentle Heritage Primary', 'islamic', 'primary', '#0f766e', '#047857', '#d97706', '#ffffff', '#0f172a', 'radial_rings', 'badge_emblem'],
+
+  // Computer Science & AI (4)
+  ['cov_cs_terminal', 'هندسة البرمجيات الداكن', 'Slate Code Architecture', 'computer', 'university', '#090d16', '#1e293b', '#10b981', '#090d16', '#e2e8f0', 'circuit_grid', 'diagonal_slice', true],
+  ['cov_cs_systems', 'الشبكات والنظم الرقمية', 'Digital Systems Blue', 'computer', 'secondary', '#0f172a', '#0369a1', '#38bdf8', '#f8fafc', '#0f172a', 'circuit_grid', 'split_vertical'],
+  ['cov_cs_ai', 'الذكاء الاصطناعي والبيانات', 'Data Science Indigo', 'computer', 'university', '#1e1b4b', '#312e81', '#2dd4bf', '#1e1b4b', '#f8fafc', 'dot_matrix', 'top_banner', true],
+  ['cov_cs_clean', 'الحاسب الآلي وتكنولوجيا المعلومات', 'Clean IT Curriculum', 'computer', 'preparatory', '#1e293b', '#2563eb', '#06b6d4', '#ffffff', '#0f172a', 'editorial_grid', 'minimal_border'],
+
+  // Commerce, Accounting & Law (4)
+  ['cov_com_finance', 'المحاسبة والاقتصاد المؤسسي', 'Executive Finance Navy', 'commerce', 'university', '#0f172a', '#1e3a8a', '#059669', '#ffffff', '#0f172a', 'editorial_grid', 'top_banner'],
+  ['cov_com_law', 'القانون والشريعة الإدارية', 'Legal Counsel Dark', 'commerce', 'university', '#18181b', '#27272a', '#d97706', '#18181b', '#f4f4f5', 'corner_ornaments', 'centered_frame', true],
+  ['cov_com_biz', 'إدارة الأعمال والتسويق', 'Corporate Strategy Split', 'commerce', 'secondary', '#1e293b', '#0f766e', '#d97706', '#f8fafc', '#0f172a', 'diagonal_hatch', 'split_vertical'],
+  ['cov_com_ledger', 'التجاري والمالية المبسطة', 'Accounting Ledger Clean', 'commerce', 'vocational', '#064e3b', '#0f766e', '#1e293b', '#ffffff', '#0f172a', 'plain_minimal', 'bottom_editorial'],
+
+  // Technical & Vocational Engineering (4)
+  ['cov_tech_cad', 'الهندسة الصناعية والميكانيكا', 'Industrial CAD Blueprint', 'technical', 'vocational', '#1e3a8a', '#0369a1', '#f97316', '#f0f9ff', '#0f172a', 'circuit_grid', 'split_vertical'],
+  ['cov_tech_safety', 'التشغيل والصيانة والسلامة', 'Amber Workshop Manual', 'technical', 'vocational', '#1f2937', '#374151', '#f59e0b', '#1f2937', '#f9fafb', 'diagonal_hatch', 'top_banner', true],
+  ['cov_tech_elec', 'التحكم الآلي والكهرباء الصناعية', 'Automation Control Spec', 'technical', 'vocational', '#0f172a', '#0e7490', '#eab308', '#f8fafc', '#0f172a', 'geometric_lines', 'diagonal_slice'],
+  ['cov_tech_arch', 'المعماري والإنشائي والزخرفة', 'Architectural Draft Sheet', 'technical', 'vocational', '#334155', '#475569', '#ea580c', '#fafaf9', '#0f172a', 'editorial_grid', 'minimal_border'],
+
+  // Medical, Pharmacy & Nursing (4)
+  ['cov_med_clinical', 'الطب الإكلينيكي والعلوم الصحية', 'Clinical Slate & Teal', 'medical', 'university', '#0f172a', '#0d9488', '#e11d48', '#ffffff', '#0f172a', 'editorial_grid', 'top_banner'],
+  ['cov_med_pharma', 'الصيدلة وعلم الأدوية', 'Pharmacy Clean Aqua', 'medical', 'university', '#115e59', '#0f766e', '#38bdf8', '#f0fdfa', '#134e4a', 'molecular_hex', 'split_vertical'],
+  ['cov_med_nursing', 'التمريض والرعاية الصحية', 'Nursing Trust Blue', 'medical', 'vocational', '#0369a1', '#0284c7', '#10b981', '#ffffff', '#0f172a', 'layered_waves', 'badge_emblem'],
+  ['cov_med_dark', 'الجراحة والتشريح المتقدم', 'Surgical Monograph Dark', 'medical', 'university', '#082f49', '#0c4a6e', '#2dd4bf', '#082f49', '#f0f9ff', 'radial_rings', 'centered_frame', true],
+
+  // University & Research (4)
+  ['cov_uni_thesis', 'مذكرة المحاضرات الجامعية', 'Academic Press Classic', 'university', 'university', '#1e293b', '#334155', '#1d4ed8', '#ffffff', '#0f172a', 'corner_ornaments', 'centered_frame'],
+  ['cov_uni_journal', 'الدورية البحثية والمراجع', 'Editorial Research Band', 'university', 'university', '#172554', '#1e3a8a', '#ca8a04', '#f8fafc', '#0f172a', 'editorial_grid', 'bottom_editorial'],
+  ['cov_uni_dark', 'الدراسات العليا المميزة', 'Obsidian Graduate Press', 'university', 'university', '#09090b', '#18181b', '#eab308', '#09090b', '#fafaf9', 'plain_minimal', 'minimal_border', true],
+  ['cov_uni_clean', 'ملخص المقرر المكثف', 'Minimal Course Syllabus', 'university', 'university', '#334155', '#475569', '#0d9488', '#ffffff', '#0f172a', 'dot_matrix', 'split_vertical'],
+
+  // Primary & Early Foundations (3)
+  ['cov_kids_sky', 'تأسيس الصفوف الأولى', 'Bright Sky Foundations', 'primary_kids', 'primary', '#0284c7', '#0ea5e9', '#f59e0b', '#f0f9ff', '#0f172a', 'layered_waves', 'top_banner'],
+  ['cov_kids_mint', 'الأنشطة والأوراق المرحة', 'Fresh Mint Activity Book', 'primary_kids', 'primary', '#059669', '#10b981', '#f97316', '#f0fdf4', '#064e3b', 'dot_matrix', 'badge_emblem'],
+  ['cov_kids_plum', 'مهارات القراءة والحساب', 'Warm Plum Notebook', 'primary_kids', 'primary', '#6b21a8', '#7e22ce', '#eab308', '#faf5ff', '#3b0764', 'radial_rings', 'centered_frame'],
+];
+
+export const BOOKLET_COVER_TEMPLATES: BookletCoverTemplate[] = COVER_SEEDS.map(
+  ([id, nameAr, nameEn, category, stage, primaryColor, secondaryColor, accentColor, surfaceColor, textColor, pattern, layout, isDarkCover]) => ({
+    id,
+    nameAr,
+    nameEn,
+    category,
+    stage,
+    primaryColor,
+    secondaryColor,
+    accentColor,
+    surfaceColor,
+    textColor,
+    pattern,
+    layout,
+    isDarkCover: Boolean(isDarkCover),
+  })
+);
+
+// ──────────────────────────────────────────────────────────────────────────
+// 36 DISTINCT FULL EDITORIAL BOOKLET THEMES (all disciplines & levels)
+// ──────────────────────────────────────────────────────────────────────────
+type ThemeSeed = [
+  id: string,
+  nameAr: string,
+  nameEn: string,
+  cat: BookletSubjectCategory,
+  stage: BookletStageBand,
+  p: string,
+  s: string,
+  a: string,
+  tint: string,
+  font: BookletDesignConfig['fontFamily'],
+  frame: BookletPageFrameId,
+  box: BookletBoxStyleId,
+  qBox: BookletQuestionBoxStyleId,
+  run: BookletRunningStyleId,
+  toc: BookletTocStyleId,
+  div: BookletDividerStyleId,
+  coverId: string
+];
+
+const THEME_SEEDS: ThemeSeed[] = [
+  ['thm_math_classic', 'الرياضيات الأكاديمية الرسمية', 'Academic Math Classic', 'math', 'secondary', '#0f296b', '#1d4ed8', '#0284c7', '#eff6ff', 'ibm_plex', 'classic_double', 'ribbon_header', 'q_classic_numbered', 'editorial_split', 'dotted_classic', 'split_geometry', 'cov_math_blueprint'],
+  ['thm_math_proof', 'موسوعة البراهين والهندسة', 'Geometry Proof Edition', 'math', 'preparatory', '#064e3b', '#047857', '#d97706', '#ecfdf5', 'ibm_plex', 'modern_corners', 'bracket_frame', 'q_split_answer', 'minimal_hairline', 'editorial_numbered', 'numbered_giant', 'cov_math_emerald'],
+  ['thm_math_uni', 'التحليل والجبر الجامعي', 'University Algebra Press', 'math', 'university', '#1e293b', '#334155', '#2563eb', '#f8fafc', 'amiri', 'academic_triple', 'academic_rule', 'q_minimal_clean', 'academic_serif', 'academic_roman', 'editorial_minimal', 'cov_math_pure'],
+  ['thm_math_primary', 'حساب التأسيس المبسط', 'Primary Math Workbook', 'math', 'primary', '#0369a1', '#0284c7', '#f59e0b', '#f0f9ff', 'readex', 'rounded_soft', 'floating_tab', 'q_dotted_worksheet', 'modern_bar', 'chapter_cards', 'clean_half_tint', 'cov_math_primary'],
+
+  ['thm_phy_lab', 'مختبر الفيزياء والدوائر', 'Physics Circuit Blueprint', 'physics', 'secondary', '#0f172a', '#1e3a8a', '#f59e0b', '#f8fafc', 'ibm_plex', 'blueprint_ticks', 'blueprint_grid', 'q_exam_badge', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_phy_circuit'],
+  ['thm_phy_optics', 'البصريات والموجات الحديثة', 'Optics & Waves Editorial', 'physics', 'secondary', '#0369a1', '#0284c7', '#f97316', '#f0f9ff', 'readex', 'editorial_top_bottom', 'modern_tinted', 'q_card_hairline', 'editorial_split', 'two_column_clean', 'full_accent_hero', 'cov_phy_optics'],
+  ['thm_phy_uni', 'الفيزياء النظرية والميكانيكا', 'Theoretical Physics Press', 'physics', 'university', '#1f2937', '#374151', '#0ea5e9', '#f9fafb', 'ibm_plex', 'thin_hairline', 'academic_rule', 'q_minimal_clean', 'clean_folio', 'compact_syllabus', 'editorial_minimal', 'cov_phy_mechanics'],
+
+  ['thm_chem_organic', 'الكيمياء العضوية والمختبر', 'Organic Chemistry Lab', 'chemistry', 'secondary', '#065f46', '#059669', '#0d9488', '#f0fdf4', 'ibm_plex', 'modern_corners', 'ribbon_header', 'q_classic_numbered', 'accent_block', 'dotted_classic', 'split_geometry', 'cov_chem_hex'],
+  ['thm_chem_analytic', 'الكيمياء التحليلية والاتزان', 'Analytical Chemistry', 'chemistry', 'university', '#115e59', '#0d9488', '#d97706', '#f0fdfa', 'ibm_plex', 'classic_double', 'editorial_hairline', 'q_split_answer', 'editorial_split', 'ruled_ledger', 'technical_blueprint', 'cov_chem_acid'],
+  ['thm_chem_review', 'مراجعة المعادلات السريعة', 'Quick Equations Review', 'chemistry', 'preparatory', '#047857', '#10b981', '#0f172a', '#ecfdf5', 'readex', 'minimal_offset', 'floating_tab', 'q_flash_drill', 'modern_bar', 'two_column_clean', 'clean_half_tint', 'cov_chem_minimal'],
+
+  ['thm_bio_life', 'الأحياء وعلوم الحياة', 'Biology & Life Science', 'biology', 'secondary', '#14532d', '#15803d', '#0d9488', '#f7fee7', 'readex', 'thin_hairline', 'modern_tinted', 'q_card_hairline', 'editorial_split', 'chapter_cards', 'full_accent_hero', 'cov_bio_botany'],
+  ['thm_bio_genetics', 'الوراثة والأحياء الجزيئية', 'Genetics Monograph', 'biology', 'university', '#166534', '#15803d', '#2563eb', '#f0fdf4', 'ibm_plex', 'editorial_top_bottom', 'academic_rule', 'q_classic_numbered', 'academic_serif', 'timeline_vertical', 'numbered_giant', 'cov_bio_dna'],
+  ['thm_bio_geo', 'الجيولوجيا وعلوم الأرض', 'Earth Science Strata', 'biology', 'secondary', '#44403c', '#57534e', '#0d9488', '#fafaf9', 'ibm_plex', 'side_spine_bar', 'editorial_hairline', 'q_exam_badge', 'minimal_hairline', 'editorial_numbered', 'clean_half_tint', 'cov_bio_earth'],
+
+  ['thm_ar_turath', 'اللغة العربية والتراث', 'Classic Arabic Heritage', 'arabic', 'secondary', '#7f1d1d', '#991b1b', '#b45309', '#fffbeb', 'amiri', 'islamic_arch', 'ornate_corner', 'q_classic_numbered', 'ornate_divider', 'dotted_classic', 'classic_ornate_band', 'cov_ar_heritage'],
+  ['thm_ar_nahw', 'النحو والبلاغة المنظمة', 'Structured Grammar & Balagha', 'arabic', 'preparatory', '#1e293b', '#991b1b', '#ca8a04', '#f8fafc', 'ibm_plex', 'classic_double', 'ribbon_header', 'q_split_answer', 'classic_centered', 'ruled_ledger', 'ribbon_centered', 'cov_ar_modern'],
+  ['thm_ar_adab', 'الأدب والنصوص والديوان', 'Literature & Anthology', 'arabic', 'university', '#3b2f2f', '#7c2d12', '#b45309', '#fdfbf7', 'amiri', 'editorial_top_bottom', 'minimal_underline', 'q_minimal_clean', 'academic_serif', 'academic_roman', 'editorial_minimal', 'cov_ar_callig'],
+
+  ['thm_en_oxford', 'أوكسفورد للغة الإنجليزية', 'Oxford English Edition', 'english', 'secondary', '#0f172a', '#1e3a8a', '#be123c', '#f8fafc', 'readex', 'editorial_top_bottom', 'ribbon_header', 'q_card_hairline', 'editorial_split', 'bold_magazine', 'split_geometry', 'cov_en_oxford'],
+  ['thm_en_ielts', 'اللغة الإنجليزية والآيلتس', 'IELTS Skills Mastery', 'english', 'adult_training', '#134e4a', '#0f766e', '#d97706', '#f0fdfa', 'ibm_plex', 'thin_hairline', 'modern_tinted', 'q_two_column_grid', 'accent_block', 'timeline_vertical', 'full_accent_hero', 'cov_en_cambridge'],
+  ['thm_en_primary', 'تأسيس اللغة الإنجليزية', 'Primary English Guide', 'english', 'primary', '#1d4ed8', '#2563eb', '#f59e0b', '#eff6ff', 'readex', 'rounded_soft', 'floating_tab', 'q_dotted_worksheet', 'modern_bar', 'chapter_cards', 'clean_half_tint', 'cov_en_kids'],
+
+  ['thm_lang_fr', 'اللغة الفرنسية والأدب', 'French Curriculum Style', 'languages', 'secondary', '#1e3a8a', '#334155', '#dc2626', '#f8fafc', 'readex', 'thin_hairline', 'solid_banner', 'q_classic_numbered', 'editorial_split', 'editorial_numbered', 'split_geometry', 'cov_lang_french'],
+  ['thm_lang_de', 'اللغة الألمانية الحديثة', 'German Structured Pack', 'languages', 'secondary', '#18181b', '#3f3f46', '#d97706', '#fafafa', 'ibm_plex', 'modern_corners', 'bracket_frame', 'q_card_hairline', 'technical_spec', 'ruled_ledger', 'numbered_giant', 'cov_lang_german'],
+  ['thm_lang_center', 'معاهد اللغات والترجمة', 'Translation & Polyglot', 'languages', 'adult_training', '#312e81', '#4338ca', '#14b8a6', '#eef2ff', 'ibm_plex', 'side_spine_bar', 'floating_tab', 'q_flash_drill', 'modern_bar', 'two_column_clean', 'clean_half_tint', 'cov_lang_poly'],
+
+  ['thm_hum_hist', 'التاريخ والحضارات القديمة', 'History & Civilizations', 'humanities', 'secondary', '#78350f', '#92400e', '#b45309', '#fffbeb', 'amiri', 'royal_ornate', 'ornate_corner', 'q_classic_numbered', 'ornate_divider', 'dotted_classic', 'classic_ornate_band', 'cov_hum_history'],
+  ['thm_hum_geo', 'الجغرافيا والأطلس التعليمي', 'Geography & Maps', 'humanities', 'preparatory', '#1e3a5f', '#0369a1', '#b45309', '#f0f9ff', 'readex', 'side_spine_bar', 'modern_tinted', 'q_exam_badge', 'editorial_split', 'chapter_cards', 'split_geometry', 'cov_hum_geo'],
+  ['thm_hum_phil', 'الفلسفة والمنطق والاجتماع', 'Philosophy & Logic Press', 'humanities', 'secondary', '#27272a', '#52525b', '#0d9488', '#fafafa', 'amiri', 'editorial_top_bottom', 'minimal_underline', 'q_minimal_clean', 'academic_serif', 'compact_syllabus', 'editorial_minimal', 'cov_hum_civics'],
+
+  ['thm_isl_azhar', 'الأزهري الرسمي الفاخر', 'Official Heritage Islamic', 'islamic', 'secondary', '#064e3b', '#065f46', '#b45309', '#f0fdf4', 'amiri', 'islamic_arch', 'ornate_corner', 'q_classic_numbered', 'ornate_divider', 'dotted_classic', 'classic_ornate_band', 'cov_isl_azhar'],
+  ['thm_isl_fiqh', 'الفقه وأصول الدين الجامعي', 'Jurisprudence Scholarly', 'islamic', 'university', '#3f2e1f', '#713f12', '#a16207', '#fefce8', 'amiri', 'royal_ornate', 'classic_double', 'q_minimal_clean', 'classic_centered', 'academic_roman', 'ribbon_centered', 'cov_isl_fiqh'],
+
+  ['thm_cs_dev', 'هندسة البرمجيات والحاسب', 'Software Engineering Lab', 'computer', 'university', '#0f172a', '#1e293b', '#059669', '#f8fafc', 'mono_tech', 'technical_grid', 'blueprint_grid', 'q_split_answer', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_cs_terminal'],
+  ['thm_cs_net', 'تكنولوجيا المعلومات والشبكات', 'IT & Networks Pack', 'computer', 'secondary', '#0f172a', '#0369a1', '#0ea5e9', '#f0f9ff', 'ibm_plex', 'modern_corners', 'ribbon_header', 'q_card_hairline', 'accent_block', 'timeline_vertical', 'full_accent_hero', 'cov_cs_systems'],
+
+  ['thm_com_fin', 'المحاسبة والمالية المؤسسية', 'Accounting & Finance', 'commerce', 'university', '#0f172a', '#1e3a8a', '#059669', '#f8fafc', 'ibm_plex', 'academic_triple', 'academic_rule', 'q_classic_numbered', 'editorial_split', 'ruled_ledger', 'editorial_minimal', 'cov_com_finance'],
+  ['thm_com_law', 'القانون والدراسات الإدارية', 'Law & Governance', 'commerce', 'university', '#18181b', '#27272a', '#b45309', '#fafafa', 'amiri', 'classic_double', 'classic_double', 'q_minimal_clean', 'academic_serif', 'academic_roman', 'classic_ornate_band', 'cov_com_law'],
+
+  ['thm_tech_ind', 'التعليم الفني والهندسة الصناعية', 'Industrial & Technical CAD', 'technical', 'vocational', '#1e3a8a', '#0369a1', '#ea580c', '#f0f9ff', 'mono_tech', 'blueprint_ticks', 'blueprint_grid', 'q_exam_badge', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_tech_cad'],
+  ['thm_tech_auto', 'الورش والصيانة والتشغيل', 'Workshop Safety Manual', 'technical', 'vocational', '#1f2937', '#374151', '#d97706', '#fffbeb', 'ibm_plex', 'side_spine_bar', 'solid_banner', 'q_split_answer', 'accent_block', 'timeline_vertical', 'full_accent_hero', 'cov_tech_safety'],
+
+  ['thm_med_clin', 'الطب الإكلينيكي والعلوم الصحية', 'Clinical Medical Press', 'medical', 'university', '#0f172a', '#0d9488', '#be123c', '#f0fdfa', 'ibm_plex', 'thin_hairline', 'ribbon_header', 'q_card_hairline', 'editorial_split', 'compact_syllabus', 'split_geometry', 'cov_med_clinical'],
+  ['thm_med_pharm', 'الصيدلة وعلم الأدوية', 'Pharmacology Reference', 'medical', 'university', '#115e59', '#0f766e', '#0284c7', '#f0fdfa', 'ibm_plex', 'modern_corners', 'editorial_hairline', 'q_flash_drill', 'minimal_hairline', 'two_column_clean', 'clean_half_tint', 'cov_med_pharma'],
+
+  ['thm_uni_monograph', 'المذكرة الجامعية الكلاسيكية', 'University Monograph', 'university', 'university', '#1e293b', '#334155', '#1d4ed8', '#f8fafc', 'ibm_plex', 'academic_triple', 'shadow_paper', 'q_minimal_clean', 'framed_pill_free', 'academic_roman', 'editorial_minimal', 'cov_uni_thesis'],
+];
+
+export const BOOKLET_THEMES: BookletThemePreset[] = THEME_SEEDS.map(
+  ([
+    id,
+    nameAr,
+    nameEn,
+    category,
+    stage,
+    primaryColor,
+    secondaryColor,
+    accentColor,
+    tintBg,
+    fontFamily,
+    frameId,
+    boxStyleId,
+    questionBoxStyleId,
+    runningStyleId,
+    tocStyleId,
+    dividerStyleId,
+    defaultCoverId,
+  ]) => ({
+    id,
+    nameAr,
+    nameEn,
+    category,
+    stage,
+    primaryColor,
+    secondaryColor,
+    accentColor,
+    tintBg,
+    fontFamily,
+    frameId,
+    boxStyleId,
+    questionBoxStyleId,
+    runningStyleId,
+    tocStyleId,
+    dividerStyleId,
+    defaultCoverId,
+  })
+);
+
+export function buildDefaultBookletLibrarySettings(
+  lang: 'ar' | 'en' = 'ar',
+  teacherName = ''
+): BookletLibrarySettings {
+  return {
+    defaultFormat: 'a4_portrait',
+    defaultBindingMode: 'spiral',
+    defaultThemeId: lang === 'ar' ? 'thm_math_classic' : 'thm_en_oxford',
+    defaultWatermarkText: teacherName || (lang === 'ar' ? 'نسخة تعليمية محفوظة' : 'Protected Course Edition'),
+    defaultAuthorName: teacherName,
+    defaultContactLine: '',
+    defaultShowToc: true,
+    defaultShowAnswerAppendix: true,
+  };
+}
+
+export function generateBookletSerial(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = 'BK-';
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+export function createEmptyBlock(type: BookletBlockType, lang: 'ar' | 'en' = 'ar'): BookletBlock {
+  const meta = BOOKLET_BLOCK_META[type];
+  const id = `blk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const isAr = lang === 'ar';
+
+  const base: BookletBlock = {
+    id,
+    type,
+    badgeText: isAr ? meta.defaultBadgeAr : meta.defaultBadgeEn,
+    bodyHtml: '',
+  };
+
+  switch (type) {
+    case 'heading':
+      return { ...base, title: isAr ? 'أولاً: الفكرة الأساسية للدرس' : '1. Core Concept', bodyHtml: '' };
+    case 'text':
+      return {
+        ...base,
+        bodyHtml: isAr
+          ? '<p>اكتب هنا شرحاً مفصلاً ومنسقاً للدرس، مع إمكانية إضافة المعادلات والجداول والألوان والتأكيد على النقاط الجوهرية.</p>'
+          : '<p>Write a clear, structured explanation here. Format equations, tables, colors, and highlights seamlessly.</p>',
+      };
+    case 'definition':
+      return {
+        ...base,
+        title: isAr ? 'مفهوم جديد' : 'Key Term',
+        bodyHtml: isAr ? '<p>نص التعريف العلمي الدقيق والمعتمد في المنهج.</p>' : '<p>Precise formal definition aligned with the syllabus.</p>',
+      };
+    case 'law_formula':
+      return {
+        ...base,
+        title: isAr ? 'القانون العام' : 'Fundamental Law',
+        formulaLatex: 'F = m \\cdot a',
+        bodyHtml: isAr ? '<p>حيث ترمز الرموز إلى الكميات الفيزيائية بالوحدات الدولية القياسية.</p>' : '<p>Where each variable uses standard SI units.</p>',
+      };
+    case 'tip_note':
+      return {
+        ...base,
+        title: isAr ? 'فكرة سريعة للحل' : 'Exam Shortcut',
+        bodyHtml: isAr ? '<p>ابدأ دائماً بتحديد المعطيات والمطلوب قبل التعويض المباشر في القانون.</p>' : '<p>Always list known values and units before substituting into formulas.</p>',
+      };
+    case 'warning':
+      return {
+        ...base,
+        title: isAr ? 'تجنب هذا الخطأ الشائع' : 'Common Mistake to Avoid',
+        bodyHtml: isAr ? '<p>انتبه لتحويل الوحدات قبل إجراء العمليات الحسابية.</p>' : '<p>Double-check unit conversions before computing final answers.</p>',
+      };
+    case 'worked_example':
+      return {
+        ...base,
+        title: isAr ? 'مثال (1)' : 'Example 1',
+        bodyHtml: isAr ? '<p>اكتب نص المسألة أو السؤال النموذجي هنا.</p>' : '<p>State the worked problem prompt clearly here.</p>',
+        solutionHtml: isAr ? '<p><strong>الحل:</strong> الخطوة 1 ... الخطوة 2 ... الناتج النهائي.</p>' : '<p><strong>Solution:</strong> Step 1 ... Step 2 ... Final result.</p>',
+      };
+    case 'quick_exercise':
+      return {
+        ...base,
+        title: isAr ? 'جرّب بنفسك' : 'Your Turn',
+        bodyHtml: isAr ? '<p>طبّق نفس الفكرة السابقة لحل التدريب التالي.</p>' : '<p>Apply the same method to solve the exercise below.</p>',
+        writingLines: 3,
+      };
+    case 'summary':
+      return {
+        ...base,
+        title: isAr ? 'أهم ما يجب تذكره' : 'Key Takeaways',
+        bodyHtml: isAr
+          ? '<ul><li>النقطة الأولى الأساسية.</li><li>النقطة الثانية للربط والتطبيق.</li><li>النقطة الثالثة للمراجعة النهائية.</li></ul>'
+          : '<ul><li>First essential takeaway.</li><li>Second core connection.</li><li>Third exam-ready fact.</li></ul>',
+      };
+    case 'comparison_table':
+      return {
+        ...base,
+        title: isAr ? 'مقارنة منظمة' : 'Structured Comparison',
+        tableHeaders: isAr ? ['وجه المقارنة', 'النوع الأول', 'النوع الثاني'] : ['Criterion', 'Type A', 'Type B'],
+        tableRows: [
+          { cells: isAr ? ['التعريف', '—', '—'] : ['Definition', '—', '—'] },
+          { cells: isAr ? ['الاستخدام', '—', '—'] : ['Use Case', '—', '—'] },
+        ],
+      };
+    case 'mind_steps':
+      return {
+        ...base,
+        title: isAr ? 'خطوات العمل المتسلسلة' : 'Step-by-Step Flow',
+        steps: [
+          { title: isAr ? '1. قراءة المعطيات' : '1. Identify Inputs', detail: isAr ? 'استخراج القيم والرموز' : 'Extract given values' },
+          { title: isAr ? '2. اختيار القاعدة' : '2. Select Rule', detail: isAr ? 'ربط المطلوب بالقانون المناسب' : 'Match the proper theorem' },
+          { title: isAr ? '3. التحقق النهائي' : '3. Verify Output', detail: isAr ? 'مراجعة الوحدة والإشارة' : 'Check units & signs' },
+        ],
+      };
+    case 'vocabulary_table':
+      return {
+        ...base,
+        title: isAr ? 'المفردات والتعبيرات الأساسية' : 'Core Vocabulary',
+        vocabRows: [
+          { term: 'Hypothesis', pronunciation: '/haɪˈpɒθəsɪs/', meaning: isAr ? 'فرضية علمية' : 'Scientific guess', example: 'Test the hypothesis in the lab.' },
+          { term: 'Equation', pronunciation: '/ɪˈkweɪʒən/', meaning: isAr ? 'معادلة' : 'Balanced statement', example: 'Solve the linear equation.' },
+        ],
+      };
+    case 'code_lab':
+      return {
+        ...base,
+        title: isAr ? 'تطبيق برمجي / عملي' : 'Code & Lab Walkthrough',
+        codeLanguage: 'python',
+        codeSnippet: 'def calculate_average(values):\n    return sum(values) / len(values)\n\nprint(calculate_average([18, 20, 16]))',
+        codeOutput: '18.0',
+        bodyHtml: isAr ? '<p>اشرح فكرة الكود أو خطوات التجربة العملية للمتعلم.</p>' : '<p>Explain how the code or workshop procedure works.</p>',
+      };
+    case 'quote_verse':
+      return {
+        ...base,
+        title: isAr ? 'شاهد ونص مختار' : 'Selected Citation',
+        bodyHtml: isAr ? '<p>«اطلبوا العلم من المهد إلى اللحد»</p>' : '<p>“Education is the most powerful weapon which you can use to change the world.”</p>',
+        attribution: isAr ? 'حكمة تعليمية' : 'Nelson Mandela',
+      };
+    case 'question_item':
+      return {
+        ...base,
+        title: isAr ? 'سؤال تدريبي' : 'Practice Question',
+        questionMarks: 2,
+        questionTypeLabel: isAr ? 'سؤال تطبيقي' : 'Applied Item',
+        bodyHtml: isAr ? '<p>اكتب نص السؤال هنا أو اسحبه مباشرة من بنك الأسئلة.</p>' : '<p>Write your question or import it from your Question Bank.</p>',
+        writingLines: 3,
+        solutionHtml: isAr ? '<p>الإجابة النموذجية.</p>' : '<p>Model answer.</p>',
+      };
+    case 'student_notes':
+      return {
+        ...base,
+        title: isAr ? 'مساحة ملاحظات الطالب' : 'Student Notes & Sketch Space',
+        writingLines: 6,
+        drawingBoxHeightMm: 0,
+      };
+    case 'image_figure':
+      return {
+        ...base,
+        title: isAr ? 'شكل توضيحي' : 'Figure',
+        imageCaption: isAr ? 'وصف الشكل التوضيحي ومصدره' : 'Figure caption & reference',
+        imageScalePct: 80,
+      };
+    case 'diagram_scene':
+      return {
+        ...base,
+        title: isAr ? 'مخطط علمي من المكتبة' : 'Vector Diagram Figure',
+        imageCaption: isAr ? 'شكل هندسي / فيزيائي / كيميائي / جبري بدقة الطباعة' : 'Print-resolution vector figure',
+      };
+    default:
+      return base;
+  }
+}
+
+export function buildConfigFromTheme(
+  theme: BookletThemePreset,
+  overrides?: Partial<BookletDesignConfig>,
+  opts?: { teacherName?: string; institution?: string; lang?: 'ar' | 'en'; title?: string }
+): BookletDesignConfig {
+  const lang = opts?.lang || 'ar';
+  const format: BookletFormat = overrides?.format || 'a4_portrait';
+  const spec = BOOKLET_FORMAT_SPECS[format];
+  return {
+    format,
+    bindingMode: 'spiral',
+    language: lang,
+    themeId: theme.id,
+    primaryColor: theme.primaryColor,
+    secondaryColor: theme.secondaryColor,
+    accentColor: theme.accentColor,
+    tintBg: theme.tintBg,
+    fontFamily: theme.fontFamily,
+    fontSizePt: spec.defaultFontPt,
+    lineHeight: 1.55,
+    marginMm: spec.defaultMarginMm,
+    gutterExtraMm: 8,
+    alternatingMargins: true,
+    contentColumns: 1,
+    frameId: theme.frameId,
+    boxStyleId: theme.boxStyleId,
+    questionBoxStyleId: theme.questionBoxStyleId,
+    runningStyleId: theme.runningStyleId,
+    tocStyleId: theme.tocStyleId,
+    dividerStyleId: theme.dividerStyleId,
+    showCover: true,
+    showToc: true,
+    showAnswerAppendix: true,
+    showRunningHeader: true,
+    showRunningFooter: true,
+    showPageNumbers: true,
+    pageNumberFormat: 'of_total',
+    headerTextRight: opts?.institution || (lang === 'ar' ? 'سلسلة المذكرات التعليمية المعتمدة' : 'Official Study Guide Series'),
+    headerTextLeft: opts?.title || (lang === 'ar' ? theme.nameAr : theme.nameEn),
+    footerTextCenter: opts?.teacherName || '',
+    numeralMode: lang === 'ar' ? 'arabic_indic' : 'western',
+    cover: {
+      templateId: theme.defaultCoverId,
+      seriesLabel: lang === 'ar' ? 'سلسلة التميز التعليمية' : 'Academic Excellence Series',
+      institutionName: opts?.institution || '',
+      title: opts?.title || (lang === 'ar' ? theme.nameAr : theme.nameEn),
+      subtitle:
+        lang === 'ar'
+          ? 'شرح شامل مبسّط · أمثلة محلولة · تدريبات متدرجة · نموذج إجابة'
+          : 'Structured Lessons · Worked Examples · Drills · Answer Key',
+      subjectLabel: lang === 'ar' ? theme.nameAr : theme.nameEn,
+      gradeLabel: lang === 'ar' ? 'الفصل الدراسي الأول' : 'Semester I',
+      termLabel: lang === 'ar' ? 'طبعة منقحة ومطورة' : 'Revised Edition',
+      authorName: opts?.teacherName || '',
+      authorTitle: lang === 'ar' ? 'إعداد وتأليف' : 'Prepared by',
+      contactLine: '',
+      editionLabel: lang === 'ar' ? 'النسخة الرسمية' : 'Official Edition',
+      yearLabel: String(new Date().getFullYear()),
+      showBackCover: true,
+      backCoverNote:
+        lang === 'ar'
+          ? 'جميع الحقوق العلمية والفكرية محفوظة للمؤلف. يُمنع إعادة الطبع أو التوزيع الرقمي بدون إذن خطي.'
+          : 'All intellectual rights reserved to the author. Unauthorized reproduction or sharing is prohibited.',
+      showBarcodeOrQrOnBack: true,
+    },
+    protection: {
+      watermarkEnabled: true,
+      watermarkText: opts?.teacherName || (lang === 'ar' ? 'نسخة تعليمية محفوظة' : 'Protected Edition'),
+      watermarkOpacity: 0.08,
+      watermarkStyle: 'diagonal',
+      batchStampEnabled: false,
+      batchRecipientLabel: '',
+      qrVerificationEnabled: true,
+      copyrightFooter: opts?.teacherName
+        ? lang === 'ar'
+          ? `© ${new Date().getFullYear()} ${opts.teacherName} — جميع الحقوق محفوظة`
+          : `© ${new Date().getFullYear()} ${opts.teacherName} — All Rights Reserved`
+        : lang === 'ar'
+        ? `© ${new Date().getFullYear()} نسخة تعليمية مرخصة`
+        : `© ${new Date().getFullYear()} Licensed Study Guide`,
+      serialCode: generateBookletSerial(),
+      disableScreenCopy: false,
+      allowPrintExport: true,
+    },
+    ...overrides,
+  };
+}
+
+export interface BookletStarterBlueprint {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  subjectAr: string;
+  subjectEn: string;
+  category: BookletSubjectCategory;
+  stage: BookletStageBand;
+  gradeAr: string;
+  gradeEn: string;
+  themeId: string;
+  buildChapters: (lang: 'ar' | 'en') => BookletChapter[];
+}
+
+export const BOOKLET_STARTER_BLUEPRINTS: BookletStarterBlueprint[] = [
+  {
+    id: 'bp_physics_dc',
+    titleAr: 'المذكرة الشاملة في التيار الكهربي وقانون أوم',
+    titleEn: 'Complete Guide to DC Circuits & Ohm’s Law',
+    subjectAr: 'الفيزياء',
+    subjectEn: 'Physics',
+    category: 'physics',
+    stage: 'secondary',
+    gradeAr: 'الصف الثالث الثانوي',
+    gradeEn: 'Grade 12 Science',
+    themeId: 'thm_phy_lab',
+    buildChapters: (lang) => [
+      {
+        id: 'ch_1',
+        orderIndex: 0,
+        numberLabel: lang === 'ar' ? 'الفصل الأول' : 'Chapter 1',
+        title: lang === 'ar' ? 'شدة التيار وفرق الجهد والمقاومة' : 'Current, Voltage & Resistance',
+        subtitle: lang === 'ar' ? 'المفاهيم الأساسية والربط بقوانين أوم' : 'Core definitions and Ohm’s Law foundations',
+        objectivesHtml:
+          lang === 'ar'
+            ? '<ul><li>حساب شدة التيار الكهربي وعدد الإلكترونات المارة.</li><li>تطبيق قانون أوم وتحديد العوامل المؤثرة في المقاومة.</li><li>تحليل دوائر التوالي والتوازي وحساب المقاومة المكافئة.</li></ul>'
+            : '<ul><li>Compute electric current from charge flow.</li><li>Apply Ohm’s Law and resistivity relations.</li><li>Analyze series & parallel resistor networks.</li></ul>',
+        showDividerPage: true,
+        blocks: [
+          {
+            id: 'b_def1',
+            type: 'definition',
+            badgeText: lang === 'ar' ? 'تعريف' : 'Definition',
+            title: lang === 'ar' ? 'شدة التيار الكهربي (I)' : 'Electric Current (I)',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>هي كمية الشحنة الكهربية المارة عبر مقطع من موصل في الثانية الواحدة، وتُقاس بوحدة <strong>الأمبير (A)</strong>.</p>'
+                : '<p>The rate of electric charge flowing through a conductor cross-section per second, measured in <strong>Amperes (A)</strong>.</p>',
+          },
+          {
+            id: 'b_law1',
+            type: 'law_formula',
+            badgeText: lang === 'ar' ? 'قانون' : 'Formula',
+            title: lang === 'ar' ? 'قانون أوم للدارة المغلقة' : 'Ohm’s Law',
+            formulaLatex: 'V = I \\cdot R \\qquad,\\qquad P = I^2 R = \\frac{V^2}{R}',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>عند ثبوت درجة الحرارة يتناسب فرق الجهد بين طرفي موصل طردياً مع شدة التيار المار فيه.</p>'
+                : '<p>At constant temperature, potential difference is directly proportional to current through an ohmic resistor.</p>',
+          },
+          {
+            id: 'b_warn1',
+            type: 'warning',
+            badgeText: lang === 'ar' ? 'انتبه' : 'Common Mistake',
+            title: lang === 'ar' ? 'إعادة تشكيل السلك وتمديده' : 'Wire Stretching Trap',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>عند سحب سلك بانتظام ليصبح طوله ضعف الطول الأصلي مع ثبوت الحجم، تقل مساحة مقطعه إلى النصف وبالتالي تزداد مقاومته إلى <strong>4 أضعاف</strong> وليس الضعف!</p>'
+                : '<p>When a wire is stretched to double its length at constant volume, its area halves — so resistance increases by <strong>4×</strong>, not 2×!</p>',
+          },
+          {
+            id: 'b_ex1',
+            type: 'worked_example',
+            badgeText: lang === 'ar' ? 'مثال محلول' : 'Worked Example',
+            title: lang === 'ar' ? 'حساب شدة التيار والقدرة' : 'Current & Power Dissipation',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>مقاومة مقدارها 6 أوم متصلة بمصدر فرق جهده 12 فولت. احسب شدة التيار المار والقدرة الكهربية المستنفذة.</p>'
+                : '<p>A 6 Ω resistor is connected across a 12 V DC supply. Find the current and dissipated power.</p>',
+            solutionHtml:
+              lang === 'ar'
+                ? '<p>شدة التيار: I = V / R = 12 / 6 = <strong>2 أمبير</strong>.<br/>القدرة: P = V × I = 12 × 2 = <strong>24 واط</strong>.</p>'
+                : '<p>Current: I = 12 / 6 = <strong>2 A</strong>.<br/>Power: P = 12 × 2 = <strong>24 W</strong>.</p>',
+          },
+          {
+            id: 'b_cmp1',
+            type: 'comparison_table',
+            badgeText: lang === 'ar' ? 'مقارنة' : 'Comparison',
+            title: lang === 'ar' ? 'مقارنة بين التوصيل على التوالي والتوازي' : 'Series vs Parallel Connection',
+            bodyHtml: '',
+            tableHeaders: lang === 'ar' ? ['المعيار', 'التوصيل على التوالي', 'التوصيل على التوازي'] : ['Property', 'Series', 'Parallel'],
+            tableRows: [
+              { cells: lang === 'ar' ? ['شدة التيار', 'ثابتة في جميع المقاومات', 'تتجزأ حسب نسب المقاومات'] : ['Current (I)', 'Identical everywhere', 'Divides across branches'] },
+              { cells: lang === 'ar' ? ['فرق الجهد', 'يتجزأ (مجموعه يساوي الكلي)', 'ثابت عبر جميع الأفرع'] : ['Voltage (V)', 'Sums across elements', 'Equal across branches'] },
+              { cells: lang === 'ar' ? ['المقاومة المكافئة', 'أكبر من أكبر مقاومة', 'أصغر من أصغر مقاومة'] : ['Equivalent R', 'Greater than largest R', 'Smaller than smallest R'] },
+            ],
+          },
+          {
+            id: 'b_q1',
+            type: 'question_item',
+            badgeText: lang === 'ar' ? 'تدريب الفصل' : 'Chapter Drill',
+            title: lang === 'ar' ? 'سؤال تطبيقي' : 'Applied Check',
+            questionMarks: 3,
+            questionTypeLabel: lang === 'ar' ? 'اختر من متعدد' : 'MCQ',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>ثلاث مقاومات متماثلة قيمة كل منها 9 أوم وصلت على التوازي، فتكون المقاومة المكافئة لها:</p>'
+                : '<p>Three identical 9 Ω resistors are connected in parallel. What is the equivalent resistance?</p>',
+            questionOptions: [
+              { id: 'o1', textHtml: lang === 'ar' ? '27 أوم' : '27 Ω', isCorrect: false },
+              { id: 'o2', textHtml: lang === 'ar' ? '9 أوم' : '9 Ω', isCorrect: false },
+              { id: 'o3', textHtml: lang === 'ar' ? '3 أوم' : '3 Ω', isCorrect: true },
+              { id: 'o4', textHtml: lang === 'ar' ? '1 أوم' : '1 Ω', isCorrect: false },
+            ],
+            solutionHtml: lang === 'ar' ? '<p><strong>3 أوم</strong> لأن R_eq = 9 / 3 = 3 Ω.</p>' : '<p><strong>3 Ω</strong> since Req = 9 / 3 = 3 Ω.</p>',
+          },
+        ],
+      },
+      {
+        id: 'ch_2',
+        orderIndex: 1,
+        numberLabel: lang === 'ar' ? 'الفصل الثاني' : 'Chapter 2',
+        title: lang === 'ar' ? 'قانونا كيرشوف والدارات المركبة' : 'Kirchhoff’s Laws & Complex Networks',
+        subtitle: lang === 'ar' ? 'تحليل العقد والمسارات المغلقة بخطوات منظمة' : 'Node and loop analysis workflow',
+        showDividerPage: false,
+        blocks: [
+          {
+            id: 'b_steps2',
+            type: 'mind_steps',
+            badgeText: lang === 'ar' ? 'خريطة الحل' : 'Method',
+            title: lang === 'ar' ? 'خطوات حل مسائل كيرشوف بلا أخطاء' : 'Error-Free Kirchhoff Workflow',
+            bodyHtml: '',
+            steps: [
+              { title: lang === 'ar' ? '1. فرض اتجاهات التيارات' : '1. Label Currents', detail: lang === 'ar' ? 'اختر اتجاهاً لكل فرع على الرسم' : 'Assign branch directions' },
+              { title: lang === 'ar' ? '2. تطبيق قانون التيار (KCL)' : '2. Apply KCL', detail: lang === 'ar' ? 'مجموع الداخل = مجموع الخارج' : 'Sum in = Sum out' },
+              { title: lang === 'ar' ? '3. مسارين مغلقين (KVL)' : '3. Apply KVL', detail: lang === 'ar' ? 'مجموع الفروق حول المسار = صفر' : 'Loop voltages sum to zero' },
+            ],
+          },
+          {
+            id: 'b_sum2',
+            type: 'summary',
+            badgeText: lang === 'ar' ? 'خلاصة ذهبية' : 'Key Takeaways',
+            title: lang === 'ar' ? 'ملخص الفصل الثاني للمراجعة النهائية' : 'Final Revision Summary',
+            bodyHtml:
+              lang === 'ar'
+                ? '<ul><li>قانون كيرشوف الأول يحقق مبدأ حفظ الشحنة الكهربية.</li><li>قانون كيرشوف الثاني يحقق مبدأ حفظ الطاقة الكهربية.</li><li>إذا ظهر التيار بإشارة سالبة فهذا يعني أن الاتجاه الفعلي عكس الفرض فقط.</li></ul>'
+                : '<ul><li>KCL expresses conservation of electric charge.</li><li>KVL expresses conservation of energy.</li><li>A negative current result simply reverses the assumed arrow.</li></ul>',
+          },
+          {
+            id: 'b_notes2',
+            type: 'student_notes',
+            badgeText: lang === 'ar' ? 'مساحة الطالب' : 'Notes',
+            title: lang === 'ar' ? 'ملاحظاتك ورسومك أثناء الشرح' : 'Lecture Notes & Diagrams',
+            bodyHtml: '',
+            writingLines: 5,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bp_english_unit',
+    titleAr: 'مذكرة اللغة الإنجليزية — القواعد والمفردات والكتابة',
+    titleEn: 'English Mastery Unit — Grammar, Vocab & Writing',
+    subjectAr: 'اللغة الإنجليزية',
+    subjectEn: 'English Language',
+    category: 'english',
+    stage: 'secondary',
+    gradeAr: 'الصف الثاني الثانوي',
+    gradeEn: 'Grade 11',
+    themeId: 'thm_en_oxford',
+    buildChapters: () => [
+      {
+        id: 'en_ch1',
+        orderIndex: 0,
+        numberLabel: 'Unit 01',
+        title: 'Academic Communication & Present Perfect',
+        subtitle: 'Vocabulary, grammar structures, error analysis & guided practice',
+        showDividerPage: true,
+        blocks: [
+          {
+            id: 'en_v1',
+            type: 'vocabulary_table',
+            badgeText: 'Vocabulary',
+            title: 'Essential Unit Vocabulary',
+            bodyHtml: '',
+            vocabRows: [
+              { term: 'Achievement', pronunciation: '/əˈtʃiːvmənt/', meaning: 'إنجاز متميز', example: 'Winning the Olympiad was a major achievement.' },
+              { term: 'Consistent', pronunciation: '/kənˈsɪstənt/', meaning: 'ثابت / منتظم', example: 'Consistent practice builds lasting fluency.' },
+              { term: 'Evaluate', pronunciation: '/ɪˈvæljueɪt/', meaning: 'يُقيّم بدقة', example: 'Teachers evaluate essays using a clear rubric.' },
+            ],
+          },
+          {
+            id: 'en_tip1',
+            type: 'tip_note',
+            badgeText: 'Grammar Rule',
+            title: 'Present Perfect vs. Past Simple',
+            bodyHtml:
+              '<p>Use <strong>have/has + past participle</strong> for unfinished time or present results (<em>already, yet, since, for</em>). Use <strong>Past Simple</strong> when a finished time is stated (<em>yesterday, in 2022, ago</em>).</p>',
+          },
+          {
+            id: 'en_ex1',
+            type: 'quick_exercise',
+            badgeText: 'Practice',
+            title: 'Complete with the correct form',
+            bodyHtml: '<p>1. She __________ (already / finish) her research booklet.<br/>2. We __________ (visit) the museum two days ago.</p>',
+            writingLines: 3,
+            solutionHtml: '<p>1. has already finished &nbsp;|&nbsp; 2. visited</p>',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bp_arabic_nahw',
+    titleAr: 'المرجع الميسّر في النحو والبلاغة والتطبيقات',
+    titleEn: 'Arabic Grammar & Rhetoric Essentials',
+    subjectAr: 'اللغة العربية',
+    subjectEn: 'Arabic Language',
+    category: 'arabic',
+    stage: 'secondary',
+    gradeAr: 'المرحلة الثانوية',
+    gradeEn: 'Secondary Track',
+    themeId: 'thm_ar_turath',
+    buildChapters: () => [
+      {
+        id: 'ar_ch1',
+        orderIndex: 0,
+        numberLabel: 'الوحدة الأولى',
+        title: 'الجملة الاسمية ونواسخها',
+        subtitle: 'كان وأخواتها وإنّ وأخواتها بأمثلة تطبيقية وإعراب نموذجي',
+        showDividerPage: true,
+        blocks: [
+          {
+            id: 'ar_q1',
+            type: 'quote_verse',
+            badgeText: 'شاهد بلاغي',
+            title: 'قيمة العلم والبيان',
+            bodyHtml: '<p>«إنَّ العِلْمَ نُورٌ يَسْتَضِيءُ بِهِ العَقْلُ فِي طَرِيقِ البِنَاءِ»</p>',
+            attribution: 'نموذج تطبيقي لإعراب الحرف الناسخ',
+          },
+          {
+            id: 'ar_t1',
+            type: 'comparison_table',
+            badgeText: 'مقارنة نحوية',
+            title: 'الفرق الدقيق بين الأفعال الناسخة والحروف الناسخة',
+            bodyHtml: '',
+            tableHeaders: ['وجه المقارنة', 'كان وأخواتها', 'إنّ وأخواتها'],
+            tableRows: [
+              { cells: ['النوع', 'أفعال ماضية ناقصة ناسخة', 'حروف مشبهة بالفعل'] },
+              { cells: ['العمل الإعرابي', 'ترفع المبتدأ وتنصب الخبر', 'تنصب المبتدأ وترفع الخبر'] },
+              { cells: ['مثال تطبيقي', 'كان الدرسُ ممتعاً', 'إنّ الدرسَ ممتعٌ'] },
+            ],
+          },
+          {
+            id: 'ar_ex1',
+            type: 'worked_example',
+            badgeText: 'إعراب نموذجي',
+            title: 'أعرب ما تحته خط',
+            bodyHtml: '<p>أصبحَ <u>المعلمُ</u> <u>حريصاً</u> على إتقان الشرح.</p>',
+            solutionHtml:
+              '<p><strong>المعلمُ:</strong> اسم أصبح مرفوع وعلامة رفعه الضمة الظاهرة.<br/><strong>حريصاً:</strong> خبر أصبح منصوب وعلامة نصبه الفتحة الظاهرة.</p>',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bp_cs_python',
+    titleAr: 'مذكرة البرمجة العملية والخوارزميات (Python)',
+    titleEn: 'Practical Python & Algorithms Handbook',
+    subjectAr: 'الحاسب الآلي والبرمجة',
+    subjectEn: 'Computer Science',
+    category: 'computer',
+    stage: 'vocational',
+    gradeAr: 'ثانوي فني / جامعي',
+    gradeEn: 'Technical / CS101',
+    themeId: 'thm_cs_dev',
+    buildChapters: (lang) => [
+      {
+        id: 'cs_ch1',
+        orderIndex: 0,
+        numberLabel: lang === 'ar' ? 'الوحدة 01' : 'Module 01',
+        title: lang === 'ar' ? 'الدوال والقوائم ومعالجة البيانات' : 'Functions, Lists & Data Processing',
+        subtitle: lang === 'ar' ? 'أمثلة عملية قابلة للتنفيذ والتجربة' : 'Executable patterns and lab exercises',
+        showDividerPage: true,
+        blocks: [
+          {
+            id: 'cs_code1',
+            type: 'code_lab',
+            badgeText: lang === 'ar' ? 'تطبيق عملي' : 'Lab Code',
+            title: lang === 'ar' ? 'حساب المتوسط وأعلى درجة' : 'Compute Average & Top Score',
+            codeLanguage: 'python',
+            codeSnippet: 'scores = [84, 92, 78, 96, 88]\navg = sum(scores) / len(scores)\nprint(f"Average: {avg:.1f}, Max: {max(scores)}")',
+            codeOutput: 'Average: 87.6, Max: 96',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>استخدمنا الدوال المدمجة <code>sum</code> و<code>len</code> و<code>max</code> لكتابة كود مختصر وواضح.</p>'
+                : '<p>Built-in functions keep aggregation logic concise and readable.</p>',
+          },
+          {
+            id: 'cs_tr1',
+            type: 'quick_exercise',
+            badgeText: lang === 'ar' ? 'تحدي المختبر' : 'Lab Challenge',
+            title: lang === 'ar' ? 'عدّل الكود لاستخراج أقل درجة' : 'Extend to Find Minimum',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>اكتب السطر البرمجي اللازم لطباعة أقل درجة وعدد الدرجات الأكبر من 85.</p>'
+                : '<p>Print the lowest score and count how many students scored above 85.</p>',
+            writingLines: 4,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bp_math_algebra',
+    titleAr: 'مذكرة الجبر والدوال التربيعية والتمثيل البياني',
+    titleEn: 'Algebra & Quadratic Functions Workbook',
+    subjectAr: 'الرياضيات',
+    subjectEn: 'Mathematics',
+    category: 'math',
+    stage: 'secondary',
+    gradeAr: 'الصف الأول الثانوي',
+    gradeEn: 'Grade 10',
+    themeId: 'thm_math_classic',
+    buildChapters: (lang) => [
+      {
+        id: 'm_ch1',
+        orderIndex: 0,
+        numberLabel: lang === 'ar' ? 'الدرس الأول' : 'Lesson 1',
+        title: lang === 'ar' ? 'حل المعادلة التربيعية والمميز' : 'Quadratic Formula & Discriminant',
+        showDividerPage: true,
+        blocks: [
+          {
+            id: 'm_law1',
+            type: 'law_formula',
+            badgeText: lang === 'ar' ? 'القانون العام' : 'Formula',
+            title: lang === 'ar' ? 'جذرا المعادلة التربيعية' : 'Quadratic Formula',
+            formulaLatex: 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\qquad,\\qquad \\Delta = b^2 - 4ac',
+            bodyHtml:
+              lang === 'ar'
+                ? '<p>إذا كان المميز Δ > 0 يوجد جذران حقيقيان مختلفان، وإذا كان Δ = 0 يوجد جذر حقيقي مكرر.</p>'
+                : '<p>Δ > 0 gives two distinct real roots; Δ = 0 gives one repeated real root.</p>',
+          },
+          {
+            id: 'm_ex1',
+            type: 'worked_example',
+            badgeText: lang === 'ar' ? 'مثال محلول' : 'Worked Example',
+            title: lang === 'ar' ? 'أوجد مجموعة الحل' : 'Solve the Equation',
+            bodyHtml: '<p>x² − 5x + 6 = 0</p>',
+            solutionHtml: lang === 'ar' ? '<p>(x − 2)(x − 3) = 0 ⟹ مجموعة الحل {2 ، 3}</p>' : '<p>(x − 2)(x − 3) = 0 ⟹ Solution set: {2, 3}</p>',
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export function createNewBookletFromBlueprint(
+  bp: BookletStarterBlueprint,
+  teacherName: string,
+  institution: string,
+  lang: 'ar' | 'en'
+): Omit<BookletRecord, 'id' | 'teacherId' | 'createdAt' | 'updatedAt'> {
+  const theme = BOOKLET_THEMES.find((t) => t.id === bp.themeId) || BOOKLET_THEMES[0];
+  const title = lang === 'ar' ? bp.titleAr : bp.titleEn;
+  const subject = lang === 'ar' ? bp.subjectAr : bp.subjectEn;
+  const gradeLevel = lang === 'ar' ? bp.gradeAr : bp.gradeEn;
+  const chapters = bp.buildChapters(lang);
+
+  const config = buildConfigFromTheme(theme, {}, { teacherName, institution, lang, title });
+  config.cover.subjectLabel = subject;
+  config.cover.gradeLabel = gradeLevel;
+
+  return {
+    title,
+    subject,
+    category: bp.category,
+    stage: bp.stage,
+    gradeLevel,
+    language: lang,
+    description: lang === 'ar' ? `مذكرة ${subject} جاهزة للتخصيص والطباعة والشرائح` : `Ready-to-customize ${subject} booklet & slides`,
+    pageCountEstimate: Math.max(4, chapters.length * 3),
+    config,
+    chapters,
+  };
+}

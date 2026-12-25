@@ -962,6 +962,14 @@ VALUES
     'Dedicated Statistics & Probability lab for histograms, normal bell curves, box plots, probability trees, Venn diagrams, and regression.',
     'مخصصة لمعلمي الإحصاء والاحتمالات.', 'Dedicated to Statistics & Probability educators.',
     'math', 'معلمو الإحصاء والاحتمالات (إعدادي · ثانوي · جامعي)', 'Statistics & Probability Educators', 'BarChart3', FALSE, FALSE, 7, '0.9.0-beta'
+  ),
+  (
+    'lib_booklets_studio', 'booklets_studio',
+    'مكتبة المذكرات والملازم والعروض الاحترافية', 'Booklets, Study Guides & Slides Studio',
+    'استوديو نشر تعليمي متكامل لتصميم المذكرات والملازم الدراسية والعروض التقديمية بـ 64 غلافاً و36 هوية تحريرية وترقيم آلي وحماية من القرصنة.',
+    'Full educational publishing studio for printable booklets, study guides, textbooks, and 16:9 slide decks with 64 covers, 36 themes, auto-TOC, and anti-piracy protection.',
+    'مخصصة لجميع المعلمين وأعضاء هيئة التدريس والمدربين في كافة التخصصات واللغات والمراحل.', 'Built for educators and trainers across all subjects, languages, and grade levels.',
+    'publishing', 'جميع المعلمين والدكاترة والمدربين (ابتدائي · إعدادي · ثانوي · جامعي · فني)', 'All Educators, Professors & Trainers (K-12, University, Vocational)', 'BookOpen', TRUE, FALSE, 14, '1.0.0'
   )
 ON CONFLICT (id) DO UPDATE SET
   name_ar = EXCLUDED.name_ar,
@@ -1041,4 +1049,81 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_id ON public.audit_logs(actor_id
 CREATE INDEX IF NOT EXISTS idx_banned_devices_device_id ON public.banned_devices(device_id);
 CREATE INDEX IF NOT EXISTS idx_threat_events_created_at ON public.threat_events(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_auth_tokens_email_purpose ON public.auth_tokens(email, purpose, created_at DESC);
+
+-- 30. Educational Booklets, Study Guides & Slides Studio (Paid Add-on Library)
+CREATE TABLE IF NOT EXISTS public.booklets (
+  id TEXT PRIMARY KEY,
+  teacher_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  subject TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'math',
+  stage TEXT NOT NULL DEFAULT 'secondary',
+  grade_level TEXT NOT NULL DEFAULT '',
+  language TEXT NOT NULL DEFAULT 'ar' CHECK (language IN ('ar', 'en')),
+  description TEXT,
+  page_count_estimate INTEGER NOT NULL DEFAULT 1,
+  config JSONB NOT NULL DEFAULT '{}'::jsonb,
+  chapters JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.booklet_chapters (
+  id TEXT PRIMARY KEY,
+  booklet_id TEXT NOT NULL REFERENCES public.booklets(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  order_index INTEGER NOT NULL DEFAULT 0,
+  number_label TEXT,
+  title TEXT NOT NULL,
+  subtitle TEXT,
+  objectives_html TEXT,
+  show_divider_page BOOLEAN NOT NULL DEFAULT FALSE,
+  accent_color TEXT,
+  hidden BOOLEAN NOT NULL DEFAULT FALSE,
+  blocks JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.booklet_exports (
+  id TEXT PRIMARY KEY,
+  booklet_id TEXT NOT NULL REFERENCES public.booklets(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  format TEXT NOT NULL DEFAULT 'a4_portrait',
+  file_type TEXT NOT NULL DEFAULT 'pdf' CHECK (file_type IN ('pdf', 'docx', 'json')),
+  page_count INTEGER NOT NULL DEFAULT 1,
+  recipient_stamp TEXT,
+  verification_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.booklets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.booklet_chapters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.booklet_exports ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  DROP POLICY IF EXISTS "Teachers isolate own booklets" ON public.booklets;
+  DROP POLICY IF EXISTS "Teachers isolate own booklet_chapters" ON public.booklet_chapters;
+  DROP POLICY IF EXISTS "Teachers isolate own booklet_exports" ON public.booklet_exports;
+END $$;
+
+CREATE POLICY "Teachers isolate own booklets" ON public.booklets
+  FOR ALL
+  USING (teacher_id = auth.uid() OR public.is_admin())
+  WITH CHECK (teacher_id = auth.uid() OR public.is_admin());
+
+CREATE POLICY "Teachers isolate own booklet_chapters" ON public.booklet_chapters
+  FOR ALL
+  USING (teacher_id = auth.uid() OR public.is_admin())
+  WITH CHECK (teacher_id = auth.uid() OR public.is_admin());
+
+CREATE POLICY "Teachers isolate own booklet_exports" ON public.booklet_exports
+  FOR ALL
+  USING (teacher_id = auth.uid() OR public.is_admin())
+  WITH CHECK (teacher_id = auth.uid() OR public.is_admin());
+
+CREATE INDEX IF NOT EXISTS idx_booklets_teacher_id ON public.booklets(teacher_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_booklet_chapters_booklet_id ON public.booklet_chapters(booklet_id, order_index);
+CREATE INDEX IF NOT EXISTS idx_booklet_exports_booklet_id ON public.booklet_exports(booklet_id, created_at DESC);
+
 
