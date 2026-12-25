@@ -1329,7 +1329,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               <Activity className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+              <div className="text-xs text-slate-500 dark:text-slate-400 font-bold">
                 {isAr ? 'المحلل الفيزيائي المباشر (التيار والجهد والمحصلة والمعوقة)' : 'Live Physics Solver (Circuit / AC RLC / Optics / Forces)'}
               </div>
               <div className="text-xs sm:text-sm font-mono tabular-nums font-bold text-sky-900 dark:text-sky-200 truncate">
@@ -1398,7 +1398,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
 
         {/* DC Branch-by-Branch Current & Voltage Chips */}
         {analysis.mode === 'dc_circuit' && analysis.validClosedCircuit && analysis.elementBreakdown && analysis.elementBreakdown.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-sky-200/60 dark:border-slate-800 text-[11px] font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-sky-200/60 dark:border-slate-800 text-xs font-mono tabular-nums">
             <span className="font-sans font-bold text-slate-500 me-1">
               {isAr ? 'تفصيل الفروع:' : 'Branches:'}
             </span>
@@ -1424,7 +1424,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                 ? `مكتبة المخططات الفيزيائية الجاهزة (${PHYSICS_PRESETS.length})`
                 : `Physics Presets Library (${PHYSICS_PRESETS.length})`}
             </div>
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-semibold truncate max-w-[220px]">
+            <span className="text-xs px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-semibold truncate max-w-[220px]">
               {diagramTitle}
             </span>
           </div>
@@ -1509,7 +1509,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     key={dm.id}
                     type="button"
                     onClick={() => setDomainFilter(dm.id)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
                       domainFilter === dm.id
                         ? 'bg-sky-700 border-sky-700 text-white'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1539,10 +1539,10 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     <div className="w-full h-[76px] rounded-lg border border-slate-200 bg-white overflow-hidden pointer-events-none">
                       <PhysicsSvgRenderer scene={previewScene} className="w-full h-full object-contain" />
                     </div>
-                    <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {isAr ? preset.titleAr : preset.titleEn}
                     </div>
-                    <div className="text-[10px] text-slate-500 truncate">
+                    <div className="text-xs text-slate-500 truncate">
                       {isAr ? preset.subtitleAr : preset.subtitleEn}
                     </div>
                   </button>
@@ -1614,7 +1614,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   <button
                     type="button"
                     onClick={() => handleInsertQuickTextBox(true)}
-                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-[11px] font-bold rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 hover:bg-sky-100"
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 hover:bg-sky-100"
                   >
                     <Square className="w-3.5 h-3.5" />
                     <span>{isAr ? '+ مربع نص بإطار' : '+ Framed Box'}</span>
@@ -1622,7 +1622,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   <button
                     type="button"
                     onClick={() => handleInsertQuickTextBox(false)}
-                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-[11px] font-bold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     <Type className="w-3.5 h-3.5" />
                     <span>{isAr ? '+ نص حر بدون إطار' : '+ Frameless Text'}</span>
@@ -1632,10 +1632,10 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                 {/* Active Color & Line Style Controls for Scratch Drawing */}
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                       {isAr ? 'لون ونمط الرسم النشط:' : 'Active Stroke & Style:'}
                     </span>
-                    <div className="inline-flex rounded border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px] font-bold">
+                    <div className="inline-flex rounded border border-slate-300 dark:border-slate-700 overflow-hidden text-xs font-bold">
                       <button
                         type="button"
                         onClick={() => setActiveLineStyle('solid')}
@@ -1677,7 +1677,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setContinuousChain((v) => !v)}
-                      className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded text-[11px] font-semibold border ${
+                      className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-semibold border ${
                         continuousChain
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-800 dark:text-emerald-300'
                           : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -1689,7 +1689,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setLBendWire((v) => !v)}
-                      className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded text-[11px] font-semibold border ${
+                      className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded text-xs font-semibold border ${
                         lBendWire
                           ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-500 text-sky-800 dark:text-sky-300'
                           : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -1701,7 +1701,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   </div>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                   {isAr
                     ? 'للرسم السريع: اختر سلكاً أو عنصراً ثم انقر نقطتين متتاليتين (أو اسحب). التوصيل المتسلسل يكمل المسار تلقائياً حتى إغلاق الحلقة أو الضغط على Esc.'
                     : 'Fast CAD: pick a component and click two points (or drag). Chain Wire continues automatically until loop closure or Esc.'}
@@ -1730,7 +1730,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
 
                 {/* One-click Building Block Stamps */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
                     <Blocks className="w-3.5 h-3.5" />
                     <span>{isAr ? 'تركيب وحدات جاهزة على اللوحة' : 'Insert Building-Block Stamps'}</span>
                   </div>
@@ -1750,7 +1750,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                         type="button"
                         onClick={() => handleInsertStampBlock(blk.id)}
                         title={isAr ? blk.descAr : blk.descEn}
-                        className="px-2.5 py-2 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-800 hover:border-sky-500 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 text-start truncate"
+                        className="px-2.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-800 hover:border-sky-500 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 text-start truncate"
                       >
                         + {isAr ? blk.titleAr : blk.titleEn}
                       </button>
@@ -1772,7 +1772,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   if (items.length === 0) return null;
                   return (
                     <div key={grp.groupEn} className="space-y-1.5">
-                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                         {isAr ? grp.groupAr : grp.groupEn}
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -1786,7 +1786,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                                 setTool({ mode: 'place_component', kind: item.kind });
                                 setPendingFromNodeId(null);
                               }}
-                              className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold border text-start transition-colors truncate ${
+                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-start transition-colors truncate ${
                                 isSelected
                                   ? 'bg-sky-700 border-sky-700 text-white'
                                   : 'border-slate-200 dark:border-slate-800 hover:border-sky-400 text-slate-800 dark:text-slate-200'
@@ -1863,7 +1863,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                               setDiagramTitle(rec.title);
                               setEditingShapeId(rec.id);
                             }}
-                            className="px-2 py-1 text-[11px] font-semibold rounded bg-sky-700 text-white"
+                            className="px-2 py-1 text-xs font-semibold rounded bg-sky-700 text-white"
                           >
                             {isAr ? 'فتح' : 'Load'}
                           </button>
@@ -1966,7 +1966,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
 
           {/* Interactive CAD Viewport */}
           <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
               <div className="flex flex-wrap items-center gap-3">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
@@ -2069,7 +2069,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
 
             {/* Collapsible Rapid From-Scratch Schematic & Stamp Bar (Hidden by default) */}
             {showQuickInsertBar && (
-              <div className="space-y-2 px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px]">
+              <div className="space-y-2 px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-bold text-slate-600 dark:text-slate-300 me-1 whitespace-nowrap">
@@ -2218,7 +2218,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
               <span>
                 {isAr
                   ? 'انقر نقراً مزدوجاً على أي عنصر أو عقدة أو تسمية للتحرير الفوري للرمز والقيمة والوحدة'
@@ -2554,7 +2554,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     <option value="dashed">{isAr ? 'إطار متقطع' : 'Dashed Frame'}</option>
                   </select>
                   <div className="flex items-center gap-1">
-                    <span className="text-[11px] text-slate-500">{isAr ? 'الإطار:' : 'Border:'}</span>
+                    <span className="text-xs text-slate-500">{isAr ? 'الإطار:' : 'Border:'}</span>
                     {['#ffffff', '#0f172a', '#1d4ed8', '#b91c1c', '#047857'].map((bc) => (
                       <button
                         key={bc}
@@ -2574,7 +2574,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                     ))}
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-[11px] text-slate-500">{isAr ? 'الخلفية:' : 'Fill:'}</span>
+                    <span className="text-xs text-slate-500">{isAr ? 'الخلفية:' : 'Fill:'}</span>
                     {[
                       { val: 'transparent', label: '∅' },
                       { val: '#ffffff', label: '' },
@@ -2592,7 +2592,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                           })
                         }
                         style={{ backgroundColor: bg.val === 'transparent' ? undefined : bg.val }}
-                        className={`w-5 h-5 rounded border text-[10px] font-bold flex items-center justify-center ${
+                        className={`w-5 h-5 rounded border text-xs font-bold flex items-center justify-center ${
                           ann.bgColor === bg.val ? 'ring-2 ring-sky-500 border-sky-600' : 'border-slate-400'
                         }`}
                       >
@@ -2648,7 +2648,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   ? 'جدول التعديل المباشر لكل عناصر المخطط (تعديل القيم والرموز والألوان فوراً)'
                   : 'Direct Component Inspector (Edit Any Symbol, Value, Color & Unit)'}
               </h2>
-              <span className="text-[11px] text-slate-500 tabular-nums">
+              <span className="text-xs text-slate-500 tabular-nums">
                 {scene.elements.length} {isAr ? 'عنصر' : 'components'}
               </span>
             </div>
@@ -2722,7 +2722,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                               placeholder="-"
                             />
                           </td>
-                          <td className="px-2.5 py-1.5 font-mono text-[11px] text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                          <td className="px-2.5 py-1.5 font-mono text-xs text-sky-700 dark:text-sky-400 whitespace-nowrap">
                             {calcI !== undefined || calcV !== undefined
                               ? `${calcI ?? 0}A · ${calcV ?? 0}V`
                               : '—'}
@@ -2824,7 +2824,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               <button
                 type="button"
                 onClick={() => setTargetDestination('exam')}
-                className={`px-2 py-1 rounded-md border text-[11px] font-bold ${
+                className={`px-2 py-1 rounded-md border text-xs font-bold ${
                   targetDestination === 'exam'
                     ? 'bg-sky-700 border-sky-700 text-white'
                     : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950'
@@ -2835,7 +2835,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               <button
                 type="button"
                 onClick={() => setTargetDestination('bank')}
-                className={`px-2 py-1 rounded-md border text-[11px] font-bold ${
+                className={`px-2 py-1 rounded-md border text-xs font-bold ${
                   targetDestination === 'bank'
                     ? 'bg-sky-700 border-sky-700 text-white'
                     : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950'
@@ -2860,13 +2860,13 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
             ) : (
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold text-slate-500">
+                  <span className="text-xs font-bold text-slate-500">
                     {isAr ? 'البنك' : 'Bank'}{requireBank ? ' *' : ''}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuickBankOpen((v) => !v)}
-                    className="text-[10px] font-bold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
+                    className="text-xs font-bold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     {isAr ? '+ بنك جديد' : '+ New Bank'}
                   </button>
@@ -2890,13 +2890,13 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                       value={quickBankTitle}
                       onChange={(e) => setQuickBankTitle(e.target.value)}
                       placeholder={isAr ? 'اسم البنك...' : 'Bank name...'}
-                      className="flex-1 min-w-0 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
+                      className="flex-1 min-w-0 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
                     />
                     <button
                       type="button"
                       disabled={creatingBank}
                       onClick={() => void handleQuickCreateBank()}
-                      className="px-2 py-1 rounded bg-sky-700 text-white text-[10px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="px-2 py-1 rounded bg-sky-700 text-white text-xs font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       {creatingBank ? '...' : isAr ? 'حفظ' : 'Add'}
                     </button>
@@ -2972,7 +2972,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
               </span>
               <div className="flex items-center gap-1.5">
                 <div
-                  className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                  className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold"
                   title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
                 >
                   <button
@@ -3001,7 +3001,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowQuickInsertBar((v) => !v)}
-                  className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                  className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
                 >
                   {showQuickInsertBar
                     ? isAr ? 'إخفاء الإدراج السريع' : 'Hide Quick Insert'
@@ -3140,7 +3140,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                   ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
                   : 'Shuffle this question’s options randomly across generated forms?'}
               </span>
-              <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]">
+              <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
                 <button
                   type="button"
                   onClick={() => setLockOptionOrder(true)}
@@ -3168,7 +3168,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
 
         {/* Mini A4 Print Preview */}
         <div className="p-4 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
             <Eye className="w-3.5 h-3.5" />
             <span>{isAr ? 'معاينة ظهور السؤال والمخطط في الورقة A4' : 'A4 Paper Appearance Preview'}</span>
           </div>
@@ -3426,7 +3426,7 @@ export const PhysicsStudioPage: React.FC<PhysicsStudioPageProps> = ({
                             })
                           }
                           style={{ backgroundColor: bg.val === 'transparent' ? undefined : bg.val }}
-                          className={`w-6 h-6 rounded border text-[11px] font-bold flex items-center justify-center ${
+                          className={`w-6 h-6 rounded border text-xs font-bold flex items-center justify-center ${
                             editModal.bgColor === bg.val ? 'ring-2 ring-sky-500 border-sky-600' : 'border-slate-400'
                           }`}
                         >

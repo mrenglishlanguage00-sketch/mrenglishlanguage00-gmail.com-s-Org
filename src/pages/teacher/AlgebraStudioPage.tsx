@@ -1287,7 +1287,7 @@ export function AlgebraStudioPage({
               <h1 className="text-base font-bold text-slate-950 dark:text-white leading-tight">
                 {isAr ? 'مختبر الجبر الشامل (من الابتدائي للجامعي)' : 'Pure Algebra Lab (Primary to University)'}
               </h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isAr
                   ? `معادلات ودوال · أرجاند للأعداد المركبة · مصفوفات ومحددات · ${ALGEBRA_PRESETS.length} قالباً ثنائي اللغة`
                   : `Equations & Balance · Argand Complex · Matrices & Conics · ${ALGEBRA_PRESETS.length} Bilingual Presets`}
@@ -1428,7 +1428,7 @@ export function AlgebraStudioPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 dark:border-slate-800 pt-2.5">
-            <span className="text-[11px] font-bold text-slate-500 me-1">
+            <span className="text-xs font-bold text-slate-500 me-1">
               {isAr ? 'المرحلة الدراسية:' : 'Grade Band:'}
             </span>
             {GRADE_BAND_LABELS.map((g) => (
@@ -1436,7 +1436,7 @@ export function AlgebraStudioPage({
                 key={g.id}
                 type="button"
                 onClick={() => setPresetGradeFilter(g.id)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
                   presetGradeFilter === g.id
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
@@ -1464,7 +1464,7 @@ export function AlgebraStudioPage({
                 <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
                   {sceneLang === 'en' ? p.titleEn : p.titleAr}
                 </div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   {sceneLang === 'en' ? p.categoryEn : p.categoryAr}
                 </div>
               </button>
@@ -1510,7 +1510,7 @@ export function AlgebraStudioPage({
                 <button
                   type="button"
                   onClick={() => commitScene({ ...cloneAlgebraScene(scene), showGrid: scene.showGrid === false })}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border ${
                     scene.showGrid !== false
                       ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300'
                       : 'border-slate-300 dark:border-slate-700'
@@ -1522,7 +1522,7 @@ export function AlgebraStudioPage({
                 <button
                   type="button"
                   onClick={() => commitScene({ ...cloneAlgebraScene(scene), showAxisNumbers: scene.showAxisNumbers === false })}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border ${
                     scene.showAxisNumbers !== false
                       ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300'
                       : 'border-slate-300 dark:border-slate-700'
@@ -1858,7 +1858,7 @@ export function AlgebraStudioPage({
                 <button
                   type="button"
                   onClick={() => setShowValueTable((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-semibold transition-colors ${
                     showValueTable
                       ? 'bg-indigo-700 border-indigo-700 text-white'
                       : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1889,7 +1889,7 @@ export function AlgebraStudioPage({
                         stepY: win.sy,
                       })
                     }
-                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-mono hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-xs font-mono hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     {win.label}
                   </button>
@@ -1900,7 +1900,7 @@ export function AlgebraStudioPage({
           {/* Live Table-of-Values Inspector */}
           {liveTableData && (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-2.5 overflow-x-auto">
-              <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 {sceneLang === 'en' ? 'Table of Values:' : 'جدول القيم الفوري:'}{' '}
                 <span className="font-mono text-indigo-700 dark:text-indigo-300">{liveTableData.curve.label || liveTableData.curve.expression}</span>
               </div>
@@ -1972,7 +1972,7 @@ export function AlgebraStudioPage({
                       ] as const
                     ).map(([field, lbl]) => (
                       <label key={field} className="space-y-1">
-                        <span className="text-[11px] font-semibold text-slate-500">{lbl}</span>
+                        <span className="text-xs font-semibold text-slate-500">{lbl}</span>
                         <input
                           type="number"
                           step="0.5"
@@ -2028,13 +2028,13 @@ export function AlgebraStudioPage({
                             parameters: [...existing, newParam],
                           });
                         }}
-                        className="px-2 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold"
+                        className="px-2 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold"
                       >
                         {sceneLang === 'en' ? '+ Param (a, b, c)' : '+ معامل (أ، ب، جـ)'}
                       </button>
                     </div>
                     {(scene.parameters || []).length === 0 ? (
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         {isAr
                           ? 'أضف معاملاً مثل (أ) أو (ب) واستخدمه في قاعدة الدالة مثل: أ*س^٢ + ب'
                           : 'Add a parameter (a, b, k) and reference it in curves e.g. a*x^2 + b'}
@@ -2166,7 +2166,7 @@ export function AlgebraStudioPage({
                               <button
                                 type="button"
                                 onClick={() => setKeypadCurveId(keypadOpen ? null : c.id)}
-                                className={`px-2 py-0.5 rounded border text-[11px] font-bold ${
+                                className={`px-2 py-0.5 rounded border text-xs font-bold ${
                                   keypadOpen
                                     ? 'bg-indigo-700 border-indigo-700 text-white'
                                     : 'border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800'
@@ -2190,7 +2190,7 @@ export function AlgebraStudioPage({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <label className="space-y-1">
-                              <span className="text-[11px] font-semibold text-slate-500">
+                              <span className="text-xs font-semibold text-slate-500">
                                 {sceneLang === 'en'
                                   ? 'Expression (e.g. x^2 - 2*x - 3)'
                                   : 'قاعدة الدالة (مثال: س^٢ − ٢س − ٣)'}
@@ -2214,7 +2214,7 @@ export function AlgebraStudioPage({
                               />
                             </label>
                             <label className="space-y-1">
-                              <span className="text-[11px] font-semibold text-slate-500">
+                              <span className="text-xs font-semibold text-slate-500">
                                 {isAr ? 'تسمية الدالة على الرسم' : 'Legend Label'}
                               </span>
                               <input
@@ -2251,7 +2251,7 @@ export function AlgebraStudioPage({
                                       ),
                                     }))
                                   }
-                                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-bold text-[11px]"
+                                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950 font-bold text-xs"
                                 >
                                   {tk.lbl}
                                 </button>
@@ -2646,7 +2646,7 @@ export function AlgebraStudioPage({
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         <label className="space-y-0.5">
-                          <span className="text-[10px] text-slate-500">{isAr ? 'الحقيقي' : 'Re'}</span>
+                          <span className="text-xs text-slate-500">{isAr ? 'الحقيقي' : 'Re'}</span>
                           <input
                             type="number"
                             step="0.5"
@@ -2663,7 +2663,7 @@ export function AlgebraStudioPage({
                           />
                         </label>
                         <label className="space-y-0.5">
-                          <span className="text-[10px] text-slate-500">{isAr ? 'التخيلي' : 'Im'}</span>
+                          <span className="text-xs text-slate-500">{isAr ? 'التخيلي' : 'Im'}</span>
                           <input
                             type="number"
                             step="0.5"
@@ -2680,7 +2680,7 @@ export function AlgebraStudioPage({
                           />
                         </label>
                         <label className="space-y-0.5">
-                          <span className="text-[10px] text-slate-500">{isAr ? 'التسمية' : 'Label'}</span>
+                          <span className="text-xs text-slate-500">{isAr ? 'التسمية' : 'Label'}</span>
                           <input
                             type="text"
                             value={cn.label || ''}
@@ -3584,7 +3584,7 @@ export function AlgebraStudioPage({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold truncate">{sh.title}</div>
-                      <div className="text-[10px] text-slate-500">{sh.domain}</div>
+                      <div className="text-xs text-slate-500">{sh.domain}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -3595,7 +3595,7 @@ export function AlgebraStudioPage({
                           setCurrentShapeId(sh.id);
                           notify(isAr ? 'تم فتح الرسم في المختبر.' : 'Loaded diagram.', 'info');
                         }}
-                        className="px-2.5 py-1 rounded bg-indigo-700 text-white text-[11px] font-bold"
+                        className="px-2.5 py-1 rounded bg-indigo-700 text-white text-xs font-bold"
                       >
                         {isAr ? 'فتح' : 'Load'}
                       </button>
@@ -3698,7 +3698,7 @@ export function AlgebraStudioPage({
                 <button
                   type="button"
                   onClick={() => setQuickBankOpen((v) => !v)}
-                  className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                  className="text-xs font-bold text-indigo-700 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
                 >
                   {isAr ? '+ بنك جديد' : '+ New Bank'}
                 </button>
@@ -3728,7 +3728,7 @@ export function AlgebraStudioPage({
                     type="button"
                     disabled={creatingBank}
                     onClick={() => void handleQuickCreateBank()}
-                    className="px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="px-2.5 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     {creatingBank ? '...' : isAr ? 'إنشاء' : 'Create'}
                   </button>
@@ -3841,7 +3841,7 @@ export function AlgebraStudioPage({
                 {isAr ? 'رأس السؤال' : 'Question Stem'}
               </label>
               <div
-                className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold"
                 title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
               >
                 <button
@@ -3963,7 +3963,7 @@ export function AlgebraStudioPage({
                   ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
                   : 'Shuffle this question’s options randomly across generated forms?'}
               </span>
-              <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]">
+              <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
                 <button
                   type="button"
                   onClick={() => setLockOptionOrder(true)}

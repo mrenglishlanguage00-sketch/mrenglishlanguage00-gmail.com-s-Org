@@ -38,7 +38,7 @@ export function DialectSwitcher({ compact = false }: { compact?: boolean }) {
             type="button"
             title={UI_DIALECT_LABELS[opt.id].full}
             onClick={() => setDialect(opt.id)}
-            className={`px-2 py-1 text-[11px] font-bold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-2 py-1 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 ${
               active
                 ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-2xs border border-slate-200/80 dark:border-slate-700'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

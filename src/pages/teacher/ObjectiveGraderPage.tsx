@@ -972,7 +972,7 @@ export function ObjectiveGraderPage({
                 <span className="font-semibold flex items-center justify-between">
                   <span>{isAr ? 'رقم الجلوس / الرقم الجامعي' : 'Seat / Student ID'}</span>
                   {scanReport?.detectedSeatNo && (
-                    <span className="text-[10px] font-normal text-blue-700 dark:text-blue-400">
+                    <span className="text-xs font-normal text-blue-700 dark:text-blue-400">
                       {scanReport.seatUncertainDigits > 0
                         ? isAr
                           ? 'مقروء آلياً — راجع (?)'
@@ -1004,7 +1004,7 @@ export function ObjectiveGraderPage({
                         ? 'ارفع صورة ورقة البابل شيت أو الصقها (Ctrl+V) أو صوّرها بالكاميرا'
                         : 'Upload, Paste (Ctrl+V), or Capture Filled OMR Bubble Sheet'}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-slate-500">
                       {isAr
                         ? 'يتم التعرف على النموذج من QR ومحاذاة الزوايا الأربع وفحص علامات X والشطب تلقائياً.'
                         : 'Auto-detects form QR, rectifies 4 corners, and isolates X-marks or multi-shaded rows.'}
@@ -1050,7 +1050,7 @@ export function ObjectiveGraderPage({
 
                 {/* QR & Alignment Diagnostics Bar */}
                 {scanReport && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
                         <QrCode className="w-3.5 h-3.5 text-blue-600" />
@@ -1115,7 +1115,7 @@ export function ObjectiveGraderPage({
                 {/* Interactive 4-Corner Draggable Alignment Calibration OR Audit Overlay Preview */}
                 {showCornerEditor && rawImageUrl && cornerPoints ? (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <div className="flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800">
                       <span>
                         {isAr
                           ? 'اسحب الدوائر الأربع (TL, TR, BL, BR) فوق مربعات الزوايا السوداء في الورقة ثم اضغط إعادة المسح.'
@@ -1154,7 +1154,7 @@ export function ObjectiveGraderPage({
                               setDraggingCorner(key);
                             }}
                             style={{ left: `${pt.x * 100}%`, top: `${pt.y * 100}%` }}
-                            className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 border-blue-600 bg-blue-500/35 text-[9px] font-bold text-white flex items-center justify-center cursor-move shadow"
+                            className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 border-blue-600 bg-blue-500/35 text-xs font-bold text-white flex items-center justify-center cursor-move shadow"
                           >
                             {key.toUpperCase()}
                           </button>
@@ -1174,7 +1174,7 @@ export function ObjectiveGraderPage({
                       className="max-h-72 mx-auto rounded border border-slate-300 dark:border-slate-700 object-contain bg-white"
                     />
                     {showOverlayView && scanReport?.overlayPreviewDataUrl && (
-                      <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] text-slate-500">
+                      <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
                         <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                           {isAr ? 'أخضر: إجابة نظيفة صحيحة' : 'Green: Clean Correct'}
                         </span>
@@ -1218,7 +1218,7 @@ export function ObjectiveGraderPage({
 
             {/* Keyboard shortcut hint */}
             {graderMode === 'quick_tap' && structure.objectiveItems.length > 0 && (
-              <div className="text-[11px] text-slate-500 flex items-center justify-between bg-slate-50 dark:bg-slate-950 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
+              <div className="text-xs text-slate-500 flex items-center justify-between bg-slate-50 dark:bg-slate-950 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
                 <span>
                   {isAr
                     ? 'اختصار فائق السرعة: اضغط المفاتيح (1، 2، 3، 4) أو (A, B, C, D) من الكيبورد وسينتقل المؤشر للسؤال التالي تلقائياً!'
@@ -1272,17 +1272,17 @@ export function ObjectiveGraderPage({
                               {isExamRtl ? `س${item.numLabel}` : `Q${item.numLabel}`}
                             </span>
                             {isFlagged && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
                                 <FileWarning className="w-3.5 h-3.5" />
                                 <span>{isAr ? 'مراجعة يدوية (X / تعدد)' : 'Manual Audit Required'}</span>
                               </span>
                             )}
                             {isResolved && (
-                              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                                 {isAr ? 'تم حسمه يدوياً' : 'Manually Resolved'}
                               </span>
                             )}
-                            <span className="text-[11px] text-slate-500 truncate">{item.stemPreview}</span>
+                            <span className="text-xs text-slate-500 truncate">{item.stemPreview}</span>
                           </div>
                         </div>
 
@@ -1312,7 +1312,7 @@ export function ObjectiveGraderPage({
                             );
                           })}
 
-                          <span className="text-[11px] font-mono w-14 text-end tabular-nums text-slate-500">
+                          <span className="text-xs font-mono w-14 text-end tabular-nums text-slate-500">
                             {resItem ? `${resItem.marksEarned}/${item.marks}` : `0/${item.marks}`}
                           </span>
                         </div>
@@ -1320,7 +1320,7 @@ export function ObjectiveGraderPage({
 
                       {/* Zoomed Row Crop & Explicit Flag Reason for X-marks / Multi-marks */}
                       {audit && (isFlagged || audit.status === 'flagged_x' || audit.status === 'flagged_multi' || audit.status === 'flagged_ambiguous') && (
-                        <div className="pt-2 border-t border-amber-200 dark:border-amber-900/60 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+                        <div className="pt-2 border-t border-amber-200 dark:border-amber-900/60 flex flex-wrap items-center justify-between gap-3 text-xs">
                           <div className="space-y-1 flex-1 min-w-[200px]">
                             <div className="font-semibold text-amber-900 dark:text-amber-200">
                               {isAr ? audit.flagReasonAr : audit.flagReasonEn}
@@ -1366,7 +1366,7 @@ export function ObjectiveGraderPage({
 
                   {structure.essayMaxMarks > 0 && (
                     <div className="space-y-1.5 text-xs">
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         {isAr
                           ? `الأسئلة المقالية (${structure.layout.essayRows
                               .map((r) => `س${r.numLabel}`)
@@ -1393,7 +1393,7 @@ export function ObjectiveGraderPage({
                             className="w-20 px-2 py-1 text-sm font-bold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 tabular-nums disabled:opacity-50"
                           />
                         </label>
-                        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
+                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={essayPending}
@@ -1408,7 +1408,7 @@ export function ObjectiveGraderPage({
 
                 <div className="flex items-center gap-4">
                   <div className="text-end tabular-nums">
-                    <div className="text-[11px] text-slate-500">{isAr ? 'المجموع النهائي' : 'Total Score'}</div>
+                    <div className="text-xs text-slate-500">{isAr ? 'المجموع النهائي' : 'Total Score'}</div>
                     <div className="text-xl font-bold text-blue-700 dark:text-blue-400">
                       {liveResult.totalScore} / {liveResult.totalMax}{' '}
                       <span className="text-xs font-semibold">({liveResult.percentage}%)</span>
@@ -1443,17 +1443,17 @@ export function ObjectiveGraderPage({
             {/* Unified Hairline Summary KPI Ledger */}
             <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-3 divide-x rtl:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
               <div className="p-4">
-                <div className="text-[11px] text-slate-500 font-semibold">{pickDialect(dialect, 'عدد المصححين', 'عدد المصححين', 'Graded')}</div>
+                <div className="text-xs text-slate-500 font-semibold">{pickDialect(dialect, 'عدد المصححين', 'عدد المصححين', 'Graded')}</div>
                 <div className="text-2xl font-extrabold text-slate-950 dark:text-white tabular-nums mt-1">{submissions.length}</div>
               </div>
               <div className="p-4">
-                <div className="text-[11px] text-slate-500 font-semibold">{pickDialect(dialect, 'المتوسط العام', 'المتوسط العام', 'Average')}</div>
+                <div className="text-xs text-slate-500 font-semibold">{pickDialect(dialect, 'المتوسط العام', 'المتوسط العام', 'Average')}</div>
                 <div className="text-2xl font-extrabold text-slate-950 dark:text-white tabular-nums mt-1">
                   {analytics ? `${analytics.avgPct}%` : '—'}
                 </div>
               </div>
               <div className="p-4">
-                <div className="text-[11px] text-slate-500 font-semibold">{pickDialect(dialect, 'نسبة النجاح', 'نسبة النجاح', 'Pass Rate')}</div>
+                <div className="text-xs text-slate-500 font-semibold">{pickDialect(dialect, 'نسبة النجاح', 'نسبة النجاح', 'Pass Rate')}</div>
                 <div className="text-2xl font-extrabold tabular-nums mt-1 text-emerald-600 dark:text-emerald-400">
                   {analytics ? `${analytics.passRate}%` : '—'}
                 </div>
@@ -1498,7 +1498,7 @@ export function ObjectiveGraderPage({
                   <span>{isAr ? 'سجل درجات الطلاب المصححين' : 'Graded Student Records'}</span>
                 </h2>
                 {submissions.length > 0 && (
-                  <span className="text-[11px] text-slate-500 tabular-nums">
+                  <span className="text-xs text-slate-500 tabular-nums">
                     {isAr
                       ? `معلق للمقالي: ${pendingEssayCount} · مراجعة X: ${flaggedSubCount}`
                       : `Pending essay: ${pendingEssayCount} · X audited: ${flaggedSubCount}`}
@@ -1518,7 +1518,7 @@ export function ObjectiveGraderPage({
                       className="w-full ps-8 pe-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     {(
                       [
                         ['all', isAr ? `الكل (${submissions.length})` : `All (${submissions.length})`],
@@ -1569,7 +1569,7 @@ export function ObjectiveGraderPage({
                             <div className="font-bold text-slate-900 dark:text-white truncate">
                               {sub.studentName}
                             </div>
-                            <div className="text-[11px] text-slate-500 tabular-nums">
+                            <div className="text-xs text-slate-500 tabular-nums">
                               {isAr ? `نموذج (${sub.versionLabel})` : `Form (${sub.versionLabel})`}
                               {sub.studentSeatNo ? ` · #${sub.studentSeatNo}` : ''}
                               {sub.essayStatus === 'pending_manual' && (
@@ -1598,7 +1598,7 @@ export function ObjectiveGraderPage({
                               <div className="font-bold text-blue-700 dark:text-blue-400">
                                 {sub.totalScore} / {sub.totalMax}
                               </div>
-                              <div className="text-[10px] text-slate-500">{sub.percentage}%</div>
+                              <div className="text-xs text-slate-500">{sub.percentage}%</div>
                             </div>
                             {sub.manualEssayMax > 0 && (
                               <button
@@ -1611,7 +1611,7 @@ export function ObjectiveGraderPage({
                                     setEditingEssayScore(sub.manualEssayScore || 0);
                                   }
                                 }}
-                                className={`px-2 py-1 rounded border text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                                className={`px-2 py-1 rounded border text-xs font-semibold whitespace-nowrap shrink-0 ${
                                   sub.essayStatus === 'pending_manual'
                                     ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
                                     : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1655,7 +1655,7 @@ export function ObjectiveGraderPage({
                         {isEditingEssay && sub.manualEssayMax > 0 && (
                           <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 {isAr ? `درجة المقالي (من ${sub.manualEssayMax}):` : `Essay Score (max ${sub.manualEssayMax}):`}
                               </span>
                               <input
@@ -1673,7 +1673,7 @@ export function ObjectiveGraderPage({
                                 type="button"
                                 disabled={savingEssayPatch}
                                 onClick={() => handleSaveDelayedEssayScore(sub)}
-                                className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold disabled:opacity-50"
+                                className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
                               >
                                 {savingEssayPatch ? '...' : isAr ? 'حفظ الدرجة' : 'Save Score'}
                               </button>
@@ -1681,7 +1681,7 @@ export function ObjectiveGraderPage({
                                 type="button"
                                 disabled={savingEssayPatch}
                                 onClick={() => setEditingEssaySubId(null)}
-                                className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] font-semibold"
+                                className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-semibold"
                               >
                                 {isAr ? 'إلغاء' : 'Cancel'}
                               </button>
@@ -1798,7 +1798,7 @@ export function ObjectiveGraderPage({
                       <td className="p-2.5 font-bold">{isExamRtl ? `س${ir.numLabel}` : `Q${ir.numLabel}`}</td>
                       <td className="p-2.5 font-semibold">{ir.selectedLabel}</td>
                       <td className="p-2.5 font-semibold text-emerald-700 dark:text-emerald-400">{ir.correctLabel}</td>
-                      <td className="p-2.5 text-[11px]">
+                      <td className="p-2.5 text-xs">
                         {ir.status === 'manual_resolved'
                           ? isAr
                             ? 'تم حسمه يدوياً'

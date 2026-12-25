@@ -1732,7 +1732,7 @@ export function QuestionEditorPage({
                           ))}
                         </div>
                         {sq.type === 'mcq_justify' && (
-                          <div className="text-[11px] text-slate-600 border-b border-dotted border-slate-400 pb-0.5">
+                          <div className="text-xs text-slate-600 border-b border-dotted border-slate-400 pb-0.5">
                             {qLang === 'ar' ? 'التعليل:' : 'Justification:'}
                           </div>
                         )}
@@ -1780,7 +1780,7 @@ export function QuestionEditorPage({
             {drawingBoxHeightMm > 0 ? (
               <div
                 style={{ height: `${Math.min(180, drawingBoxHeightMm * 2.2)}px` }}
-                className="border border-dashed border-slate-400 rounded flex items-center justify-center text-[11px] text-slate-400 ms-6"
+                className="border border-dashed border-slate-400 rounded flex items-center justify-center text-xs text-slate-400 ms-6"
               >
                 {qLang === 'ar' ? `مساحة الرسم / البرهان (${drawingBoxHeightMm} مم)` : `Diagram / Proof Box (${drawingBoxHeightMm} mm)`}
               </div>
@@ -1793,7 +1793,7 @@ export function QuestionEditorPage({
                   backgroundSize: '18px 18px',
                 }}
               >
-                <span className="absolute top-1 end-2 text-[10px] text-slate-500 bg-white/85 px-1.5 rounded">
+                <span className="absolute top-1 end-2 text-xs text-slate-500 bg-white/85 px-1.5 rounded">
                   {qLang === 'ar' ? 'شبكة الرسم البياني' : 'Graph Plot Grid'}
                 </span>
               </div>
@@ -1965,7 +1965,7 @@ export function QuestionEditorPage({
         {quickBankOpen && (
           <div className="p-3.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20 flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
             <div className="flex-1 space-y-1">
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isAr ? 'اسم البنك الجديد *' : 'New Bank Name *'}
               </label>
               <input
@@ -1977,7 +1977,7 @@ export function QuestionEditorPage({
               />
             </div>
             <div className="sm:w-48 space-y-1">
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isAr ? 'المادة (اختياري)' : 'Subject (Optional)'}
               </label>
               <input
@@ -2103,7 +2103,7 @@ export function QuestionEditorPage({
                   key={cat.id}
                   type="button"
                   onClick={() => setTypeCategoryFilter(cat.id)}
-                  className={`px-2 py-0.5 text-[11px] font-semibold rounded border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded border transition-colors whitespace-nowrap shrink-0 ${
                     typeCategoryFilter === cat.id
                       ? 'bg-slate-900 dark:bg-blue-700 border-slate-900 dark:border-blue-700 text-white'
                       : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -2211,7 +2211,7 @@ export function QuestionEditorPage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="inline-flex items-center p-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px] font-bold"
+              className="inline-flex items-center p-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold"
               title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
             >
               <button
@@ -2263,7 +2263,7 @@ export function QuestionEditorPage({
                   {isAr ? 'شكل هندسي مرفق من مكتبة الهندسة المستوية' : 'Attached Plane Geometry Figure'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 me-1">
                     {isAr ? 'الموضع:' : 'Placement:'}
                   </span>
                   {(
@@ -2289,7 +2289,7 @@ export function QuestionEditorPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {isAr ? 'المقياس بالورقة:' : 'Scale:'}
                   </span>
                   <input
@@ -2309,7 +2309,7 @@ export function QuestionEditorPage({
                       key={pct}
                       type="button"
                       onClick={() => setGeometryScalePct(pct)}
-                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                      className={`px-1.5 py-0.5 rounded border text-xs font-bold tabular-nums ${
                         geometryScalePct === pct
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
@@ -2346,7 +2346,7 @@ export function QuestionEditorPage({
                   {isAr ? 'مخطط فيزيائي/كهربائي مرفق من المختبر' : 'Attached Physics & Circuits Schematic'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 me-1">
                     {isAr ? 'الموضع:' : 'Placement:'}
                   </span>
                   {(
@@ -2372,7 +2372,7 @@ export function QuestionEditorPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {isAr ? 'المقياس بالورقة:' : 'Scale:'}
                   </span>
                   <input
@@ -2392,7 +2392,7 @@ export function QuestionEditorPage({
                       key={pct}
                       type="button"
                       onClick={() => setPhysicsScalePct(pct)}
-                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                      className={`px-1.5 py-0.5 rounded border text-xs font-bold tabular-nums ${
                         physicsScalePct === pct
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
@@ -2429,7 +2429,7 @@ export function QuestionEditorPage({
                   {isAr ? 'بنية كيميائية / مخطط تفاعل مرفق من المختبر' : 'Attached Chemistry Structure / Reaction'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 me-1">
                     {isAr ? 'الموضع:' : 'Placement:'}
                   </span>
                   {(
@@ -2455,7 +2455,7 @@ export function QuestionEditorPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {isAr ? 'المقياس بالورقة:' : 'Scale:'}
                   </span>
                   <input
@@ -2475,7 +2475,7 @@ export function QuestionEditorPage({
                       key={pct}
                       type="button"
                       onClick={() => setChemistryScalePct(pct)}
-                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                      className={`px-1.5 py-0.5 rounded border text-xs font-bold tabular-nums ${
                         chemistryScalePct === pct
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
@@ -2512,7 +2512,7 @@ export function QuestionEditorPage({
                   {isAr ? 'رسم بياني / مخطط جبر وتفاضل مرفق من المختبر' : 'Attached Algebra / Calculus Diagram'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 me-1">
                     {isAr ? 'الموضع:' : 'Placement:'}
                   </span>
                   {(
@@ -2538,7 +2538,7 @@ export function QuestionEditorPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {isAr ? 'المقياس بالورقة:' : 'Scale:'}
                   </span>
                   <input
@@ -2558,7 +2558,7 @@ export function QuestionEditorPage({
                       key={pct}
                       type="button"
                       onClick={() => setAlgebraScalePct(pct)}
-                      className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                      className={`px-1.5 py-0.5 rounded border text-xs font-bold tabular-nums ${
                         algebraScalePct === pct
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700'
@@ -2603,7 +2603,7 @@ export function QuestionEditorPage({
 
                 {/* Placement selector */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 me-1">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 me-1">
                     {isAr ? 'الموضع:' : 'Placement:'}
                   </span>
                   {(
@@ -2631,7 +2631,7 @@ export function QuestionEditorPage({
 
                 {/* Fine scale slider + percentage presets */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {isAr ? 'الحجم المرن:' : 'Scale:'}
                   </span>
                   <input
@@ -2651,7 +2651,7 @@ export function QuestionEditorPage({
                       key={pct}
                       type="button"
                       onClick={() => setImageScalePct(pct)}
-                      className={`px-2 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                      className={`px-2 py-0.5 rounded border text-xs font-bold tabular-nums ${
                         imageScalePct === pct
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
@@ -2674,7 +2674,7 @@ export function QuestionEditorPage({
                           setStemImageSize(sz);
                           setImageScalePct(resolveMediaScalePct(undefined, sz));
                         }}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                           stemImageSize === sz
                             ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-600 text-blue-700 dark:text-blue-300'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500'
@@ -2952,7 +2952,7 @@ export function QuestionEditorPage({
                           >
                             <div className="space-y-1.5">
                               {!isHdr && (
-                                <label className="inline-flex items-center gap-1 text-[10px] font-bold cursor-pointer select-none px-1.5 py-0.5 rounded bg-white/80 text-slate-700 border border-slate-300">
+                                <label className="inline-flex items-center gap-1 text-xs font-bold cursor-pointer select-none px-1.5 py-0.5 rounded bg-white/80 text-slate-700 border border-slate-300">
                                   <CheckSquare
                                     className={`w-3 h-3 ${cell.isBlank ? 'text-amber-600' : 'text-slate-400'}`}
                                   />
@@ -2978,7 +2978,7 @@ export function QuestionEditorPage({
 
                               {cell.isBlank && !isHdr ? (
                                 <div className="space-y-1">
-                                  <div className="px-2 py-1 rounded bg-amber-50 border border-amber-300 text-amber-900 font-mono text-center text-[11px]">
+                                  <div className="px-2 py-1 rounded bg-amber-50 border border-amber-300 text-amber-900 font-mono text-center text-xs">
                                     {cell.text.trim() || '................'}
                                   </div>
                                   <input
@@ -2997,7 +2997,7 @@ export function QuestionEditorPage({
                                       )
                                     }
                                     placeholder={qLang === 'en' ? 'Model answer for cell...' : 'الإجابة النموذجية للخانة...'}
-                                    className="w-full px-2 py-1 text-[11px] rounded border border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold placeholder:text-emerald-600/60"
+                                    className="w-full px-2 py-1 text-xs rounded border border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold placeholder:text-emerald-600/60"
                                   />
                                 </div>
                               ) : (
@@ -3185,7 +3185,7 @@ export function QuestionEditorPage({
                         />
                         <div className="space-y-2 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-1">
-                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 me-1">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 me-1">
                               {isAr ? 'الموضع:' : 'Place:'}
                             </span>
                             {(
@@ -3204,7 +3204,7 @@ export function QuestionEditorPage({
                                     prev.map((o) => (o.id === opt.id ? { ...o, imagePlacement: pl.id } : o))
                                   )
                                 }
-                                className={`px-2 py-0.5 text-[11px] font-bold rounded border whitespace-nowrap ${
+                                className={`px-2 py-0.5 text-xs font-bold rounded border whitespace-nowrap ${
                                   optPlacement === pl.id
                                     ? 'bg-blue-700 border-blue-700 text-white'
                                     : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
@@ -3215,7 +3215,7 @@ export function QuestionEditorPage({
                             ))}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                               {isAr ? 'الحجم:' : 'Size:'}
                             </span>
                             <input
@@ -3244,7 +3244,7 @@ export function QuestionEditorPage({
                                     prev.map((o) => (o.id === opt.id ? { ...o, imageScalePct: pct } : o))
                                   )
                                 }
-                                className={`px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
+                                className={`px-1.5 py-0.5 rounded border text-xs font-bold tabular-nums ${
                                   optPct === pct
                                     ? 'bg-slate-900 text-white border-slate-900'
                                     : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700'
@@ -3295,7 +3295,7 @@ export function QuestionEditorPage({
                     'Shuffle this question’s options randomly across generated exam forms?'
                   )}
                 </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                <div className="text-xs text-slate-600 dark:text-slate-400">
                   {lockOptionOrder
                     ? pickDialect(
                         dialect,
@@ -3852,7 +3852,7 @@ export function QuestionEditorPage({
                             options: [...(sq.options || []), { id: makeId('sqo'), textHtml: '', isCorrect: false }],
                           })
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[11px] font-semibold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold"
                       >
                         <Plus className="w-3 h-3" />
                         <span>{isAr ? 'اختيار' : 'Option'}</span>
@@ -3886,7 +3886,7 @@ export function QuestionEditorPage({
                             }}
                             className="accent-blue-700 shrink-0"
                           />
-                          <span className="text-[11px] font-bold text-slate-500 shrink-0">
+                          <span className="text-xs font-bold text-slate-500 shrink-0">
                             ({getOptionLabel(oIdx, qLang)})
                           </span>
                           <input
@@ -3931,7 +3931,7 @@ export function QuestionEditorPage({
                       ))}
                     </div>
 
-                    <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/70 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-slate-800 dark:text-slate-200">
                         {pickDialect(
                           dialect,
@@ -3969,7 +3969,7 @@ export function QuestionEditorPage({
                     </div>
 
                     {!sq.lockOptionOrder && sqHasFixedPhrase && (
-                      <div className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+                      <div className="px-2.5 py-1.5 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
                         <span>
                           {isAr
                             ? 'رُصد خيار يعتمد على الترتيب (مثل: جميع ما سبق) — يُفضل اختيار «لا» لتثبيت الترتيب.'
@@ -4260,7 +4260,7 @@ export function QuestionEditorPage({
                     className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                   {!sqIsMcq && !sqIsTf && (
-                    <label className="flex items-center gap-1.5 text-[11px] shrink-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <label className="flex items-center gap-1.5 text-xs shrink-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                       <span className="text-slate-600 dark:text-slate-400">
                         {isAr ? 'أسطر الإجابة:' : 'Lines:'}
                       </span>
@@ -4354,7 +4354,7 @@ export function QuestionEditorPage({
                       : `${half} درجة للاختيار الصحيح + ${half} درجة للتعليل العلمي السليم.`;
                     setRubricHtml(`<p>${text}</p>`);
                   }}
-                  className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                 >
                   {isAr ? 'توزيع تلقائي: نصف للاختيار + نصف للتعليل' : 'Auto Split: Choice + Justification'}
                 </button>
@@ -4491,7 +4491,7 @@ export function QuestionEditorPage({
                   key={sw.val || 'none'}
                   type="button"
                   onClick={() => setAccentColor(sw.val)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
                     accentColor === sw.val
                       ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-900 dark:ring-white'
                       : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
@@ -4522,7 +4522,7 @@ export function QuestionEditorPage({
                     key={bg.val || 'none-bg'}
                     type="button"
                     onClick={() => setStemBgColor(bg.val)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
                       stemBgColor === bg.val
                         ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-900 dark:ring-white'
                         : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
@@ -4557,7 +4557,7 @@ export function QuestionEditorPage({
                     key={tc.val || 'default-tc'}
                     type="button"
                     onClick={() => setStemTextColor(tc.val)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
                       stemTextColor === tc.val
                         ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-900 dark:ring-white'
                         : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'

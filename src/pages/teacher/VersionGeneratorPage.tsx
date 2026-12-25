@@ -377,7 +377,7 @@ export function VersionGeneratorPage({
           </button>
           {activeVersion && (
             <>
-              <div className="native-segmented inline-flex items-center p-0.5 rounded-lg text-[11px] font-bold">
+              <div className="native-segmented inline-flex items-center p-0.5 rounded-lg text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => setPdfDpi(300)}
@@ -524,7 +524,7 @@ export function VersionGeneratorPage({
                   <span>{isAr ? verifyResult.messageAr : verifyResult.messageEn}</span>
                 </div>
                 {verifyResult.integrityDigest && (
-                  <div className="font-mono text-[11px] tabular-nums">
+                  <div className="font-mono text-xs tabular-nums">
                     HMAC Digest: {verifyResult.integrityDigest} · {verifyResult.questionCount} Q · {verifyResult.totalMarks} pts
                   </div>
                 )}
@@ -749,7 +749,7 @@ export function VersionGeneratorPage({
               <div className="font-bold text-slate-900 dark:text-white">
                 {pickDialect(dialect, 'ترتيب الأسئلة عشوائياً داخل الأقسام', 'لخبطة ترتيب الأسئلة جوه الأقسام', 'Shuffle Questions Across Forms')}
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="text-xs text-slate-600 dark:text-slate-400">
                 {pickDialect(
                   dialect,
                   'إعادة ترتيب الأسئلة الرئيسية في كل نموذج مع احترام الأسئلة المثبتة.',
@@ -784,7 +784,7 @@ export function VersionGeneratorPage({
                     <span className="font-bold text-slate-900 dark:text-white">
                       {pickDialect(dialect, 'ترتيب الاختيارات عشوائياً في النماذج', 'لخبطة ترتيب الاختيارات في النماذج', 'Shuffle Choice Options')}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                       <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300">
                         <Shuffle className="w-2.5 h-2.5" />
                         {pickDialect(dialect, `عشوائي: ${shuffleableOptionCount}`, `عشوائي: ${shuffleableOptionCount}`, `Shuffle: ${shuffleableOptionCount}`)}
@@ -795,7 +795,7 @@ export function VersionGeneratorPage({
                       </span>
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  <div className="text-xs text-slate-600 dark:text-slate-400">
                     {composition.lockedOptionCount > 0
                       ? pickDialect(
                           dialect,
@@ -843,7 +843,7 @@ export function VersionGeneratorPage({
                 <div className="font-bold text-slate-900 dark:text-white">
                   {pickDialect(dialect, 'ترتيب الأسئلة الفرعية داخل القطعة عشوائياً', 'لخبطة أسئلة القطعة بين بعضها فقط', 'Shuffle Sub-Questions Inside Passages')}
                 </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                <div className="text-xs text-slate-600 dark:text-slate-400">
                   {pickDialect(
                     dialect,
                     `تبقى القطعة (${composition.passageCount}) ثابتة أعلى أسئلتها دائماً وتترتب الفروع تحتها فقط.`,
@@ -1058,7 +1058,7 @@ export function VersionGeneratorPage({
                           type="button"
                           disabled={reseedingIdx !== null}
                           onClick={() => handleReseedSingleVersion(idx)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 text-[11px] font-semibold disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 text-xs font-semibold disabled:opacity-50"
                         >
                           <RefreshCw className={`w-3 h-3 ${reseedingIdx === idx ? 'animate-spin' : ''}`} />
                           <span>{isAr ? 'إعادة خلط' : 'Re-seed'}</span>
@@ -1078,7 +1078,7 @@ export function VersionGeneratorPage({
                     : 'Cross-Version Question Position & Answer Key Comparison Matrix'}
                 </div>
                 <div className="overflow-x-auto max-h-80">
-                  <table className="w-full text-[11px] text-start border-collapse">
+                  <table className="w-full text-xs text-start border-collapse">
                     <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 sticky top-0">
                       <tr>
                         <th className="p-2 border border-slate-200 dark:border-slate-700 text-start">
@@ -1249,7 +1249,7 @@ export function VersionGeneratorPage({
                 <div className="font-bold text-slate-950 dark:text-white">
                   {isAr ? 'إعدادات كراسة الإجابة المقالية المنفصلة (تُدبّس مع البابل شيت)' : 'Separate Essay Answer Booklet Settings'}
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   {isAr
                     ? 'اسم الطالب وبياناته تظهر في الورقة الأولى فقط، بينما الصفحات التالية تتبّعها وتُدبّس خلفها للتصحيح اليدوي.'
                     : 'Student Name & ID appear strictly on Page 1; continuation sheets staple cleanly behind Page 1.'}

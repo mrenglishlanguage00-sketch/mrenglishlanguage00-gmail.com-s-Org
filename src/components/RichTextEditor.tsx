@@ -859,7 +859,7 @@ export function RichTextEditor({
     'p-1.5 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600';
 
   const textBtnCls =
-    'px-2 py-1 rounded text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1';
+    'px-2 py-1 rounded text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1';
 
   return (
     <div className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
@@ -970,7 +970,7 @@ export function RichTextEditor({
               saveSelection();
             }}
             onClick={() => stepFontSize(-1)}
-            className="px-1.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-e border-slate-200 dark:border-slate-700"
+            className="px-1.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-e border-slate-200 dark:border-slate-700"
             title={isAr ? 'تصغير حجم الخط المحدد' : 'Decrease font size'}
           >
             A-
@@ -1004,7 +1004,7 @@ export function RichTextEditor({
               saveSelection();
             }}
             onClick={() => stepFontSize(1)}
-            className="px-1.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-s border-slate-200 dark:border-slate-700"
+            className="px-1.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-s border-slate-200 dark:border-slate-700"
             title={isAr ? 'تكبير حجم الخط المحدد' : 'Increase font size'}
           >
             A+
@@ -1053,7 +1053,7 @@ export function RichTextEditor({
               />
             ))}
           <label className="cursor-pointer flex items-center gap-0.5 ps-0.5" title={isAr ? 'لون خط مخصص' : 'Custom Text Color'}>
-            <span className="text-[11px] font-extrabold underline decoration-2 text-slate-700 dark:text-slate-200">A</span>
+            <span className="text-xs font-extrabold underline decoration-2 text-slate-700 dark:text-slate-200">A</span>
             <input
               type="color"
               className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
@@ -1284,7 +1284,7 @@ export function RichTextEditor({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               {isAr ? 'النمط:' : 'Style:'}
             </span>
             {UNDERLINE_STYLES.map((st) => (
@@ -1318,7 +1318,7 @@ export function RichTextEditor({
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {isAr ? 'السُمك:' : 'Thickness:'}
               </span>
               {(['1px', '2px', '3px'] as const).map((th) => (
@@ -1342,7 +1342,7 @@ export function RichTextEditor({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {isAr ? 'لون الخط السفلي:' : 'Line Color:'}
               </span>
               {['#0f172a', '#1d4ed8', '#b91c1c', '#047857', '#7c3aed', '#d97706'].map((c) => (
@@ -1374,7 +1374,7 @@ export function RichTextEditor({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {isAr ? 'تظليل سريع:' : 'Quick Highlight:'}
               </span>
               {HIGHLIGHT_SWATCHES.map((hl) => (
@@ -1385,7 +1385,7 @@ export function RichTextEditor({
                   onClick={() => applyInlineStyle({ 'background-color': hl.color })}
                   title={isAr ? hl.labelAr : hl.labelEn}
                   style={{ backgroundColor: hl.color === 'transparent' ? '#ffffff' : hl.color }}
-                  className="w-4 h-4 rounded border border-slate-300 dark:border-slate-600 text-[9px] font-bold flex items-center justify-center"
+                  className="w-4 h-4 rounded border border-slate-300 dark:border-slate-600 text-xs font-bold flex items-center justify-center"
                 >
                   {hl.color === 'transparent' ? '×' : ''}
                 </button>
@@ -1432,7 +1432,7 @@ export function RichTextEditor({
                 </button>
               </div>
             </div>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               {symbolLang === 'ar'
                 ? 'مثال عربي منضبط: ٥٠°\u200F أو (٢س + ١٠)°\u200F'
                 : 'LTR isolated example: 50° or (2x + 10)°'}
@@ -1691,7 +1691,7 @@ export function RichTextEditor({
                     )
                   }
                   style={{ backgroundColor: sw || '#ffffff' }}
-                  className="w-4 h-4 rounded border border-slate-300 text-[9px] font-bold flex items-center justify-center"
+                  className="w-4 h-4 rounded border border-slate-300 text-xs font-bold flex items-center justify-center"
                 >
                   {sw === '' ? '×' : ''}
                 </button>

@@ -953,7 +953,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 ? `مكتبة القوالب والمعادلات الكيميائية الجاهزة (${CHEMISTRY_PRESETS.length})`
                 : `Chemistry Presets Library (${CHEMISTRY_PRESETS.length})`}
             </div>
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold truncate max-w-[220px]">
+            <span className="text-xs px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold truncate max-w-[220px]">
               {diagramTitle}
             </span>
           </div>
@@ -1046,7 +1046,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                     key={k}
                     type="button"
                     onClick={() => setDomainFilter(k)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
                       domainFilter === k
                         ? 'bg-emerald-700 border-emerald-700 text-white'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1076,10 +1076,10 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                     <div className="w-full h-[76px] rounded-lg border border-slate-200 bg-white overflow-hidden pointer-events-none">
                       <ChemistrySvgRenderer scene={previewScene} className="w-full h-full object-contain" />
                     </div>
-                    <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {isAr ? p.titleAr : p.titleEn}
                     </div>
-                    <div className="text-[10px] text-slate-500 truncate">
+                    <div className="text-xs text-slate-500 truncate">
                       {isAr ? p.subtitleAr : p.subtitleEn}
                     </div>
                   </button>
@@ -1180,7 +1180,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
               {/* Quick Ring & Chain Stamps */}
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1.5 flex items-center justify-between gap-1">
+                <div className="text-xs font-bold text-slate-500 mb-1.5 flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1">
                     <Hexagon className="w-3.5 h-3.5" />
                     {isAr ? 'ختم الحلقات والمجموعات فوراً' : 'Instant Ring & Group Stamps'}
@@ -1202,7 +1202,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                             insertChemStamp(scene, st.id, scene.width / 2, scene.height / 2, activeColor)
                           )
                         }
-                        className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-start truncate"
+                        className="px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-start truncate"
                       >
                         + {isAr ? st.ar : st.en}
                       </button>
@@ -1212,7 +1212,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
               {/* Bond Tools */}
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1.5">
+                <div className="text-xs font-bold text-slate-500 mb-1.5">
                   {isAr ? 'رسم الروابط الكيميائية (انقر ذرتين للربط)' : 'Draw Chemical Bonds (Click 2 atoms)'}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1242,7 +1242,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
               {/* Atoms & Functional Groups */}
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1.5 flex items-center gap-1">
+                <div className="text-xs font-bold text-slate-500 mb-1.5 flex items-center gap-1">
                   <Atom className="w-3.5 h-3.5" />
                   {isAr ? 'إدراج ذرات ومجموعات وظيفية (انقر باللوحة)' : 'Place Atoms & Groups (Click canvas)'}
                 </div>
@@ -1277,7 +1277,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
               {/* Reaction Arrows */}
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1.5">
+                <div className="text-xs font-bold text-slate-500 mb-1.5">
                   {isAr ? 'أسهم التفاعلات الكيميائية' : 'Reaction Arrows'}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1307,7 +1307,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
               {/* Apparatus */}
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1.5">
+                <div className="text-xs font-bold text-slate-500 mb-1.5">
                   {isAr ? 'الزجاجيات والأدوات المخبرية' : 'Lab Apparatus & Diagrams'}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1334,7 +1334,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
               {/* Active Color */}
               <div>
-                <div className="text-[11px] font-bold text-slate-500 mb-1.5">{isAr ? 'اللون النشط' : 'Active Color'}</div>
+                <div className="text-xs font-bold text-slate-500 mb-1.5">{isAr ? 'اللون النشط' : 'Active Color'}</div>
                 <div className="flex items-center gap-2">
                   {CHEMISTRY_COLOR_SWATCHES.map((hex) => (
                     <button
@@ -1379,7 +1379,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       key={sample}
                       type="button"
                       onClick={() => setEqInput(sample)}
-                      className="text-[10px] px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono hover:border-emerald-500"
+                      className="text-xs px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono hover:border-emerald-500"
                     >
                       {sample}
                     </button>
@@ -1397,7 +1397,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                           setModelAnswerHtml((prev) => `${prev}${eqBalanced.balancedHtml}`);
                           notify(isAr ? 'تمت إضافة المعادلة الموزونة لنموذج الإجابة.' : 'Added to model answer.', 'success');
                         }}
-                        className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center gap-1"
+                        className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1"
                       >
                         <Copy className="w-3 h-3" />
                         {isAr ? 'إدراج في نموذج الإجابة' : 'Copy to Answer'}
@@ -1408,14 +1408,14 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                           setStemHtml((prev) => `${prev}${eqBalanced.balancedHtml}`);
                           notify(isAr ? 'تمت إضافة المعادلة لنص السؤال.' : 'Added to question stem.', 'success');
                         }}
-                        className="flex-1 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold"
+                        className="flex-1 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-300 text-xs font-bold"
                       >
                         {isAr ? 'إدراج في السؤال' : 'Copy to Stem'}
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-rose-600 font-semibold">{eqBalanced.error}</p>
+                  <p className="text-xs text-rose-600 font-semibold">{eqBalanced.error}</p>
                 )}
               </div>
 
@@ -1443,7 +1443,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                         {molarCalc.molarMass} g/mol
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500 space-y-0.5">
+                    <div className="text-xs text-slate-500 space-y-0.5">
                       {molarCalc.breakdown.map((b) => (
                         <div key={b.element} className="flex justify-between">
                           <span>
@@ -1462,13 +1462,13 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                         );
                         notify(isAr ? 'تم نسخ الكتلة المولية لنموذج الإجابة.' : 'Molar mass copied.', 'success');
                       }}
-                      className="w-full mt-1 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-bold"
+                      className="w-full mt-1 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold"
                     >
                       {isAr ? 'نسخ الناتج لنموذج الإجابة' : 'Copy Result to Answer'}
                     </button>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-rose-600 font-semibold">{molarCalc.error}</p>
+                  <p className="text-xs text-rose-600 font-semibold">{molarCalc.error}</p>
                 )}
               </div>
             </div>
@@ -1537,7 +1537,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{sh.title}</div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {new Date(sh.updatedAt).toLocaleDateString()}
                         </div>
                       </div>
@@ -1581,7 +1581,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setScene((s) => ({ ...s, showGrid: !s.showGrid }))}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 border ${
                     scene.showGrid ? 'bg-sky-50 border-sky-300 text-sky-700' : 'border-slate-200 dark:border-slate-700'
                   }`}
                 >
@@ -1591,7 +1591,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSnapToGrid((v) => !v)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border ${
                     snapToGrid ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'border-slate-200 dark:border-slate-700'
                   }`}
                 >
@@ -1600,7 +1600,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setScene((s) => ({ ...s, showImplicitCarbons: !s.showImplicitCarbons }))}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 border ${
                     scene.showImplicitCarbons
                       ? 'bg-violet-50 border-violet-300 text-violet-700'
                       : 'border-slate-200 dark:border-slate-700'
@@ -1612,7 +1612,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => commitScene(fitChemistrySceneToCanvas(scene))}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                   {isAr ? 'ملاءمة' : 'Fit'}
@@ -1626,7 +1626,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                 {isAr ? analysis.summaryAr : analysis.summaryEn}
               </span>
               {tool.mode === 'bond' && (
-                <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                <span className="text-xs font-bold text-sky-700 dark:text-sky-300">
                   {pendingFromAtomId
                     ? isAr
                       ? 'اختر الذرة الثانية لإكمال الرابطة...'
@@ -1642,13 +1642,13 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
             {showQuickInsertBar && (
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     {isAr ? 'إدراج سريع للحلقات والمجموعات الوظيفية وشروط التفاعل:' : 'Quick Insert — Rings, Functional Groups & Conditions:'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowQuickInsertBar(false)}
-                    className="text-[11px] font-bold text-slate-500 hover:text-rose-600 inline-flex items-center gap-1"
+                    className="text-xs font-bold text-slate-500 hover:text-rose-600 inline-flex items-center gap-1"
                   >
                     <EyeOff className="w-3 h-3" />
                     {isAr ? 'إخفاء' : 'Hide'}
@@ -1662,14 +1662,14 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       onClick={() =>
                         commitScene(insertChemStamp(scene, st.id, scene.width / 2, scene.height / 2, activeColor))
                       }
-                      className="px-2 py-1 text-[11px] font-bold rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-500 hover:text-emerald-700 whitespace-nowrap"
+                      className="px-2 py-1 text-xs font-bold rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-500 hover:text-emerald-700 whitespace-nowrap"
                     >
                       + {isAr ? st.ar : st.en}
                     </button>
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800">
-                  <span className="text-[10px] font-bold text-slate-500">
+                  <span className="text-xs font-bold text-slate-500">
                     {isAr ? 'أسهم بشروط جاهزة:' : 'Condition Arrows:'}
                   </span>
                   {CHEMISTRY_CONDITION_CHIPS.map((ch) => (
@@ -1677,7 +1677,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       key={ch.id}
                       type="button"
                       onClick={() => handleInsertConditionArrow(ch.aboveText, ch.belowText, ch.kind || 'forward')}
-                      className="px-2 py-0.5 text-[10px] font-bold rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 whitespace-nowrap"
+                      className="px-2 py-0.5 text-xs font-bold rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 whitespace-nowrap"
                     >
                       → {isAr ? ch.labelAr : ch.labelEn}
                     </button>
@@ -1996,7 +1996,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setQuickBankOpen((v) => !v)}
-                      className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
+                      className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
                     >
                       {isAr ? '+ بنك جديد' : '+ New Bank'}
                     </button>
@@ -2026,7 +2026,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                         type="button"
                         disabled={creatingBank}
                         onClick={() => void handleQuickCreateBank()}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
                       >
                         {creatingBank ? '...' : isAr ? 'إنشاء' : 'Create'}
                       </button>
@@ -2096,7 +2096,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   </label>
                   <div className="flex items-center gap-1.5">
                     <div
-                      className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                      className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold"
                       title={isAr ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
                     >
                       <button
@@ -2125,7 +2125,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowQuickInsertBar((v) => !v)}
-                      className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-1"
+                      className="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-1"
                     >
                       {showQuickInsertBar ? <EyeOff className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
                       {isAr
@@ -2194,7 +2194,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold">
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
                             type={questionType === 'mcq_multi' ? 'checkbox' : 'radio'}
@@ -2253,7 +2253,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                       ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
                       : 'Shuffle this question’s options randomly across generated forms?'}
                   </span>
-                  <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px]">
+                  <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs">
                     <button
                       type="button"
                       onClick={() => setLockOptionOrder(true)}
@@ -2281,7 +2281,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
 
             {/* Live A4 Mini Print Preview */}
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
                 <span>{isAr ? 'معاينة فورية على ورقة الامتحان A4' : 'Live A4 Paper Preview'}</span>
                 <span className="tabular-nums">
                   {marks} {isAr ? 'درجة' : 'pts'} · {placement === 'below' ? (isAr ? 'أسفل النص' : 'Below') : placement === 'side_end' ? (isAr ? 'بجانب النص (يسار)' : 'Side End') : isAr ? 'بجانب النص (يمين)' : 'Side Start'}
@@ -2346,7 +2346,7 @@ export const ChemistryStudioPage: React.FC<ChemistryStudioPageProps> = ({
                   <option value="apply">{isAr ? 'تطبيق' : 'Apply'}</option>
                   <option value="analyze">{isAr ? 'تحليل' : 'Analyze'}</option>
                 </select>
-                <span className="text-[11px] text-slate-500 hidden sm:inline flex items-center gap-1">
+                <span className="text-xs text-slate-500 hidden sm:inline flex items-center gap-1">
                   <Layers className="w-3.5 h-3.5 inline" />
                   {isAr ? 'يبقى الشكل مرتبطاً بالسؤال عند خلط النماذج' : 'Figure stays bound on version shuffle'}
                 </span>

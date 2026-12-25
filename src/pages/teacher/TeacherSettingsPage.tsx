@@ -470,7 +470,7 @@ export function TeacherSettingsPage() {
       <div className="border-b border-slate-200 dark:border-slate-800 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-700 dark:text-blue-400">
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-700 dark:text-blue-400">
               {pickDialect(dialect, 'الإعدادات الذكية والمكتبات', 'إعداداتك الذكية والمكتبات', 'SMART PREFERENCES & MODULAR SETTINGS')}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
@@ -514,7 +514,7 @@ export function TeacherSettingsPage() {
                 {tab.icon}
                 <span>{pickDialect(dialect, tab.labelFusha, tab.labelEg, tab.labelEn)}</span>
                 {tab.badge !== undefined && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                  <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300">
                     {tab.badge}
                   </span>
                 )}
@@ -675,7 +675,7 @@ export function TeacherSettingsPage() {
                         </span>
                         {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />}
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug line-clamp-2">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug line-clamp-2">
                         {isAr ? preset.descAr : preset.descEn}
                       </p>
                     </div>
@@ -684,7 +684,7 @@ export function TeacherSettingsPage() {
                     type="button"
                     onClick={() => setPreviewPresetKey(preset.key)}
                     title={isAr ? 'معاينة A4 كاملة' : 'Full A4 Preview'}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 whitespace-nowrap"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>{isAr ? 'معاينة' : 'View'}</span>
@@ -783,7 +783,7 @@ export function TeacherSettingsPage() {
                 <option value="ar">{isAr ? 'العربية (من اليمين لليسار RTL)' : 'Arabic (RTL)'}</option>
                 <option value="en">{isAr ? 'الإنجليزية / اللاتينية (من اليسار لليمين LTR)' : 'English / Latin (LTR)'}</option>
               </select>
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
                 {isAr
                   ? 'يُطبَّق تلقائياً عند إنشاء أي امتحان أو بنك أو سؤال جديد أو استخدام المكتبات التخصصية حتى لو بقيت واجهة المنصة بالعربية، مع إمكانية تغييره لأي سؤال منفرد.'
                   : 'Applied automatically to all new exams, banks, questions, bulk imports, and Labs, with per-question override.'}
@@ -1336,7 +1336,7 @@ export function TeacherSettingsPage() {
                           </span>
                           <span className={`h-2 rounded-sm ${barW} ${selected ? 'bg-blue-700' : 'bg-slate-400 dark:bg-slate-600'}`} />
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                        <div className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
                           {isAr ? spec.descAr : spec.descEn}
                         </div>
                       </button>
@@ -1372,7 +1372,7 @@ export function TeacherSettingsPage() {
                           </span>
                           <span className={`h-2 rounded-sm ${barW} ${selected ? 'bg-blue-700' : 'bg-slate-400 dark:bg-slate-600'}`} />
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                        <div className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
                           {isAr ? spec.descAr : spec.descEn}
                         </div>
                       </button>
@@ -2432,7 +2432,7 @@ export function TeacherSettingsPage() {
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <h2>{pickDialect(dialect, 'سجل الأمان وسرية الامتحانات', 'سجل الأمان والسرية', 'Security Activity Log')}</h2>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {pickDialect(
                 dialect,
                 'جميع أسئلتك وملفات الهوية معزولة ومحمية لحسابك فقط. يظهر هنا أحدث عملياتك.',
@@ -2452,14 +2452,14 @@ export function TeacherSettingsPage() {
                 {activityLogs.slice(0, 15).map((log) => (
                   <div
                     key={log.id}
-                    className="p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-[11px] space-y-0.5"
+                    className="p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs space-y-0.5"
                   >
                     <div className="flex items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-200">
                       <span className="inline-flex items-center gap-1">
                         <Lock className="w-3 h-3 text-blue-600" />
                         <span>{log.action}</span>
                       </span>
-                      <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+                      <span className="font-mono text-xs text-slate-500 tabular-nums">
                         {new Date(log.createdAt).toLocaleDateString(isAr ? 'ar-EG' : 'en-US')}
                       </span>
                     </div>

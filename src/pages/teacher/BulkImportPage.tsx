@@ -476,7 +476,7 @@ short_essay,Compare series and parallel circuits in terms of current and potenti
                 )}
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-xs text-slate-500 font-mono">
               type,stem,opt1,opt2,opt3,opt4,correct,marks,difficulty,modelAnswer,bloom
             </span>
           </div>

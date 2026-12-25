@@ -339,9 +339,9 @@ export function TemplateDesignerPage({
       {/* Full-Screen Split: Controls + Live A4 Multi-Page Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left/Right Controls Panel */}
-        <div className="no-print xl:col-span-5 space-y-4 max-h-[82vh] overflow-y-auto pe-1">
+        <div className="no-print xl:col-span-6 space-y-4">
           {/* Unified Architectural Tabs & Quick Sheet Controls */}
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden sticky top-0 z-10 shadow-xs">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden shadow-xs">
             <div className="grid grid-cols-2 sm:grid-cols-4 bg-slate-50/80 dark:bg-slate-950/70">
               {tabs.map((tab) => {
                 const active = activeTab === tab.id;
@@ -436,7 +436,7 @@ export function TemplateDesignerPage({
 
             {/* Quick Questions-per-Page Selector */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
                 <span className="font-semibold">
                   {isAr ? 'عدد الأسئلة في كل صفحة:' : 'Questions per page:'}
                 </span>
@@ -454,7 +454,7 @@ export function TemplateDesignerPage({
                 <button
                   type="button"
                   onClick={() => setTpl((p) => ({ ...p, maxQuestionsPerPage: null }))}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold border whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-bold border whitespace-nowrap shrink-0 ${
                     tpl.maxQuestionsPerPage === null
                       ? 'border-blue-700 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
                       : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -467,7 +467,7 @@ export function TemplateDesignerPage({
                     key={n}
                     type="button"
                     onClick={() => setTpl((p) => ({ ...p, maxQuestionsPerPage: n }))}
-                    className={`w-8 py-1 rounded-md text-[11px] font-bold border tabular-nums whitespace-nowrap shrink-0 ${
+                    className={`w-8 py-1 rounded-md text-xs font-bold border tabular-nums whitespace-nowrap shrink-0 ${
                       tpl.maxQuestionsPerPage === n
                         ? 'border-blue-700 bg-blue-700 text-white'
                         : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -480,7 +480,7 @@ export function TemplateDesignerPage({
             </div>
 
             {/* Smart Multi-Page Summary */}
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
               <span className="truncate font-medium">
                 {pickDialect(
                   dialect,
@@ -521,7 +521,7 @@ export function TemplateDesignerPage({
                     }`}
                   >
                     <div className="font-bold">{isAr ? 'التصحيح في نفس الورقة' : 'In-Paper Grading'}</div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                    <div className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
                       {isAr
                         ? 'تشمل أسطر الإجابة وصناديق الرسم وجدول تجميع الدرجات ومربعات التصحيح.'
                         : 'Includes writing lines, drawing boxes, examiner tally grid, and score boxes.'}
@@ -538,7 +538,7 @@ export function TemplateDesignerPage({
                     }`}
                   >
                     <div className="font-bold">{isAr ? 'كراسة إجابة خارجية / أسئلة فقط' : 'External Answer Booklet'}</div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                    <div className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
                       {isAr
                         ? 'تُخفي تلقائياً أسطر الإجابة الفارغة وجدول الرصد لطباعة ورق الأسئلة المكثف فقط.'
                         : 'Auto-omits blank answer spaces and examiner score grids for clean question-only booklets.'}
@@ -591,12 +591,12 @@ export function TemplateDesignerPage({
                     <button
                       type="button"
                       onClick={() => setGalleryOpen(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold whitespace-nowrap shrink-0"
                     >
                       <Maximize2 className="w-3 h-3" />
                       <span>{isAr ? 'معرض القوالب المكبّر' : 'Open Template Gallery'}</span>
                     </button>
-                    <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px]">
+                    <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs">
                       {(['all', 'ar', 'en'] as const).map((f) => (
                         <button
                           key={f}
@@ -614,7 +614,7 @@ export function TemplateDesignerPage({
                 </div>
 
                 {/* Booklet Mode Segmented Filter */}
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="font-semibold text-slate-500 me-1">
                     {isAr ? 'نوع الكراسة:' : 'Booklet:'}
                   </span>
@@ -640,7 +640,7 @@ export function TemplateDesignerPage({
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1 text-xs">
                   {(
                     [
                       { id: 'all', ar: 'كل الفئات', en: 'All' },
@@ -689,7 +689,7 @@ export function TemplateDesignerPage({
                         <div className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
                           {isAr ? preset.titleAr : preset.titleEn}
                         </div>
-                        <div className="text-[11px] text-slate-500 leading-snug line-clamp-2">
+                        <div className="text-xs text-slate-500 leading-snug line-clamp-2">
                           {isAr ? preset.descAr : preset.descEn}
                         </div>
                       </div>
@@ -744,7 +744,7 @@ export function TemplateDesignerPage({
                             <PresetThumbnail templateOverride={ct.template} languageOverride={ct.language} />
                             <div className="min-w-0">
                               <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{ct.name}</div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-xs text-slate-500">
                                 {ct.language === 'en' ? 'LTR' : 'RTL'} · {isAr ? 'اضغط للتطبيق' : 'Click to apply'}
                               </div>
                             </div>
@@ -938,7 +938,7 @@ export function TemplateDesignerPage({
                                 </div>
                               )}
                             </div>
-                            <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                               {isAr ? hl.ar : hl.en}
                             </div>
                           </button>
@@ -1075,7 +1075,7 @@ export function TemplateDesignerPage({
                                 ? 'نص بديل اختياري لشارة النسخة (مثال: اختبار الفصل الأول)...'
                                 : 'Optional custom master badge text...'
                             }
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px]"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
                           />
                         )}
                       </div>
@@ -1116,7 +1116,7 @@ export function TemplateDesignerPage({
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-bold">{isAr ? 'مربعات الترويسة المرنة' : 'Flexible Header Boxes'}</h2>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {isAr ? 'أضف أو عدّل أي مربع (المادة، الزمن، المعلم، الشعبة...)' : 'Add or remove any header metadata box freely.'}
                     </p>
                   </div>
@@ -1255,7 +1255,7 @@ export function TemplateDesignerPage({
                           key={suggestion}
                           type="button"
                           onClick={() => addStudentField(suggestion)}
-                          className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                          className="px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                         >
                           + {suggestion}
                         </button>
@@ -1397,7 +1397,7 @@ export function TemplateDesignerPage({
                               )}
                             </div>
                           </div>
-                          <span className="text-[11px] font-bold text-slate-900 dark:text-white leading-tight truncate">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight truncate">
                             {isAr ? b.ar : b.en}
                           </span>
                         </button>
@@ -1560,7 +1560,7 @@ export function TemplateDesignerPage({
                 </div>
 
                 {isExternalSheet && (
-                  <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                  <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300">
                     {isAr
                       ? 'وضع «كراسة إجابة خارجية» مفعّل حالياً: يتم إخفاء أسطر الإجابة الفارغة وجدول تجميع الدرجات تلقائياً.'
                       : 'External Answer Booklet mode is active: blank answer spaces and examiner score tally grids are auto-hidden.'}
@@ -1667,7 +1667,7 @@ export function TemplateDesignerPage({
                             'g = 9.8 m/s²   |   c = 3×10⁸ m/s   |   e = 1.6×10⁻¹⁹ C   |   k = 9×10⁹ N·m²/C²\nV = I · R   |   P = V · I = I² · R   |   F = k · Δx   |   π ≈ 3.1416',
                         }))
                       }
-                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                     >
                       {isAr ? '+ ثوابت الفيزياء' : '+ Physics AR'}
                     </button>
@@ -1682,7 +1682,7 @@ export function TemplateDesignerPage({
                             'مجموع زوايا المثلث = ١٨٠°   |   مجموع زوايا المضلع = (ن − ٢) × ١٨٠°   |   فيثاغورس: أ² + ب² = جـ²\nمحيط الدائرة = ٢ π نق   |   مساحة الدائرة = π نق²   |   مساحة المثلث = ½ × القاعدة × الارتفاع',
                         }))
                       }
-                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                     >
                       {isAr ? '+ قوانين الهندسة' : '+ Geometry AR'}
                     </button>
@@ -1697,7 +1697,7 @@ export function TemplateDesignerPage({
                             'g = 9.8 m/s²   |   c = 3×10⁸ m/s   |   e = 1.6×10⁻¹⁹ C   |   k = 9×10⁹ N·m²/C²\nV = I · R   |   P = V · I = I² · R   |   F = k · Δx   |   π ≈ 3.1416',
                         }))
                       }
-                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
                     >
                       + Physics EN
                     </button>
@@ -1795,7 +1795,7 @@ export function TemplateDesignerPage({
 
                   {(tpl.showBarcode !== false || tpl.showQrCode) && (
                     <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                      <label className="flex items-center justify-between gap-2 text-[11px]">
+                      <label className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           {isAr ? 'شكل الباركود في الترويسة:' : 'Header Barcode Style:'}
                         </span>
@@ -1816,7 +1816,7 @@ export function TemplateDesignerPage({
 
                       {tpl.showBarcode !== false && (
                         <>
-                          <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+                          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
                             <span className="font-semibold">
                               {isAr ? 'كود الباركود التلقائي الفريد لهذا الامتحان:' : 'Unique Exam Barcode Token:'}
                             </span>
@@ -1834,7 +1834,7 @@ export function TemplateDesignerPage({
                                 ? 'كود باركود مخصص اختياري (مثال: PHYS-2026-MID) — اتركه فارغاً للكود المرتبط تلقائياً بالامتحان'
                                 : 'Optional custom barcode text (leave blank for automatic exam-bound code)'
                             }
-                            className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px]"
+                            className="w-full px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
                           />
                         </>
                       )}
@@ -1902,7 +1902,7 @@ export function TemplateDesignerPage({
                   <div className="font-bold text-slate-900 dark:text-white">
                     {isAr ? 'القواعد الذكية للصفحة الأولى والورقة الأخيرة' : 'Smart First & Final Page Placement'}
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {isAr
                       ? 'الترويسة العلوية ومربع بيانات الطالب والتعليمات تظهر في الصفحة الأولى فقط تلقائياً.'
                       : 'Top exam header, student block, and instructions appear on Page 1 only by default.'}
@@ -1987,7 +1987,7 @@ export function TemplateDesignerPage({
         </div>
 
         {/* Live Multi-Page A4 Preview */}
-        <div className="xl:col-span-7 bg-slate-200/70 dark:bg-slate-900 p-4 sm:p-6 rounded-xl border border-slate-300 dark:border-slate-800 overflow-x-auto">
+        <div className="xl:col-span-6 xl:sticky xl:top-20 max-h-[calc(100vh-6rem)] overflow-y-auto bg-slate-200/70 dark:bg-slate-900 p-4 sm:p-6 rounded-xl border border-slate-300 dark:border-slate-800 overflow-x-auto">
           <div className="no-print text-xs font-semibold text-slate-600 dark:text-slate-400 mb-3 flex flex-wrap items-center justify-between gap-2 tabular-nums">
             <span>{isAr ? 'معاينة حية لورق الطباعة الرسمي A4 (210 × 297 مم)' : 'Live Official A4 Paper Preview (210 × 297 mm)'}</span>
             <span>
@@ -2143,10 +2143,10 @@ export function TemplateDesignerPage({
                     <div className="text-xs font-extrabold text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-300 leading-snug">
                       {isAr ? preset.titleAr : preset.titleEn}
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 leading-snug line-clamp-2">
                       {isAr ? preset.descAr : preset.descEn}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5 text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                         {preset.language === 'en' ? 'LTR' : 'RTL'}
                       </span>

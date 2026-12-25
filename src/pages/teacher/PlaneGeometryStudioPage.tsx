@@ -1903,7 +1903,7 @@ export function PlaneGeometryStudioPage({
                     ? `مكتبة القوالب الهندسية (${GEOMETRY_PRESETS.length})`
                     : `Geometry Presets (${GEOMETRY_PRESETS.length})`}
                 </div>
-                <span className="text-[11px] px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold truncate max-w-[220px]">
+                <span className="text-xs px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold truncate max-w-[220px]">
                   {shapeTitle}
                 </span>
               </div>
@@ -2002,7 +2002,7 @@ export function PlaneGeometryStudioPage({
                       key={cat}
                       type="button"
                       onClick={() => setCategoryFilter(cat)}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold border whitespace-nowrap ${
+                      className={`px-2.5 py-1 rounded-md text-xs font-bold border whitespace-nowrap ${
                         categoryFilter === cat
                           ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
                           : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
@@ -2032,8 +2032,8 @@ export function PlaneGeometryStudioPage({
                         <div className="w-full h-[72px] rounded-lg border border-slate-200 bg-white overflow-hidden pointer-events-none">
                           <GeometrySvgRenderer scene={previewScene} className="w-full h-full object-contain" />
                         </div>
-                        <div className="text-[11px] font-bold truncate">{isRtl ? p.titleAr : p.titleEn}</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{p.category}</div>
+                        <div className="text-xs font-bold truncate">{isRtl ? p.titleAr : p.titleEn}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{p.category}</div>
                       </button>
                     );
                   })}
@@ -2130,7 +2130,7 @@ export function PlaneGeometryStudioPage({
                         handleLoadPreset('blank_canvas');
                         setCadTool('add_polyline');
                       }}
-                      className="px-2 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-[11px] font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap shrink-0"
+                      className="px-2 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap shrink-0"
                       title={isRtl ? 'تفريغ اللوحة والبدء برسم حر من الصفر' : 'Clear canvas and draw from scratch'}
                     >
                       {isRtl ? 'رسم من الصفر' : 'From Scratch'}
@@ -2164,13 +2164,13 @@ export function PlaneGeometryStudioPage({
                         type="number"
                         value={customRotateDeg}
                         onChange={(e) => setCustomRotateDeg(Number(e.target.value))}
-                        className="w-11 px-1 py-1 text-[11px] font-bold bg-transparent text-center tabular-nums"
+                        className="w-11 px-1 py-1 text-xs font-bold bg-transparent text-center tabular-nums"
                         title={isRtl ? 'زاوية التدوير الحر بالدرجات' : 'Custom rotation angle'}
                       />
                       <button
                         type="button"
                         onClick={() => commitSceneChange((prev) => rotateSceneByAngle(prev, customRotateDeg))}
-                        className="px-1.5 py-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 border-s border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-950/50"
+                        className="px-1.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300 border-s border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-950/50"
                         title={isRtl ? 'تطبيق التدوير بالزاوية المحددة' : 'Rotate by angle'}
                       >
                         °↻
@@ -2179,7 +2179,7 @@ export function PlaneGeometryStudioPage({
                     <button
                       type="button"
                       onClick={handleCycleVertexStyle}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
                       title="تبديل نمط نقاط الرؤوس (واضحة / دقيقة / مخفية)"
                     >
                       {(scene.vertexStyle || 'normal') === 'normal'
@@ -2191,7 +2191,7 @@ export function PlaneGeometryStudioPage({
                     <button
                       type="button"
                       onClick={handleNormalizeInkBlack}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1 whitespace-nowrap shrink-0"
                       title="توحيد لون جميع الأضلاع والدوائر والزوايا بالأسود الرسمي للامتحانات"
                     >
                       <Palette className="w-3.5 h-3.5" />
@@ -2219,7 +2219,7 @@ export function PlaneGeometryStudioPage({
                           'info'
                         );
                       }}
-                      className={`px-2 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                      className={`px-2 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 ${
                         scene.segments.some((s) => s.showAutoLength)
                           ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-400 text-blue-700 dark:text-blue-300'
                           : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
@@ -2252,7 +2252,7 @@ export function PlaneGeometryStudioPage({
                     <button
                       type="button"
                       onClick={() => setSnapToGrid((v) => !v)}
-                      className={`px-2 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                      className={`px-2 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 ${
                         snapToGrid
                           ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 text-emerald-700 dark:text-emerald-300'
                           : 'border-slate-200 dark:border-slate-700 text-slate-500'
@@ -2263,7 +2263,7 @@ export function PlaneGeometryStudioPage({
                     <button
                       type="button"
                       onClick={() => setSnapStep((s) => (s === 10 ? 20 : s === 20 ? 25 : 10))}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 tabular-nums"
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 tabular-nums"
                       title={isRtl ? 'تغيير خطوة التقريب على الشبكة (10 / 20 / 25)' : 'Grid snap interval'}
                     >
                       {snapStep}px
@@ -2289,7 +2289,7 @@ export function PlaneGeometryStudioPage({
                       <button
                         type="button"
                         onClick={() => setActiveDrawStyle((st) => (st === 'solid' ? 'dashed' : 'solid'))}
-                        className="ms-1 px-1.5 py-0.5 rounded text-[10px] font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
+                        className="ms-1 px-1.5 py-0.5 rounded text-xs font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
                         title={isRtl ? 'نوع خط الرسم الجديد (متصل / متقطع)' : 'Toggle solid / dashed draw stroke'}
                       >
                         {activeDrawStyle === 'solid' ? '— متصل' : '┈ متقطع'}
@@ -2298,7 +2298,7 @@ export function PlaneGeometryStudioPage({
                     <button
                       type="button"
                       onClick={() => setSnap15Deg((v) => !v)}
-                      className={`px-2 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                      className={`px-2 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 ${
                         snap15Deg
                           ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-400 text-blue-700 dark:text-blue-300'
                           : 'border-slate-200 dark:border-slate-700 text-slate-500'
@@ -2313,7 +2313,7 @@ export function PlaneGeometryStudioPage({
                           <button
                             type="button"
                             onClick={handleDuplicateSelected}
-                            className="px-2 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-[11px] font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1 whitespace-nowrap shrink-0"
+                            className="px-2 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1 whitespace-nowrap shrink-0"
                             title={isRtl ? 'نسخ العنصر المحدد' : 'Duplicate selected'}
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -2323,7 +2323,7 @@ export function PlaneGeometryStudioPage({
                         <button
                           type="button"
                           onClick={handleDeleteSelected}
-                          className="px-2 py-1.5 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-[11px] font-bold text-red-700 dark:text-red-300 flex items-center gap-1 whitespace-nowrap shrink-0"
+                          className="px-2 py-1.5 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-xs font-bold text-red-700 dark:text-red-300 flex items-center gap-1 whitespace-nowrap shrink-0"
                           title={isRtl ? 'حذف العنصر المحدد (Delete)' : 'Delete selected element'}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2336,7 +2336,7 @@ export function PlaneGeometryStudioPage({
 
                 {/* Toggleable 1-Click Quick Shape Stamps Drawer (Collapsed by default so screen stays clean) */}
                 {showQuickInsertBar && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
                     <div className="flex flex-wrap items-center gap-1">
                       <span className="font-bold text-slate-700 dark:text-slate-200 me-1 whitespace-nowrap shrink-0">
                         {isRtl ? 'إدراج سريع:' : 'Quick Stamps:'}
@@ -2348,7 +2348,7 @@ export function PlaneGeometryStudioPage({
                           value={stampSearch}
                           onChange={(e) => setStampSearch(e.target.value)}
                           placeholder={isRtl ? 'فلتر الأشكال...' : 'Filter stamps...'}
-                          className="ps-6 pe-5 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] w-32"
+                          className="ps-6 pe-5 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-32"
                         />
                         {stampSearch && (
                           <button
@@ -2452,7 +2452,7 @@ export function PlaneGeometryStudioPage({
 
                 {/* Smart Triangle & Euclidean Auto-Constructions Strip */}
                 {scene.points.filter((p) => !p.hidden).length >= 3 && (
-                  <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900 text-xs">
                     <span className="font-bold text-blue-800 dark:text-blue-300 me-1 whitespace-nowrap">
                       {isRtl ? 'إنشاءات إقليدية ذكية (أول ٣ رؤوس):' : 'Smart Euclidean:'}
                     </span>
@@ -2992,14 +2992,14 @@ export function PlaneGeometryStudioPage({
                                 boxStyle: e.target.value as 'none' | 'solid' | 'dashed',
                               })
                             }
-                            className="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-[11px] font-bold"
+                            className="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"
                           >
                             <option value="none">{isRtl ? 'بدون إطار' : 'No Frame'}</option>
                             <option value="solid">{isRtl ? 'إطار متصل' : 'Solid Frame'}</option>
                             <option value="dashed">{isRtl ? 'إطار متقطع' : 'Dashed Frame'}</option>
                           </select>
                           <div className="flex items-center gap-1" title={isRtl ? 'لون الإطار' : 'Border color'}>
-                            <span className="text-[10px] text-slate-500">{isRtl ? 'إطار:' : 'Border:'}</span>
+                            <span className="text-xs text-slate-500">{isRtl ? 'إطار:' : 'Border:'}</span>
                             {['#ffffff', '#0f172a', '#94a3b8', '#1d4ed8', '#b91c1c', '#047857'].map((c) => (
                               <button
                                 key={c}
@@ -3023,7 +3023,7 @@ export function PlaneGeometryStudioPage({
                             ))}
                           </div>
                           <div className="flex items-center gap-1" title={isRtl ? 'خلفية المربع' : 'Fill color'}>
-                            <span className="text-[10px] text-slate-500">{isRtl ? 'خلفية:' : 'Fill:'}</span>
+                            <span className="text-xs text-slate-500">{isRtl ? 'خلفية:' : 'Fill:'}</span>
                             {[
                               { val: 'transparent', lbl: '∅' },
                               { val: '#ffffff', lbl: '' },
@@ -3046,7 +3046,7 @@ export function PlaneGeometryStudioPage({
                                   })
                                 }
                                 style={{ backgroundColor: bg.val === 'transparent' ? undefined : bg.val }}
-                                className={`w-4 h-4 rounded-sm border text-[9px] font-bold flex items-center justify-center ${
+                                className={`w-4 h-4 rounded-sm border text-xs font-bold flex items-center justify-center ${
                                   (selectedLabel.bgColor || 'transparent') === bg.val
                                     ? 'ring-2 ring-blue-500 border-blue-600'
                                     : 'border-slate-400'
@@ -3060,14 +3060,14 @@ export function PlaneGeometryStudioPage({
                         <button
                           type="button"
                           onClick={() => openLabelEditorModal(selectedLabel)}
-                          className="px-2.5 py-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] whitespace-nowrap"
+                          className="px-2.5 py-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs whitespace-nowrap"
                         >
                           {isRtl ? 'تحرير النص والألوان' : 'Edit Text Box'}
                         </button>
                       </>
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-                        <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                        <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                           {isRtl
                             ? 'اسحب أي رقم طول أو زاوية أو حرف رأس بحرية بالماوس أو اللمس لتحريكه بعيداً عن الشكل.'
                             : 'Drag any length, angle, circle caption, or vertex letter freely with mouse or touch.'}
@@ -3075,7 +3075,7 @@ export function PlaneGeometryStudioPage({
                         <button
                           type="button"
                           onClick={handleResetSelectedLabelPosition}
-                          className="px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold text-[11px] text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                          className="px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap"
                         >
                           {isRtl ? 'إعادة موضع النص المحدد' : 'Reset Label Position'}
                         </button>
@@ -3093,7 +3093,7 @@ export function PlaneGeometryStudioPage({
                           ? 'لوحة فارغة جاهزة للرسم من الصفر — اختر أسلوب البدء السريع:'
                           : 'Blank Canvas Ready — Pick a Fast From-Scratch Starter:'}
                       </span>
-                      <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                      <span className="text-xs text-slate-600 dark:text-slate-400">
                         {isRtl ? 'انقر متتابعاً على اللوحة لإتمام أي مسار أو ضلع' : 'Click sequentially on canvas to place vertices'}
                       </span>
                     </div>
@@ -3166,7 +3166,7 @@ export function PlaneGeometryStudioPage({
                       setModelAnswerHtml((prev) => (prev ? `${prev}<p>${readout}</p>` : `<p>${readout}</p>`));
                       notify(isRtl ? 'تم نسخ القياسات والمحيط والمساحة لنموذج الإجابة' : 'Copied geometry measurements to Model Answer', 'success');
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold flex items-center gap-1 shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1 shrink-0"
                   >
                     <Copy className="w-3 h-3" />
                     {isRtl ? 'نسخ القياسات لنموذج الإجابة' : 'Copy Measurements'}
@@ -3899,7 +3899,7 @@ export function PlaneGeometryStudioPage({
                       onChange={(e) =>
                         setLetterSet(e.target.value as PlaneGeometryLibrarySettings['defaultVertexLabelSet'])
                       }
-                      className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-bold"
+                      className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
                     >
                       <option value="arabic_classic">أ ب جـ د</option>
                       <option value="arabic_math">س ص ع ل</option>
@@ -3914,7 +3914,7 @@ export function PlaneGeometryStudioPage({
                           'success'
                         );
                       }}
-                      className="px-2 py-1 rounded border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[11px] font-bold whitespace-nowrap shrink-0 hover:bg-blue-100 dark:hover:bg-blue-950"
+                      className="px-2 py-1 rounded border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold whitespace-nowrap shrink-0 hover:bg-blue-100 dark:hover:bg-blue-950"
                       title={isRtl ? 'إعادة ترقيم الرؤوس الظاهرة بالترتيب المختار' : 'Auto-relabel visible vertices'}
                     >
                       ترتيب الحروف
@@ -3932,7 +3932,7 @@ export function PlaneGeometryStudioPage({
                     ))}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <div className="flex items-center gap-1 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-0.5 bg-slate-50 dark:bg-slate-800 text-[11px]">
+                    <div className="flex items-center gap-1 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-0.5 bg-slate-50 dark:bg-slate-800 text-xs">
                       <span className="font-bold text-slate-500">(س,ص):</span>
                       <input
                         type="number"
@@ -4011,7 +4011,7 @@ export function PlaneGeometryStudioPage({
                     </button>
                   </div>
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   تلميح سريع: انقر مرتين على أي رقم طول أو قياس زاوية أو حرف رأس فوق الرسم لتعديله فوراً · واستخدم الأسهم (أو Shift+الأسهم) لتحريك المحدد بدقة.
                 </div>
               </div>
@@ -4024,7 +4024,7 @@ export function PlaneGeometryStudioPage({
                       <Ruler className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       محرر سريع لجميع الأرقام والزوايا والرموز في الشكل
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       عدّل أي حرف رأس أو طول ضلع أو قياس زاوية أو نصف قطر أو نص حر فوراً من شاشة واحدة دون التنقل بين القوائم.
                     </p>
                   </div>
@@ -4042,7 +4042,7 @@ export function PlaneGeometryStudioPage({
                     {/* Visible Vertices Symbols */}
                     {scene.points.filter((p) => !p.hidden).length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           حروف الرؤوس الظاهرة:
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -4057,7 +4057,7 @@ export function PlaneGeometryStudioPage({
                                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
                                 }`}
                               >
-                                <span className="text-[10px] text-slate-400 tabular-nums">#{pt.x},{pt.y}</span>
+                                <span className="text-xs text-slate-400 tabular-nums">#{pt.x},{pt.y}</span>
                                 <input
                                   type="text"
                                   value={pt.label}
@@ -4074,7 +4074,7 @@ export function PlaneGeometryStudioPage({
                     {/* Segments Lengths & Expressions */}
                     {scene.segments.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           أطوال الأضلاع والرموز المكتوبة عليها:
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -4138,7 +4138,7 @@ export function PlaneGeometryStudioPage({
                                   className="w-16 px-1.5 py-1 rounded border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 font-bold text-center tabular-nums text-xs"
                                   title="عدّل الطول الفعلي ثم اضغط Enter أو اخرج من الخانة"
                                 />
-                                <label className="flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(seg.showAutoLength)}
@@ -4165,7 +4165,7 @@ export function PlaneGeometryStudioPage({
                     {/* Angles Degrees & Labels */}
                     {scene.angles.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           الزوايا والدرجات:
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -4232,7 +4232,7 @@ export function PlaneGeometryStudioPage({
                                   className="w-16 px-1.5 py-1 rounded border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 font-bold text-center tabular-nums text-xs"
                                   title="عدّل القياس بالدرجات ثم اضغط Enter أو اخرج من الخانة"
                                 />
-                                <label className="flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                                <label className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(ang.isRight)}
@@ -4257,7 +4257,7 @@ export function PlaneGeometryStudioPage({
                     {/* Circles Radius & Labels */}
                     {scene.circles.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           الدوائر ونصف القطر:
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -4319,7 +4319,7 @@ export function PlaneGeometryStudioPage({
                     {/* Free Labels */}
                     {scene.labels.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           النصوص والرموز الحرة على اللوحة:
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -4391,7 +4391,7 @@ export function PlaneGeometryStudioPage({
                       </button>
                     ))}
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
                     <span>الوحدة:</span>
                     <input
                       type="text"
@@ -4422,7 +4422,7 @@ export function PlaneGeometryStudioPage({
                       ))}
                     </div>
                     {!selectedPoint && scene.points.length > 0 && (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         انقر على أي رأس في الرسم أو اختر نقطة من القائمة أعلاه لتعديل اسمها أو إسقاط عمود/موازٍ.
                       </p>
                     )}
@@ -4430,7 +4430,7 @@ export function PlaneGeometryStudioPage({
                       <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           <div>
-                            <label className="text-[11px] font-bold text-slate-500 block mb-1">اسم النقطة</label>
+                            <label className="text-xs font-bold text-slate-500 block mb-1">اسم النقطة</label>
                             <input
                               type="text"
                               value={selectedPoint.label}
@@ -4439,7 +4439,7 @@ export function PlaneGeometryStudioPage({
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-slate-500 block mb-1">إزاحة أفقية للحرف</label>
+                            <label className="text-xs font-bold text-slate-500 block mb-1">إزاحة أفقية للحرف</label>
                             <input
                               type="number"
                               value={selectedPoint.labelDx ?? 0}
@@ -4448,7 +4448,7 @@ export function PlaneGeometryStudioPage({
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-slate-500 block mb-1">إزاحة رأسية للحرف</label>
+                            <label className="text-xs font-bold text-slate-500 block mb-1">إزاحة رأسية للحرف</label>
                             <input
                               type="number"
                               value={selectedPoint.labelDy ?? -12}
@@ -4480,7 +4480,7 @@ export function PlaneGeometryStudioPage({
                           <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                             <div className="flex items-end gap-1.5">
                               <label className="flex-1 space-y-1">
-                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">
+                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">
                                   إسقاط عمود من ({selectedPoint.label}) على:
                                 </span>
                                 <select
@@ -4514,7 +4514,7 @@ export function PlaneGeometryStudioPage({
 
                             <div className="flex items-end gap-1.5">
                               <label className="flex-1 space-y-1">
-                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">
+                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">
                                   رسم موازٍ من ({selectedPoint.label}) للضلع:
                                 </span>
                                 <div className="flex gap-1">
@@ -4601,7 +4601,7 @@ export function PlaneGeometryStudioPage({
                           })}
                         </div>
                         {!selectedSegment && (
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             انقر مباشرة على أي ضلع في الرسم أو اختره من القائمة أعلاه لتعديل طوله وتسميته.
                           </p>
                         )}
@@ -4610,7 +4610,7 @@ export function PlaneGeometryStudioPage({
                             {/* Parametric Length Solver Bar */}
                             <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 flex flex-wrap items-end gap-2 text-xs">
                               <label className="space-y-1">
-                                <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 block">
+                                <span className="text-xs font-bold text-blue-900 dark:text-blue-200 block">
                                   تغيير الطول الحقيقي على الرسم ({scene.unitLabel || 'سم'}):
                                 </span>
                                 <input
@@ -4623,7 +4623,7 @@ export function PlaneGeometryStudioPage({
                                 />
                               </label>
                               <label className="space-y-1">
-                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">تثبيت نقطة</span>
+                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">تثبيت نقطة</span>
                                 <select
                                   value={segAnchor}
                                   onChange={(e) => setSegAnchor(e.target.value as 'from' | 'to' | 'center')}
@@ -4708,7 +4708,7 @@ export function PlaneGeometryStudioPage({
 
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                               <div className="sm:col-span-2">
-                                <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                                <label className="text-xs font-bold text-slate-500 block mb-1">
                                   نص مخصص / تعبير جبري (مثل: ٢س + ١ أو ؟)
                                 </label>
                                 <input
@@ -4727,7 +4727,7 @@ export function PlaneGeometryStudioPage({
                                 />
                               </div>
                               <div>
-                                <label className="text-[11px] font-bold text-slate-500 block mb-1">نمط الخط</label>
+                                <label className="text-xs font-bold text-slate-500 block mb-1">نمط الخط</label>
                                 <select
                                   value={selectedSegment.style || 'solid'}
                                   onChange={(e) =>
@@ -4747,7 +4747,7 @@ export function PlaneGeometryStudioPage({
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[11px] font-bold text-slate-500 block mb-1">التطابق / التوازي</label>
+                                <label className="text-xs font-bold text-slate-500 block mb-1">التطابق / التوازي</label>
                                 <div className="flex gap-1">
                                   <select
                                     value={selectedSegment.ticks || 0}
@@ -4789,7 +4789,7 @@ export function PlaneGeometryStudioPage({
                                 </div>
                               </div>
                               <div className="flex items-end justify-between gap-1.5">
-                                <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                <label className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(selectedSegment.showAutoLength)}
@@ -4822,7 +4822,7 @@ export function PlaneGeometryStudioPage({
                             </div>
 
                             {/* Segment Label Flip Side, Arrowheads & Quick Algebraic Length Chips */}
-                            <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-xs">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -4898,7 +4898,7 @@ export function PlaneGeometryStudioPage({
                                 <span className="tabular-nums w-8">{selectedSegment.labelOffsetPx ?? 18}px</span>
                               </label>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
                               <span className="font-bold text-slate-500">رموز سريعة:</span>
                               {(numeralMode === 'arabic_indic'
                                 ? ['س سم', '٢س + ١', '٣س', 'نق', '؟']
@@ -4960,7 +4960,7 @@ export function PlaneGeometryStudioPage({
                           <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                             <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 flex flex-wrap items-end gap-3 text-xs">
                               <label className="space-y-1">
-                                <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 block">
+                                <span className="text-xs font-bold text-blue-900 dark:text-blue-200 block">
                                   نصف القطر الحقيقي ({scene.unitLabel || 'سم'}):
                                 </span>
                                 <input
@@ -4988,7 +4988,7 @@ export function PlaneGeometryStudioPage({
                                 تطبيق نصف القطر
                               </button>
                               <label className="flex-1 min-w-[140px] space-y-1">
-                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block tabular-nums">
+                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block tabular-nums">
                                   تدرّج مرن: {selectedCircle.radius} px
                                 </span>
                                 <input
@@ -5011,7 +5011,7 @@ export function PlaneGeometryStudioPage({
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                               <div>
-                                <label className="text-[11px] font-bold text-slate-500 block mb-1">اسم / معادلة الدائرة</label>
+                                <label className="text-xs font-bold text-slate-500 block mb-1">اسم / معادلة الدائرة</label>
                                 <input
                                   type="text"
                                   value={selectedCircle.label || ''}
@@ -5028,7 +5028,7 @@ export function PlaneGeometryStudioPage({
                                 />
                               </div>
                               <div>
-                                <label className="text-[11px] font-bold text-slate-500 block mb-1">تظليل الدائرة</label>
+                                <label className="text-xs font-bold text-slate-500 block mb-1">تظليل الدائرة</label>
                                 <select
                                   value={selectedCircle.fillColor || 'none'}
                                   onChange={(e) =>
@@ -5081,7 +5081,7 @@ export function PlaneGeometryStudioPage({
                             </div>
 
                             {/* Quick Circle Constructions */}
-                            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-[11px]">
+                            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-bold text-slate-600 dark:text-slate-300 me-1 whitespace-nowrap">
                                   {isRtl ? 'إنشاءات فورية على الدائرة:' : 'Quick Constructions:'}
@@ -5203,7 +5203,7 @@ export function PlaneGeometryStudioPage({
                           })}
                         </div>
                         {!selectedAngle && (
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-slate-500">
                             انقر مباشرة على أي قوس زاوية في الرسم أو اخترها من القائمة أعلاه لتعديل قياسها.
                           </p>
                         )}
@@ -5212,7 +5212,7 @@ export function PlaneGeometryStudioPage({
                             {/* Parametric Angle Rotation Bar */}
                             <div className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 flex flex-wrap items-end gap-2 text-xs">
                               <label className="space-y-1">
-                                <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 block">
+                                <span className="text-xs font-bold text-blue-900 dark:text-blue-200 block">
                                   تغيير القياس الحقيقي على الرسم (°):
                                 </span>
                                 <input
@@ -5225,7 +5225,7 @@ export function PlaneGeometryStudioPage({
                                 />
                               </label>
                               <label className="space-y-1">
-                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block">الضلع المتحرك</span>
+                                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">الضلع المتحرك</span>
                                 <select
                                   value={angleMoveArm}
                                   onChange={(e) => setAngleMoveArm(e.target.value as 'c' | 'a')}
@@ -5262,7 +5262,7 @@ export function PlaneGeometryStudioPage({
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               <div>
-                                <label className="text-[11px] font-bold text-slate-500 block mb-1">نص / رمز الزاوية (مثل: س°)</label>
+                                <label className="text-xs font-bold text-slate-500 block mb-1">نص / رمز الزاوية (مثل: س°)</label>
                                 <input
                                   type="text"
                                   value={selectedAngle.label || ''}
@@ -5329,7 +5329,7 @@ export function PlaneGeometryStudioPage({
                                 </button>
                               </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs pt-1">
                               <span className="font-bold text-slate-500">تعبير زاوية سريع:</span>
                               {(numeralMode === 'arabic_indic'
                                 ? ['٥٠°', '٦٠°', '٩٠°', 'س°', '٢س°', '(٢س + ١٠)°', '(٣س - ٥)°', '؟°']
@@ -5465,7 +5465,7 @@ export function PlaneGeometryStudioPage({
                       ? 'تعديل السؤال الهندسي المرتبط بالشكل'
                       : 'تأليف السؤال وإدراجه ملتصقاً بالشكل'}
                   </h2>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     يبقى الشكل مرتبطاً بالسؤال كوحدة واحدة عند خلط النماذج والطباعة A4 وWord.
                   </p>
                 </div>
@@ -5547,13 +5547,13 @@ export function PlaneGeometryStudioPage({
                   ) : (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           {isRtl ? 'بنك الأسئلة المستهدف' : 'Target Bank'}{requireBank ? ' *' : ''}
                         </span>
                         <button
                           type="button"
                           onClick={() => setQuickBankOpen((v) => !v)}
-                          className="text-[11px] font-bold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+                          className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           {isRtl ? '+ بنك جديد' : '+ New Bank'}
                         </button>
@@ -5583,7 +5583,7 @@ export function PlaneGeometryStudioPage({
                             type="button"
                             disabled={creatingBank}
                             onClick={() => void handleQuickCreateBank()}
-                            className="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                            className="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
                           >
                             {creatingBank ? '...' : isRtl ? 'إنشاء' : 'Create'}
                           </button>
@@ -5673,7 +5673,7 @@ export function PlaneGeometryStudioPage({
                   </label>
                   <div className="flex items-center gap-1.5">
                     <div
-                      className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[10px] font-bold"
+                      className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold"
                       title={isRtl ? 'اتجاه كتابة هذا السؤال (يمكن تغييره لهذا السؤال فقط)' : 'Per-question writing direction override'}
                     >
                       <button
@@ -5702,7 +5702,7 @@ export function PlaneGeometryStudioPage({
                     <button
                       type="button"
                       onClick={() => setShowQuickInsertBar((v) => !v)}
-                      className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                      className="px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
                     >
                       {showQuickInsertBar
                         ? isRtl ? 'إخفاء الإدراج السريع للشكل' : 'Hide Quick Shape Stamps'
@@ -5729,7 +5729,7 @@ export function PlaneGeometryStudioPage({
                       key={starter.label}
                       type="button"
                       onClick={() => setStemHtml(starter.html)}
-                      className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-blue-700 whitespace-nowrap"
+                      className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-blue-700 whitespace-nowrap"
                     >
                       + {starter.label}
                     </button>
@@ -5762,7 +5762,7 @@ export function PlaneGeometryStudioPage({
                       onClick={() =>
                         setMcqOptions((prev) => [...prev, { id: makeUid('opt'), textHtml: '', isCorrect: false }])
                       }
-                      className="text-[11px] font-bold text-blue-700 dark:text-blue-400"
+                      className="text-xs font-bold text-blue-700 dark:text-blue-400"
                     >
                       {isRtl ? '+ إضافة اختيار' : '+ Add Choice'}
                     </button>
@@ -5817,7 +5817,7 @@ export function PlaneGeometryStudioPage({
                         ? 'هل تريد ترتيب اختيارات هذا السؤال عشوائياً في النماذج المختلفة؟'
                         : 'Shuffle this question’s options randomly across generated forms?'}
                     </span>
-                    <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-[11px]">
+                    <div className="inline-flex items-center p-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs">
                       <button
                         type="button"
                         onClick={() => setLockOptionOrder(true)}
@@ -5876,7 +5876,7 @@ export function PlaneGeometryStudioPage({
                   {subQuestions.map((sq, idx) => (
                     <div key={sq.id} className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-slate-500">
+                        <span className="text-xs font-bold text-slate-500">
                           {isRtl ? `المطلوب (${idx + 1})` : `Part (${idx + 1})`}
                         </span>
                         <div className="flex items-center gap-2">
@@ -5892,12 +5892,12 @@ export function PlaneGeometryStudioPage({
                                 )
                               )
                             }
-                            className="w-16 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px]"
+                            className="w-16 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-xs"
                           />
                           <button
                             type="button"
                             onClick={() => setSubQuestions((prev) => prev.filter((_, i) => i !== idx))}
-                            className="text-red-600 text-[11px] font-bold"
+                            className="text-red-600 text-xs font-bold"
                           >
                             {isRtl ? 'حذف' : 'Delete'}
                           </button>
@@ -5948,7 +5948,7 @@ export function PlaneGeometryStudioPage({
                           `${prev ? `${prev}` : ''}<p><strong>${geoLang === 'en' ? 'Geometric Analysis:' : 'التحليل الهندسي:'}</strong> ${geoLang === 'en' ? geoAnalysis.summaryEn : geoAnalysis.summaryAr}</p>`
                         )
                       }
-                      className="px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-[10px] font-bold text-blue-700 dark:text-blue-300"
+                      className="px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-blue-700 dark:text-blue-300"
                     >
                       {isRtl ? '+ إدراج القياسات التلقائية للرسم' : '+ Insert Auto Figure Measurements'}
                     </button>
@@ -5964,7 +5964,7 @@ export function PlaneGeometryStudioPage({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                         {qType === 'mcq_justify'
                           ? isRtl ? 'توزيع الدرجات (الاختيار + التعليل)' : 'Score Split (Choice + Reason)'
                           : isRtl ? 'توزيع الدرجات (اختياري)' : 'Rubric (Optional)'}
@@ -5986,7 +5986,7 @@ export function PlaneGeometryStudioPage({
                   {!['mcq_single', 'mcq_multi', 'true_false', 'assertion_reason'].includes(qType) && (
                     <>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                           {isRtl ? 'أسطر حل الطالب' : 'Answer Lines'}
                         </label>
                         <input
@@ -5999,7 +5999,7 @@ export function PlaneGeometryStudioPage({
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                           {isRtl ? 'صندوق رسم (مم)' : 'Drawing Box (mm)'}
                         </label>
                         <input
@@ -6017,7 +6017,7 @@ export function PlaneGeometryStudioPage({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1">
                     {isRtl ? 'موضع الشكل بالنسبة للسؤال في الورقة A4 وWord' : 'Figure Placement on A4 & Word'}
                   </label>
                   <select
@@ -6031,7 +6031,7 @@ export function PlaneGeometryStudioPage({
                   </select>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 text-[11px] pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
                   <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
                     <input
                       type="checkbox"
@@ -6130,7 +6130,7 @@ export function PlaneGeometryStudioPage({
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">{rec.title}</h3>
-                      <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 shrink-0">
+                      <span className="text-xs font-bold text-blue-700 dark:text-blue-300 shrink-0">
                         {rec.gradeBand === 'primary'
                           ? 'ابتدائي'
                           : rec.gradeBand === 'preparatory'
@@ -6350,7 +6350,7 @@ export function PlaneGeometryStudioPage({
                           })
                         }
                         style={{ backgroundColor: bg.val === 'transparent' ? undefined : bg.val }}
-                        className={`w-6 h-6 rounded border text-[11px] font-bold flex items-center justify-center ${
+                        className={`w-6 h-6 rounded border text-xs font-bold flex items-center justify-center ${
                           labelModal.bgColor === bg.val ? 'ring-2 ring-blue-500 border-blue-600' : 'border-slate-400'
                         }`}
                       >
