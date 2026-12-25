@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode, useEffect, useState } from 'react';
 import { Lock, RefreshCw, ShieldAlert } from 'lucide-react';
+import { DisplayScaleGuard } from './components/DisplayScaleGuard';
 import { PlatformFooter } from './components/PlatformFooter';
 import { AppProvider, useApp } from './context/AppContext';
 import { pickDialect } from './i18n/translations';
@@ -237,6 +238,7 @@ export default function App() {
     <AppErrorBoundary>
       <AppProvider>
         <AppRouter />
+        <DisplayScaleGuard />
       </AppProvider>
     </AppErrorBoundary>
   );

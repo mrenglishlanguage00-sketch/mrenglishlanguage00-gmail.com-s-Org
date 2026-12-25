@@ -22,6 +22,11 @@ import {
 } from 'lucide-react';
 import { A4ExamRenderer } from '../../components/A4PaperRenderer';
 import { DialectSwitcher } from '../../components/DialectSwitcher';
+import {
+  applyUiScale,
+  getSavedUiScale,
+  type UiScalePreset,
+} from '../../components/DisplayScaleGuard';
 import { LibraryIconBadge } from '../../components/LibraryIcon';
 import { PresetThumbnail } from '../../components/PresetThumbnail';
 import { useApp } from '../../context/AppContext';
@@ -103,6 +108,7 @@ export function TeacherSettingsPage() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [prefs, setPrefs] = useState<TeacherPreferences>(initialPrefs);
   const [saving, setSaving] = useState(false);
+  const [uiScale, setUiScale] = useState<UiScalePreset>(() => getSavedUiScale());
 
   const [activityLogs, setActivityLogs] = useState<AuditLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
@@ -2339,6 +2345,49 @@ export function TeacherSettingsPage() {
                 {pickDialect(dialect, 'لغة ولهجة واجهة المنصة:', 'لغة ولهجة واجهة المنصة:', 'Interface Dialect:')}
               </span>
               <DialectSwitcher />
+            </div>
+            <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {pickDialect(dialect, 'مقياس عرض الواجهة (لهذا الجهاز):', 'حجم عرض الواجهة (على الجهاز ده):', 'Display Scale (this device):')}
+                </span>
+                <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
+                  {(
+                    [
+                      { key: 'compact', ar: 'مدمج 94%', eg: 'مدمج 94%', en: 'Compact 94%' },
+                      { key: 'standard', ar: 'قياسي 100%', eg: 'قياسي 100%', en: 'Standard 100%' },
+                      { key: 'comfortable', ar: 'مريح 106%', eg: 'مريح 106%', en: 'Comfort 106%' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = uiScale === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          applyUiScale(opt.key);
+                          setUiScale(opt.key);
+                        }}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                          active
+                            ? 'bg-blue-700 text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {pickDialect(dialect, opt.ar, opt.eg, opt.en)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                {pickDialect(
+                  dialect,
+                  'لإعادة نسبة تكبير المتصفح نفسه إلى الحجم الطبيعي اضغط Ctrl + 0 (أو Cmd + 0 على ماك). تنبّهك المنصة تلقائياً إذا كان المتصفح مصغَّراً.',
+                  'لو المتصفح نفسه مصغّر أو مكبّر اضغط Ctrl + 0 (أو Cmd + 0 على ماك) عشان يرجع 100% طبيعي. والمنصة هتنبهك لوحدها لو لقيته مصغّر.',
+                  'Press Ctrl + 0 (or Cmd + 0 on Mac) anytime to reset browser zoom to 100%. The platform also alerts desktop users automatically if zoomed out.'
+                )}
+              </p>
             </div>
             <div className="text-xs text-slate-500">
               {pickDialect(dialect, 'الاسم الرباعي المعتمد:', 'الاسم الرباعي المعتمد:', 'Verified Name:')}{' '}

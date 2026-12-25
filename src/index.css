@@ -20,12 +20,20 @@
 
   html {
     font-family: var(--font-sans-ui);
-    font-size: clamp(16px, calc(12.8px + 0.38vw), 24.5px);
+    font-size: 16px;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
+  }
+
+  html[data-ui-scale="compact"] {
+    font-size: 15px;
+  }
+
+  html[data-ui-scale="comfortable"] {
+    font-size: 17px;
   }
 
   body {
