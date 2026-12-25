@@ -8,6 +8,7 @@ import {
 } from '../lib/barcode';
 import {
   IMAGE_SIZE_SPECS,
+  buildSyncedMcqModelAnswerHtml,
   formatPageNumber,
   formatQuestionNumber,
   getOptionLabel,
@@ -2350,7 +2351,62 @@ export function A4AnswerKeyRenderer({
           JSON.stringify({ type: 'KEY', examId: exam.id, form: version.versionLabel, seed: version.seed, bc: barcodeCode })
         )
       : '';
-  const answerKeyList = Array.isArray(version.answerKey) ? version.answerKey : [];
+  const rawAnswerKeyList = Array.isArray(version.answerKey) ? version.answerKey : [];
+  const versionQuestions = Array.isArray(version.questions) ? version.questions : [];
+  const answerKeyList = rawAnswerKeyList.map((entry) => {
+    const matchedQ =
+      versionQuestions.find((q) => q.id === entry.questionId) ||
+      versionQuestions[entry.questionNumber - 1];
+    let correctLabel = entry.correctLabel;
+    let modelAnswerHtml = entry.modelAnswerHtml;
+
+    if (
+      matchedQ &&
+      (matchedQ.type === 'mcq_single' || matchedQ.type === 'mcq_multi' || matchedQ.type === 'mcq_justify') &&
+      matchedQ.options &&
+      matchedQ.options.length > 0
+    ) {
+      const synced = buildSyncedMcqModelAnswerHtml(matchedQ.options, exam.language, {
+        type: matchedQ.type,
+        existingModelAnswerHtml: entry.modelAnswerHtml,
+      });
+      if (synced) {
+        correctLabel = synced.correctLabel;
+        modelAnswerHtml = synced.modelAnswerHtml;
+      }
+    }
+
+    const subAnswers = entry.subAnswers?.map((sa, sIdx) => {
+      const matchedSq = matchedQ?.subQuestions?.[sIdx];
+      if (
+        matchedSq &&
+        (matchedSq.type === 'mcq_single' || matchedSq.type === 'mcq_multi' || matchedSq.type === 'mcq_justify') &&
+        matchedSq.options &&
+        matchedSq.options.length > 0
+      ) {
+        const subSynced = buildSyncedMcqModelAnswerHtml(matchedSq.options, exam.language, {
+          type: matchedSq.type,
+          existingModelAnswerHtml: sa.modelAnswerHtml,
+          asPlainInline: true,
+        });
+        if (subSynced) {
+          return {
+            ...sa,
+            correctLabel: subSynced.correctLabel,
+            modelAnswerHtml: subSynced.modelAnswerHtml,
+          };
+        }
+      }
+      return sa;
+    });
+
+    return {
+      ...entry,
+      correctLabel,
+      modelAnswerHtml,
+      subAnswers,
+    };
+  });
 
   // Paginate answer key entries by estimated height so long exams never clip
   const pages: Array<{ entries: typeof answerKeyList; pageNumber: number }> = [];

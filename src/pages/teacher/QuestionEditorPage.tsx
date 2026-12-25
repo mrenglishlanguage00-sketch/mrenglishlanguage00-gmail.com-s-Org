@@ -35,6 +35,7 @@ import { SafeRichContent } from '../../components/SafeRichContent';
 import { useApp } from '../../context/AppContext';
 import {
   IMAGE_SIZE_SPECS,
+  cleanHtmlToPlainText,
   getOptionLabel,
   isSideMediaPlacement,
   resolveMediaScalePct,
@@ -813,7 +814,7 @@ export function QuestionEditorPage({
     if (markedOpts.length > 0) {
       const parts = markedOpts.map(({ opt, idx }) => {
         const letter = getOptionLabel(idx, qLang);
-        const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
+        const plain = cleanHtmlToPlainText(opt.textHtml);
         return plain ? `(${letter}) ${plain}` : `(${letter})`;
       });
       setModelAnswerHtml(`<p>${parts.map(esc).join(' — ')}</p>`);
@@ -1005,7 +1006,7 @@ export function QuestionEditorPage({
     const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const parts = correctOpts.map(({ opt, idx }) => {
       const letter = getOptionLabel(idx, qLang);
-      const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
+      const plain = cleanHtmlToPlainText(opt.textHtml);
       return plain ? `(${letter}) ${plain}` : `(${letter})`;
     });
     const suffix =
@@ -1046,7 +1047,7 @@ export function QuestionEditorPage({
       }
       const parts = correctOpts.map(({ opt, idx }) => {
         const letter = getOptionLabel(idx, qLang);
-        const plain = opt.textHtml.replace(/<[^>]+>/g, ' ').trim();
+        const plain = cleanHtmlToPlainText(opt.textHtml);
         return plain ? `(${letter}) ${plain}` : `(${letter})`;
       });
       const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -3877,7 +3878,7 @@ export function QuestionEditorPage({
                               const corrSummary = nextOpts
                                 .map((o, i) =>
                                   o.isCorrect
-                                    ? `(${getOptionLabel(i, qLang)}) ${o.textHtml.replace(/<[^>]+>/g, '').trim()}`.trim()
+                                    ? `(${getOptionLabel(i, qLang)}) ${cleanHtmlToPlainText(o.textHtml)}`.trim()
                                     : null
                                 )
                                 .filter(Boolean)
@@ -3904,7 +3905,7 @@ export function QuestionEditorPage({
                               const corrSummary = nextOpts
                                 .map((o, i) =>
                                   o.isCorrect
-                                    ? `(${getOptionLabel(i, qLang)}) ${o.textHtml.replace(/<[^>]+>/g, '').trim()}`.trim()
+                                    ? `(${getOptionLabel(i, qLang)}) ${cleanHtmlToPlainText(o.textHtml)}`.trim()
                                     : null
                                 )
                                 .filter(Boolean)

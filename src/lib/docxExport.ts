@@ -31,6 +31,7 @@ import {
 } from './barcode';
 import {
   IMAGE_SIZE_SPECS,
+  buildSyncedMcqModelAnswerHtml,
   formatQuestionNumber,
   getOptionLabel,
   isSideMediaPlacement,
@@ -269,7 +270,8 @@ function htmlToReadableText(html: string): string {
     .replace(/<\/t[dh]>/gi, ' | ')
     .replace(/<[^>]+>/g, '');
 
-  return decodeHtmlEntities(processed)
+  return decodeHtmlEntities(decodeHtmlEntities(processed))
+    .replace(/[\u00A0\u200B]+/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]{2,}/g, ' ')
@@ -408,7 +410,9 @@ function htmlNodesToRuns(nodes: ChildNode[], initialState: RichRunState, lockSiz
   let hasOutput = false;
 
   const pushText = (text: string, state: RichRunState) => {
-    const clean = text.replace(/\u200B/g, '');
+    const clean = text
+      .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
+      .replace(/[\u00A0\u200B]+/g, ' ');
     if (!clean) return;
     hasOutput = true;
     runs.push(
@@ -3830,36 +3834,105 @@ export async function buildExamDocxDocument(
   // 6. Optional Separate Answer Key Section (supports both generated ExamVersion AND Master Exam!)
   const answerKeyChildren: Array<Paragraph | Table> = [];
   if (includeAnswerKey && (version || list.length > 0)) {
-    const akItems = version
-      ? version.answerKey
+    const rawAkItems = version
+      ? version.answerKey.map((entry) => {
+          const matchedQ =
+            version.questions.find((q) => q.id === entry.questionId) ||
+            version.questions[entry.questionNumber - 1];
+          let correctLabel = entry.correctLabel;
+          let modelAnswerHtml = entry.modelAnswerHtml;
+          if (
+            matchedQ &&
+            (matchedQ.type === 'mcq_single' || matchedQ.type === 'mcq_multi' || matchedQ.type === 'mcq_justify') &&
+            matchedQ.options &&
+            matchedQ.options.length > 0
+          ) {
+            const synced = buildSyncedMcqModelAnswerHtml(matchedQ.options, exam.language, {
+              type: matchedQ.type,
+              existingModelAnswerHtml: entry.modelAnswerHtml,
+            });
+            if (synced) {
+              correctLabel = synced.correctLabel;
+              modelAnswerHtml = synced.modelAnswerHtml;
+            }
+          }
+          const subAnswers = entry.subAnswers?.map((sa, sIdx) => {
+            const matchedSq = matchedQ?.subQuestions?.[sIdx];
+            if (
+              matchedSq &&
+              (matchedSq.type === 'mcq_single' || matchedSq.type === 'mcq_multi' || matchedSq.type === 'mcq_justify') &&
+              matchedSq.options &&
+              matchedSq.options.length > 0
+            ) {
+              const subSynced = buildSyncedMcqModelAnswerHtml(matchedSq.options, exam.language, {
+                type: matchedSq.type,
+                existingModelAnswerHtml: sa.modelAnswerHtml,
+                asPlainInline: true,
+              });
+              if (subSynced) {
+                return {
+                  ...sa,
+                  correctLabel: subSynced.correctLabel,
+                  modelAnswerHtml: subSynced.modelAnswerHtml,
+                };
+              }
+            }
+            return sa;
+          });
+          return { ...entry, correctLabel, modelAnswerHtml, subAnswers };
+        })
       : list.map((q, idx) => {
-          const correctOptIdx =
-            q.options && q.options.length > 0 ? q.options.findIndex((o) => o.isCorrect) : -1;
-          const correctLabel =
-            correctOptIdx >= 0
-              ? getOptionLabel(correctOptIdx, exam.language)
-              : q.type === 'true_false' || q.type === 'true_false_justify'
-              ? q.correctBoolean
-                ? isRtl
-                  ? 'صح'
-                  : 'True'
-                : isRtl
-                ? 'خطأ'
-                : 'False'
-              : undefined;
+          let correctLabel: string | undefined;
+          let modelAnswerHtml = q.modelAnswerHtml || '';
+          if ((q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify') && q.options && q.options.length > 0) {
+            const synced = buildSyncedMcqModelAnswerHtml(q.options, exam.language, {
+              type: q.type,
+              existingModelAnswerHtml: q.modelAnswerHtml,
+            });
+            if (synced) {
+              correctLabel = synced.correctLabel;
+              modelAnswerHtml = synced.modelAnswerHtml;
+            }
+          } else {
+            const correctOptIdx =
+              q.options && q.options.length > 0 ? q.options.findIndex((o) => o.isCorrect) : -1;
+            correctLabel =
+              correctOptIdx >= 0
+                ? getOptionLabel(correctOptIdx, exam.language)
+                : q.type === 'true_false' || q.type === 'true_false_justify'
+                ? q.correctBoolean
+                  ? isRtl
+                    ? 'صح'
+                    : 'True'
+                  : isRtl
+                  ? 'خطأ'
+                  : 'False'
+                : undefined;
+          }
           return {
             questionId: q.id,
             questionNumber: idx + 1,
             correctLabel,
-            modelAnswerHtml: q.modelAnswerHtml || '',
+            modelAnswerHtml,
             rubricHtml: q.rubricHtml || '',
             marks: q.marks,
             subAnswers: q.subQuestions?.map((sq, sIdx) => {
-              const sCorrectIdx =
-                sq.options && sq.options.length > 0 ? sq.options.findIndex((o) => o.isCorrect) : -1;
-              return {
-                subNumber: `${idx + 1}.${sIdx + 1}`,
-                correctLabel:
+              let subLabel: string | undefined;
+              let subModelHtml = sq.modelAnswerHtml || '';
+              if ((sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify') && sq.options && sq.options.length > 0) {
+                const subSynced = buildSyncedMcqModelAnswerHtml(sq.options, exam.language, {
+                  type: sq.type,
+                  existingModelAnswerHtml: sq.modelAnswerHtml,
+                  asPlainInline: true,
+                });
+                if (subSynced) {
+                  subLabel = subSynced.correctLabel;
+                  subModelHtml = subSynced.modelAnswerHtml;
+                }
+              } else {
+                const sCorrectIdx =
+                  sq.options && sq.options.length > 0 ? sq.options.findIndex((o) => o.isCorrect) : -1;
+                subLabel =
                   sCorrectIdx >= 0
                     ? getOptionLabel(sCorrectIdx, exam.language)
                     : sq.type === 'true_false' || sq.type === 'true_false_justify'
@@ -3870,13 +3943,18 @@ export async function buildExamDocxDocument(
                       : isRtl
                       ? 'خطأ'
                       : 'False'
-                    : undefined,
-                modelAnswerHtml: sq.modelAnswerHtml || '',
+                    : undefined;
+              }
+              return {
+                subNumber: `${idx + 1}.${sIdx + 1}`,
+                correctLabel: subLabel,
+                modelAnswerHtml: subModelHtml,
                 marks: sq.marks,
               };
             }),
           };
         });
+    const akItems = rawAkItems;
 
     answerKeyChildren.push(
       new Paragraph({

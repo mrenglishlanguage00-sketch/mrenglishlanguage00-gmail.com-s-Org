@@ -95,7 +95,9 @@ function parseSafeStyle(styleAttr: string | null): React.CSSProperties {
 
 function renderDomNode(node: ChildNode, key: string): React.ReactNode {
   if (node.nodeType === Node.TEXT_NODE) {
-    return node.textContent;
+    return (node.textContent || '')
+      .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
+      .replace(/[\u00A0\u200B]+/g, ' ');
   }
   if (node.nodeType !== Node.ELEMENT_NODE) {
     return null;
@@ -236,6 +238,9 @@ function renderDomNode(node: ChildNode, key: string): React.ReactNode {
 
 function trimTrailingEmptyHtml(raw: string): string {
   return raw
+    .replace(/&amp;(?:nbsp|#160|#xA0);/gi, ' ')
+    .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
+    .replace(/[\u00A0\u200B]+/g, ' ')
     .replace(/(?:\s|<br\s*\/?>|<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>|<div[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/div>)+$/gi, '')
     .replace(/^(?:\s|<br\s*\/?>|<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>)+/gi, '')
     .trim();

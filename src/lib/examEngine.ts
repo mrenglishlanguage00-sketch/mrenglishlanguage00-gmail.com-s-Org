@@ -266,6 +266,127 @@ export function getOptionLabel(index: number, language: AppLanguage): string {
 }
 
 /**
+ * Decodes HTML entities (including double-escaped ones like &amp;nbsp;) and strips HTML tags
+ * into clean readable plain text with normalized spacing.
+ */
+export function cleanHtmlToPlainText(raw: string | undefined | null): string {
+  if (!raw) return '';
+  let text = String(raw)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(?:p|div|li|tr)>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  for (let pass = 0; pass < 2; pass++) {
+    text = text
+      .replace(/&nbsp;|&#160;|&#xA0;/gi, ' ')
+      .replace(/&lt;|&#60;/gi, '<')
+      .replace(/&gt;|&#62;/gi, '>')
+      .replace(/&quot;|&#34;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&amp;|&#38;/gi, '&');
+  }
+  return text.replace(/[\u00A0\u200B]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function escapePlainForHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function cleanInlineOptionHtmlForKey(raw: string | undefined | null): string {
+  if (!raw) return '';
+  const scrubbed = String(raw)
+    .replace(/&amp;(?:nbsp|#160|#xA0);/gi, ' ')
+    .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
+    .replace(/[\u00A0\u200B]+/g, ' ')
+    .trim();
+  if (!scrubbed) return '';
+
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(scrubbed, 'text/html');
+    const keepInlineTags = new Set(['sub', 'sup', 'b', 'strong', 'i', 'em', 'u', 's', 'code', 'bdi']);
+    const serializeNode = (node: Node): string => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const cleaned = (node.textContent || '')
+          .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
+          .replace(/[\u00A0\u200B]+/g, ' ');
+        return escapePlainForHtml(cleaned);
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return '';
+      const el = node as HTMLElement;
+      const tag = el.tagName.toLowerCase();
+      if (el.hasAttribute('data-latex')) {
+        const latex = el.getAttribute('data-latex') || '';
+        const display = el.getAttribute('data-display') === 'true' ? ' data-display="true"' : '';
+        return `<span data-latex="${escapePlainForHtml(latex).replace(/"/g, '&quot;')}"${display}></span>`;
+      }
+      if (tag === 'br') return ' ';
+      const inner = Array.from(el.childNodes).map(serializeNode).join('');
+      if (keepInlineTags.has(tag)) {
+        const dirAttr = el.getAttribute('dir');
+        const safeDir = dirAttr === 'rtl' || dirAttr === 'ltr' ? ` dir="${dirAttr}"` : '';
+        return `<${tag}${safeDir}>${inner}</${tag}>`;
+      }
+      if (tag === 'p' || tag === 'div' || tag === 'li') {
+        return ` ${inner} `;
+      }
+      return inner;
+    };
+    return Array.from(doc.body.childNodes)
+      .map(serializeNode)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  return escapePlainForHtml(cleanHtmlToPlainText(scrubbed));
+}
+
+/**
+ * Computes the authoritative Answer Key letter (`correctLabel`) AND matching `modelAnswerHtml`
+ * directly from the question's current (shuffled or unshuffled) `options` array.
+ * Guarantees 100% consistency between the Key column and Model Answer column on every form.
+ */
+export function buildSyncedMcqModelAnswerHtml(
+  options: Array<{ textHtml?: string; isCorrect?: boolean }> | undefined,
+  language: AppLanguage,
+  opts?: {
+    type?: Question['type'];
+    existingModelAnswerHtml?: string;
+    asPlainInline?: boolean;
+  }
+): { correctLabel: string; modelAnswerHtml: string } | null {
+  if (!options || options.length === 0) return null;
+  const correctItems = options
+    .map((opt, idx) => ({ opt, idx }))
+    .filter(({ opt }) => Boolean(opt.isCorrect));
+  if (correctItems.length === 0) return null;
+
+  const correctLabel = correctItems.map(({ idx }) => getOptionLabel(idx, language)).join(' ، ');
+  const parts = correctItems.map(({ opt, idx }) => {
+    const letter = getOptionLabel(idx, language);
+    const body = cleanInlineOptionHtmlForKey(opt.textHtml);
+    return body ? `(${letter}) ${body}` : `(${letter})`;
+  });
+
+  let extraNote = '';
+  if (opts?.type === 'mcq_justify' && opts.existingModelAnswerHtml) {
+    const existingPlain = cleanHtmlToPlainText(opts.existingModelAnswerHtml);
+    const m = existingPlain.match(/(?:—|-)\s*(?:Justification|Reason|التعليل|التفسير)\s*:\s*(.+)$/i);
+    if (m && m[1]?.trim()) {
+      extraNote =
+        language === 'ar'
+          ? ` — التعليل: ${escapePlainForHtml(m[1].trim())}`
+          : ` — Justification: ${escapePlainForHtml(m[1].trim())}`;
+    }
+  }
+
+  const joined = `${parts.join(' — ')}${extraNote}`;
+  return {
+    correctLabel,
+    modelAnswerHtml: opts?.asPlainInline ? joined : `<p>${joined}</p>`,
+  };
+}
+
+/**
  * Anti-streak constraint solver:
  * Ensures MCQ single-choice questions do not produce 3 consecutive identical correct option letters
  * (e.g. A, A, A) by rotating/re-indexing the options of the offending question when safe.
@@ -534,11 +655,18 @@ export function generateExamVersions(
       difficultyBreakdown[q.difficulty] = (difficultyBreakdown[q.difficulty] || 0) + 1;
 
       let correctLabel: string | undefined;
+      let resolvedModelAnswerHtml = q.modelAnswerHtml;
       if ((q.type === 'mcq_single' || q.type === 'mcq_multi' || q.type === 'mcq_justify') && q.options) {
-        const correctLabels = q.options
-          .map((opt, oIdx) => (opt.isCorrect ? getOptionLabel(oIdx, exam.language) : null))
-          .filter(Boolean) as string[];
-        correctLabel = correctLabels.join(' ، ');
+        const synced = buildSyncedMcqModelAnswerHtml(q.options, exam.language, {
+          type: q.type,
+          existingModelAnswerHtml: q.modelAnswerHtml,
+        });
+        if (synced) {
+          correctLabel = synced.correctLabel;
+          resolvedModelAnswerHtml = synced.modelAnswerHtml;
+        } else {
+          correctLabel = '';
+        }
       } else if (q.type === 'true_false' || q.type === 'true_false_justify') {
         correctLabel = q.correctBoolean
           ? exam.language === 'ar' ? 'صح (✓)' : 'True (✓)'
@@ -547,11 +675,19 @@ export function generateExamVersions(
 
       const subAnswers = q.subQuestions?.map((sq, sIdx) => {
         let subLabel: string | undefined;
+        let subModelAnswerHtml = sq.modelAnswerHtml;
         if ((sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify') && sq.options) {
-          subLabel = sq.options
-            .map((opt, oIdx) => (opt.isCorrect ? getOptionLabel(oIdx, exam.language) : null))
-            .filter(Boolean)
-            .join(' ، ');
+          const subSynced = buildSyncedMcqModelAnswerHtml(sq.options, exam.language, {
+            type: sq.type,
+            existingModelAnswerHtml: sq.modelAnswerHtml,
+            asPlainInline: true,
+          });
+          if (subSynced) {
+            subLabel = subSynced.correctLabel;
+            subModelAnswerHtml = subSynced.modelAnswerHtml;
+          } else {
+            subLabel = '';
+          }
         } else if (sq.type === 'true_false' || sq.type === 'true_false_justify') {
           subLabel = sq.correctBoolean
             ? exam.language === 'ar' ? 'صح' : 'True'
@@ -560,7 +696,7 @@ export function generateExamVersions(
         return {
           subNumber: `${idx + 1}.${sIdx + 1}`,
           correctLabel: subLabel,
-          modelAnswerHtml: sq.modelAnswerHtml,
+          modelAnswerHtml: subModelAnswerHtml,
           marks: sq.marks,
         };
       });
@@ -571,7 +707,7 @@ export function generateExamVersions(
         type: q.type,
         marks: q.marks,
         correctLabel,
-        modelAnswerHtml: q.modelAnswerHtml,
+        modelAnswerHtml: resolvedModelAnswerHtml,
         rubricHtml: q.rubricHtml,
         subAnswers,
       };
