@@ -550,7 +550,7 @@ export function A4ExamRenderer({
             data-a4-page="true"
             dir={isRtl ? 'rtl' : 'ltr'}
             className={`a4-paper shadow-lg border border-slate-200 flex flex-col justify-between ${pageMarginClass} ${fontClass}`}
-            style={{ fontSize: `${tpl.fontSizePt || 11}pt` }}
+            style={{ fontSize: `${tpl.fontSizePt || 14}pt` }}
           >
           {/* Watermark Studio Layer */}
           {tpl.showWatermark && (

@@ -111,7 +111,7 @@ function makePreset(
     studentBoxCount: cfg.studentBoxCount ?? 6,
     studentBoxSize: cfg.studentBoxSize ?? 'large',
     fontFamily: cfg.fontFamily ?? (isEn ? 'plus_jakarta' : 'ibm_plex'),
-    fontSizePt: cfg.fontSizePt ?? 11,
+    fontSizePt: cfg.fontSizePt ?? 14,
     pageMarginMm: cfg.pageMarginMm ?? 'normal',
     geometryPrintSize: cfg.geometryPrintSize,
     showStudentBlock: cfg.showStudentBlock ?? true,

@@ -1478,7 +1478,7 @@ export function TemplateDesignerPage({
                         <option value="plus_jakarta">Plus Jakarta</option>
                       </select>
                       <select
-                        value={String(tpl.fontSizePt || 11)}
+                        value={String(tpl.fontSizePt || 14)}
                         onChange={(e) => setTpl((p) => ({ ...p, fontSizePt: Number(e.target.value) }))}
                         className="w-20 px-1.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
                       >

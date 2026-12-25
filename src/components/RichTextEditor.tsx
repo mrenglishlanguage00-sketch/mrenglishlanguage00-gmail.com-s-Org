@@ -104,7 +104,7 @@ const FONT_SIZE_OPTIONS = [
   { value: '11pt', labelAr: '11 pt (عادي)', labelEn: '11 pt' },
   { value: '12pt', labelAr: '12 pt (مقروء)', labelEn: '12 pt' },
   { value: '13pt', labelAr: '13 pt (واضح)', labelEn: '13 pt' },
-  { value: '14pt', labelAr: '14 pt (متوسط)', labelEn: '14 pt' },
+  { value: '14pt', labelAr: '14 pt (الافتراضي)', labelEn: '14 pt (Default)' },
   { value: '16pt', labelAr: '16 pt (كبير)', labelEn: '16 pt' },
   { value: '18pt', labelAr: '18 pt (عنوان فرعي)', labelEn: '18 pt' },
   { value: '20pt', labelAr: '20 pt (عنوان)', labelEn: '20 pt' },
@@ -219,7 +219,7 @@ export function RichTextEditor({
   const [underlineColor, setUnderlineColor] = useState<string>('#1d4ed8');
   const [symbolLang, setSymbolLang] = useState<'ar' | 'en'>(editorDir === 'ltr' ? 'en' : 'ar');
   const [degreeValueInput, setDegreeValueInput] = useState(editorDir === 'ltr' ? '50' : '٥٠');
-  const [activeFontSize, setActiveFontSize] = useState<string>('');
+  const [activeFontSize, setActiveFontSize] = useState<string>('14pt');
   const [activeFontFamily, setActiveFontFamily] = useState<string>('');
   const [uploading, setUploading] = useState(false);
 
@@ -301,7 +301,7 @@ export function RichTextEditor({
   const syncToolbarFromNode = (node: Node | null) => {
     const root = editorRef.current;
     if (!root || !node) {
-      setActiveFontSize('');
+      setActiveFontSize('14pt');
       setActiveFontFamily('');
       return;
     }
@@ -320,7 +320,7 @@ export function RichTextEditor({
       }
       cur = cur.parentNode;
     }
-    setActiveFontSize(foundSize);
+    setActiveFontSize(foundSize || '14pt');
     if (foundFamily) {
       const matched = FONT_FAMILY_OPTIONS.find(
         (opt) => opt.value.toLowerCase().split(',')[0].trim() === foundFamily.toLowerCase().split(',')[0].trim()
@@ -573,8 +573,8 @@ export function RichTextEditor({
   };
 
   const stepFontSize = (direction: -1 | 1) => {
-    const parsed = parseFloat(activeFontSize || '12');
-    const currentPt = Number.isFinite(parsed) ? parsed : 12;
+    const parsed = parseFloat(activeFontSize || '14');
+    const currentPt = Number.isFinite(parsed) ? parsed : 14;
     let nextPt = currentPt;
     if (direction > 0) {
       nextPt = FONT_SIZE_PT_STEPS.find((s) => s > currentPt + 0.2) ?? FONT_SIZE_PT_STEPS[FONT_SIZE_PT_STEPS.length - 1];

@@ -291,7 +291,7 @@ export function TeacherSettingsPage() {
       defaultQuestionNumberStyle: built.template.questionNumberStyle || 's_colon',
       defaultPageNumberStyle: built.template.pageNumberStyle,
       defaultFontFamily: built.template.fontFamily,
-      defaultFontSizePt: built.template.fontSizePt || 11,
+      defaultFontSizePt: built.template.fontSizePt || 14,
       defaultLayoutColumns: built.template.layoutColumns || 1,
       defaultAnswerLinesMode: built.template.answerLinesMode || 'default',
       defaultPaperGradingMode: built.template.paperGradingMode || 'in_paper',
@@ -881,7 +881,7 @@ export function TeacherSettingsPage() {
                   <option value="plus_jakarta">Plus Jakarta Sans</option>
                 </select>
                 <select
-                  value={String(prefs.defaultFontSizePt || 11)}
+                  value={String(prefs.defaultFontSizePt || 14)}
                   onChange={(e) => setPrefs((p) => ({ ...p, defaultFontSizePt: Number(e.target.value) }))}
                   className="w-24 px-2 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
                 >
