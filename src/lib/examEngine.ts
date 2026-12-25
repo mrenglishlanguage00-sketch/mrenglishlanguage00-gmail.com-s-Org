@@ -600,14 +600,19 @@ export function generateExamVersions(
  */
 export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig): number {
   const fontScale = Math.max(0.82, Math.min(1.85, (tpl?.fontSizePt || 11) / 11));
-  const plainText = (q.stemHtml || '').replace(/<[^>]+>/g, ' ').trim();
-  const charsPerLine = Math.max(34, Math.round(72 / fontScale));
+  const plainText = (q.stemHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const isTwoCol = tpl?.layoutColumns === 2;
+  const marginAdjust =
+    tpl?.pageMarginMm === 'narrow' ? 1.04 : tpl?.pageMarginMm === 'wide' ? 0.94 : 1;
+  const isLatinText = /^[\x00-\x7F\s“”‘’—–…°]+$/.test(plainText.slice(0, 60));
+  const baseChars = isTwoCol ? 42 : isLatinText ? 86 : 78;
+  const charsPerLine = Math.max(30, Math.round((baseChars * marginAdjust) / fontScale));
   const lines = Math.max(1, Math.ceil(plainText.length / charsPerLine));
   const tableRowsCount = (q.stemHtml || '').match(/<tr\b/gi)?.length || 0;
   let height =
-    11 +
-    lines * (5.6 * fontScale) +
-    (tableRowsCount > 0 ? tableRowsCount * (7.5 * fontScale) + 6 : 0);
+    5.5 +
+    lines * (5.2 * fontScale) +
+    (tableRowsCount > 0 ? tableRowsCount * (6.8 * fontScale) + 4 : 0);
 
   if (q.geometryScene) {
     const scaleFactor = (q.geometryScalePct ?? 55) / 55;
@@ -668,8 +673,21 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
       }, 24);
       height += Math.ceil(q.options.length / 2) * maxOptHeight;
     } else {
-      const longOptions = q.options.some((o) => (o.textHtml || '').replace(/<[^>]+>/g, '').trim().length > Math.round(26 / Math.sqrt(fontScale)));
-      height += (longOptions ? q.options.length * 8 : Math.ceil(q.options.length / 2) * 8.5) * fontScale;
+      const longOptThreshold = Math.round(26 / Math.sqrt(fontScale));
+      const hasLongOptions = q.options.some(
+        (o) => (o.textHtml || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().length > longOptThreshold
+      );
+      if (hasLongOptions) {
+        const veryLongOptions = q.options.some(
+          (o) => (o.textHtml || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().length > 52
+        );
+        const rows = veryLongOptions ? q.options.length : Math.ceil(q.options.length / 2);
+        height += rows * 6.8 * fontScale + 1.5;
+      } else {
+        // Matches A4PaperRenderer's 4-column grid (sm:grid-cols-4) for short MCQ options
+        const rows = Math.ceil(q.options.length / (tpl?.layoutColumns === 2 ? 2 : 4));
+        height += rows * 6.6 * fontScale + 1.5;
+      }
     }
   }
 
@@ -691,7 +709,12 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
     height += q.subQuestions.reduce((acc, sq) => {
       const sqLines = Math.max(1, Math.ceil((sq.stemHtml || '').replace(/<[^>]+>/g, '').length / sqChars));
       let extra = 0;
-      if (sq.options && sq.options.length > 0) extra += sq.options.length * (5.8 * fontScale);
+      if (sq.options && sq.options.length > 0) {
+        const sqLong = sq.options.some(
+          (o) => (o.textHtml || '').replace(/<[^>]+>/g, '').trim().length > 26
+        );
+        extra += Math.ceil(sq.options.length / (sqLong ? 2 : 4)) * (6.2 * fontScale) + 1;
+      }
       if (sq.type === 'mcq_justify' || sq.type === 'true_false_justify') extra += 7;
       if (sq.type === 'true_false' || sq.type === 'true_false_justify') extra += 6;
       if (sq.matchingPairs && sq.matchingPairs.length > 0) extra += sq.matchingPairs.length * (7.5 * fontScale) + 8;
@@ -766,7 +789,7 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
     }
   }
 
-  return Math.min(235, Math.max(18, height));
+  return Math.min(235, Math.max(12, height));
 }
 
 export interface A4PageSlice {
@@ -796,10 +819,11 @@ export function paginateExamToA4(
   const instructionsPlain = (tpl.instructionsHtml || '').replace(/<[^>]+>/g, '').trim();
 
   const isExternalSheet = tpl.paperGradingMode === 'external_sheet';
-  const pageTotalUsableMm = 262; // 297mm A4 minus top/bottom margins & footer
+  const pageTotalUsableMm =
+    tpl.pageMarginMm === 'narrow' ? 271 : tpl.pageMarginMm === 'wide' ? 257 : 265;
   const baseHeaderMm =
     tpl.headerLayout === 'compact_two_up_bar' || tpl.headerLayout === 'minimal_academic'
-      ? 24
+      ? 19
       : tpl.headerLayout === 'oxford_ledger' ||
         tpl.headerLayout === 'boxed_table' ||
         tpl.headerLayout === 'schedule_grid_header' ||
@@ -809,27 +833,28 @@ export function paginateExamToA4(
         tpl.headerLayout === 'bilingual_split_bar' ||
         tpl.headerLayout === 'clean_rubric_grid' ||
         tpl.headerLayout === 'sovereign_crest_bar'
-      ? 44
-      : 35;
-  let firstPageHeaderMm = baseHeaderMm + Math.ceil(headerBoxes.length / 3) * 9;
+      ? 32
+      : 26;
+  let firstPageHeaderMm = baseHeaderMm + Math.ceil(headerBoxes.length / 3) * 6.5;
   if (tpl.showStudentBlock && studentFields.length > 0) {
     const hasBoxes = studentFields.some((f) => f.valueMode === 'blank_boxes');
-    firstPageHeaderMm += (hasBoxes ? 18 : 14) + Math.ceil(studentFields.length / 2) * 9;
+    firstPageHeaderMm += (hasBoxes ? 11 : 8) + Math.ceil(studentFields.length / 2) * 6.5;
   }
   if (tpl.showInstructions && instructionsPlain) {
-    firstPageHeaderMm += 20;
+    const instrLines = Math.max(1, Math.min(4, Math.ceil(instructionsPlain.length / 95)));
+    firstPageHeaderMm += 7 + instrLines * 4.5;
   }
   if (tpl.showConstantsStrip && tpl.constantsStripText?.trim()) {
     const cLines = Math.max(1, tpl.constantsStripText.split('\n').length);
-    firstPageHeaderMm += 10 + Math.min(20, cLines * 5);
+    firstPageHeaderMm += 8 + Math.min(18, cLines * 4.5);
   }
   if (!isExternalSheet && tpl.showExaminerMarksGrid && (tpl.marksGridPlacement || 'top') === 'top') {
-    firstPageHeaderMm += 16;
+    firstPageHeaderMm += 13;
   }
 
   const isTwoCol = tpl.layoutColumns === 2;
-  const firstPageCapacity = Math.max(85, pageTotalUsableMm - firstPageHeaderMm) * (isTwoCol ? 1.8 : 1);
-  const nextPageCapacity = (pageTotalUsableMm - 18) * (isTwoCol ? 1.8 : 1);
+  const firstPageCapacity = Math.max(95, pageTotalUsableMm - firstPageHeaderMm) * (isTwoCol ? 1.85 : 1);
+  const nextPageCapacity = (pageTotalUsableMm - 13) * (isTwoCol ? 1.85 : 1);
   const hasMultipleSections = sections.length > 1;
 
   const pages: A4PageSlice[] = [];
