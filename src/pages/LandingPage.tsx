@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   Calculator,
   Compass,
   Cpu,
+  FileCheck2,
   FileSpreadsheet,
   FileText,
   FlaskConical,
@@ -14,11 +15,15 @@ import {
   QrCode,
   ShieldCheck,
   Sliders,
-  ZoomIn,
 } from 'lucide-react';
 import heroAtelierImg from '../assets/images/exam_landing_hero_1797679164477.jpg';
 import versionsFlatlayImg from '../assets/images/exam_landing_versions_1797679164780.jpg';
 import studiosBannerImg from '../assets/images/exam_landing_studios_1797679165314.jpg';
+import {
+  A4AnswerKeyRenderer,
+  A4BubbleSheetRenderer,
+  A4ExamRenderer,
+} from '../components/A4PaperRenderer';
 import { DialectSwitcher } from '../components/DialectSwitcher';
 import { PlatformFooter } from '../components/PlatformFooter';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
@@ -27,6 +32,7 @@ import { getUiCopy, pickDialect } from '../i18n/translations';
 import { ALGEBRA_PRESETS } from '../lib/algebraEngine';
 import { CHEMISTRY_PRESETS } from '../lib/chemistryEngine';
 import { GEOMETRY_PRESETS } from '../lib/geometryEngine';
+import { getLandingSpecimenBundle, type SpecimenArchetype } from '../lib/landingSpecimen';
 import { PHYSICS_PRESETS } from '../lib/physicsEngine';
 import { ACADEMIC_PRESETS } from '../lib/templatePresets';
 
@@ -40,8 +46,7 @@ export type AppRoute =
   | 'dashboard'
   | 'admin';
 
-type SampleDocTab = 'form_a' | 'form_b' | 'key_a' | 'key_b' | 'omr';
-type SampleTemplateStyle = 'ministerial' | 'stem' | 'international';
+type SpecimenDocView = 'paper' | 'answer_key' | 'omr';
 type HeroStageMode = 'overview' | 'versions' | 'cad' | 'shield';
 type CapabilitySpotlight = 'a4' | 'banks' | 'versions' | 'omr' | 'security';
 
@@ -51,30 +56,19 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
   const copy = getUiCopy(dialect);
 
   const [heroStage, setHeroStage] = useState<HeroStageMode>('overview');
-  const [sampleTab, setSampleTab] = useState<SampleDocTab>('form_a');
-  const [sampleStyle, setSampleStyle] = useState<SampleTemplateStyle>('ministerial');
-  const [specimenZoom, setSpecimenZoom] = useState<'90' | '100'>('100');
+  const [specimenArchetype, setSpecimenArchetype] = useState<SpecimenArchetype>('royal_official');
+  const [specimenDocView, setSpecimenDocView] = useState<SpecimenDocView>('paper');
+  const [selectedVersionIdx, setSelectedVersionIdx] = useState<number>(0);
   const [activeCapability, setActiveCapability] = useState<CapabilitySpotlight>('a4');
 
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
-  // Specimen sheet automatically switches direction to LTR for International archetype
-  const specimenLtr = sampleStyle === 'international';
-  const specimenDir = specimenLtr ? 'ltr' : 'rtl';
-
-  const frameClass =
-    sampleStyle === 'ministerial'
-      ? 'border-[3px] border-double border-slate-900'
-      : sampleStyle === 'stem'
-      ? 'border-2 border-blue-900'
-      : 'border border-slate-800';
-
-  const headerBandClass =
-    sampleStyle === 'ministerial'
-      ? 'border-b-2 border-slate-900 pb-3'
-      : sampleStyle === 'stem'
-      ? 'border-b-2 border-blue-900 bg-blue-50/85 -mx-5 sm:-mx-7 -mt-5 sm:-mt-7 px-5 sm:px-7 pt-5 pb-3 mb-3'
-      : 'border-b border-slate-800 pb-3';
+  const specimenBundle = useMemo(
+    () => getLandingSpecimenBundle(specimenArchetype),
+    [specimenArchetype]
+  );
+  const activeSpecimenVersion =
+    specimenBundle.versions[selectedVersionIdx] ?? specimenBundle.versions[0];
 
   return (
     <div className="min-h-screen w-full bg-white dark:bg-[#060B15] text-slate-900 dark:text-slate-100 transition-colors duration-200 flex flex-col">
@@ -475,579 +469,326 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
         </div>
       </section>
 
-      {/* ACT II — FULL-BLEED DEEP OBSIDIAN SPECIMEN THEATRE */}
+      {/* ACT II — FULL-BLEED DEEP OBSIDIAN REAL A4 SPECIMEN THEATRE (Single Subject · 6 Live Forms) */}
       <section
         id="specimen"
-        className="w-full bg-[#081122] text-white border-b border-white/10 py-16 sm:py-24"
+        className="w-full bg-[#081122] text-white border-b border-white/10 py-14 sm:py-20"
       >
-        <div className="page-band space-y-12">
-          {/* Header & Format Selector Row */}
-          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-8 pb-8 border-b border-white/12">
-            <div className="space-y-3 max-w-3xl">
-              <div className="text-xs sm:text-sm font-semibold text-blue-300">
-                {pickDialect(
-                  dialect,
-                  'المعاينة الحية للورقة الرسمية A4',
-                  'جرب بنفسك شكل ورقة الامتحان A4 والنماذج',
-                  'Interactive Official A4 Specimen Theatre'
-                )}
+        <div className="page-band space-y-8">
+          {/* Header & Official Template Selector Row */}
+          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 pb-6 border-b border-white/12">
+            <div className="space-y-2.5 max-w-4xl">
+              <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-blue-500/15 border border-blue-400/30 text-xs sm:text-sm font-semibold text-blue-200">
+                <img
+                  src="/assets/aistudio/image_23b4a220.png"
+                  alt="Exam Store"
+                  referrerPolicy="no-referrer"
+                  className="w-5 h-5 rounded bg-white p-0.5 object-contain shrink-0"
+                />
+                <span>
+                  {pickDialect(
+                    dialect,
+                    'تجربة عينة رسمية كاملة من منصة Exam Store · مادة واحدة (الفيزياء)',
+                    'تجربة عينة حية كاملة من منصة Exam Store · مادة واحدة (الفيزياء)',
+                    'Official Live Specimen by Exam Store · Single Subject (Physics)'
+                  )}
+                </span>
               </div>
               <h2
                 className="font-display font-bold text-white leading-tight"
-                style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.85rem)', textWrap: 'balance' }}
+                style={{ fontSize: 'clamp(1.75rem, 2.7vw, 2.75rem)', textWrap: 'balance' }}
               >
                 {pickDialect(
                   dialect,
-                  'شاهد تحوّل الامتحان بين النماذج ومفاتيح الإجابة والبابل شيت',
-                  'بدّل بين نموذج (أ) و(ب) وشوف الترتيب وثبات «جميع ما سبق» والقطعة',
-                  'Inspect Balanced Forms, Locked Options & Matched Answer Keys'
+                  'امتحان فيزياء متكامل بـ 15 نوع سؤال و6 نماذج مختلفة مع مفاتيح الإجابة',
+                  'امتحان فيزياء كامل فيه كل أنواع الأسئلة في 6 نماذج مختلفة بإجاباتها',
+                  'Complete 15-Type Physics Exam Across 6 Distinct Forms & Answer Keys'
                 )}
               </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl">
+                {pickDialect(
+                  dialect,
+                  'معروضة بأفضل قالب رسمي (الإطار الملكي المزدوج + جدول المصحح + خانات رقم الجلوس + الثوابت الفيزيائية + QR). بدّل بين أي من النماذج الستة وشاهد إعادة الترتيب الفورية في الورقة ومفتاح الإجابة والبابل شيت.',
+                  'معروضة على أفضل قالب رسمي في المنصة بشعار Exam Store. بدّل بين الـ 6 نماذج وشوف إزاي ترتيب الأسئلة والاختيارات ومفتاح الإجابة والبابل شيت بيتغيروا لوحدهم بدقة تامة.',
+                  'Rendered with our flagship Royal Double-Box Official Template, live CAD Physics diagrams, and real seeded shuffling. Switch across all 6 forms and inspect synchronized Answer Keys and OMR sheets.'
+                )}
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/8 border border-white/12">
-                {(
-                  [
-                    { id: 'ministerial', ar: 'الوزاري المختوم', eg: 'الوزاري المختوم', en: 'Ministerial Seal' },
-                    { id: 'stem', ar: 'كراسة STEM', eg: 'كراسة STEM', en: 'STEM Booklet' },
-                    { id: 'international', ar: 'الدولي LTR', eg: 'الدولي LTR', en: 'International LTR' },
-                  ] as const
-                ).map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setSampleStyle(st.id)}
-                    className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                      sampleStyle === st.id
-                        ? 'bg-white text-slate-950'
-                        : 'text-slate-300 hover:text-white hover:bg-white/10'
-                    }`}
-                  >
-                    {pickDialect(dialect, st.ar, st.eg, st.en)}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSpecimenZoom((z) => (z === '100' ? '90' : '100'))}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-white/18 bg-white/5 hover:bg-white/12 text-white whitespace-nowrap shrink-0"
-              >
-                <ZoomIn className="w-4 h-4 text-blue-300" />
-                <span className="font-mono tabular-nums">{specimenZoom}%</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-white/8 border border-white/15 shrink-0">
+              {(
+                [
+                  { id: 'royal_official', ar: 'الرسمي الملكي الجدولي', eg: 'الرسمي الملكي', en: 'Royal Official' },
+                  { id: 'classic_double', ar: 'الكلاسيكي 3 أعمدة', eg: 'الكلاسيكي 3 أعمدة', en: 'Classic 3-Col' },
+                  { id: 'international_ltr', ar: 'الدولي (EN · LTR)', eg: 'الدولي (EN · LTR)', en: 'International LTR' },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setSpecimenArchetype(st.id);
+                    setSelectedVersionIdx(0);
+                  }}
+                  className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    specimenArchetype === st.id
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-200 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {pickDialect(dialect, st.ar, st.eg, st.en)}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Open Asymmetric Theatre Grid */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-10 xl:gap-12 items-start">
-            {/* Sleek Document Index Rail */}
-            <div className="xl:col-span-4 space-y-6">
-              <div className="divide-y divide-white/12 border-y border-white/12">
-                {(
-                  [
-                    {
-                      id: 'form_a',
-                      num: '01',
-                      ar: 'نموذج (أ) — ورقة الأسئلة الرسمية',
-                      eg: 'نموذج (أ) — ورقة الأسئلة الأساسية',
-                      en: 'Form (A) — Official Question Booklet',
-                      subAr: 'سؤال الدائرة (تثبيت «جميع ما سبق») + القطعة التحليلية',
-                      subEg: 'سؤال الدائرة («جميع ما سبق» ثابت) + القطعة وفروعها',
-                      subEn: 'Circuit MCQ (Locked D) + Anchored Passage block',
-                    },
-                    {
-                      id: 'form_b',
-                      num: '02',
-                      ar: 'نموذج (ب) — المعاد ترتيبه بإحكام',
-                      eg: 'نموذج (ب) — مترتب بذكاء وإحكام',
-                      en: 'Form (B) — Constrained Shuffle',
-                      subAr: 'تبديل فروع القطعة أسفلها دون سبقها + ثبات «جميع ما سبق»',
-                      subEg: 'ترتيب فروع القطعة تحتها بس + ثبات «جميع ما سبق»',
-                      subEn: 'Sub-items shuffled under passage + locked choice kept',
-                    },
-                    {
-                      id: 'key_a',
-                      num: '03',
-                      ar: 'مفتاح إجابة نموذج (أ)',
-                      eg: 'نموذج إجابة (أ)',
-                      en: 'Form (A) Answer Key',
-                      subAr: 'جدول إجابات الأسئلة وفروع القطعة + معيار المقالي',
-                      subEg: 'جدول الإجابات وفروع القطعة + درجات المقالي',
-                      subEn: 'Synced answers incl. passage sub-items & rubric',
-                    },
-                    {
-                      id: 'key_b',
-                      num: '04',
-                      ar: 'مفتاح إجابة نموذج (ب)',
-                      eg: 'نموذج إجابة (ب)',
-                      en: 'Form (B) Answer Key',
-                      subAr: 'إعادة ربط تلقائية لترتيب الأسئلة والفروع الجديدة',
-                      subEg: 'تحديث تلقائي لأرقام الأسئلة وحروف الإجابة',
-                      subEn: 'Auto-remapped keys matching Form B hierarchy',
-                    },
-                    {
-                      id: 'omr',
-                      num: '05',
-                      ar: 'ورقة التظليل الآلي (البابل شيت)',
-                      eg: 'ورقة التظليل الآلي (بابل شيت)',
-                      en: 'Matched OMR Bubble Sheet',
-                      subAr: 'دوائر الأسئلة وفروع القطعة الموضوعية + رقم الجلوس',
-                      subEg: 'دوائر الأسئلة وفروع القطعة + خانات رقم الجلوس',
-                      subEn: 'Candidate seat grid + objective passage bubbles',
-                    },
-                  ] as const
-                ).map((tab) => {
-                  const active = sampleTab === tab.id;
+          {/* 6-Form Selector & Document Type Control Bar */}
+          <div className="rounded-2xl bg-white/5 border border-white/12 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* 6 Generated Forms */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-blue-300">
+                {pickDialect(
+                  dialect,
+                  'اختر النموذج (6 نماذج مُولَّدة حياً بنفس الدرجة الكلية 60/60):',
+                  'اختار أي نموذج من الـ 6 نماذج (كلهم 60/60 درجة):',
+                  'Select Form (6 Live Seeded Forms · 60/60 Marks Each):'
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {specimenBundle.versions.map((ver, idx) => {
+                  const active = idx === selectedVersionIdx;
                   return (
                     <button
-                      key={tab.id}
+                      key={ver.id}
                       type="button"
-                      onClick={() => setSampleTab(tab.id)}
-                      className={`w-full text-start py-4 px-4 transition-colors flex items-start gap-4 ${
-                        active ? 'bg-blue-600/25 text-white' : 'text-slate-300 hover:bg-white/6'
+                      onClick={() => setSelectedVersionIdx(idx)}
+                      className={`px-4 py-2 rounded-xl border text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+                        active
+                          ? 'bg-blue-600 border-blue-400 text-white shadow-lg shadow-blue-600/30'
+                          : 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/12 hover:text-white'
                       }`}
                     >
-                      <span
-                        className={`font-mono text-xs font-bold tabular-nums pt-1 shrink-0 ${
-                          active ? 'text-blue-300' : 'text-slate-500'
-                        }`}
-                      >
-                        {tab.num}
+                      <span>
+                        {specimenArchetype === 'international_ltr'
+                          ? `Form ${ver.versionLabel}`
+                          : `نموذج (${ver.versionLabel})`}
                       </span>
-                      <span className="space-y-1 min-w-0">
-                        <span className="block text-sm sm:text-base font-bold text-white">
-                          {pickDialect(dialect, tab.ar, tab.eg, tab.en)}
-                        </span>
-                        <span className="block text-xs text-slate-300/90 leading-snug">
-                          {pickDialect(dialect, tab.subAr, tab.subEg, tab.subEn)}
-                        </span>
+                      <span className={`font-mono text-xs tabular-nums ${active ? 'text-blue-100' : 'text-slate-400'}`}>
+                        #{String(ver.seed).slice(0, 5)}
                       </span>
                     </button>
                   );
                 })}
               </div>
+            </div>
 
-              <div className="space-y-3 text-sm text-slate-300 px-1">
-                <div className="flex items-start gap-2.5">
-                  <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-1" />
-                  <span>
-                    {pickDialect(
-                      dialect,
-                      'يُثبّت خيار «جميع ما سبق» في الموضع (د) بينما تُرتب باقي البدائل تلقائياً.',
-                      'خيار «جميع ما سبق» بيفضل ثابت في مكانه (د) حتى مع إعادة ترتيب باقي الاختيارات.',
-                      'Locked option stays fixed at (D) while (A, B, C) shuffle cleanly.'
-                    )}
+            {/* 3 Document Views per Form */}
+            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[#050C1B]/80 border border-white/12 shrink-0">
+              {(
+                [
+                  { id: 'paper', icon: FileText, ar: 'ورقة الامتحان A4', eg: 'ورقة الامتحان A4', en: 'Exam Paper A4' },
+                  { id: 'answer_key', icon: FileCheck2, ar: 'نموذج الإجابة A4', eg: 'نموذج الإجابة A4', en: 'Answer Key A4' },
+                  { id: 'omr', icon: QrCode, ar: 'البابل شيت OMR', eg: 'البابل شيت OMR', en: 'OMR Sheet' },
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon;
+                const active = specimenDocView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSpecimenDocView(tab.id)}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-emerald-500 text-slate-950 font-bold'
+                        : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{pickDialect(dialect, tab.ar, tab.eg, tab.en)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Open Asymmetric Theatre Grid: Concise Spec Rail + Full-Scale Live A4 Booklet */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+            {/* Compact Specimen Summary Rail */}
+            <div className="xl:col-span-3 space-y-5 xl:sticky xl:top-24">
+              <div className="rounded-2xl bg-white/5 border border-white/12 p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/12">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/assets/aistudio/image_23b4a220.png"
+                      alt="Exam Store"
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 rounded-lg bg-white p-0.5 object-contain shrink-0"
+                    />
+                    <div>
+                      <div className="text-sm font-bold text-white">Exam Store</div>
+                      <div className="text-xs text-blue-300">
+                        {specimenArchetype === 'international_ltr'
+                          ? `Form ${activeSpecimenVersion.versionLabel}`
+                          : `نموذج (${activeSpecimenVersion.versionLabel})`}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs px-2.5 py-1 rounded bg-white/10 text-emerald-300 tabular-nums font-bold">
+                    {activeSpecimenVersion.totalMarks} / {specimenBundle.exam.totalMarks}
                   </span>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <Layers className="w-4 h-4 text-blue-300 shrink-0 mt-1" />
-                  <span>
-                    {pickDialect(
-                      dialect,
-                      'أسئلة القطعة تتبدل داخلياً أسفل النص ولا تتقدم عليه مطلقاً.',
-                      'أسئلة القطعة ممكن تترتب بين بعضها تحتها بس من غير ما فرع يسبق القطعة.',
-                      'Passage sub-questions shuffle only underneath their parent passage.'
-                    )}
-                  </span>
+
+                <div className="space-y-2 text-xs sm:text-sm text-slate-300 tabular-nums">
+                  <div className="flex items-center justify-between">
+                    <span>{pickDialect(dialect, 'المادة الواحدة', 'المادة', 'Subject')}</span>
+                    <span className="font-bold text-white">
+                      {specimenArchetype === 'international_ltr' ? 'Physics' : 'الفيزياء'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>{pickDialect(dialect, 'عدد الأسئلة', 'عدد الأسئلة', 'Questions')}</span>
+                    <span className="font-bold text-white">{specimenBundle.questions.length}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>{pickDialect(dialect, 'أنماط الأسئلة', 'أنواع الأسئلة', 'Question Types')}</span>
+                    <span className="font-bold text-white">15</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>{pickDialect(dialect, 'بذرة النموذج', 'Seed', 'Form Seed')}</span>
+                    <span className="font-mono font-bold text-blue-300">#{String(activeSpecimenVersion.seed).slice(0, 6)}</span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/12 space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                  <div className="flex items-start gap-2">
+                    <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      {pickDialect(
+                        dialect,
+                        'خيار «جميع ما سبق» مُثبّت في الموضع (د) عبر جميع النماذج الستة.',
+                        '«جميع ما سبق» ثابت في (د) في كل الـ 6 نماذج.',
+                        '“All of the above” stays locked at (D) across all 6 forms.'
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Layers className="w-4 h-4 text-blue-300 shrink-0 mt-0.5" />
+                    <span>
+                      {pickDialect(
+                        dialect,
+                        'فروع قطعة البصريات تتبدل داخلياً أسفل النص ولا تتقدم عليه مطلقاً.',
+                        'فروع قطعة العدسة بتتبدل تحتها بس ومش بتسبقها أبداً.',
+                        'Optics passage sub-questions shuffle only underneath the passage.'
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Cpu className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                    <span>
+                      {pickDialect(
+                        dialect,
+                        'رسوم فيزيائية متجهية حقيقية (دائرة أوم، توصيل مختلط، عدسة محدّبة).',
+                        'رسومات فيزياء حقيقية بدقة طباعة جوه نفس الورقة.',
+                        'Live CAD Physics schematics rendered directly inside A4 pages.'
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-white/5 border border-white/12 p-4 space-y-2.5">
+                <div className="text-xs font-bold text-slate-200">
+                  {pickDialect(dialect, 'الأنماط المضمّنة في هذه العينة:', 'أنواع الأسئلة الموجودة في العينة:', 'Question Types Included:')}
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  {(specimenArchetype === 'international_ltr'
+                    ? [
+                        'MCQ Single',
+                        'MCQ Multi',
+                        'T/F + Justify',
+                        'Sci Term',
+                        'Word Bank',
+                        'Assertion-Reason',
+                        'Fill Blank',
+                        'Matching',
+                        'Ordering',
+                        'Classification',
+                        'Comparison',
+                        'Case Study',
+                        'Word Problem',
+                        'Sketch Box',
+                        'Long Essay',
+                      ]
+                    : [
+                        'اختر مفرد',
+                        'اختر متعدد',
+                        'صح/خطأ وتعليل',
+                        'مصطلح علمي',
+                        'بنك كلمات',
+                        'ادعاء وتعليل',
+                        'أكمل الفراغ',
+                        'توصيل عمودين',
+                        'ترتيب تسلسلي',
+                        'تصنيف مجموعات',
+                        'جدول مقارنة',
+                        'دراسة حالة',
+                        'مسألة حسابية',
+                        'صندوق رسم',
+                        'مقالي تحليلي',
+                      ]
+                  ).map((lbl) => (
+                    <span
+                      key={lbl}
+                      className="px-2.5 py-1 rounded-md bg-white/8 border border-white/10 text-slate-200"
+                    >
+                      {lbl}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
 
-            {/* Crisp Floating A4 Exam Paper */}
-            <div className="xl:col-span-8">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-400 pb-3 mb-4 border-b border-white/12">
-                <span>ISO 216 · A4 · 210 × 297 MM</span>
-                <span className="text-blue-300">
-                  {sampleTab === 'form_a'
-                    ? 'FORM-A'
-                    : sampleTab === 'form_b'
-                    ? 'FORM-B'
-                    : sampleTab === 'key_a'
-                    ? 'KEY-A'
-                    : sampleTab === 'key_b'
-                    ? 'KEY-B'
-                    : 'OMR-SHEET'}
+            {/* Full-Scale Real Multi-Page A4 Document Stage */}
+            <div className="xl:col-span-9 min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300 pb-2.5 border-b border-white/12">
+                <span>
+                  ISO 216 · A4 · 210 × 297 MM ·{' '}
+                  {specimenDocView === 'paper'
+                    ? pickDialect(dialect, 'كتيب الأسئلة الكامل (مرّر لأسفل لرؤية باقي الصفحات)', 'ورقة الأسئلة كاملة (انزل تحت لباقي الصفحات)', 'Full Question Booklet (scroll for all pages)')
+                    : specimenDocView === 'answer_key'
+                    ? pickDialect(dialect, 'مفتاح الإجابة الرسمي المنفصل', 'كتيب الإجابة النموذجية المنفصل', 'Separate Official Answer Key Booklet')
+                    : pickDialect(dialect, 'ورقة التظليل الآلي المرتبطة برمز QR', 'ورقة البابل شيت المرتبطة بنفس النموذج', 'Synced Optical Bubble Sheet (OMR)')}
+                </span>
+                <span className="text-blue-300 font-bold tabular-nums">
+                  {specimenDocView === 'paper'
+                    ? `FORM-${activeSpecimenVersion.versionLabel}`
+                    : specimenDocView === 'answer_key'
+                    ? `KEY-${activeSpecimenVersion.versionLabel}`
+                    : `OMR-${activeSpecimenVersion.versionLabel}`}
                 </span>
               </div>
 
-              <div className="overflow-x-auto pb-2">
-                <div
-                  dir={specimenDir}
-                  style={
-                    specimenZoom === '90'
-                      ? { transform: 'scale(0.92)', transformOrigin: 'top center' }
-                      : undefined
-                  }
-                  className={`bg-white text-slate-900 min-w-[600px] xl:min-w-0 p-6 sm:p-8 rounded-sm space-y-4 text-xs sm:text-[13px] leading-relaxed shadow-[0_32px_70px_-20px_rgba(0,0,0,0.65)] transition-transform duration-200 ${frameClass}`}
-                >
-                  {/* Official 3-Column Header Box */}
-                  <div className={`grid grid-cols-12 gap-3 items-center ${headerBandClass}`}>
-                    <div className="col-span-4 space-y-0.5 text-[11px]">
-                      <div className="font-bold text-slate-950">
-                        {specimenLtr ? 'Department of Physics & Math' : 'قطاع العلوم والرياضيات'}
-                      </div>
-                      <div>{specimenLtr ? 'Grade: Secondary — Year 3' : 'الصف: الثالث الثانوي العلمي'}</div>
-                      <div className="tabular-nums">
-                        {specimenLtr ? 'Duration: 90 Minutes' : 'الزمن: ساعة ونصف'}
-                      </div>
-                      <div className="tabular-nums font-semibold">
-                        {specimenLtr ? 'Total Marks: 20 Pts' : 'الدرجة الكلية: 20 درجة'}
-                      </div>
-                    </div>
-
-                    <div className="col-span-4 text-center space-y-1">
-                      <div className="flex items-center justify-center gap-2">
-                        <img
-                          src="/assets/aistudio/image_23b4a220.png"
-                          alt="Seal"
-                          referrerPolicy="no-referrer"
-                          className="w-7 h-7 object-contain"
-                        />
-                        <span className="font-bold text-sm sm:text-base text-slate-950">
-                          {specimenLtr ? 'Final Term Exam' : 'امتحان نهاية الفصل الدراسي'}
-                        </span>
-                      </div>
-                      <div className="inline-block border-2 border-slate-900 px-3 py-0.5 font-bold text-[11px] bg-slate-100">
-                        {sampleTab === 'form_a'
-                          ? specimenLtr ? 'FORM (A)' : 'نموذج ( أ )'
-                          : sampleTab === 'form_b'
-                          ? specimenLtr ? 'FORM (B)' : 'نموذج ( ب )'
-                          : sampleTab === 'key_a'
-                          ? specimenLtr ? 'ANSWER KEY — FORM (A)' : 'مفتاح الإجابة — نموذج ( أ )'
-                          : sampleTab === 'key_b'
-                          ? specimenLtr ? 'ANSWER KEY — FORM (B)' : 'مفتاح الإجابة — نموذج ( ب )'
-                          : specimenLtr ? 'OMR BUBBLE SHEET — FORM (A)' : 'ورقة التظليل الآلي — نموذج ( أ )'}
-                      </div>
-                    </div>
-
-                    <div className="col-span-4 flex items-center justify-end gap-2.5 text-[10px]">
-                      <div className="text-end font-mono tabular-nums space-y-0.5 text-slate-600">
-                        <div className="font-bold text-slate-900">
-                          {sampleTab === 'form_b' || sampleTab === 'key_b' ? 'Seed #91744' : 'Seed #48102'}
-                        </div>
-                        <div>HMAC-SHA256</div>
-                        <div>{specimenLtr ? 'Code: PHY-302' : 'كود: PHY-302'}</div>
-                      </div>
-                      <div className="w-11 h-11 border border-slate-800 rounded p-1 flex items-center justify-center bg-white shrink-0">
-                        <QrCode className="w-9 h-9 text-slate-900" />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Student Metadata Grid */}
-                  <div className="grid grid-cols-12 gap-2 border border-slate-800 p-2.5 bg-slate-50/70 text-[11px]">
-                    <div className="col-span-5 flex items-center gap-1.5">
-                      <span className="font-bold shrink-0">{specimenLtr ? 'Student Name:' : 'اسم الطالب:'}</span>
-                      <span className="flex-1 border-b border-dotted border-slate-500 h-4" />
-                    </div>
-                    <div className="col-span-4 flex items-center gap-1.5">
-                      <span className="font-bold shrink-0">{specimenLtr ? 'Seat No:' : 'رقم الجلوس:'}</span>
-                      <div className="flex items-center gap-0.5" dir="ltr">
-                        {[0, 1, 2, 3, 4].map((box) => (
-                          <span key={box} className="w-4 h-4 border border-slate-800 bg-white inline-block" />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="col-span-3 flex items-center gap-1.5">
-                      <span className="font-bold shrink-0">{specimenLtr ? 'Hall:' : 'اللجنة:'}</span>
-                      <span className="flex-1 border-b border-dotted border-slate-500 h-4" />
-                    </div>
-                  </div>
-
-                  {/* Form A / Form B Body */}
-                  {(sampleTab === 'form_a' || sampleTab === 'form_b') && (
-                    <div className="space-y-4">
-                      <div className="bg-slate-100 border-y border-slate-800 px-3 py-1 font-bold text-xs flex items-center justify-between">
-                        <span>
-                          {specimenLtr
-                            ? 'Section I: Circuit Analysis & Scientific Case Passage'
-                            : 'القسم الأول: الأسئلة الموضوعية والقطعة العلمية المتكاملة'}
-                        </span>
-                        <span className="tabular-nums font-mono">
-                          {specimenLtr ? '[14 Marks]' : '[14 درجة]'}
-                        </span>
-                      </div>
-
-                      {(sampleTab === 'form_a' ? ['physics', 'passage'] : ['passage', 'physics']).map((block, idx) => {
-                        const qNum = idx + 1;
-                        if (block === 'physics') {
-                          const opts =
-                            sampleTab === 'form_a'
-                              ? [
-                                  { l: specimenLtr ? 'A' : 'أ', v: specimenLtr ? 'Ammeter reads 2.0 A' : 'قراءة الأميتر تساوي 2.0 أمبير' },
-                                  { l: specimenLtr ? 'B' : 'ب', v: specimenLtr ? 'Power dissipated = 24 W' : 'القدرة المستنفذة = 24 واط' },
-                                  { l: specimenLtr ? 'C' : 'ج', v: specimenLtr ? 'Voltage across R = 12 V' : 'فرق الجهد عبر المقاومة = 12 فولت' },
-                                  { l: specimenLtr ? 'D' : 'د', v: specimenLtr ? 'All of the above (Order Locked)' : 'جميع ما سبق (ترتيب الخيار مُثبّت)', locked: true },
-                                ]
-                              : [
-                                  { l: specimenLtr ? 'A' : 'أ', v: specimenLtr ? 'Voltage across R = 12 V' : 'فرق الجهد عبر المقاومة = 12 فولت' },
-                                  { l: specimenLtr ? 'B' : 'ب', v: specimenLtr ? 'Ammeter reads 2.0 A' : 'قراءة الأميتر تساوي 2.0 أمبير' },
-                                  { l: specimenLtr ? 'C' : 'ج', v: specimenLtr ? 'Power dissipated = 24 W' : 'القدرة المستنفذة = 24 واط' },
-                                  { l: specimenLtr ? 'D' : 'د', v: specimenLtr ? 'All of the above (Order Locked)' : 'جميع ما سبق (ترتيب الخيار مُثبّت)', locked: true },
-                                ];
-
-                          return (
-                            <div key="physics" className="grid grid-cols-12 gap-3 items-center pb-3 border-b border-slate-200">
-                              <div className="col-span-8 space-y-2">
-                                <p className="font-bold text-slate-950">
-                                  {specimenLtr
-                                    ? `Q${qNum}. In the DC circuit shown (EMF = 12 V, R = 6 Ω), which statement(s) hold true? [5 pts]`
-                                    : `س${qNum}: في الدائرة الكهربائية المقابلة (ق.د.ك = 12 فولت، م = 6 أوم)، أي العبارات التالية صحيحة؟ [5 درجات]`}
-                                </p>
-                                <div className="grid grid-cols-2 gap-1.5 text-[11.5px] text-slate-800">
-                                  {opts.map((o) => (
-                                    <div
-                                      key={o.l}
-                                      className={`font-medium px-1.5 py-0.5 rounded ${
-                                        o.locked ? 'bg-amber-50 border border-amber-300 font-bold text-amber-950' : ''
-                                      }`}
-                                    >
-                                      ({o.l}) {o.v}
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                              <div className="col-span-4 border border-slate-300 rounded p-1.5 bg-white">
-                                <svg viewBox="0 0 210 120" className="w-full h-24" aria-label="DC Circuit Diagram">
-                                  <rect x="24" y="26" width="162" height="72" fill="none" stroke="#0f172a" strokeWidth="2.2" />
-                                  <rect x="86" y="92" width="38" height="14" fill="#ffffff" />
-                                  <line x1="97" y1="88" x2="97" y2="108" stroke="#0f172a" strokeWidth="2.8" />
-                                  <line x1="112" y1="82" x2="112" y2="114" stroke="#0f172a" strokeWidth="2" />
-                                  <text x="105" y="117" fontSize="9.5" textAnchor="middle" fill="#0f172a" fontWeight="700">12 V</text>
-                                  <rect x="78" y="18" width="54" height="16" fill="#ffffff" stroke="#0f172a" strokeWidth="2" />
-                                  <text x="105" y="30" fontSize="10" textAnchor="middle" fill="#0f172a" fontWeight="700">6 Ω</text>
-                                  <circle cx="24" cy="62" r="12" fill="#ffffff" stroke="#1d4ed8" strokeWidth="2" />
-                                  <text x="24" y="66" fontSize="11" textAnchor="middle" fill="#1d4ed8" fontWeight="700">A</text>
-                                  <polygon points="164,26 156,21 156,31" fill="#0284c7" />
-                                  <text x="158" y="18" fontSize="9" textAnchor="middle" fill="#0284c7" fontWeight="700">I</text>
-                                </svg>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        type SpecimenSub = { key: string; stem: string; opts?: { l: string; v: string }[] };
-                        const subGeo: SpecimenSub = {
-                          key: 'geo',
-                          stem: specimenLtr
-                            ? 'In right triangle ABC (∠B = 90°, ∠A = 30°), what is the measure of ∠C? [5 pts]'
-                            : 'في المثلث القائم الزاوية أ ب جـ الموضح (∠ب = 90°، ∠أ = 30°)، ما قياس زاوية جـ؟ [5 درجات]',
-                          opts:
-                            sampleTab === 'form_a'
-                              ? [
-                                  { l: specimenLtr ? 'A' : 'أ', v: '30°' },
-                                  { l: specimenLtr ? 'B' : 'ب', v: '45°' },
-                                  { l: specimenLtr ? 'C' : 'ج', v: '60°' },
-                                  { l: specimenLtr ? 'D' : 'د', v: '90°' },
-                                ]
-                              : [
-                                  { l: specimenLtr ? 'A' : 'أ', v: '45°' },
-                                  { l: specimenLtr ? 'B' : 'ب', v: '60°' },
-                                  { l: specimenLtr ? 'C' : 'ج', v: '90°' },
-                                  { l: specimenLtr ? 'D' : 'د', v: '30°' },
-                                ],
-                        };
-                        const subTf: SpecimenSub = {
-                          key: 'tf',
-                          stem: specimenLtr
-                            ? 'True or False: Mechanical energy remains conserved when friction is negligible. [4 pts]'
-                            : 'صح أم خطأ: تبقى الطاقة الميكانيكية للنظام المعزول محفوظة عند انعدام الاحتكاك. [4 درجات]',
-                        };
-                        const orderedSubs: SpecimenSub[] = sampleTab === 'form_a' ? [subGeo, subTf] : [subTf, subGeo];
-
-                        return (
-                          <div key="passage" className="border border-slate-300 rounded p-3 bg-slate-50/70 space-y-2.5">
-                            <div className="grid grid-cols-12 gap-3 items-center pb-2 border-b border-slate-300">
-                              <div className="col-span-8 space-y-1">
-                                <div className="font-bold text-slate-950">
-                                  {specimenLtr
-                                    ? `Q${qNum}. [Case Passage] Read the experimental context below carefully, then answer (${qNum}.1–${qNum}.2): [9 pts]`
-                                    : `س${qNum}: [قطعة علمية متكاملة] اقرأ السياق التجريبي التالي بعناية ثم أجب عن الفروع (${qNum}.١ – ${qNum}.٢) أسفله: [9 درجات]`}
-                                </div>
-                                <p className="text-[11.5px] text-slate-700 leading-relaxed">
-                                  {specimenLtr
-                                    ? 'An inclined frictionless track launches a block from rest while an optical protractor measures right triangle ABC geometry at the base.'
-                                    : 'في مختبر الميكانيكا والهندسة، ينزلق جسم على مسار أملس عديم الاحتكاك بينما تُقاس زاوية المثلث القائم أ ب جـ أسفل المسار.'}
-                                </p>
-                              </div>
-                              <div className="col-span-4 border border-slate-300 rounded p-1 bg-white">
-                                <svg viewBox="0 0 210 110" className="w-full h-20" aria-label="Right Triangle Geometry Diagram">
-                                  <polygon points="38,90 38,20 176,90" fill="#eff6ff" stroke="#0f172a" strokeWidth="2" strokeLinejoin="round" />
-                                  <polyline points="38,76 52,76 52,90" fill="none" stroke="#1d4ed8" strokeWidth="1.8" />
-                                  <text x="32" y="15" fontSize="11" fontWeight="700" fill="#0f172a">{specimenLtr ? 'A' : 'أ'}</text>
-                                  <text x="27" y="98" fontSize="11" fontWeight="700" fill="#0f172a">{specimenLtr ? 'B' : 'ب'}</text>
-                                  <text x="182" y="96" fontSize="11" fontWeight="700" fill="#0f172a">{specimenLtr ? 'C' : 'جـ'}</text>
-                                  <text x="53" y="42" fontSize="10" fontWeight="700" fill="#1d4ed8">30°</text>
-                                  <text x="148" y="84" fontSize="10" fontWeight="700" fill="#b45309">?</text>
-                                </svg>
-                              </div>
-                            </div>
-
-                            <div className="space-y-2 ps-3 border-s-2 border-indigo-600">
-                              {orderedSubs.map((sub, sIdx) => (
-                                <div key={sub.key} className="space-y-1 text-[11.5px]">
-                                  <div className="font-bold text-slate-900">
-                                    {qNum}.{sIdx + 1}) {sub.stem}
-                                  </div>
-                                  {sub.opts ? (
-                                    <div className="grid grid-cols-4 gap-1.5 text-slate-800">
-                                      {sub.opts.map((o) => (
-                                        <span key={o.l} className="font-medium tabular-nums">
-                                          ({o.l}) {o.v}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <div className="text-slate-700 font-medium">
-                                      {specimenLtr ? '(   ) True       (   ) False' : '(   ) صح       (   ) خطأ'}
-                                    </div>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      <div className="bg-slate-100 border-y border-slate-800 px-3 py-1 font-bold text-xs flex items-center justify-between">
-                        <span>
-                          {specimenLtr ? 'Section II: Analytical Essay Question' : 'القسم الثاني: السؤال المقالي التحليلي'}
-                        </span>
-                        <span className="tabular-nums font-mono">
-                          {specimenLtr ? '[6 Marks]' : '[6 درجات]'}
-                        </span>
-                      </div>
-
-                      <div className="space-y-2">
-                        <p className="font-bold text-slate-950">
-                          {specimenLtr
-                            ? 'Q3. State Ohm’s Law mathematically and explain what happens to current if resistance doubles at constant voltage.'
-                            : 'س3: اكتب الصيغة الرياضية لقانون أوم، ووضّح ماذا يحدث لشدة التيار الكهربائي عند مضاعفة المقاومة مع ثبوت فرق الجهد.'}
-                        </p>
-                        <div className="space-y-2.5 pt-1">
-                          <div className="border-b border-dashed border-slate-400 h-4" />
-                          <div className="border-b border-dashed border-slate-400 h-4" />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Answer Key A / B Tab */}
-                  {(sampleTab === 'key_a' || sampleTab === 'key_b') && (
-                    <div className="space-y-4 py-1">
-                      <div className="p-3 rounded border border-emerald-700 bg-emerald-50 text-emerald-950 text-xs font-semibold flex items-center justify-between">
-                        <span>
-                          {sampleTab === 'key_a'
-                            ? specimenLtr ? 'Official Key — Synchronized to Form (A)' : 'مفتاح التصحيح المعتمد — مطابق لنموذج ( أ )'
-                            : specimenLtr ? 'Official Key — Synchronized to Form (B)' : 'مفتاح التصحيح المعتمد — مطابق لنموذج ( ب )'}
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {sampleTab === 'key_a' ? 'Seed #48102' : 'Seed #91744'}
-                        </span>
-                      </div>
-
-                      <table className="w-full border-collapse border border-slate-800 text-xs">
-                        <thead>
-                          <tr className="bg-slate-100 text-slate-950">
-                            <th className="border border-slate-800 p-2 text-start">{specimenLtr ? 'Q#' : 'رقم السؤال'}</th>
-                            <th className="border border-slate-800 p-2 text-start">{specimenLtr ? 'Item / Passage Branch' : 'البند / فرع القطعة'}</th>
-                            <th className="border border-slate-800 p-2 text-center">{specimenLtr ? 'Correct Key' : 'الإجابة الصحيحة'}</th>
-                            <th className="border border-slate-800 p-2 text-center">{specimenLtr ? 'Marks' : 'الدرجة'}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="tabular-nums">
-                          {(sampleTab === 'key_a'
-                            ? [
-                                { q: specimenLtr ? 'Q1' : 'س1', topic: specimenLtr ? 'DC Circuit (Locked Option D)' : 'الدائرة الكهربائية (تثبيت الخيار د)', ans: specimenLtr ? '(D) All of the above' : '(د) جميع ما سبق', pts: '5' },
-                                { q: specimenLtr ? 'Q2.1' : 'س2.1', topic: specimenLtr ? 'Passage — Right Triangle ∠C' : 'القطعة — قياس زاوية جـ', ans: specimenLtr ? '(C) 60°' : '(ج) 60°', pts: '5' },
-                                { q: specimenLtr ? 'Q2.2' : 'س2.2', topic: specimenLtr ? 'Passage — Mechanical Energy' : 'القطعة — حفظ الطاقة', ans: specimenLtr ? 'True (✓)' : 'صح (✓)', pts: '4' },
-                              ]
-                            : [
-                                { q: specimenLtr ? 'Q1.1' : 'س1.1', topic: specimenLtr ? 'Passage — Mechanical Energy' : 'القطعة — حفظ الطاقة', ans: specimenLtr ? 'True (✓)' : 'صح (✓)', pts: '4' },
-                                { q: specimenLtr ? 'Q1.2' : 'س1.2', topic: specimenLtr ? 'Passage — Right Triangle ∠C' : 'القطعة — قياس زاوية جـ', ans: specimenLtr ? '(B) 60°' : '(ب) 60°', pts: '5' },
-                                { q: specimenLtr ? 'Q2' : 'س2', topic: specimenLtr ? 'DC Circuit (Locked Option D)' : 'الدائرة الكهربائية (تثبيت الخيار د)', ans: specimenLtr ? '(D) All of the above' : '(د) جميع ما سبق', pts: '5' },
-                              ]
-                          ).map((row) => (
-                            <tr key={row.q}>
-                              <td className="border border-slate-800 p-2 font-bold">{row.q}</td>
-                              <td className="border border-slate-800 p-2">{row.topic}</td>
-                              <td className="border border-slate-800 p-2 text-center font-bold text-blue-800">{row.ans}</td>
-                              <td className="border border-slate-800 p-2 text-center font-mono">{row.pts}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-
-                      <div className="p-3 border border-slate-800 bg-slate-50 text-xs space-y-1">
-                        <div className="font-bold text-slate-950">
-                          {specimenLtr ? 'Q3 Model Answer & Rubric [6 pts]:' : 'الإجابة النموذجية للسؤال الثالث ومعيار التصحيح [6 درجات]:'}
-                        </div>
-                        <p className="text-slate-700">
-                          {specimenLtr
-                            ? 'V = I × R (3 pts). Doubling resistance R at constant V reduces current I to half its original value (3 pts).'
-                            : 'جـ = ت × م (3 درجات). عند مضاعفة المقاومة مع ثبوت فرق الجهد تقل شدة التيار الكهربائي إلى النصف (3 درجات).'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* OMR Bubble Sheet Tab */}
-                  {sampleTab === 'omr' && (
-                    <div className="space-y-4 py-1">
-                      <div className="flex items-center justify-between text-[11px] font-bold border border-slate-800 px-3 py-2 bg-slate-50">
-                        <span>
-                          {specimenLtr ? 'Shade the matching circle completely with dark ink' : 'ظلّل الدائرة المناسبة بالكامل بالقلم الأزرق أو الأسود'}
-                        </span>
-                        <span className="font-mono">OMR-A4-PRO</span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {[
-                          { q: specimenLtr ? 'Q1' : 'س1', type: 'mcq', filledIdx: 3 },
-                          { q: specimenLtr ? 'Q2.1' : 'س2.1', type: 'mcq', filledIdx: 2 },
-                          { q: specimenLtr ? 'Q2.2' : 'س2.2', type: 'tf', filledIdx: 0 },
-                        ].map((row) => (
-                          <div
-                            key={row.q}
-                            className="flex items-center justify-between border border-slate-400 rounded px-3 py-2 bg-white"
-                          >
-                            <span className="font-bold text-xs">{row.q}</span>
-                            <div className="flex items-center gap-2">
-                              {(row.type === 'tf'
-                                ? specimenLtr ? ['T', 'F'] : ['ص', 'خ']
-                                : specimenLtr ? ['A', 'B', 'C', 'D'] : ['أ', 'ب', 'ج', 'د']
-                              ).map((lbl, idx) => (
-                                <span
-                                  key={lbl}
-                                  className={`w-6 h-6 rounded-full border text-[11px] font-bold flex items-center justify-center ${
-                                    idx === row.filledIdx
-                                      ? 'bg-slate-900 border-slate-900 text-white'
-                                      : 'border-slate-700 text-slate-700'
-                                  }`}
-                                >
-                                  {lbl}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Official Last-Page Footer */}
-                  <div className="pt-3 mt-2 border-t-2 border-slate-800 space-y-2">
-                    <div className="text-center font-bold text-xs text-slate-900">
-                      {specimenLtr ? 'Best Wishes for Success and Excellence' : 'مع أطيب التمنيات بالنجاح والتوفيق'}
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-700 tabular-nums">
-                      <span>{specimenLtr ? 'Examiner Signature: ................' : 'توقيع أستاذ المادة: ................'}</span>
-                      <span>{specimenLtr ? 'Exam Committee Seal' : 'اعتماد لجنة الامتحانات'}</span>
-                      <span>{specimenLtr ? 'Page 1 of 1' : 'صفحة 1 من 1'}</span>
-                    </div>
-                  </div>
-                </div>
+              <div className="w-full rounded-2xl bg-[#0F1B33] border border-white/12 p-3 sm:p-5 max-h-[82vh] overflow-y-auto overflow-x-hidden shadow-inner">
+                {specimenDocView === 'paper' && (
+                  <A4ExamRenderer
+                    exam={specimenBundle.exam}
+                    questions={specimenBundle.questions}
+                    version={activeSpecimenVersion}
+                  />
+                )}
+                {specimenDocView === 'answer_key' && (
+                  <A4AnswerKeyRenderer
+                    exam={specimenBundle.exam}
+                    version={activeSpecimenVersion}
+                  />
+                )}
+                {specimenDocView === 'omr' && (
+                  <A4BubbleSheetRenderer
+                    exam={specimenBundle.exam}
+                    version={activeSpecimenVersion}
+                  />
+                )}
               </div>
             </div>
           </div>

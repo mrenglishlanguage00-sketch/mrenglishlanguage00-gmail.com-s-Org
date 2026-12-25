@@ -20,7 +20,7 @@
 
   html {
     font-family: var(--font-sans-ui);
-    font-size: clamp(15.5px, calc(12.2px + 0.34vw), 23px);
+    font-size: clamp(16px, calc(12.8px + 0.38vw), 24.5px);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
