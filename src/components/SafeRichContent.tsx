@@ -266,8 +266,9 @@ export function SafeRichContent({
   const doc = parser.parseFromString(cleanedHtml, 'text/html');
   const nodes = Array.from(doc.body.childNodes).map((node, idx) => renderDomNode(node, `n-${idx}`));
 
+  const hasCustomLeading = /\bleading-/.test(className);
   return (
-    <div dir={dir} className={`rich-content leading-relaxed ${className}`}>
+    <div dir={dir} className={`rich-content ${hasCustomLeading ? '' : 'leading-relaxed'} ${className}`}>
       {nodes}
     </div>
   );

@@ -403,7 +403,7 @@ function deriveNextStateFromElement(el: HTMLElement, state: RichRunState): RichR
   return next;
 }
 
-function htmlNodesToRuns(nodes: ChildNode[], initialState: RichRunState): TextRun[] {
+function htmlNodesToRuns(nodes: ChildNode[], initialState: RichRunState, lockSize = false): TextRun[] {
   const runs: TextRun[] = [];
   let hasOutput = false;
 
@@ -415,7 +415,7 @@ function htmlNodesToRuns(nodes: ChildNode[], initialState: RichRunState): TextRu
       new TextRun({
         text: clean,
         font: state.font,
-        size: state.size,
+        size: lockSize ? initialState.size : state.size,
         bold: state.bold,
         italics: state.italics,
         strike: state.strike,
@@ -469,7 +469,7 @@ function htmlNodesToRuns(nodes: ChildNode[], initialState: RichRunState): TextRu
 
 function htmlToDocxTextRuns(
   html: string,
-  base: { font: string; size: number; bold?: boolean; italics?: boolean; color?: string }
+  base: { font: string; size: number; bold?: boolean; italics?: boolean; color?: string; lockSize?: boolean }
 ): TextRun[] {
   if (!html || !html.trim()) return [];
   if (typeof DOMParser === 'undefined') {
@@ -489,13 +489,17 @@ function htmlToDocxTextRuns(
   }
 
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  const runs = htmlNodesToRuns(Array.from(doc.body.childNodes), {
-    font: base.font,
-    size: base.size,
-    bold: base.bold,
-    italics: base.italics,
-    color: base.color,
-  });
+  const runs = htmlNodesToRuns(
+    Array.from(doc.body.childNodes),
+    {
+      font: base.font,
+      size: base.size,
+      bold: base.bold,
+      italics: base.italics,
+      color: base.color,
+    },
+    Boolean(base.lockSize)
+  );
 
   if (runs.length === 0) {
     const fallback = htmlToReadableText(html);
@@ -2194,7 +2198,7 @@ export async function buildExamDocxDocument(
       : tpl.fontFamily === 'plus_jakarta'
       ? 'Calibri'
       : 'Arial';
-  const baseFontHalfPt = Math.max(16, Math.min(44, Math.round((tpl.fontSizePt || 11) * 2)));
+  const baseFontHalfPt = Math.max(16, Math.min(44, Math.round((tpl.fontSizePt || 14) * 2)));
   const marginTwips = tpl.pageMarginMm === 'narrow' ? 454 : tpl.pageMarginMm === 'wide' ? 907 : 680;
   const isTwoColumns = tpl.layoutColumns === 2;
   const usablePageWidthPx = isTwoColumns ? 265 : 530;
@@ -2779,6 +2783,7 @@ export async function buildExamDocxDocument(
                     ...htmlToDocxTextRuns(opt.textHtml, {
                       size: Math.max(18, baseFontHalfPt - 1),
                       font: baseFont,
+                      lockSize: true,
                     }),
                   ],
                 }),
@@ -2826,6 +2831,7 @@ export async function buildExamDocxDocument(
               ...htmlToDocxTextRuns(opt.textHtml, {
                 size: Math.max(18, baseFontHalfPt - 1),
                 font: baseFont,
+                lockSize: true,
               }),
             ],
           });
@@ -3355,6 +3361,7 @@ export async function buildExamDocxDocument(
                   ...htmlToDocxTextRuns(opt.textHtml, {
                     size: Math.max(18, baseFontHalfPt - 2),
                     font: baseFont,
+                    lockSize: true,
                   }),
                 ],
               })

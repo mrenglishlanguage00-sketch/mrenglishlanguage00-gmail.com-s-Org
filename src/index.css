@@ -435,6 +435,29 @@
   border-color: #334155 !important;
 }
 
+/* Uniform option typography & baseline alignment for both existing saved HTML and newly authored options */
+.uniform-option-text,
+.uniform-option-text *:not(sup):not(sub):not(.katex):not(.katex *):not(small) {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+.uniform-option-text > p,
+.uniform-option-text > div {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.uniform-option-text > p + p,
+.uniform-option-text > div + div {
+  margin-top: 0.15em !important;
+}
+
+.uniform-option-text > p:only-child,
+.uniform-option-text > div:only-child {
+  display: inline;
+}
+
 @media print {
   @page {
     size: A4 portrait;

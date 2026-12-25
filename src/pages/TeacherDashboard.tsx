@@ -6941,10 +6941,10 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                                           : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50'
                                       }`}
                                     >
-                                      <div className="flex items-start gap-1.5">
-                                        <span className="tabular-nums shrink-0">({getOptionLabel(idx, q.language || qBank?.language)})</span>
-                                        <div className="min-w-0 flex-1 space-y-1.5">
-                                          <SafeRichContent html={opt.textHtml} dir={qContentDir} />
+                                      <div className="flex items-baseline gap-1.5 leading-snug">
+                                        <span className="tabular-nums shrink-0 font-bold leading-snug">({getOptionLabel(idx, q.language || qBank?.language)})</span>
+                                        <div className="min-w-0 flex-1 space-y-1.5 leading-snug">
+                                          <SafeRichContent html={opt.textHtml} dir={qContentDir} className="uniform-option-text leading-snug" />
                                           {opt.imageUrl && (
                                             <img
                                               src={opt.imageUrl}

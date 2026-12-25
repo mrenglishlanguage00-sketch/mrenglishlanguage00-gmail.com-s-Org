@@ -1615,15 +1615,15 @@ export function A4ExamRenderer({
 
                           const stemHeaderNode = (
                             <div className="flex items-start justify-between gap-2 flex-1 min-w-0">
-                              <div className="flex items-start gap-2 flex-1 min-w-0">
-                                <span className="font-bold text-slate-950 tabular-nums shrink-0">
+                              <div className="flex items-baseline gap-2 flex-1 min-w-0 leading-snug">
+                                <span className="font-bold text-slate-950 tabular-nums shrink-0 leading-snug">
                                   {formatQuestionNumber(displayNumber, tpl.questionNumberStyle, isRtl)}
                                 </span>
                                 <div
                                   className="flex-1 min-w-0 text-slate-900"
                                   style={q.stemTextColor ? { color: q.stemTextColor } : undefined}
                                 >
-                                  <SafeRichContent html={q.stemHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                                  <SafeRichContent html={q.stemHtml} dir={isRtl ? 'rtl' : 'ltr'} className="leading-snug" />
                                 </div>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
@@ -1776,19 +1776,26 @@ export function A4ExamRenderer({
                               const optSideDir = getFlexRowOrderForPlacement(optPlacement, isRtl);
 
                               return (
-                                <div key={opt.id} className="flex items-start gap-1.5 text-[0.95em] min-w-0">
-                                  <span className="font-bold text-slate-900 shrink-0">
+                                <div
+                                  key={opt.id}
+                                  className={`flex ${opt.imageUrl && optSide ? 'items-center' : 'items-baseline'} gap-1.5 text-[0.95em] leading-snug min-w-0`}
+                                >
+                                  <span className="font-bold text-slate-900 shrink-0 leading-snug">
                                     ({getOptionLabel(oIdx, exam.language)})
                                   </span>
                                   <div
-                                    className={`flex-1 min-w-0 ${
+                                    className={`flex-1 min-w-0 leading-snug ${
                                       opt.imageUrl && optSide
                                         ? `flex items-center justify-between gap-2 ${optSideDir}`
                                         : ''
                                     }`}
                                   >
-                                    <div className="min-w-0">
-                                      <SafeRichContent html={opt.textHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                                    <div className="min-w-0 leading-snug">
+                                      <SafeRichContent
+                                        html={opt.textHtml}
+                                        dir={isRtl ? 'rtl' : 'ltr'}
+                                        className="uniform-option-text leading-snug"
+                                      />
                                     </div>
                                     {opt.imageUrl && (
                                       <div
@@ -1930,9 +1937,9 @@ export function A4ExamRenderer({
                               {isRtl ? 'العمود (أ)' : 'Column A'}
                             </div>
                             {q.matchingPairs.map((p, idx) => (
-                              <div key={p.id} className="flex items-start gap-1">
-                                <span className="font-bold tabular-nums">{idx + 1}.</span>
-                                <SafeRichContent html={p.promptHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                              <div key={p.id} className="flex items-baseline gap-1.5 leading-snug">
+                                <span className="font-bold tabular-nums shrink-0 leading-snug">{idx + 1}.</span>
+                                <SafeRichContent html={p.promptHtml} dir={isRtl ? 'rtl' : 'ltr'} className="uniform-option-text leading-snug min-w-0" />
                               </div>
                             ))}
                           </div>
@@ -1941,9 +1948,9 @@ export function A4ExamRenderer({
                               {isRtl ? 'العمود (ب)' : 'Column B'}
                             </div>
                             {q.matchingPairs.map((p, idx) => (
-                              <div key={p.id} className="flex items-start gap-1">
-                                <span className="font-bold">({getOptionLabel(idx, exam.language)})</span>
-                                <SafeRichContent html={p.matchHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                              <div key={p.id} className="flex items-baseline gap-1.5 leading-snug">
+                                <span className="font-bold shrink-0 leading-snug">({getOptionLabel(idx, exam.language)})</span>
+                                <SafeRichContent html={p.matchHtml} dir={isRtl ? 'rtl' : 'ltr'} className="uniform-option-text leading-snug min-w-0" />
                               </div>
                             ))}
                           </div>
@@ -1987,9 +1994,9 @@ export function A4ExamRenderer({
                           {q.subQuestions.map((sq, sIdx) => (
                             <div key={sq.id} className="text-[0.95em] space-y-1">
                               <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-start gap-1.5 flex-1">
-                                  <span className="font-bold tabular-nums">{displayNumber}.{sIdx + 1})</span>
-                                  <SafeRichContent html={sq.stemHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                                <div className="flex items-baseline gap-1.5 flex-1 leading-snug min-w-0">
+                                  <span className="font-bold tabular-nums shrink-0 leading-snug">{displayNumber}.{sIdx + 1})</span>
+                                  <SafeRichContent html={sq.stemHtml} dir={isRtl ? 'rtl' : 'ltr'} className="leading-snug min-w-0" />
                                 </div>
                                 {!tpl.hideQuestionMarks && (
                                   <span className="text-[0.88em] text-slate-600 tabular-nums shrink-0">
@@ -2007,11 +2014,11 @@ export function A4ExamRenderer({
                                 )}
 
                               {sq.options && sq.options.length > 0 && (
-                                <div className="mt-1 ms-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[0.94em]">
+                                <div className="mt-1 ms-4 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1.5 text-[0.94em] leading-snug">
                                   {sq.options.map((opt, oIdx) => (
-                                    <div key={opt.id} className="flex items-start gap-1">
-                                      <span className="font-bold">({getOptionLabel(oIdx, exam.language)})</span>
-                                      <SafeRichContent html={opt.textHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                                    <div key={opt.id} className="flex items-baseline gap-1.5 leading-snug min-w-0">
+                                      <span className="font-bold text-slate-900 shrink-0 leading-snug">({getOptionLabel(oIdx, exam.language)})</span>
+                                      <SafeRichContent html={opt.textHtml} dir={isRtl ? 'rtl' : 'ltr'} className="uniform-option-text leading-snug min-w-0" />
                                     </div>
                                   ))}
                                 </div>
@@ -2044,9 +2051,9 @@ export function A4ExamRenderer({
                                       {isRtl ? 'العمود (أ)' : 'Column A'}
                                     </div>
                                     {sq.matchingPairs.map((mp, mIdx) => (
-                                      <div key={mp.id} className="flex items-start gap-1">
-                                        <span className="font-bold tabular-nums">{mIdx + 1}.</span>
-                                        <SafeRichContent html={mp.promptHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                                      <div key={mp.id} className="flex items-baseline gap-1.5 leading-snug">
+                                        <span className="font-bold tabular-nums shrink-0 leading-snug">{mIdx + 1}.</span>
+                                        <SafeRichContent html={mp.promptHtml} dir={isRtl ? 'rtl' : 'ltr'} className="uniform-option-text leading-snug min-w-0" />
                                       </div>
                                     ))}
                                   </div>
@@ -2055,9 +2062,9 @@ export function A4ExamRenderer({
                                       {isRtl ? 'العمود (ب)' : 'Column B'}
                                     </div>
                                     {sq.matchingPairs.map((mp, mIdx) => (
-                                      <div key={mp.id} className="flex items-start gap-1">
-                                        <span className="font-bold">({getOptionLabel(mIdx, exam.language)})</span>
-                                        <SafeRichContent html={mp.matchHtml} dir={isRtl ? 'rtl' : 'ltr'} />
+                                      <div key={mp.id} className="flex items-baseline gap-1.5 leading-snug">
+                                        <span className="font-bold shrink-0 leading-snug">({getOptionLabel(mIdx, exam.language)})</span>
+                                        <SafeRichContent html={mp.matchHtml} dir={isRtl ? 'rtl' : 'ltr'} className="uniform-option-text leading-snug min-w-0" />
                                       </div>
                                     ))}
                                   </div>

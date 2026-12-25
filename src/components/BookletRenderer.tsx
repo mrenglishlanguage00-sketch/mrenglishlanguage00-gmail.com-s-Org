@@ -868,11 +868,11 @@ export function BookletBlockView({
           {block.questionOptions && block.questionOptions.length > 0 && (
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
               {block.questionOptions.map((opt, idx) => (
-                <div key={opt.id || idx} className="flex items-baseline gap-1.5">
-                  <span className="font-bold shrink-0" style={{ color }}>
+                <div key={opt.id || idx} className="flex items-baseline gap-1.5 leading-snug">
+                  <span className="font-bold shrink-0 leading-snug" style={{ color }}>
                     ({isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'][idx] || idx + 1 : ['A', 'B', 'C', 'D', 'E'][idx] || idx + 1})
                   </span>
-                  <SafeRichContent html={opt.textHtml} dir={dir} />
+                  <SafeRichContent html={opt.textHtml} dir={dir} className="uniform-option-text leading-snug min-w-0" />
                 </div>
               ))}
             </div>

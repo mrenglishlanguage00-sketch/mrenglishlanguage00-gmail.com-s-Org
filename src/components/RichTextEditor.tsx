@@ -1793,6 +1793,118 @@ export function RichTextEditor({
         contentEditable
         suppressContentEditableWarning
         onInput={emitChange}
+        onPaste={(e) => {
+          const html = e.clipboardData?.getData('text/html');
+          const plain = e.clipboardData?.getData('text/plain') || '';
+          if (!html && !plain) return;
+          e.preventDefault();
+
+          const sel = window.getSelection();
+          if (!sel || sel.rangeCount === 0) return;
+
+          const insertCleanFragment = (frag: DocumentFragment) => {
+            const range = sel.getRangeAt(0);
+            range.deleteContents();
+            const lastNode = frag.lastChild;
+            range.insertNode(frag);
+            if (lastNode) {
+              const nextRange = document.createRange();
+              nextRange.setStartAfter(lastNode);
+              nextRange.collapse(true);
+              sel.removeAllRanges();
+              sel.addRange(nextRange);
+            }
+            saveSelection();
+            emitChange();
+          };
+
+          if (html && typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const forbiddenTags = new Set(['script', 'style', 'meta', 'link', 'title', 'head', 'xml', 'object', 'iframe']);
+            const allowedTags = new Set([
+              'p', 'div', 'span', 'bdi', 'b', 'strong', 'i', 'em', 'u', 's', 'strike',
+              'sub', 'sup', 'br', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code',
+            ]);
+            const dropInlineProps = [
+              'font-size', 'font-family', 'line-height', 'margin', 'margin-top', 'margin-bottom',
+              'margin-left', 'margin-right', 'padding', 'padding-top', 'padding-bottom',
+              'padding-left', 'padding-right', 'background', 'background-color', 'color', 'letter-spacing',
+            ];
+
+            const cleanNode = (node: Node): Node | null => {
+              if (node.nodeType === Node.TEXT_NODE) {
+                return document.createTextNode(node.textContent || '');
+              }
+              if (node.nodeType !== Node.ELEMENT_NODE) return null;
+              const el = node as HTMLElement;
+              const tag = el.tagName.toLowerCase();
+              if (forbiddenTags.has(tag)) return null;
+
+              if (!allowedTags.has(tag)) {
+                const wrapper = document.createDocumentFragment();
+                Array.from(el.childNodes).forEach((ch) => {
+                  const cleaned = cleanNode(ch);
+                  if (cleaned) wrapper.appendChild(cleaned);
+                });
+                return wrapper;
+              }
+
+              const out = document.createElement(tag === 'font' ? 'span' : tag);
+              if (tag === 'td' || tag === 'th') {
+                const cs = el.getAttribute('colspan');
+                const rs = el.getAttribute('rowspan');
+                if (cs && /^\d+$/.test(cs)) out.setAttribute('colspan', cs);
+                if (rs && /^\d+$/.test(rs)) out.setAttribute('rowspan', rs);
+              }
+              const rawStyle = el.getAttribute('style') || '';
+              if (rawStyle) {
+                const kept: string[] = [];
+                rawStyle.split(';').forEach((decl) => {
+                  const idx = decl.indexOf(':');
+                  if (idx === -1) return;
+                  const prop = decl.slice(0, idx).trim().toLowerCase();
+                  const val = decl.slice(idx + 1).trim();
+                  if (!prop || !val || prop.startsWith('mso-')) return;
+                  if (dropInlineProps.includes(prop)) return;
+                  if (prop === 'font-weight' && (val === 'normal' || val === '400')) return;
+                  if (prop === 'font-style' && val === 'normal') return;
+                  if (prop === 'text-align' || prop === 'font-weight' || prop === 'font-style' || prop === 'text-decoration' || prop === 'vertical-align') {
+                    kept.push(`${prop}: ${val}`);
+                  }
+                });
+                if (kept.length > 0) out.setAttribute('style', kept.join('; '));
+              }
+
+              Array.from(el.childNodes).forEach((ch) => {
+                const cleaned = cleanNode(ch);
+                if (cleaned) out.appendChild(cleaned);
+              });
+
+              if ((tag === 'span' || tag === 'font') && out.attributes.length === 0) {
+                const unwrap = document.createDocumentFragment();
+                while (out.firstChild) unwrap.appendChild(out.firstChild);
+                return unwrap;
+              }
+              return out;
+            };
+
+            const frag = document.createDocumentFragment();
+            Array.from(doc.body.childNodes).forEach((ch) => {
+              const cleaned = cleanNode(ch);
+              if (cleaned) frag.appendChild(cleaned);
+            });
+            insertCleanFragment(frag);
+            return;
+          }
+
+          const frag = document.createDocumentFragment();
+          const lines = plain.replace(/\r\n?/g, '\n').split('\n');
+          lines.forEach((line, i) => {
+            if (i > 0) frag.appendChild(document.createElement('br'));
+            frag.appendChild(document.createTextNode(line));
+          });
+          insertCleanFragment(frag);
+        }}
         onBlur={() => {
           saveSelection();
           emitChange();

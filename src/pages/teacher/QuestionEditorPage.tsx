@@ -1596,15 +1596,18 @@ export function QuestionEditorPage({
                         ? 'flex-row'
                         : 'flex-row-reverse';
                     return (
-                      <div key={opt.id} className="flex items-start gap-2 min-w-0">
-                        <span className="font-bold shrink-0">{getOptionLabel(oIdx, qLang)})</span>
+                      <div
+                        key={opt.id}
+                        className={`flex ${opt.imageUrl && optSide ? 'items-center' : 'items-baseline'} gap-2 leading-snug min-w-0`}
+                      >
+                        <span className="font-bold shrink-0 leading-snug">({getOptionLabel(oIdx, qLang)})</span>
                         <div
-                          className={`flex-1 min-w-0 ${
+                          className={`flex-1 min-w-0 leading-snug ${
                             opt.imageUrl && optSide ? `flex items-center justify-between gap-2 ${optRowCls}` : 'space-y-1'
                           }`}
                         >
-                          <div className="min-w-0">
-                            <SafeRichContent html={opt.textHtml} dir={qDir} />
+                          <div className="min-w-0 leading-snug">
+                            <SafeRichContent html={opt.textHtml} dir={qDir} className="uniform-option-text leading-snug" />
                           </div>
                           {opt.imageUrl && (
                             <div
@@ -1715,19 +1718,19 @@ export function QuestionEditorPage({
                 {subQuestions.map((sq, sIdx) => (
                   <div key={sq.id} className="space-y-1 text-[13px]">
                     <div className="flex justify-between gap-2">
-                      <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                        <strong className="shrink-0">{sIdx + 1}.</strong>
-                        <SafeRichContent html={sq.stemHtml} dir={qDir} className="min-w-0 flex-1" />
+                      <div className="flex items-baseline gap-1.5 min-w-0 flex-1 leading-snug">
+                        <strong className="shrink-0 leading-snug">{sIdx + 1}.</strong>
+                        <SafeRichContent html={sq.stemHtml} dir={qDir} className="min-w-0 flex-1 leading-snug" />
                       </div>
                       <span className="text-xs text-slate-600 tabular-nums shrink-0">[{sq.marks}]</span>
                     </div>
                     {(sq.type === 'mcq_single' || sq.type === 'mcq_multi' || sq.type === 'mcq_justify') && sq.options && (
                       <div className="space-y-1 ps-4">
-                        <div className="grid grid-cols-2 gap-1.5 text-xs">
+                        <div className="grid grid-cols-2 gap-1.5 text-xs leading-snug">
                           {sq.options.map((so, soIdx) => (
-                            <div key={so.id} className="flex items-start gap-1">
-                              <strong className="shrink-0">{getOptionLabel(soIdx, qLang)})</strong>
-                              <SafeRichContent html={so.textHtml} dir={qDir} className="min-w-0" />
+                            <div key={so.id} className="flex items-baseline gap-1.5 leading-snug min-w-0">
+                              <strong className="shrink-0 leading-snug">({getOptionLabel(soIdx, qLang)})</strong>
+                              <SafeRichContent html={so.textHtml} dir={qDir} className="uniform-option-text leading-snug min-w-0" />
                             </div>
                           ))}
                         </div>
