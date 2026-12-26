@@ -1103,6 +1103,7 @@ export interface GenerationConfig {
   keepPassageGroupsTogether: boolean;
   lockedQuestionIds?: string[];
   baseSeed?: string;
+  allowExternalBankSubstitution?: boolean;
 }
 
 export interface AnswerKeyEntry {

@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { pickDialect } from '../../i18n/translations';
 import { exportExamVersionToDocx } from '../../lib/docxExport';
 import { exportA4ContainerToPdf } from '../../lib/pdfExport';
-import { analyzeExamComposition, generateExamVersions } from '../../lib/examEngine';
+import { analyzeExamComposition, cleanHtmlToPlainText, generateExamVersions } from '../../lib/examEngine';
 import { computeOmrSheetLayout } from '../../lib/omrLayout';
 import type {
   EssayPaperStyle,
@@ -21,7 +21,7 @@ import type {
 export function VersionGeneratorPage({
   exam,
   examQuestions,
-  bankQuestions,
+  bankQuestions: _bankQuestions,
   savedVersions,
   onVersionsSaved,
   onExportArchived,
@@ -114,8 +114,9 @@ export function VersionGeneratorPage({
     } else if (nextStrategy === 'shuffle_options') {
       setShuffleQuestions(false);
       if (composition.hasChoices) setShuffleOptions(true);
-    } else if (nextStrategy === 'parallel_bank') {
-      setShuffleQuestions(false);
+    } else {
+      setStrategy('shuffle_questions');
+      setShuffleQuestions(true);
       setShuffleOptions(false);
     }
   };
@@ -246,9 +247,10 @@ export function VersionGeneratorPage({
         keepPassageGroupsTogether,
         lockedQuestionIds,
         baseSeed: baseSeed.trim() || undefined,
+        allowExternalBankSubstitution: false,
       };
 
-      const generated = generateExamVersions(exam, examQuestions, bankQuestions, config);
+      const generated = generateExamVersions(exam, examQuestions, [], config);
       const res = await apiFetch<{ versions: ExamVersion[] }>('/api/versions/batch', {
         method: 'POST',
         body: JSON.stringify({ examId: exam.id, versions: generated }),
@@ -293,8 +295,9 @@ export function VersionGeneratorPage({
         keepPassageGroupsTogether,
         lockedQuestionIds,
         baseSeed: `${baseSeed.trim() || exam.id}-RESEED-${Date.now()}-${targetIndex}`,
+        allowExternalBankSubstitution: false,
       };
-      const [rebuilt] = generateExamVersions(exam, examQuestions, bankQuestions, freshConfig);
+      const [rebuilt] = generateExamVersions(exam, examQuestions, [], freshConfig);
       if (!rebuilt) return;
       const nextVersions = versions.map((v, idx) =>
         idx === targetIndex ? { ...rebuilt, id: `ver_${rebuilt.seed}_${targetIndex}` } : v
@@ -658,6 +661,28 @@ export function VersionGeneratorPage({
         </div>
 
         <div className="p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/25 text-xs text-emerald-900 dark:text-emerald-200">
+          <div className="flex items-center gap-2 font-semibold">
+            <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+            <span>
+              {pickDialect(
+                dialect,
+                `مصدر الأسئلة مقفول على هذا المجلد فقط (${examQuestions.length} سؤالاً) — لا تُسحب أي أسئلة من بنوك أو امتحانات أخرى.`,
+                `الأسئلة بتتولد من نفس المجلد ده بس (${examQuestions.length} سؤال) — ممنوع سحب أي سؤال من بره الامتحان.`,
+                `Locked to this exam folder only (${examQuestions.length} questions) — zero external bank or cross-exam questions.`
+              )}
+            </span>
+          </div>
+          <span className="font-bold tabular-nums shrink-0">
+            {pickDialect(
+              dialect,
+              `ترتيب الأقسام محفوظ (${Math.max(1, exam.sections.length)})`,
+              `ترتيب الأقسام ثابت (${Math.max(1, exam.sections.length)})`,
+              `Section order preserved (${Math.max(1, exam.sections.length)})`
+            )}
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <label className="space-y-1.5">
             <span className="font-semibold">{pickDialect(dialect, 'عدد النماذج المطلوب توليدها', 'عدد النماذج المطلوبة', 'Number of Forms')}</span>
@@ -688,20 +713,19 @@ export function VersionGeneratorPage({
           <label className="space-y-1.5">
             <span className="font-semibold">{pickDialect(dialect, 'خوارزمية التوليد', 'نظام خلط النماذج', 'Generation Strategy')}</span>
             <select
-              value={strategy}
+              value={strategy === 'parallel_bank' ? 'shuffle_questions' : strategy}
               onChange={(e) => handleStrategySelect(e.target.value as GenerationStrategy)}
               className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             >
               <option value="hybrid">
                 {composition.hasChoices
-                  ? pickDialect(dialect, 'هجين متقدم (أسئلة + اختيارات + بنك مكافئ)', 'شامل (أسئلة + اختيارات + بنك بديل)', 'Hybrid (Bank + Questions + Options)')
-                  : pickDialect(dialect, 'هجين متقدم (ترتيب الأسئلة + استبدال مكافئ من البنك)', 'شامل (ترتيب الأسئلة + استبدال من البنك)', 'Hybrid (Question Order + Bank Substitution)')}
+                  ? pickDialect(dialect, 'تبديل الأسئلة داخل الأقسام + ترتيب الاختيارات', 'تغيير ترتيب الأسئلة جوه الأقسام + الاختيارات', 'Shuffle Questions (in Sections) + Choices')
+                  : pickDialect(dialect, 'تبديل ترتيب الأسئلة داخل الأقسام', 'تغيير ترتيب الأسئلة جوه الأقسام', 'Shuffle Questions Within Sections')}
               </option>
-              <option value="shuffle_questions">{pickDialect(dialect, 'تبديل ترتيب الأسئلة داخل الأقسام', 'تغيير ترتيب الأسئلة جوه الأقسام', 'Shuffle Questions Within Sections')}</option>
+              <option value="shuffle_questions">{pickDialect(dialect, 'تبديل ترتيب الأسئلة داخل الأقسام فقط', 'تغيير ترتيب الأسئلة جوه الأقسام بس', 'Shuffle Questions Within Sections Only')}</option>
               {composition.hasChoices && (
-                <option value="shuffle_options">{pickDialect(dialect, 'تبديل ترتيب الاختيارات وإعادة تعيين المفتاح', 'تغيير ترتيب الاختيارات وتحديث المفتاح', 'Shuffle Options & Remap Keys')}</option>
+                <option value="shuffle_options">{pickDialect(dialect, 'تبديل ترتيب الاختيارات فقط (ثبات الأسئلة)', 'تغيير ترتيب الاختيارات بس (ثبات الأسئلة)', 'Shuffle Choices Only (Keep Question Order)')}</option>
               )}
-              <option value="parallel_bank">{pickDialect(dialect, 'استبدال بأسئلة مكافئة من البنك', 'تبديل بأسئلة مكافئة من البنك', 'Parallel Substitution from Bank')}</option>
             </select>
           </label>
 
@@ -1093,7 +1117,7 @@ export function VersionGeneratorPage({
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums">
                       {examQuestions.map((baseQ, bIdx) => {
-                        const snippet = baseQ.stemHtml.replace(/<[^>]+>/g, ' ').trim().slice(0, 48);
+                        const snippet = cleanHtmlToPlainText(baseQ.stemHtml).slice(0, 48);
                         return (
                           <tr key={baseQ.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                             <td className="p-2 border border-slate-200 dark:border-slate-700 max-w-[240px]">
@@ -1119,9 +1143,7 @@ export function VersionGeneratorPage({
                                       )}
                                     </div>
                                   ) : (
-                                    <span className="text-amber-700 dark:text-amber-400 font-medium">
-                                      {isAr ? 'بديل مكافئ' : 'Parallel Swap'}
-                                    </span>
+                                    <span className="text-slate-400 font-medium">—</span>
                                   )}
                                 </td>
                               );

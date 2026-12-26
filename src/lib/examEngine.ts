@@ -537,6 +537,98 @@ export function generateExamVersions(
       ? config.shufflePassageSubQuestions
       : shouldShuffleQuestions;
 
+  // Strict Exam-Folder Isolation:
+  // External substitution from other exams or question banks is strictly disabled unless explicitly opted in.
+  const allowExternalSubstitution = config.allowExternalBankSubstitution === true;
+
+  const processSectionGroup = (
+    sectionQs: Question[],
+    vIdx: number,
+    usedIds: Set<string>,
+    rng: () => number
+  ): Question[] => {
+    const sorted = [...sectionQs].sort((a, b) => a.orderIndex - b.orderIndex);
+
+    // Step 1: Clone strictly from this exam's own questions (external substitution forbidden by default)
+    let workingQs = sorted.map((q) => {
+      if (
+        allowExternalSubstitution &&
+        vIdx > 0 &&
+        !lockedSet.has(q.id) &&
+        config.strategy === 'parallel_bank' &&
+        q.type !== 'reading_passage' &&
+        q.type !== 'case_study'
+      ) {
+        const substitute = findParallelCandidate(
+          q,
+          bankQuestions,
+          usedIds,
+          rng,
+          config.preserveDifficulty,
+          config.preserveTotalMarks
+        );
+        if (substitute) {
+          usedIds.add(substitute.id);
+          return { ...substitute, sectionId: q.sectionId };
+        }
+      }
+      usedIds.add(q.id);
+      return { ...q };
+    });
+
+    // Step 2: Shuffle question order strictly INSIDE this section while pinning locked slots.
+    // Reading passages & case studies stay cohesive blocks (sub-questions never leave their passage).
+    if (shouldShuffleQuestions && workingQs.length > 1) {
+      if (lockedSet.size > 0 && sorted.some((q) => lockedSet.has(q.id))) {
+        const pinnedFlags = sorted.map((q) => lockedSet.has(q.id));
+        const unlockedItems = workingQs.filter((_, idx) => !pinnedFlags[idx]);
+        const shuffledUnlocked = seededFisherYates(unlockedItems, rng);
+        let uCursor = 0;
+        workingQs = workingQs.map((q, idx) =>
+          pinnedFlags[idx] ? q : shuffledUnlocked[uCursor++]
+        );
+      } else {
+        workingQs = seededFisherYates(workingQs, rng);
+      }
+    }
+
+    // Step 2B + Step 3: Internal sub-question shuffling (strictly inside each passage)
+    // + option shuffling (strictly respecting lockOptionOrder on both questions and sub-questions).
+    return workingQs.map((q) => {
+      const nextOptions = q.options
+        ? shouldShuffleOptions && !q.lockOptionOrder && q.options.length > 1
+          ? seededFisherYates(q.options.map((o) => ({ ...o })), rng)
+          : q.options.map((o) => ({ ...o }))
+        : undefined;
+
+      let nextSubQuestions = q.subQuestions
+        ? q.subQuestions.map((sq) => ({
+            ...sq,
+            options: sq.options
+              ? shouldShuffleOptions && !sq.lockOptionOrder && sq.options.length > 1
+                ? seededFisherYates(sq.options.map((o) => ({ ...o })), rng)
+                : sq.options.map((o) => ({ ...o }))
+              : undefined,
+          }))
+        : undefined;
+
+      if (
+        shouldShuffleSubQuestions &&
+        (q.type === 'reading_passage' || q.type === 'case_study') &&
+        nextSubQuestions &&
+        nextSubQuestions.length > 1
+      ) {
+        nextSubQuestions = seededFisherYates(nextSubQuestions, rng);
+      }
+
+      return {
+        ...q,
+        options: nextOptions,
+        subQuestions: nextSubQuestions,
+      };
+    });
+  };
+
   for (let vIdx = 0; vIdx < labels.length; vIdx++) {
     const label = labels[vIdx];
     const seed = hashStringToSeed(`${baseSeedInput}::${label}::${vIdx}`);
@@ -545,100 +637,23 @@ export function generateExamVersions(
 
     let orderedQuestions: Question[] = [];
 
+    // Preserve exact order of all exam sections (e.g., Part 1, Part 2, Session 1, ...)
     for (const secId of sectionOrder) {
-      const sectionQs = examQuestions
-        .filter((q) => (q.sectionId || 'default') === secId)
-        .sort((a, b) => a.orderIndex - b.orderIndex);
-
+      const sectionQs = examQuestions.filter((q) => (q.sectionId || 'default') === secId);
       if (sectionQs.length === 0) continue;
-
-      // Step 1: Optional parallel bank substitution (only for parallel_bank or hybrid on versions >= 1, never on locked questions)
-      let workingQs = sectionQs.map((q) => {
-        if (
-          vIdx > 0 &&
-          !lockedSet.has(q.id) &&
-          (config.strategy === 'parallel_bank' || config.strategy === 'hybrid') &&
-          q.type !== 'reading_passage' &&
-          q.type !== 'case_study'
-        ) {
-          const substitute = findParallelCandidate(
-            q,
-            bankQuestions,
-            usedIds,
-            rng,
-            config.preserveDifficulty,
-            config.preserveTotalMarks
-          );
-          if (substitute) {
-            usedIds.add(substitute.id);
-            return { ...substitute, sectionId: q.sectionId };
-          }
-        }
-        usedIds.add(q.id);
-        return { ...q };
-      });
-
-      // Step 2: Question order shuffling within section while pinning locked questions
-      // Reading passages & case studies remain single cohesive blocks (sub-questions NEVER move before or outside their passage).
-      if (shouldShuffleQuestions) {
-        if (lockedSet.size > 0 && sectionQs.some((q) => lockedSet.has(q.id))) {
-          const pinnedFlags = sectionQs.map((q) => lockedSet.has(q.id));
-          const unlockedItems = workingQs.filter((_, idx) => !pinnedFlags[idx]);
-          const shuffledUnlocked = seededFisherYates(unlockedItems, rng);
-          let uCursor = 0;
-          workingQs = workingQs.map((q, idx) =>
-            pinnedFlags[idx] ? q : shuffledUnlocked[uCursor++]
-          );
-        } else {
-          workingQs = seededFisherYates(workingQs, rng);
-        }
-      }
-
-      // Step 2B + Step 3: Internal sub-question shuffling (strictly within each passage) + option shuffling (respecting lockOptionOrder)
-      workingQs = workingQs.map((q) => {
-        const nextOptions = q.options
-          ? shouldShuffleOptions && !q.lockOptionOrder && q.options.length > 1
-            ? seededFisherYates(q.options.map((o) => ({ ...o })), rng)
-            : q.options.map((o) => ({ ...o }))
-          : undefined;
-
-        let nextSubQuestions = q.subQuestions
-          ? q.subQuestions.map((sq) => ({
-              ...sq,
-              options: sq.options
-                ? shouldShuffleOptions && !sq.lockOptionOrder && sq.options.length > 1
-                  ? seededFisherYates(sq.options.map((o) => ({ ...o })), rng)
-                  : sq.options.map((o) => ({ ...o }))
-                : undefined,
-            }))
-          : undefined;
-
-        if (
-          shouldShuffleSubQuestions &&
-          (q.type === 'reading_passage' || q.type === 'case_study') &&
-          nextSubQuestions &&
-          nextSubQuestions.length > 1
-        ) {
-          nextSubQuestions = seededFisherYates(nextSubQuestions, rng);
-        }
-
-        return {
-          ...q,
-          options: nextOptions,
-          subQuestions: nextSubQuestions,
-        };
-      });
-
-      orderedQuestions = orderedQuestions.concat(workingQs);
+      orderedQuestions = orderedQuestions.concat(processSectionGroup(sectionQs, vIdx, usedIds, rng));
     }
 
-    // Fallback if some questions did not match existing sectionIds
+    // Fallback for any exam question whose sectionId did not match exam.sections:
+    // keep them grouped by their original sectionId and run through the exact same pipeline.
     const includedIds = new Set(orderedQuestions.map((q) => q.id));
     const remaining = examQuestions.filter((q) => !includedIds.has(q.id));
     if (remaining.length > 0) {
-      orderedQuestions = orderedQuestions.concat(
-        shouldShuffleQuestions ? seededFisherYates(remaining, rng) : remaining
-      );
+      const leftoverSectionIds = Array.from(new Set(remaining.map((q) => q.sectionId || 'default')));
+      for (const secId of leftoverSectionIds) {
+        const groupQs = remaining.filter((q) => (q.sectionId || 'default') === secId);
+        orderedQuestions = orderedQuestions.concat(processSectionGroup(groupQs, vIdx, usedIds, rng));
+      }
     }
 
     // Step 4: Anti-streak constraint solver (only when option shuffling is enabled; respects lockOptionOrder)
