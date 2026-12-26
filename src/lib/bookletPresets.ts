@@ -279,6 +279,12 @@ export const BOOKLET_BLOCK_META: Record<
   diagram_scene: { labelAr: 'رسم علمي CAD من المكتبات', labelEn: 'CAD Vector Diagram', defaultBadgeAr: 'شكل توضيحي', defaultBadgeEn: 'Figure', group: 'media' },
   image_figure: { labelAr: 'صورة أو لوحة بتعليق', labelEn: 'Image Figure', defaultBadgeAr: 'صورة', defaultBadgeEn: 'Figure', group: 'media' },
   student_notes: { labelAr: 'مساحة تدوين / رسم للطالب', labelEn: 'Student Notes / Grid', defaultBadgeAr: 'ملاحظاتك', defaultBadgeEn: 'Notes', group: 'practice' },
+  flashcard_grid: { labelAr: 'بطاقات استذكار سريعة (Flashcards)', labelEn: 'Flashcards Study Grid', defaultBadgeAr: 'بطاقات حفظ', defaultBadgeEn: 'Flashcards', group: 'study' },
+  grammar_rule: { labelAr: 'صندوق القاعدة اللغوية والنحوية', labelEn: 'Grammar / Syntax Rule', defaultBadgeAr: 'قاعدة لغوية', defaultBadgeEn: 'Grammar Rule', group: 'study' },
+  checklist_goals: { labelAr: 'قائمة أهداف ومراجعة ذاتية', labelEn: 'Self-Check Goals List', defaultBadgeAr: 'تأكد من فهمك', defaultBadgeEn: 'Checklist', group: 'practice' },
+  chapter_divider: { labelAr: 'فاصل درس / قسم زخرفي', labelEn: 'Section / Lesson Divider', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
+  bilingual_glossary: { labelAr: 'قاموس ثنائي اللغة (AR ⇄ EN)', labelEn: 'Bilingual Glossary (AR ⇄ EN)', defaultBadgeAr: 'قاموس ثنائي', defaultBadgeEn: 'Bilingual Glossary', group: 'content' },
+  formula_sheet: { labelAr: 'ورقة القوانين المركّزة (KaTeX)', labelEn: 'Quick Formula Sheet', defaultBadgeAr: 'ملخص القوانين', defaultBadgeEn: 'Formula Sheet', group: 'study' },
   page_break: { labelAr: 'فاصل صفحة جديدة', labelEn: 'Page Break', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
 };
 
@@ -395,6 +401,20 @@ const COVER_SEEDS: CoverSeed[] = [
   ['cov_kids_sky', 'تأسيس الصفوف الأولى', 'Bright Sky Foundations', 'primary_kids', 'primary', '#0284c7', '#0ea5e9', '#f59e0b', '#f0f9ff', '#0f172a', 'layered_waves', 'top_banner'],
   ['cov_kids_mint', 'الأنشطة والأوراق المرحة', 'Fresh Mint Activity Book', 'primary_kids', 'primary', '#059669', '#10b981', '#f97316', '#f0fdf4', '#064e3b', 'dot_matrix', 'badge_emblem'],
   ['cov_kids_plum', 'مهارات القراءة والحساب', 'Warm Plum Notebook', 'primary_kids', 'primary', '#6b21a8', '#7e22ce', '#eab308', '#faf5ff', '#3b0764', 'radial_rings', 'centered_frame'],
+
+  // 12 New Signature Editorial Covers (Expanded Collection — 76 Total Covers)
+  ['cov_en_cambridge', 'كامبريدج الكلاسيكي للغة الإنجليزية', 'Cambridge English Classic', 'english', 'secondary', '#1e3a8a', '#1d4ed8', '#dc2626', '#f8fafc', '#0f172a', 'editorial_grid', 'centered_frame'],
+  ['cov_en_ielts', 'تحضير الاختبارات الدولية والمهارات', 'International Exam Prep Slate', 'english', 'university', '#0f172a', '#334155', '#2563eb', '#ffffff', '#0f172a', 'diagonal_hatch', 'split_vertical'],
+  ['cov_ar_majestic', 'المذكرة العربية الملكية المذهّبة', 'Royal Arabic Anthology', 'arabic', 'secondary', '#064e3b', '#047857', '#d97706', '#fefdf7', '#064e3b', 'arch_islamic', 'arch_classic'],
+  ['cov_ar_modern', 'النحو والبلاغة الحديث', 'Modern Arabic Rhetoric', 'arabic', 'preparatory', '#7c2d12', '#9a3412', '#f59e0b', '#fffbeb', '#451a03', 'corner_ornaments', 'top_banner'],
+  ['cov_math_olympiad', 'أولمبياد الرياضيات والمسائل المتقدمة', 'Math Olympiad Obsidian', 'math', 'secondary', '#090d16', '#1e293b', '#38bdf8', '#090d16', '#f8fafc', 'geometric_lines', 'diagonal_slice', true],
+  ['cov_phy_quantum', 'الفيزياء الحديثة والكمّية', 'Quantum Physics Indigo', 'physics', 'university', '#1e1b4b', '#3730a3', '#06b6d4', '#1e1b4b', '#eef2ff', 'radial_rings', 'centered_frame', true],
+  ['cov_chem_organic', 'الكيمياء العضوية والمختبرات', 'Organic Lab Emerald', 'chemistry', 'secondary', '#065f46', '#0d9488', '#eab308', '#f0fdfa', '#064e3b', 'molecular_hex', 'split_vertical'],
+  ['cov_bio_genetics', 'علم الوراثة والبيولوجيا الجزيئية', 'Genetics & Life Sciences', 'biology', 'university', '#14532d', '#15803d', '#84cc16', '#f7fee7', '#14532d', 'layered_waves', 'bottom_editorial'],
+  ['cov_med_atlas', 'أطلس المراجعة الطبية المكثف', 'Clinical Rapid Review Atlas', 'medical', 'university', '#881337', '#be123c', '#0f766e', '#fff1f2', '#4c0519', 'dot_matrix', 'top_banner'],
+  ['cov_cs_cyber', 'الأمن السيبراني والذكاء الاصطناعي', 'Cyber & AI Dark Monograph', 'computer', 'university', '#020617', '#0f172a', '#22d3ee', '#020617', '#e2e8f0', 'circuit_grid', 'minimal_border', true],
+  ['cov_hum_atlas', 'الأطلس التاريخي والحضارات', 'Civilizations Heritage Atlas', 'humanities', 'secondary', '#451a03', '#78350f', '#d97706', '#fffdf5', '#292524', 'wave_contours', 'centered_frame'],
+  ['cov_kids_sunny', 'مذكرة التفوق للناشئين', 'Sunny Junior Workbook', 'primary_kids', 'primary', '#ea580c', '#f59e0b', '#0ea5e9', '#fff7ed', '#431407', 'layered_waves', 'badge_emblem'],
 ];
 
 export const BOOKLET_COVER_TEMPLATES: BookletCoverTemplate[] = COVER_SEEDS.map(
@@ -698,6 +718,58 @@ export function createEmptyBlock(type: BookletBlockType, lang: 'ar' | 'en' = 'ar
         ...base,
         title: isAr ? 'مخطط علمي من المكتبة' : 'Vector Diagram Figure',
         imageCaption: isAr ? 'شكل هندسي / فيزيائي / كيميائي / جبري بدقة الطباعة' : 'Print-resolution vector figure',
+      };
+    case 'flashcard_grid':
+      return {
+        ...base,
+        title: isAr ? 'بطاقات استذكار سريعة للمراجعة' : 'Quick Revision Flashcards',
+        flashcards: [
+          { front: isAr ? 'المفهوم الأول' : 'Key Term 1', back: isAr ? 'التعريف المختصر أو القانون' : 'Concise definition or rule' },
+          { front: isAr ? 'المفهوم الثاني' : 'Key Term 2', back: isAr ? 'الشرح أو المثال السريع' : 'Short explanation or example' },
+          { front: isAr ? 'المفهوم الثالث' : 'Key Term 3', back: isAr ? 'النتيجة أو الاستخدام' : 'Outcome or usage note' },
+          { front: isAr ? 'المفهوم الرابع' : 'Key Term 4', back: isAr ? 'ملاحظة للحفظ السريع' : 'Memory anchor' },
+        ],
+      };
+    case 'grammar_rule':
+      return {
+        ...base,
+        title: isAr ? 'قاعدة لغوية أساسية' : 'Core Grammar Rule',
+        grammarPattern: isAr ? 'Subject + had + Past Participle (V3)' : 'Subject + had + Past Participle (V3)',
+        bodyHtml: isAr
+          ? '<p>يُستخدم للتعبير عن حدث تم قبل حدث آخر في الماضي.</p><ul><li>She <b>had finished</b> her homework before dinner.</li></ul>'
+          : '<p>Used for an action completed before another past action.</p><ul><li>She <b>had finished</b> her homework before dinner.</li></ul>',
+      };
+    case 'checklist_goals':
+      return {
+        ...base,
+        title: isAr ? 'قائمة المراجعة الذاتية بعد الدرس' : 'Student Mastery Checklist',
+        checklistItems: isAr
+          ? ['أستطيع تعريف المصطلحات الأساسية للدرس.', 'حللت جميع الأمثلة المحلولة بنفسي.', 'أتممت التدريب السريع دون أخطاء.']
+          : ['I can define all key lesson terms.', 'I worked through every solved example.', 'I completed the practice check accurately.'],
+      };
+    case 'chapter_divider':
+      return {
+        ...base,
+        title: isAr ? 'الجزء الثاني: التطبيقات والتدريبات' : 'Part II: Practice & Applications',
+        bodyHtml: isAr ? '<p>مجموعة مختارة من الأسئلة والتطبيقات المتدرجة.</p>' : '<p>A curated set of progressive exercises and reviews.</p>',
+      };
+    case 'bilingual_glossary':
+      return {
+        ...base,
+        title: isAr ? 'قاموس المصطلحات ثنائي اللغة' : 'Bilingual Key Glossary',
+        vocabRows: [
+          { term: 'Acceleration', meaning: isAr ? 'التسارع / العجلة' : 'التسارع', example: 'a = Δv / Δt' },
+          { term: 'Momentum', meaning: isAr ? 'كمية الحركة (الزخم)' : 'كمية الحركة', example: 'p = m × v' },
+        ],
+      };
+    case 'formula_sheet':
+      return {
+        ...base,
+        title: isAr ? 'ورقة القوانين السريعة' : 'Quick Formula Reference',
+        formulaItems: [
+          { label: isAr ? 'السرعة المتوسطة' : 'Average Velocity', latex: 'v = \\frac{d}{t}', note: isAr ? 'وحدة القياس: m/s' : 'Unit: m/s' },
+          { label: isAr ? 'قانون نيوتن الثاني' : 'Newton’s 2nd Law', latex: 'F = m \\cdot a', note: isAr ? 'وحدة القياس: N' : 'Unit: N' },
+        ],
       };
     default:
       return base;

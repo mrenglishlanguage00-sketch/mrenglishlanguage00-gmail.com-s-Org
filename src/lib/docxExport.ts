@@ -272,6 +272,9 @@ function htmlToReadableText(html: string): string {
 
   return decodeHtmlEntities(decodeHtmlEntities(processed))
     .replace(/[\u00A0\u200B]+/g, ' ')
+    .replace(/مسسئول/g, 'مسؤول')
+    .replace(/\bgreat\s+eat\s+cities\b/gi, 'great cities')
+    .replace(/(^|\n)\.\s+(?=(?:_{2,}|\.{3,}|…))/g, '$1')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]{2,}/g, ' ')
@@ -3036,9 +3039,12 @@ export async function buildExamDocxDocument(
       );
     }
 
-    // Cause & Effect / Rewrite
+    // Cause & Effect / Rewrite / Sentence Combining / Punctuation Fix
     if (
-      (q.type === 'cause_effect' || q.type === 'rewrite_transform') &&
+      (q.type === 'cause_effect' ||
+        q.type === 'rewrite_transform' ||
+        q.type === 'sentence_combining' ||
+        q.type === 'punctuation_fix') &&
       !isExternalSheet &&
       !(q.answerSpaceLines && q.answerSpaceLines > 0)
     ) {
@@ -3058,6 +3064,151 @@ export async function buildExamDocxDocument(
           })
         );
       }
+    }
+
+    // Situation Response
+    if (q.type === 'situation_response' && !isExternalSheet) {
+      questionsChildren.push(
+        new Paragraph({
+          bidirectional: isRtl,
+          alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+          indent: { start: 320 },
+          spacing: { before: 40, after: 30 },
+          children: [
+            new TextRun({
+              text: isRtl ? 'الرد المناسب في هذا الموقف:' : 'Your appropriate response:',
+              bold: true,
+              size: Math.max(16, baseFontHalfPt - 2),
+              font: baseFont,
+            }),
+          ],
+        })
+      );
+      for (let l = 0; l < 2; l++) {
+        questionsChildren.push(
+          new Paragraph({
+            bidirectional: isRtl,
+            indent: { start: 320 },
+            spacing: { after: 45 },
+            children: [
+              new TextRun({
+                text: '....................................................................................',
+                size: Math.max(16, baseFontHalfPt - 2),
+                color: '64748B',
+              }),
+            ],
+          })
+        );
+      }
+    }
+
+    // Bidirectional Translation Scaffold
+    if (q.type === 'translation' && !isExternalSheet) {
+      const tDir = q.translationDirection || 'auto';
+      const isEnToAr = tDir === 'en_to_ar' || (tDir === 'auto' && !isRtl);
+      questionsChildren.push(
+        new Paragraph({
+          bidirectional: isEnToAr,
+          alignment: isEnToAr ? AlignmentType.RIGHT : AlignmentType.LEFT,
+          indent: { start: 320 },
+          spacing: { before: 40, after: 30 },
+          children: [
+            new TextRun({
+              text: isEnToAr ? 'الترجمة إلى العربية (EN → AR):' : 'Translation into English (AR → EN):',
+              bold: true,
+              size: Math.max(16, baseFontHalfPt - 2),
+              font: baseFont,
+            }),
+          ],
+        })
+      );
+      for (let l = 0; l < 2; l++) {
+        questionsChildren.push(
+          new Paragraph({
+            bidirectional: isEnToAr,
+            indent: { start: 320 },
+            spacing: { after: 45 },
+            children: [
+              new TextRun({
+                text: '....................................................................................',
+                size: Math.max(16, baseFontHalfPt - 2),
+                color: '64748B',
+              }),
+            ],
+          })
+        );
+      }
+    }
+
+    // Venn Diagram Table Fallback in DOCX
+    if (q.type === 'venn_diagram' && !isExternalSheet) {
+      const leftLabel = q.vennLabels?.left || (isRtl ? 'المفهوم الأول' : 'Concept A');
+      const midLabel = q.vennLabels?.middle || (isRtl ? 'أوجه التشابه' : 'Both');
+      const rightLabel = q.vennLabels?.right || (isRtl ? 'المفهوم الثاني' : 'Concept B');
+      questionsChildren.push(
+        new Table({
+          width: { size: 95, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              cantSplit: true,
+              children: [leftLabel, midLabel, rightLabel].map(
+                (lbl) =>
+                  new TableCell({
+                    width: { size: 33, type: WidthType.PERCENTAGE },
+                    children: [
+                      new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        bidirectional: isRtl,
+                        children: [new TextRun({ text: lbl, bold: true, font: baseFont, size: Math.max(16, baseFontHalfPt - 2) })],
+                      }),
+                    ],
+                  })
+              ),
+            }),
+            new TableRow({
+              cantSplit: true,
+              children: [0, 1, 2].map(
+                () =>
+                  new TableCell({
+                    width: { size: 33, type: WidthType.PERCENTAGE },
+                    children: [
+                      new Paragraph({ text: ' ', spacing: { after: 280 } }),
+                      new Paragraph({ text: ' ', spacing: { after: 280 } }),
+                    ],
+                  })
+              ),
+            }),
+          ],
+        })
+      );
+    }
+
+    // Timeline Order Table Fallback in DOCX
+    if (q.type === 'timeline_order' && !isExternalSheet) {
+      const steps = Math.max(3, Math.min(6, q.timelineCount || 4));
+      questionsChildren.push(
+        new Table({
+          width: { size: 95, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              cantSplit: true,
+              children: Array.from({ length: steps }).map(
+                (_, i) =>
+                  new TableCell({
+                    width: { size: Math.floor(100 / steps), type: WidthType.PERCENTAGE },
+                    children: [
+                      new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        children: [new TextRun({ text: `${i + 1}`, bold: true, font: baseFont, size: Math.max(16, baseFontHalfPt - 2) })],
+                      }),
+                      new Paragraph({ text: '................', alignment: AlignmentType.CENTER, spacing: { before: 120, after: 120 } }),
+                    ],
+                  })
+              ),
+            }),
+          ],
+        })
+      );
     }
 
     // Formal Geometry Proof Scaffold
@@ -4399,7 +4550,13 @@ export async function exportExamVersionToDocx(
   const doc = await buildExamDocxDocument(exam, version, questions, includeAnswerKey);
   const blob = await Packer.toBlob(doc);
   const safeName = (exam.title || 'exam').replace(/[^\w\u0600-\u06FF-]+/g, '_');
-  const fileName = `${safeName}_${version ? version.versionLabel : 'master'}.docx`;
+  const singleCode = buildExamBarcodeCode(
+    exam.id,
+    version ? version.versionLabel : 'master',
+    version ? version.seed : 0,
+    exam.template?.barcodeCustomLabel
+  );
+  const fileName = `${safeName}_${version ? version.versionLabel : 'master'}_${singleCode}.docx`;
   const saver = fileSaver as unknown as {
     saveAs?: (b: Blob, n: string) => void;
     default?: (b: Blob, n: string) => void;

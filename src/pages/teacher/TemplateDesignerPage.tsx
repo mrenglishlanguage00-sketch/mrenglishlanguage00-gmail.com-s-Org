@@ -326,6 +326,47 @@ export function TemplateDesignerPage({
           </button>
           <button
             type="button"
+            onClick={() => {
+              const p = user?.preferences;
+              if (!p) {
+                notify(isAr ? 'لم يتم حفظ تفضيلات افتراضية في الإعدادات بعد' : 'No default preferences saved yet', 'info');
+                return;
+              }
+              setTpl((prev) => ({
+                ...prev,
+                fontFamily: p.defaultFontFamily || prev.fontFamily,
+                fontSizePt: p.defaultFontSizePt || prev.fontSizePt,
+                layoutColumns: p.defaultLayoutColumns || prev.layoutColumns,
+                answerLinesMode: p.defaultAnswerLinesMode || prev.answerLinesMode,
+                headerLayout: p.defaultHeaderLayout || prev.headerLayout,
+                paperGradingMode: p.defaultPaperGradingMode || prev.paperGradingMode,
+                headerAccentTone: p.defaultHeaderAccentTone || prev.headerAccentTone,
+                sectionDividerStyle: p.defaultSectionDividerStyle || prev.sectionDividerStyle,
+                questionNumberStyle: p.defaultQuestionNumberStyle || prev.questionNumberStyle,
+                pageMarginMm: p.defaultPageMarginMm ?? prev.pageMarginMm,
+                borderStyle: p.defaultBorderStyle || prev.borderStyle,
+                pageNumberStyle: p.defaultPageNumberStyle || prev.pageNumberStyle,
+                institutionName: p.defaultInstitutionName || prev.institutionName,
+                logoUrl: p.defaultLogoUrl || prev.logoUrl,
+                showWatermark: p.defaultShowWatermark ?? prev.showWatermark,
+                footerRight: p.defaultFooterRight ?? prev.footerRight,
+                footerCenter: p.defaultFooterCenter ?? prev.footerCenter,
+                footerLeft: p.defaultFooterLeft ?? prev.footerLeft,
+              }));
+              notify(
+                isAr
+                  ? 'تم تطبيق إعداداتك الافتراضية على هذا الامتحان — اضغط «حفظ القالب» لاعتمادها'
+                  : 'Default preferences applied — click Save Template to keep',
+                'success'
+              );
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:bg-amber-100 whitespace-nowrap shrink-0"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{isAr ? 'تطبيق إعداداتي الافتراضية' : 'Apply My Defaults'}</span>
+          </button>
+          <button
+            type="button"
             disabled={saving}
             onClick={handleSave}
             className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 text-white whitespace-nowrap shrink-0"
@@ -811,6 +852,10 @@ export function TemplateDesignerPage({
                           { id: 'bilingual_split_bar', ar: 'شريط ثنائي متقابل', en: 'Bilingual Split', diagram: 'bilingual' },
                           { id: 'clean_rubric_grid', ar: 'شبكة تقييم نظيفة', en: 'Rubric Scorecard', diagram: 'rubric' },
                           { id: 'sovereign_crest_bar', ar: 'الترويسة السيادية المبتكرة', en: 'Sovereign Dossier', diagram: 'sovereign' },
+                          { id: 'cambridge_editorial', ar: 'كامبريدج التحريري', en: 'Cambridge Editorial', diagram: 'cambridge' },
+                          { id: 'arabic_ministry_royal', ar: 'الملكية العربية المذهّبة', en: 'Royal Arabic', diagram: 'royal_ar' },
+                          { id: 'stem_lab_blueprint', ar: 'مخطط المختبر STEM', en: 'STEM Blueprint', diagram: 'stem_bp' },
+                          { id: 'bilingual_dual_crest', ar: 'الشعار المزدوج AR/EN', en: 'Bilingual Dual', diagram: 'dual_crest' },
                         ] as const
                       ).map((hl) => {
                         const selected = (tpl.headerLayout || 'three_column') === hl.id;
@@ -935,6 +980,33 @@ export function TemplateDesignerPage({
                                     <span className="h-1 w-6 bg-slate-900" /><span className="h-1.5 w-3 border border-slate-500 bg-slate-100" />
                                   </div>
                                   <div className="h-[2px] border-t border-slate-300 bg-slate-100" />
+                                </div>
+                              )}
+                              {hl.diagram === 'cambridge' && (
+                                <div className="h-full flex flex-col justify-between p-0.5">
+                                  <div className="h-[2px] bg-slate-900 w-full" />
+                                  <div className="flex justify-between items-center">
+                                    <span className="h-1.5 w-8 bg-slate-800" /><span className="h-2 w-2 rounded-full bg-slate-300" />
+                                  </div>
+                                  <div className="h-px bg-slate-400 w-full" />
+                                </div>
+                              )}
+                              {hl.diagram === 'royal_ar' && (
+                                <div className="h-full border border-amber-700 bg-amber-50/40 flex flex-col justify-center items-center gap-0.5">
+                                  <div className="h-1 w-8 bg-amber-800" />
+                                  <div className="h-0.5 w-10 bg-emerald-800" />
+                                </div>
+                              )}
+                              {hl.diagram === 'stem_bp' && (
+                                <div className="h-full border border-cyan-700 bg-cyan-50/50 grid grid-cols-3 gap-0.5 p-0.5">
+                                  <div className="col-span-2 bg-cyan-900/20" /><div className="border border-cyan-800" />
+                                </div>
+                              )}
+                              {hl.diagram === 'dual_crest' && (
+                                <div className="h-full border border-slate-700 flex items-center justify-between px-1">
+                                  <span className="h-2.5 w-2.5 rounded-full border border-slate-700" />
+                                  <span className="h-1.5 w-8 bg-slate-800" />
+                                  <span className="h-2.5 w-2.5 rounded-full border border-slate-700" />
                                 </div>
                               )}
                             </div>
@@ -2053,8 +2125,12 @@ export function TemplateDesignerPage({
                   onChange={(e) => setHeaderLayoutFilter(e.target.value as 'all' | HeaderLayoutStyle)}
                   className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
                 >
-                  <option value="all">{isAr ? 'كل أشكال الترويسات (١٧ نمطاً)' : 'All Header Styles (17)'}</option>
-                  <option value="sovereign_crest_bar">{isAr ? 'الترويسة السيادية المبتكرة (جديد)' : 'Sovereign Dossier (New)'}</option>
+                  <option value="all">{isAr ? 'كل أشكال الترويسات (٢١ نمطاً)' : 'All Header Styles (21)'}</option>
+                  <option value="cambridge_editorial">{isAr ? 'كامبريدج التحريري (جديد LTR)' : 'Cambridge Editorial (New LTR)'}</option>
+                  <option value="arabic_ministry_royal">{isAr ? 'الملكية العربية المذهّبة (جديد RTL)' : 'Royal Arabic Ministry (New RTL)'}</option>
+                  <option value="stem_lab_blueprint">{isAr ? 'مخطط المختبر STEM (جديد)' : 'STEM Lab Blueprint (New)'}</option>
+                  <option value="bilingual_dual_crest">{isAr ? 'الشعار المزدوج ثنائي اللغة (جديد)' : 'Bilingual Dual Crest (New)'}</option>
+                  <option value="sovereign_crest_bar">{isAr ? 'الترويسة السيادية المبتكرة' : 'Sovereign Dossier'}</option>
                   <option value="ministry_crest_ledger">{isAr ? 'سجل رسمي متكامل' : 'Official Ledger'}</option>
                   <option value="university_senate">{isAr ? 'مجلس جامعي مزدوج' : 'University Senate'}</option>
                   <option value="bilingual_split_bar">{isAr ? 'شريط ثنائي متقابل' : 'Bilingual Split'}</option>

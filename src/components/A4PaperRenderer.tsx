@@ -1357,6 +1357,187 @@ export function A4ExamRenderer({
                       {/* Balanced Hairline Specification Ledger */}
                       {renderBalancedMetadataTable(headerBoxes, 'border-slate-300', 'bg-white')}
                     </div>
+                  ) : headerLayout === 'cambridge_editorial' ? (
+                    <div className="bg-white pb-2.5 border-b-[3px] border-double border-slate-900">
+                      <div className="flex items-start justify-between gap-4 border-b border-slate-300 pb-2 mb-2">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          {tpl.logoUrl && (
+                            <img src={tpl.logoUrl} alt="Crest" referrerPolicy="no-referrer" className="h-12 w-12 object-contain shrink-0" />
+                          )}
+                          <div className="min-w-0">
+                            {showInstitution && (
+                              <div className="text-[0.82em] uppercase tracking-[0.14em] font-bold text-slate-600">
+                                {tpl.institutionName}
+                              </div>
+                            )}
+                            {showExamTitle && (
+                              <h1 className="font-exam-serif text-[1.42em] font-bold text-slate-950 leading-tight mt-0.5">
+                                {tpl.examTitle || exam.title}
+                              </h1>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="text-end border-s border-slate-300 ps-3 space-y-0.5 text-[0.82em]">
+                            {showVersionBadge && (
+                              <div className="font-bold text-slate-950 text-[1.06em]">{versionText}</div>
+                            )}
+                            <div className="font-mono text-slate-600 tabular-nums">
+                              {exam.durationMinutes} {isRtl ? 'دقيقة' : 'mins'} · {version ? version.totalMarks : exam.totalMarks} {isRtl ? 'درجة' : 'marks'}
+                            </div>
+                          </div>
+                          <PaperVerificationCode
+                            showBarcode={showBarcode}
+                            showQrCode={tpl.showQrCode}
+                            barcodeStyle={barcodeStyle}
+                            barcodeCode={barcodeCode}
+                            squareBarcodeUrl={squareBarcodeUrl}
+                            linearBarcodeUrl={linearBarcodeUrl}
+                            qrUrl={qrUrl}
+                            size="sm"
+                          />
+                        </div>
+                      </div>
+                      {headerBoxes.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-[0.86em] text-slate-700">
+                          {headerBoxes.map((b) => (
+                            <span key={b.id} className="inline-flex items-baseline gap-1.5">
+                              <span className="font-semibold text-slate-500 uppercase tracking-wide text-[0.88em]">{b.label}:</span>
+                              <strong className="text-slate-950 font-bold">{b.value || '________'}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : headerLayout === 'arabic_ministry_royal' ? (
+                    <div className={`border-2 ${toneBorderClass} bg-white p-2 space-y-1.5`}>
+                      <div className="text-center font-exam-serif text-[1.05em] font-bold text-slate-800 border-b border-dotted border-slate-300 pb-1">
+                        بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                      </div>
+                      <div className="grid grid-cols-12 gap-2 items-center py-0.5">
+                        <div className="col-span-4 space-y-0.5 text-[0.86em] text-start min-w-0">
+                          {showInstitution && <div className="font-bold text-slate-950">{tpl.institutionName}</div>}
+                          {(rightBoxes.length > 0 ? rightBoxes : headerBoxes.slice(0, 2)).map((b) => (
+                            <div key={b.id} className="flex items-baseline gap-1 min-w-0">
+                              <span className="font-bold text-slate-700 shrink-0">{b.label}:</span>
+                              <span className="text-slate-900 truncate">{b.value || '____'}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="col-span-4 flex flex-col items-center text-center min-w-0">
+                          {tpl.logoUrl && (
+                            <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-11 w-11 object-contain mb-0.5" />
+                          )}
+                          {showExamTitle && (
+                            <h1 className="font-exam-serif text-[1.24em] font-bold text-slate-950 leading-snug">
+                              {tpl.examTitle || exam.title}
+                            </h1>
+                          )}
+                          {showVersionBadge && (
+                            <span className={`mt-1 px-3 py-0.5 text-[0.82em] font-bold border ${toneBorderClass} ${toneSoftBgClass}`}>
+                              {versionText}
+                            </span>
+                          )}
+                        </div>
+                        <div className="col-span-4 flex items-center justify-end gap-2 min-w-0">
+                          <div className="text-[0.86em] space-y-0.5 text-end flex-1 min-w-0">
+                            {showConfidentiality && (
+                              <div className="font-bold text-slate-700 underline underline-offset-2">{tpl.confidentialityLabel}</div>
+                            )}
+                            <div className="font-semibold text-slate-900 tabular-nums">
+                              {isRtl ? `الزمن: ${exam.durationMinutes} د · الدرجة: ${version ? version.totalMarks : exam.totalMarks}` : `Time: ${exam.durationMinutes}m · Marks: ${version ? version.totalMarks : exam.totalMarks}`}
+                            </div>
+                          </div>
+                          <PaperVerificationCode
+                            showBarcode={showBarcode}
+                            showQrCode={tpl.showQrCode}
+                            barcodeStyle={barcodeStyle}
+                            barcodeCode={barcodeCode}
+                            squareBarcodeUrl={squareBarcodeUrl}
+                            linearBarcodeUrl={linearBarcodeUrl}
+                            qrUrl={qrUrl}
+                            size="sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : headerLayout === 'stem_lab_blueprint' ? (
+                    <div className={`border-2 ${toneBorderClass} bg-white relative`}>
+                      <div className={`${toneBarClass} px-3 py-1 flex items-center justify-between text-[0.8em] font-mono tracking-wider uppercase`}>
+                        <span>{showInstitution ? tpl.institutionName : 'STEM ASSESSMENT PROTOCOL'}</span>
+                        <span>{barcodeCode} · {versionText}</span>
+                      </div>
+                      <div className="px-3 py-2 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {tpl.logoUrl && (
+                            <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-10 w-10 object-contain border border-slate-300 p-0.5 shrink-0" />
+                          )}
+                          <div className="min-w-0">
+                            {showExamTitle && (
+                              <h1 className="text-[1.22em] font-extrabold text-slate-950 leading-snug">{tpl.examTitle || exam.title}</h1>
+                            )}
+                            {headerBoxes.length > 0 && (
+                              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.84em] font-mono text-slate-700 mt-0.5">
+                                {headerBoxes.map((b) => (
+                                  <span key={b.id}><strong className="text-slate-950">{b.label}:</strong> {b.value || '____'}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="border-2 border-slate-900 px-2.5 py-1 text-center font-mono text-[0.82em] tabular-nums bg-slate-50">
+                            <div className="font-bold text-slate-950">{version ? version.totalMarks : exam.totalMarks} PTS</div>
+                            <div className="text-slate-600">{exam.durationMinutes} MIN</div>
+                          </div>
+                          <PaperVerificationCode
+                            showBarcode={showBarcode}
+                            showQrCode={tpl.showQrCode}
+                            barcodeStyle={barcodeStyle}
+                            barcodeCode={barcodeCode}
+                            squareBarcodeUrl={squareBarcodeUrl}
+                            linearBarcodeUrl={linearBarcodeUrl}
+                            qrUrl={qrUrl}
+                            size="sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : headerLayout === 'bilingual_dual_crest' ? (
+                    <div className={`border-y-2 ${toneBorderClass} py-2 bg-white space-y-1.5`}>
+                      <div className="grid grid-cols-12 items-center gap-2">
+                        <div className="col-span-4 text-right text-[0.86em] min-w-0" dir="rtl">
+                          <div className="font-bold text-slate-950 truncate">{tpl.institutionName}</div>
+                          <div className="text-slate-600 tabular-nums">الدرجة: {version ? version.totalMarks : exam.totalMarks} · الزمن: {exam.durationMinutes} د</div>
+                        </div>
+                        <div className="col-span-4 flex flex-col items-center text-center min-w-0">
+                          <div className="flex items-center gap-2">
+                            {tpl.logoUrl && (
+                              <img src={tpl.logoUrl} alt="Logo" referrerPolicy="no-referrer" className="h-9 w-9 object-contain shrink-0" />
+                            )}
+                            <PaperVerificationCode
+                              showBarcode={showBarcode}
+                              showQrCode={tpl.showQrCode}
+                              barcodeStyle={barcodeStyle}
+                              barcodeCode={barcodeCode}
+                              squareBarcodeUrl={squareBarcodeUrl}
+                              linearBarcodeUrl={linearBarcodeUrl}
+                              qrUrl={qrUrl}
+                              size="xs"
+                              showCaption={false}
+                            />
+                          </div>
+                          {showExamTitle && (
+                            <h1 className="text-[1.16em] font-extrabold text-slate-950 leading-tight mt-0.5">{tpl.examTitle || exam.title}</h1>
+                          )}
+                        </div>
+                        <div className="col-span-4 text-left text-[0.86em] min-w-0" dir="ltr">
+                          <div className="font-bold text-slate-950 truncate">{versionText}</div>
+                          <div className="font-mono text-slate-600 text-[0.88em] truncate">{barcodeCode}</div>
+                        </div>
+                      </div>
+                      {headerBoxes.length > 0 && renderBalancedMetadataTable(headerBoxes, 'border-slate-300', toneSoftBgClass)}
+                    </div>
                   ) : (
                     /* Classic 3-Column Layout (Balanced Grid with Structural Vertical Dividers) */
                     (() => {
@@ -1551,10 +1732,19 @@ export function A4ExamRenderer({
                         )
                     );
 
+                    const qIsRtl =
+                      q.contentDir === 'rtl'
+                        ? true
+                        : q.contentDir === 'ltr'
+                        ? false
+                        : isRtl;
+                    const qDir: 'rtl' | 'ltr' = qIsRtl ? 'rtl' : 'ltr';
+
                     return (
                       <React.Fragment key={`${q.id}-${displayNumber}`}>
                         {sectionHeadingNode}
                         <article
+                          dir={qDir}
                           style={{
                             ...(q.accentColor
                               ? { borderInlineStart: `3px solid ${q.accentColor}`, paddingInlineStart: '8px' }
@@ -1615,16 +1805,16 @@ export function A4ExamRenderer({
                           const bloomLabelText = bloomInfo ? (isRtl ? bloomInfo.ar : bloomInfo.en) : '';
 
                           const stemHeaderNode = (
-                            <div className="flex items-start justify-between gap-2 flex-1 min-w-0">
+                            <div dir={qDir} className="flex items-start justify-between gap-2 flex-1 min-w-0">
                               <div className="flex items-baseline gap-2 flex-1 min-w-0 leading-snug">
                                 <span className="font-bold text-slate-950 tabular-nums shrink-0 leading-snug">
-                                  {formatQuestionNumber(displayNumber, tpl.questionNumberStyle, isRtl)}
+                                  {formatQuestionNumber(displayNumber, tpl.questionNumberStyle, qIsRtl)}
                                 </span>
                                 <div
                                   className="flex-1 min-w-0 text-slate-900"
                                   style={q.stemTextColor ? { color: q.stemTextColor } : undefined}
                                 >
-                                  <SafeRichContent html={q.stemHtml} dir={isRtl ? 'rtl' : 'ltr'} className="leading-snug" />
+                                  <SafeRichContent html={q.stemHtml} dir={qDir} className="leading-snug" />
                                 </div>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
@@ -1794,7 +1984,7 @@ export function A4ExamRenderer({
                                     <div className="min-w-0 leading-snug">
                                       <SafeRichContent
                                         html={opt.textHtml}
-                                        dir={isRtl ? 'rtl' : 'ltr'}
+                                        dir={qDir}
                                         className="uniform-option-text leading-snug"
                                       />
                                     </div>
@@ -1886,7 +2076,7 @@ export function A4ExamRenderer({
                       )}
 
                       {/* Cause & Effect / Rewrite Prompt Line */}
-                      {(q.type === 'cause_effect' || q.type === 'rewrite_transform') &&
+                      {(q.type === 'cause_effect' || q.type === 'rewrite_transform' || q.type === 'sentence_combining' || q.type === 'punctuation_fix') &&
                         !isExternalSheet &&
                         !(q.answerSpaceLines && q.answerSpaceLines > 0) &&
                         tpl.answerLinesMode !== 'generous_lined' && (
@@ -1895,6 +2085,86 @@ export function A4ExamRenderer({
                             <div className="border-b border-dotted border-slate-400 h-4" />
                           </div>
                         )}
+
+                      {/* Situation Response Card */}
+                      {q.type === 'situation_response' && !isExternalSheet && (
+                        <div className="mt-1.5 ms-6 p-2 border border-slate-300 bg-slate-50/60 space-y-1.5 text-[0.9em]">
+                          <div className="font-bold text-slate-700">
+                            {isRtl ? 'الرد المناسب في هذا الموقف:' : 'Your appropriate response:'}
+                          </div>
+                          <div className="border-b border-dotted border-slate-500 h-4" />
+                          <div className="border-b border-dotted border-slate-500 h-4" />
+                        </div>
+                      )}
+
+                      {/* Bidirectional Translation Answer Scaffold (supports Arabic <-> English flip cleanly) */}
+                      {q.type === 'translation' && !isExternalSheet && (() => {
+                        const tDir = q.translationDirection || 'auto';
+                        const isEnToAr = tDir === 'en_to_ar' || (tDir === 'auto' && !isRtl);
+                        const ansDir: 'rtl' | 'ltr' = isEnToAr ? 'rtl' : 'ltr';
+                        const ansLabel = isEnToAr
+                          ? 'الترجمة إلى العربية:'
+                          : 'Translation into English:';
+                        return (
+                          <div
+                            dir={ansDir}
+                            className="translation-item mt-1.5 ms-6 border border-slate-300 bg-slate-50/40 px-2.5 py-2 space-y-1.5 text-[0.88em]"
+                          >
+                            <div className="font-bold text-slate-700 flex items-center justify-between">
+                              <span>{ansLabel}</span>
+                              <span dir="ltr" className="text-[0.82em] font-mono text-slate-400 uppercase">
+                                {isEnToAr ? 'EN → AR' : 'AR → EN'}
+                              </span>
+                            </div>
+                            <div className="border-b border-dotted border-slate-500 h-4" />
+                            <div className="border-b border-dotted border-slate-500 h-4" />
+                          </div>
+                        );
+                      })()}
+
+                      {/* Venn Contrast Diagram (2-circle SVG) */}
+                      {q.type === 'venn_diagram' && !isExternalSheet && (
+                        <div className="mt-2 ms-6 flex justify-center">
+                          <svg viewBox="0 0 420 150" className="w-full max-w-[380px] h-auto border border-slate-200 bg-white">
+                            <circle cx="155" cy="78" r="58" fill="rgba(59,130,246,0.06)" stroke="#0f172a" strokeWidth="1.5" />
+                            <circle cx="265" cy="78" r="58" fill="rgba(16,185,129,0.06)" stroke="#0f172a" strokeWidth="1.5" />
+                            <text x="122" y="20" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">
+                              {q.vennLabels?.left || (isRtl ? 'المفهوم الأول' : 'Concept A')}
+                            </text>
+                            <text x="210" y="20" textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">
+                              {q.vennLabels?.middle || (isRtl ? 'أوجه التشابه' : 'Both')}
+                            </text>
+                            <text x="298" y="20" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">
+                              {q.vennLabels?.right || (isRtl ? 'المفهوم الثاني' : 'Concept B')}
+                            </text>
+                          </svg>
+                        </div>
+                      )}
+
+                      {/* Historical / Process Timeline SVG */}
+                      {q.type === 'timeline_order' && !isExternalSheet && (() => {
+                        const steps = Math.max(3, Math.min(6, q.timelineCount || 4));
+                        const gap = 360 / steps;
+                        return (
+                          <div className="mt-2 ms-6 flex justify-center">
+                            <svg viewBox="0 0 420 82" className="w-full max-w-[420px] h-auto border border-slate-200 bg-white">
+                              <line x1="22" y1="42" x2="394" y2="42" stroke="#0f172a" strokeWidth="2" />
+                              <polygon points="394,37 406,42 394,47" fill="#0f172a" />
+                              {Array.from({ length: steps }).map((_, idx) => {
+                                const cx = 48 + idx * gap;
+                                return (
+                                  <g key={idx}>
+                                    <circle cx={cx} cy="42" r="5" fill="#ffffff" stroke="#0f172a" strokeWidth="2" />
+                                    <rect x={cx - 26} y="10" width="52" height="20" rx="2" fill="#f8fafc" stroke="#64748b" strokeDasharray="2 2" />
+                                    <rect x={cx - 26} y="54" width="52" height="20" rx="2" fill="#f8fafc" stroke="#64748b" strokeDasharray="2 2" />
+                                    <text x={cx} y="24" textAnchor="middle" fontSize="9" fill="#475569">{idx + 1}</text>
+                                  </g>
+                                );
+                              })}
+                            </svg>
+                          </div>
+                        );
+                      })()}
 
                       {/* Formal Geometry Proof Scaffold (Given / To Prove / Proof) */}
                       {q.type === 'proof_geometry' &&
@@ -1997,7 +2267,7 @@ export function A4ExamRenderer({
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-baseline gap-1.5 flex-1 leading-snug min-w-0">
                                   <span className="font-bold tabular-nums shrink-0 leading-snug">{displayNumber}.{sIdx + 1})</span>
-                                  <SafeRichContent html={sq.stemHtml} dir={isRtl ? 'rtl' : 'ltr'} className="leading-snug min-w-0" />
+                                  <SafeRichContent html={sq.stemHtml} dir={qDir} className="leading-snug min-w-0" />
                                 </div>
                                 {!tpl.hideQuestionMarks && (
                                   <span className="text-[0.88em] text-slate-600 tabular-nums shrink-0">
@@ -2019,7 +2289,7 @@ export function A4ExamRenderer({
                                   {sq.options.map((opt, oIdx) => (
                                     <div key={opt.id} className="flex items-baseline gap-1.5 leading-snug min-w-0">
                                       <span className="font-bold text-slate-900 shrink-0 leading-snug">({getOptionLabel(oIdx, exam.language)})</span>
-                                      <SafeRichContent html={opt.textHtml} dir={isRtl ? 'rtl' : 'ltr'} className="uniform-option-text leading-snug min-w-0" />
+                                      <SafeRichContent html={opt.textHtml} dir={qDir} className="uniform-option-text leading-snug min-w-0" />
                                     </div>
                                   ))}
                                 </div>
@@ -2408,34 +2678,53 @@ export function A4AnswerKeyRenderer({
     };
   });
 
-  // Paginate answer key entries by estimated height so long exams never clip
+  // Paginate answer key entries by accurate millimetre height estimation so zero rows clip or shift
+  const akFontPt = tpl.fontSizePt || 14;
+  const akFontScale = Math.max(0.8, Math.min(1.55, akFontPt / 11));
   const pages: Array<{ entries: typeof answerKeyList; pageNumber: number }> = [];
   let currentEntries: typeof answerKeyList = [];
-  let currentUnits = 0;
-  const maxUnitsFirstPage = 16;
-  const maxUnitsNextPage = 20;
+  let currentHeightMm = 0;
+  const maxBodyMmFirstPage = 198;
+  const maxBodyMmNextPage = 222;
 
   answerKeyList.forEach((entry) => {
-    const textLen = (entry.modelAnswerHtml || '').replace(/<[^>]+>/g, '').length;
+    const cleanAns = (entry.modelAnswerHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const cleanRub = (entry.rubricHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const charsPerLine = Math.max(32, Math.round(74 / akFontScale));
+    const ansLines = Math.max(1, Math.ceil(cleanAns.length / charsPerLine));
+    const rubLines = cleanRub ? Math.max(1, Math.ceil(cleanRub.length / charsPerLine)) : 0;
     const subCount = entry.subAnswers?.length || 0;
-    const estUnits = 1 + Math.floor(textLen / 180) + (entry.rubricHtml ? 0.6 : 0) + subCount * 0.9;
-    const cap = pages.length === 0 ? maxUnitsFirstPage : maxUnitsNextPage;
-    if (currentEntries.length > 0 && currentUnits + estUnits > cap) {
+    const estMm =
+      5.2 +
+      ansLines * (5.1 * akFontScale) +
+      (rubLines > 0 ? 2.5 + rubLines * (4.6 * akFontScale) : 0) +
+      subCount * (5.4 * akFontScale);
+    const cap = pages.length === 0 ? maxBodyMmFirstPage : maxBodyMmNextPage;
+    if (currentEntries.length > 0 && currentHeightMm + estMm > cap) {
       pages.push({ entries: currentEntries, pageNumber: pages.length + 1 });
       currentEntries = [entry];
-      currentUnits = estUnits;
+      currentHeightMm = estMm;
     } else {
       currentEntries.push(entry);
-      currentUnits += estUnits;
+      currentHeightMm += estMm;
     }
   });
   if (currentEntries.length > 0 || pages.length === 0) {
     pages.push({ entries: currentEntries, pageNumber: pages.length + 1 });
   }
   const totalPages = pages.length;
+  const akMarksSum = answerKeyList.reduce((acc, e) => acc + (Number(e.marks) || 0), 0);
+  const hasMarksMismatch = Math.abs(akMarksSum - (Number(exam.totalMarks) || 0)) > 0.01;
 
   return (
     <div ref={stageRef} className="a4-stage w-full min-w-0 flex flex-col items-center">
+      {hasMarksMismatch && (
+        <div className="no-print mb-3 px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold max-w-[210mm] w-full">
+          {isRtl
+            ? `تنبيه مزامنة الدرجات: مجموع درجات الأسئلة (${akMarksSum}) يختلف عن الدرجة الكلية للامتحان (${exam.totalMarks}).`
+            : `Marks mismatch warning: Sum of questions (${akMarksSum}) differs from exam total marks (${exam.totalMarks}).`}
+        </div>
+      )}
       <div
         dir={isRtl ? 'rtl' : 'ltr'}
         className={`print-container flex flex-col items-center gap-6 ${isProtected ? 'select-none' : ''}`}
@@ -2458,29 +2747,32 @@ export function A4AnswerKeyRenderer({
             key={pg.pageNumber}
             data-a4-page="true"
             dir={isRtl ? 'rtl' : 'ltr'}
-            className={`a4-paper shadow-lg border border-slate-200 flex flex-col justify-between p-[12mm] ${fontClass}`}
-            style={{ fontSize: `${tpl.fontSizePt || 11}pt` }}
+            className={`a4-paper shadow-lg border border-slate-200 flex flex-col justify-between p-[11mm] ${fontClass}`}
+            style={{ fontSize: `${akFontPt}pt` }}
           >
             <div className={`flex-1 flex flex-col justify-between ${getBorderWrapperClasses(tpl.borderStyle)}`}>
               <div>
                 {pg.pageNumber === 1 ? (
-                  <header className="pb-2.5 mb-3 border-b-2 border-slate-900 flex items-center justify-between gap-3">
+                  <header className="pb-2 mb-2.5 border-b-2 border-slate-900 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       {tpl.showInstitutionName !== false && tpl.institutionName && (
-                        <div className="text-[0.88em] font-bold text-slate-600">{tpl.institutionName}</div>
+                        <div className="text-[0.84em] font-bold text-slate-600">{tpl.institutionName}</div>
                       )}
-                      <h2 className="text-[1.28em] font-bold text-slate-950">
+                      <h2 className="text-[1.2em] font-bold text-slate-950">
                         {isRtl ? 'نموذج الإجابة الرسمي ومعايير التصحيح' : 'Official Answer Key & Grading Rubric'}
                       </h2>
-                      <div className="text-[0.9em] text-slate-700 mt-0.5">{tpl.examTitle || exam.title}</div>
+                      <div className="text-[0.86em] text-slate-700 mt-0.5">{tpl.examTitle || exam.title}</div>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <div className="text-end">
-                        <div className="inline-block border-2 border-slate-900 px-3 py-1 font-bold text-[1em] text-slate-950">
+                        <div className="inline-block border-2 border-slate-900 px-3 py-0.5 font-bold text-[0.95em] text-slate-950">
                           {isRtl ? `نموذج (${version.versionLabel})` : `Form (${version.versionLabel})`}
                         </div>
-                        <div className="text-[0.86em] font-mono text-slate-600 mt-1 tabular-nums">
-                          {isRtl ? 'الدرجة الكلية:' : 'Total:'} {version.totalMarks} · Seed #{version.seed}
+                        <div className="text-[0.76em] font-mono text-slate-600 mt-1 tabular-nums">
+                          {barcodeCode} · Seed #{version.seed}
+                        </div>
+                        <div className="text-[0.78em] font-semibold text-slate-700 tabular-nums">
+                          {isRtl ? `إجمالي الدرجات: ${akMarksSum} · ${answerKeyList.length} سؤال` : `Total: ${akMarksSum} marks · ${answerKeyList.length} Qs`}
                         </div>
                       </div>
                       {showBarcode && barcodeUrl && (
@@ -2496,38 +2788,39 @@ export function A4AnswerKeyRenderer({
                     </div>
                   </header>
                 ) : (
-                  <header className="pb-2 mb-3 border-b border-slate-400 flex items-center justify-between text-[0.88em] text-slate-700">
+                  <header className="pb-1.5 mb-2.5 border-b border-slate-400 flex items-center justify-between text-[0.82em] text-slate-700">
                     <span className="font-bold">
                       {isRtl ? `تابع نموذج الإجابة — نموذج (${version.versionLabel})` : `Answer Key Cont. — Form (${version.versionLabel})`}
                     </span>
+                    <span dir="ltr" className="font-mono text-[0.88em] text-slate-500">{barcodeCode} · Seed #{version.seed}</span>
                     <span className="tabular-nums">{tpl.examTitle || exam.title}</span>
                   </header>
                 )}
 
-                <table className="w-full border-collapse text-[0.92em]">
+                <table className="w-full border-collapse text-[0.9em]">
                   <thead>
                     <tr className="bg-slate-100 text-slate-900">
-                      <th className="border border-slate-400 p-2 text-start w-14">
+                      <th className="border border-slate-400 px-2 py-1.5 text-start w-14">
                         {isRtl ? 'السؤال' : 'Q#'}
                       </th>
-                      <th className="border border-slate-400 p-2 text-start w-24">
-                        {isRtl ? 'الرمز الصحيح' : 'Key'}
+                      <th className="border border-slate-400 px-2 py-1.5 text-start w-20">
+                        {isRtl ? 'الرمز' : 'Key'}
                       </th>
-                      <th className="border border-slate-400 p-2 text-start">
+                      <th className="border border-slate-400 px-2 py-1.5 text-start">
                         {isRtl ? 'الإجابة النموذجية ومعيار التصحيح' : 'Model Answer & Rubric'}
                       </th>
-                      <th className="border border-slate-400 p-2 text-center w-16">
+                      <th className="border border-slate-400 px-2 py-1.5 text-center w-16">
                         {isRtl ? 'الدرجة' : 'Marks'}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {pg.entries.map((entry) => (
-                      <tr key={entry.questionId} className="align-top">
-                        <td className="border border-slate-300 p-2 font-bold tabular-nums text-slate-950">
+                      <tr key={entry.questionId} className="ak-row align-top">
+                        <td className="border border-slate-300 px-2 py-1.5 font-bold tabular-nums text-slate-950 whitespace-nowrap">
                           {isRtl ? `س${entry.questionNumber}` : `Q${entry.questionNumber}`}
                         </td>
-                        <td className="border border-slate-300 p-2 font-bold text-blue-800">
+                        <td className="border border-slate-300 px-2 py-1.5 font-bold text-blue-800 whitespace-nowrap">
                           {entry.correctLabel || '—'}
                         </td>
                         <td className="border border-slate-300 p-2 space-y-1 text-slate-900">

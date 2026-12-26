@@ -1185,6 +1185,10 @@ const ALLOWED_HEADER_LAYOUTS = new Set([
   'bilingual_split_bar',
   'clean_rubric_grid',
   'sovereign_crest_bar',
+  'cambridge_editorial',
+  'arabic_ministry_royal',
+  'stem_lab_blueprint',
+  'bilingual_dual_crest',
 ]);
 
 const ALLOWED_BORDER_STYLES = new Set<BorderFrameStyle>([
@@ -1254,6 +1258,11 @@ const ALLOWED_QUESTION_TYPES = new Set<QuestionType>([
   'bloom_analysis',
   'bloom_synthesis',
   'bloom_evaluation',
+  'venn_diagram',
+  'timeline_order',
+  'situation_response',
+  'punctuation_fix',
+  'sentence_combining',
 ]);
 
 const ALLOWED_BLOOM_LEVELS = new Set<BloomLevel>([
@@ -1705,6 +1714,27 @@ export function sanitizeQuestionUpdates(body: Partial<Question>): Partial<Questi
   }
   if (typeof body.forceNewPageBefore === 'boolean') out.forceNewPageBefore = body.forceNewPageBefore;
   if (typeof body.isolateOnOwnPage === 'boolean') out.isolateOnOwnPage = body.isolateOnOwnPage;
+  if (body.contentDir === 'auto' || body.contentDir === 'rtl' || body.contentDir === 'ltr') {
+    out.contentDir = body.contentDir;
+  }
+  if (
+    body.translationDirection === 'auto' ||
+    body.translationDirection === 'en_to_ar' ||
+    body.translationDirection === 'ar_to_en'
+  ) {
+    out.translationDirection = body.translationDirection;
+  }
+  if (body.vennLabels && typeof body.vennLabels === 'object') {
+    const vl = body.vennLabels as { left?: unknown; middle?: unknown; right?: unknown };
+    out.vennLabels = {
+      left: sanitizePlainString(vl.left, 80),
+      middle: vl.middle ? sanitizePlainString(vl.middle, 80) : undefined,
+      right: sanitizePlainString(vl.right, 80),
+    };
+  }
+  if (body.timelineCount !== undefined && Number.isFinite(Number(body.timelineCount))) {
+    out.timelineCount = Math.max(3, Math.min(6, Math.round(Number(body.timelineCount))));
+  }
   return out;
 }
 
@@ -1842,6 +1872,12 @@ const ALLOWED_BOOKLET_BLOCK_TYPES = new Set<BookletBlockType>([
   'diagram_scene',
   'image_figure',
   'student_notes',
+  'flashcard_grid',
+  'grammar_rule',
+  'checklist_goals',
+  'chapter_divider',
+  'bilingual_glossary',
+  'formula_sheet',
   'page_break',
 ]);
 const ALLOWED_BOOKLET_BOX_STYLES = new Set<BookletBoxStyleId>([
@@ -2019,6 +2055,25 @@ export function sanitizeBookletBlockServer(raw: unknown, idx = 0): BookletBlock 
       }))
     : undefined;
 
+  const cleanFlashcards = Array.isArray(b.flashcards)
+    ? b.flashcards.slice(0, 32).map((fc) => ({
+        front: sanitizePlainString(fc?.front, 240),
+        back: sanitizePlainString(fc?.back, 400),
+      }))
+    : undefined;
+
+  const cleanChecklistItems = Array.isArray(b.checklistItems)
+    ? b.checklistItems.slice(0, 40).map((item) => sanitizePlainString(item, 240)).filter(Boolean)
+    : undefined;
+
+  const cleanFormulaItems = Array.isArray(b.formulaItems)
+    ? b.formulaItems.slice(0, 24).map((fi) => ({
+        label: sanitizePlainString(fi?.label, 140),
+        latex: sanitizePlainString(fi?.latex, 500),
+        note: fi?.note ? sanitizePlainString(fi.note, 220) : undefined,
+      }))
+    : undefined;
+
   return {
     id: sanitizePlainString(b.id, 80) || `blk_${idx + 1}`,
     type,
@@ -2059,6 +2114,10 @@ export function sanitizeBookletBlockServer(raw: unknown, idx = 0): BookletBlock 
     keepTogether: Boolean(b.keepTogether),
     startNewPageBefore: Boolean(b.startNewPageBefore),
     columns: b.columns === 2 ? 2 : 1,
+    flashcards: cleanFlashcards,
+    grammarPattern: b.grammarPattern !== undefined ? sanitizePlainString(b.grammarPattern, 320) : undefined,
+    checklistItems: cleanChecklistItems,
+    formulaItems: cleanFormulaItems,
   };
 }
 

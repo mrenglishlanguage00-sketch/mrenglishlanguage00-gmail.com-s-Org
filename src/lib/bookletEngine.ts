@@ -202,12 +202,53 @@ function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig)
     case 'student_notes':
       h = 14 + (block.writingLines || 6) * 7.5 + (block.drawingBoxHeightMm || 0);
       break;
+    case 'flashcard_grid': {
+      const count = block.flashcards?.length || 4;
+      h = 14 + Math.ceil(count / 2) * 26;
+      break;
+    }
+    case 'grammar_rule':
+      h = 26 + bodyLines * lineMm;
+      break;
+    case 'checklist_goals': {
+      const count = block.checklistItems?.length || 3;
+      h = 14 + count * 8;
+      break;
+    }
+    case 'chapter_divider':
+      h = 26;
+      break;
+    case 'bilingual_glossary': {
+      const rows = (block.vocabRows?.length || 2) + 1;
+      h = 14 + rows * 9.5;
+      break;
+    }
+    case 'formula_sheet': {
+      const count = block.formulaItems?.length || 2;
+      h = 14 + Math.ceil(count / 2) * 24;
+      break;
+    }
     default:
       h = 24;
   }
 
   // Divide height when flowing inside 2-column layout (except wide blocks)
-  if (!isSlide && config.contentColumns === 2 && !['comparison_table', 'vocabulary_table', 'diagram_scene', 'image_figure', 'code_lab', 'mind_steps'].includes(block.type)) {
+  if (
+    !isSlide &&
+    config.contentColumns === 2 &&
+    ![
+      'comparison_table',
+      'vocabulary_table',
+      'bilingual_glossary',
+      'flashcard_grid',
+      'formula_sheet',
+      'chapter_divider',
+      'diagram_scene',
+      'image_figure',
+      'code_lab',
+      'mind_steps',
+    ].includes(block.type)
+  ) {
     h = h * 0.62;
   }
 
@@ -692,6 +733,82 @@ export async function exportBookletToDocx(booklet: BookletRecord): Promise<void>
           ),
         ];
         children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }));
+      }
+      if (blk.type === 'bilingual_glossary' && blk.vocabRows) {
+        const rows = [
+          new TableRow({
+            children: ['Term (EN)', 'المعنى بالعربية', 'Example / Note'].map(
+              (h) =>
+                new TableCell({
+                  children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: h, bold: true, size: 20 })] })],
+                })
+            ),
+          }),
+          ...blk.vocabRows.map(
+            (v) =>
+              new TableRow({
+                children: [v.term, v.meaning, v.example || ''].map(
+                  (c) =>
+                    new TableCell({
+                      children: [new Paragraph({ alignment: align, bidirectional: isRtl, children: [new TextRun({ text: c, size: 19 })] })],
+                    })
+                ),
+              })
+          ),
+        ];
+        children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }));
+      }
+      if (blk.type === 'grammar_rule' && blk.grammarPattern) {
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            bidirectional: false,
+            spacing: { before: 60, after: 80 },
+            children: [new TextRun({ text: blk.grammarPattern, bold: true, size: 22, color: '1E3A8A' })],
+          })
+        );
+      }
+      if (blk.type === 'checklist_goals' && blk.checklistItems) {
+        for (const item of blk.checklistItems) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 50 },
+              children: [new TextRun({ text: `☐  ${item}`, size: 20 })],
+            })
+          );
+        }
+      }
+      if (blk.type === 'flashcard_grid' && blk.flashcards) {
+        for (const fc of blk.flashcards) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 60 },
+              children: [
+                new TextRun({ text: `${fc.front}: `, bold: true, size: 20 }),
+                new TextRun({ text: fc.back, size: 20 }),
+              ],
+            })
+          );
+        }
+      }
+      if (blk.type === 'formula_sheet' && blk.formulaItems) {
+        for (const fi of blk.formulaItems) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 60 },
+              children: [
+                new TextRun({ text: `${fi.label}: `, bold: true, size: 20 }),
+                new TextRun({ text: `${fi.latex}${fi.note ? `  (${fi.note})` : ''}`, size: 20 }),
+              ],
+            })
+          );
+        }
       }
       if (blk.solutionHtml && blk.type === 'worked_example') {
         children.push(

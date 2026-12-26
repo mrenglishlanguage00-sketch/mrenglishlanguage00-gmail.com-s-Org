@@ -63,6 +63,12 @@ export type BookletBlockType =
   | 'diagram_scene'
   | 'image_figure'
   | 'student_notes'
+  | 'flashcard_grid'
+  | 'grammar_rule'
+  | 'checklist_goals'
+  | 'chapter_divider'
+  | 'bilingual_glossary'
+  | 'formula_sheet'
   | 'page_break';
 
 export type BookletBoxStyleId =
@@ -261,6 +267,11 @@ export interface BookletBlock {
   keepTogether?: boolean;
   startNewPageBefore?: boolean;
   columns?: 1 | 2;
+  // Extended authoring block payloads (flashcards, grammar rule, self-check goals, formula sheet)
+  flashcards?: Array<{ front: string; back: string }>;
+  grammarPattern?: string;
+  checklistItems?: string[];
+  formulaItems?: Array<{ label: string; latex: string; note?: string }>;
 }
 
 export interface BookletChapter {

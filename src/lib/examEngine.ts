@@ -896,8 +896,21 @@ export function estimateQuestionHeightMm(q: Question, tpl?: ExamTemplateConfig):
   if (!isExternalSheet) {
     if (q.type === 'scientific_term' || q.type === 'error_correction' || q.type === 'find_mistake') {
       height += 8.5;
-    } else if ((q.type === 'cause_effect' || q.type === 'rewrite_transform') && !(q.answerSpaceLines && q.answerSpaceLines > 0) && tpl?.answerLinesMode !== 'generous_lined') {
+    } else if (
+      (q.type === 'cause_effect' ||
+        q.type === 'rewrite_transform' ||
+        q.type === 'sentence_combining' ||
+        q.type === 'punctuation_fix') &&
+      !(q.answerSpaceLines && q.answerSpaceLines > 0) &&
+      tpl?.answerLinesMode !== 'generous_lined'
+    ) {
       height += 12;
+    } else if (q.type === 'situation_response' || q.type === 'translation') {
+      height += 20;
+    } else if (q.type === 'venn_diagram') {
+      height += 44;
+    } else if (q.type === 'timeline_order') {
+      height += 26;
     } else if (q.type === 'proof_geometry' && !(q.answerSpaceLines && q.answerSpaceLines > 0)) {
       height += 28;
     } else if (q.type === 'graph_plot' && !(q.drawingBoxHeightMm && q.drawingBoxHeightMm > 0)) {

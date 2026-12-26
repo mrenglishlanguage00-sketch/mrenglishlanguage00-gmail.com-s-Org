@@ -1030,6 +1030,97 @@ export function BookletBlockView({
           </div>
         )}
 
+        {block.type === 'flashcard_grid' && block.flashcards && block.flashcards.length > 0 && (
+          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {block.flashcards.map((fc, i) => (
+              <div
+                key={i}
+                className="booklet-card rounded-lg border-2 border-dashed p-3 bg-white flex flex-col justify-between gap-1.5"
+                style={{ borderColor: `${color}80` }}
+              >
+                <div className="text-xs font-extrabold pb-1 border-b border-slate-200" style={{ color }}>
+                  {fc.front}
+                </div>
+                <div className="text-xs text-slate-700 leading-relaxed">{fc.back}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {block.type === 'grammar_rule' && block.grammarPattern && (
+          <div
+            dir="ltr"
+            className="booklet-card mt-2 px-4 py-2.5 rounded-lg border-2 text-center font-mono font-bold text-sm tracking-tight"
+            style={{ borderColor: color, backgroundColor: `${color}10`, color }}
+          >
+            {block.grammarPattern}
+          </div>
+        )}
+
+        {block.type === 'checklist_goals' && block.checklistItems && block.checklistItems.length > 0 && (
+          <ul className="mt-2 space-y-1.5 text-xs text-slate-800">
+            {block.checklistItems.map((item, i) => (
+              <li key={i} className="flex items-start gap-2.5 leading-snug">
+                <span
+                  className="w-4 h-4 rounded-xs border-2 shrink-0 mt-0.5 inline-block bg-white"
+                  style={{ borderColor: color }}
+                />
+                <span className="flex-1">{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {block.type === 'chapter_divider' && (
+          <div
+            className="booklet-card my-2 py-3 px-4 rounded-lg text-center border-y-2"
+            style={{ borderColor: color, backgroundColor: `${color}0D` }}
+          >
+            <div className="text-xs uppercase tracking-[0.2em] font-bold opacity-70" style={{ color }}>
+              {isAr ? '◆ فاصل قسم ◆' : '◆ SECTION DIVIDER ◆'}
+            </div>
+          </div>
+        )}
+
+        {block.type === 'bilingual_glossary' && block.vocabRows && block.vocabRows.length > 0 && (
+          <table className="w-full border-collapse mt-1.5 text-xs">
+            <thead>
+              <tr style={{ backgroundColor: color, color: '#ffffff' }}>
+                <th className="border border-slate-300 px-2.5 py-1.5 text-left" dir="ltr">Term (EN)</th>
+                <th className="border border-slate-300 px-2.5 py-1.5 text-right" dir="rtl">المعنى (عربي)</th>
+                <th className="border border-slate-300 px-2.5 py-1.5 text-start">{isAr ? 'ملاحظة / مثال' : 'Note / Example'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {block.vocabRows.map((v, i) => (
+                <tr key={i} className={i % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
+                  <td className="border border-slate-300 px-2.5 py-1.5 font-bold text-slate-900" dir="ltr">{v.term}</td>
+                  <td className="border border-slate-300 px-2.5 py-1.5 font-semibold text-slate-800" dir="rtl">{v.meaning}</td>
+                  <td className="border border-slate-300 px-2.5 py-1.5 text-slate-600" dir="ltr">{v.example || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {block.type === 'formula_sheet' && block.formulaItems && block.formulaItems.length > 0 && (
+          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {block.formulaItems.map((fi, i) => (
+              <div
+                key={i}
+                className="booklet-card rounded-lg border border-slate-300 bg-white p-2.5 flex flex-col justify-between gap-1"
+                style={{ borderTop: `3px solid ${color}` }}
+              >
+                <div className="text-xs font-bold text-slate-700">{fi.label}</div>
+                <div dir="ltr" className="text-sm font-mono font-bold text-center py-1 text-slate-950 bg-slate-50 rounded">
+                  <SafeRichContent html={`<span data-latex="${fi.latex.replace(/"/g, '&quot;')}">${fi.latex}</span>`} dir="ltr" />
+                </div>
+                {fi.note && <div className="text-[11px] text-slate-500 text-center">{fi.note}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+
         {block.type === 'diagram_scene' && renderDiagram(block)}
 
         {block.type === 'image_figure' && isSafeImgUrl(block.imageUrl) && (

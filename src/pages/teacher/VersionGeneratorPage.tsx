@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { pickDialect } from '../../i18n/translations';
 import { exportExamVersionToDocx } from '../../lib/docxExport';
 import { exportA4ContainerToPdf } from '../../lib/pdfExport';
+import { buildExamBarcodeCode } from '../../lib/barcode';
 import { analyzeExamComposition, cleanHtmlToPlainText, generateExamVersions } from '../../lib/examEngine';
 import { computeOmrSheetLayout } from '../../lib/omrLayout';
 import type {
@@ -189,7 +190,13 @@ export function VersionGeneratorPage({
         viewMode === 'bundle'
           ? 'full_bundle'
           : `${viewMode}_${activeVersion.versionLabel}`;
-      await exportA4ContainerToPdf(a4OutputRef.current, `${exam.title}_${suffix}`, {
+      const singleCode = buildExamBarcodeCode(
+        exam.id,
+        activeVersion.versionLabel,
+        activeVersion.seed,
+        exam.template.barcodeCustomLabel
+      );
+      await exportA4ContainerToPdf(a4OutputRef.current, `${exam.title}_${suffix}_${singleCode}`, {
         dpi: pdfDpi,
         onProgress: (done, total) => setPdfProgress({ done, total }),
       });
@@ -661,6 +668,23 @@ export function VersionGeneratorPage({
         </div>
 
         <div className="p-6 space-y-5">
+        {(() => {
+          const sumMarks = examQuestions.reduce((acc, q) => acc + (Number(q.marks) || 0), 0);
+          if (Math.abs(sumMarks - (Number(exam.totalMarks) || 0)) <= 0.01) return null;
+          return (
+            <div className="px-3.5 py-2.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+              <span>
+                {pickDialect(
+                  dialect,
+                  `تنبيه: مجموع درجات الأسئلة الفعلية (${sumMarks}) يختلف عن الدرجة الكلية المكتوبة للامتحان (${exam.totalMarks}). راجع الإعدادات أو درجات الأسئلة قبل الطباعة.`,
+                  `تنبيه: مجموع درجات الأسئلة (${sumMarks}) مختلف عن الدرجة الكلية للامتحان (${exam.totalMarks}). راجع الدرجات قبل ما تطبع.`,
+                  `Warning: Question marks sum (${sumMarks}) differs from exam total marks (${exam.totalMarks}). Verify marks before printing.`
+                )}
+              </span>
+              <span className="font-mono tabular-nums shrink-0">{sumMarks} / {exam.totalMarks}</span>
+            </div>
+          );
+        })()}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/25 text-xs text-emerald-900 dark:text-emerald-200">
           <div className="flex items-center gap-2 font-semibold">
             <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700 dark:text-emerald-400" />

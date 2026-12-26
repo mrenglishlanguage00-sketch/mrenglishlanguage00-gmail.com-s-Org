@@ -283,7 +283,18 @@ export function QuestionEditorPage({
   const initLang: 'ar' | 'en' =
     initialQuestion?.language || exam?.language || activeBankObj?.language || prefs?.defaultExamLanguage || 'ar';
   const [qLang, setQLang] = useState<'ar' | 'en'>(initLang);
-  const qDir: 'rtl' | 'ltr' = qLang === 'en' ? 'ltr' : 'rtl';
+  const [contentDir, setContentDir] = useState<'auto' | 'rtl' | 'ltr'>(
+    initialQuestion?.contentDir || prefs?.defaultContentDir || 'auto'
+  );
+  const [translationDirection, setTranslationDirection] = useState<'auto' | 'en_to_ar' | 'ar_to_en'>(
+    initialQuestion?.translationDirection || prefs?.defaultTranslationDirection || 'auto'
+  );
+  const [vennLeft, setVennLeft] = useState<string>(initialQuestion?.vennLabels?.left || '');
+  const [vennMiddle, setVennMiddle] = useState<string>(initialQuestion?.vennLabels?.middle || '');
+  const [vennRight, setVennRight] = useState<string>(initialQuestion?.vennLabels?.right || '');
+  const [timelineCount, setTimelineCount] = useState<number>(initialQuestion?.timelineCount || 4);
+  const qDir: 'rtl' | 'ltr' =
+    contentDir === 'rtl' ? 'rtl' : contentDir === 'ltr' ? 'ltr' : qLang === 'en' ? 'ltr' : 'rtl';
   const [tagsText, setTagsText] = useState((initialQuestion?.tags || []).join('، '));
   const [learningObjective, setLearningObjective] = useState(initialQuestion?.learningObjective || '');
 
@@ -891,6 +902,13 @@ export function QuestionEditorPage({
       accentColor: accentColor || undefined,
       stemBgColor: stemBgColor || undefined,
       stemTextColor: stemTextColor || undefined,
+      contentDir,
+      translationDirection: type === 'translation' ? translationDirection : undefined,
+      vennLabels:
+        type === 'venn_diagram'
+          ? { left: vennLeft.trim(), middle: vennMiddle.trim() || undefined, right: vennRight.trim() }
+          : undefined,
+      timelineCount: type === 'timeline_order' ? timelineCount : undefined,
       createdAt: '',
       updatedAt: '',
     }),
@@ -945,6 +963,12 @@ export function QuestionEditorPage({
       accentColor,
       stemBgColor,
       stemTextColor,
+      contentDir,
+      translationDirection,
+      vennLeft,
+      vennMiddle,
+      vennRight,
+      timelineCount,
     ]
   );
 
@@ -1222,6 +1246,13 @@ export function QuestionEditorPage({
         accentColor: accentColor || undefined,
         stemBgColor: stemBgColor || undefined,
         stemTextColor: stemTextColor || undefined,
+        contentDir,
+        translationDirection: type === 'translation' ? translationDirection : undefined,
+        vennLabels:
+          type === 'venn_diagram'
+            ? { left: vennLeft.trim(), middle: vennMiddle.trim() || undefined, right: vennRight.trim() }
+            : undefined,
+        timelineCount: type === 'timeline_order' ? timelineCount : undefined,
       };
 
       const res = initialQuestion
@@ -1713,6 +1744,64 @@ export function QuestionEditorPage({
                 ))}
               </div>
             )}
+
+            {type === 'situation_response' && (
+              <div className="ps-6 space-y-1.5 text-xs text-slate-700 border border-slate-200 rounded p-2 bg-slate-50/70">
+                <div className="font-bold">{qLang === 'ar' ? 'الرد المناسب في هذا الموقف:' : 'Your appropriate response:'}</div>
+                <div className="border-b border-dotted border-slate-400 h-3" />
+                <div className="border-b border-dotted border-slate-400 h-3" />
+              </div>
+            )}
+
+            {type === 'translation' && (() => {
+              const isEnToAr = translationDirection === 'en_to_ar' || (translationDirection === 'auto' && qLang === 'en');
+              return (
+                <div dir={isEnToAr ? 'rtl' : 'ltr'} className="ps-6 space-y-1.5 text-xs text-slate-700 border border-slate-200 rounded p-2 bg-slate-50/70">
+                  <div className="font-bold flex items-center justify-between">
+                    <span>{isEnToAr ? 'الترجمة إلى العربية:' : 'Translation into English:'}</span>
+                    <span dir="ltr" className="font-mono text-slate-400">{isEnToAr ? 'EN → AR' : 'AR → EN'}</span>
+                  </div>
+                  <div className="border-b border-dotted border-slate-400 h-3" />
+                  <div className="border-b border-dotted border-slate-400 h-3" />
+                </div>
+              );
+            })()}
+
+            {type === 'venn_diagram' && (
+              <div className="ps-6 flex justify-center">
+                <svg viewBox="0 0 420 140" className="w-full max-w-[340px] h-auto border border-slate-200 bg-white rounded">
+                  <circle cx="155" cy="74" r="52" fill="rgba(59,130,246,0.06)" stroke="#0f172a" strokeWidth="1.5" />
+                  <circle cx="265" cy="74" r="52" fill="rgba(16,185,129,0.06)" stroke="#0f172a" strokeWidth="1.5" />
+                  <text x="122" y="18" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{vennLeft || (qLang === 'ar' ? 'المفهوم الأول' : 'Concept A')}</text>
+                  <text x="210" y="18" textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">{vennMiddle || (qLang === 'ar' ? 'أوجه التشابه' : 'Both')}</text>
+                  <text x="298" y="18" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{vennRight || (qLang === 'ar' ? 'المفهوم الثاني' : 'Concept B')}</text>
+                </svg>
+              </div>
+            )}
+
+            {type === 'timeline_order' && (() => {
+              const steps = Math.max(3, Math.min(6, timelineCount || 4));
+              const gap = 360 / steps;
+              return (
+                <div className="ps-6 flex justify-center">
+                  <svg viewBox="0 0 420 76" className="w-full max-w-[380px] h-auto border border-slate-200 bg-white rounded">
+                    <line x1="22" y1="38" x2="394" y2="38" stroke="#0f172a" strokeWidth="2" />
+                    <polygon points="394,33 406,38 394,43" fill="#0f172a" />
+                    {Array.from({ length: steps }).map((_, idx) => {
+                      const cx = 48 + idx * gap;
+                      return (
+                        <g key={idx}>
+                          <circle cx={cx} cy="38" r="5" fill="#fff" stroke="#0f172a" strokeWidth="2" />
+                          <rect x={cx - 24} y="8" width="48" height="18" rx="2" fill="#f8fafc" stroke="#64748b" strokeDasharray="2 2" />
+                          <rect x={cx - 24} y="49" width="48" height="18" rx="2" fill="#f8fafc" stroke="#64748b" strokeDasharray="2 2" />
+                          <text x={cx} y="21" textAnchor="middle" fontSize="9" fill="#475569">{idx + 1}</text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              );
+            })()}
 
             {isParentPassage && subQuestions.length > 0 && (
               <div className="space-y-2.5 ps-6 pt-1 border-t border-slate-200">
@@ -4430,6 +4519,64 @@ export function QuestionEditorPage({
             <option value="ar">{isAr ? 'لغة السؤال: العربية' : 'Language: Arabic'}</option>
             <option value="en">{isAr ? 'لغة السؤال: الإنجليزية' : 'Language: English'}</option>
           </select>
+          <select
+            value={contentDir}
+            onChange={(e) => setContentDir(e.target.value as 'auto' | 'rtl' | 'ltr')}
+            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+          >
+            <option value="auto">{isAr ? 'اتجاه النص: تلقائي حسب لغة الامتحان' : 'Text Direction: Auto (Exam Language)'}</option>
+            <option value="ltr">{isAr ? 'إجبار من اليسار لليمين (LTR — إنجليزي)' : 'Force LTR (Left-to-Right / English)'}</option>
+            <option value="rtl">{isAr ? 'إجبار من اليمين لليسار (RTL — عربي)' : 'Force RTL (Right-to-Left / Arabic)'}</option>
+          </select>
+          {type === 'translation' && (
+            <select
+              value={translationDirection}
+              onChange={(e) => setTranslationDirection(e.target.value as 'auto' | 'en_to_ar' | 'ar_to_en')}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50/40 dark:bg-blue-950/30 font-semibold"
+            >
+              <option value="auto">{isAr ? 'اتجاه الترجمة: تلقائي' : 'Translation Direction: Auto'}</option>
+              <option value="en_to_ar">{isAr ? 'من الإنجليزية إلى العربية (EN → AR)' : 'English → Arabic (EN → AR)'}</option>
+              <option value="ar_to_en">{isAr ? 'من العربية إلى الإنجليزية (AR → EN)' : 'Arabic → English (AR → EN)'}</option>
+            </select>
+          )}
+          {type === 'venn_diagram' && (
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <input
+                type="text"
+                value={vennLeft}
+                onChange={(e) => setVennLeft(e.target.value)}
+                placeholder={isAr ? 'عنوان الدائرة اليمنى/الأولى' : 'Left Circle Label'}
+                className="px-2 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <input
+                type="text"
+                value={vennMiddle}
+                onChange={(e) => setVennMiddle(e.target.value)}
+                placeholder={isAr ? 'منطقة التشابه' : 'Overlap Label'}
+                className="px-2 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <input
+                type="text"
+                value={vennRight}
+                onChange={(e) => setVennRight(e.target.value)}
+                placeholder={isAr ? 'عنوان الدائرة الثانية' : 'Right Circle Label'}
+                className="px-2 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+            </div>
+          )}
+          {type === 'timeline_order' && (
+            <label className="flex items-center justify-between gap-2 text-xs pt-1">
+              <span>{isAr ? 'عدد محطات الخط الزمني (3–6):' : 'Timeline Stations (3–6):'}</span>
+              <input
+                type="number"
+                min={3}
+                max={6}
+                value={timelineCount}
+                onChange={(e) => setTimelineCount(Math.max(3, Math.min(6, Number(e.target.value) || 4)))}
+                className="w-20 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+              />
+            </label>
+          )}
         </div>
 
         <div className="space-y-3">

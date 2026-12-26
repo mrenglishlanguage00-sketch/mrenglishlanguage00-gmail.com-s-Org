@@ -1354,9 +1354,230 @@ export function BookletStudioPage({
                           </div>
                         )}
 
+                        {selectedBlock.type === 'grammar_rule' && (
+                          <div className="space-y-1">
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                              {isAr ? 'الصيغة / القالب النحوي (LTR):' : 'Pattern Formula (LTR):'}
+                            </span>
+                            <input
+                              dir="ltr"
+                              value={selectedBlock.grammarPattern || ''}
+                              onChange={(e) => updateBlock(selectedBlock.id, { grammarPattern: e.target.value })}
+                              placeholder="Subject + had + Past Participle (V3)"
+                              className="w-full px-2.5 py-1.5 text-xs font-mono rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                            />
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'flashcard_grid' && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-bold">
+                              <span>{isAr ? 'بطاقات الاستذكار السريعة:' : 'Flashcards:'}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateBlock(selectedBlock.id, {
+                                    flashcards: [
+                                      ...(selectedBlock.flashcards || []),
+                                      { front: isAr ? 'مصطلح جديد' : 'New Term', back: isAr ? 'التعريف' : 'Definition' },
+                                    ],
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-blue-700 text-white"
+                              >
+                                + {isAr ? 'بطاقة' : 'Card'}
+                              </button>
+                            </div>
+                            {(selectedBlock.flashcards || []).map((fc, fIdx) => (
+                              <div key={fIdx} className="grid grid-cols-2 gap-1.5 items-center">
+                                <input
+                                  value={fc.front}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.flashcards || []).map((x, i) =>
+                                      i === fIdx ? { ...x, front: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { flashcards: next });
+                                  }}
+                                  placeholder={isAr ? 'الوجه الأمامي' : 'Front'}
+                                  className="px-2 py-1 text-xs font-bold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  value={fc.back}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.flashcards || []).map((x, i) =>
+                                      i === fIdx ? { ...x, back: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { flashcards: next });
+                                  }}
+                                  placeholder={isAr ? 'الوجه الخلفي' : 'Back'}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'checklist_goals' && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-bold">
+                              <span>{isAr ? 'بنود المراجعة الذاتية:' : 'Checklist Goals:'}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateBlock(selectedBlock.id, {
+                                    checklistItems: [...(selectedBlock.checklistItems || []), isAr ? 'هدف جديد' : 'New Goal'],
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-blue-700 text-white"
+                              >
+                                + {isAr ? 'بند' : 'Goal'}
+                              </button>
+                            </div>
+                            {(selectedBlock.checklistItems || []).map((item, cIdx) => (
+                              <input
+                                key={cIdx}
+                                value={item}
+                                onChange={(e) => {
+                                  const next = (selectedBlock.checklistItems || []).map((x, i) =>
+                                    i === cIdx ? e.target.value : x
+                                  );
+                                  updateBlock(selectedBlock.id, { checklistItems: next });
+                                }}
+                                className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                              />
+                            ))}
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'bilingual_glossary' && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-bold">
+                              <span>{isAr ? 'صفوف القاموس الثنائي (EN ⇄ AR):' : 'Bilingual Glossary Rows:'}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateBlock(selectedBlock.id, {
+                                    vocabRows: [
+                                      ...(selectedBlock.vocabRows || []),
+                                      { term: 'Term', meaning: isAr ? 'المعنى' : 'Meaning', example: '' },
+                                    ],
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-blue-700 text-white"
+                              >
+                                + {isAr ? 'مصطلح' : 'Term'}
+                              </button>
+                            </div>
+                            {(selectedBlock.vocabRows || []).map((vr, vIdx) => (
+                              <div key={vIdx} className="grid grid-cols-3 gap-1">
+                                <input
+                                  dir="ltr"
+                                  value={vr.term}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.vocabRows || []).map((x, i) =>
+                                      i === vIdx ? { ...x, term: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  placeholder="EN Term"
+                                  className="px-2 py-1 text-xs font-bold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  dir="rtl"
+                                  value={vr.meaning}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.vocabRows || []).map((x, i) =>
+                                      i === vIdx ? { ...x, meaning: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  placeholder="المعنى بالعربية"
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  dir="ltr"
+                                  value={vr.example || ''}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.vocabRows || []).map((x, i) =>
+                                      i === vIdx ? { ...x, example: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { vocabRows: next });
+                                  }}
+                                  placeholder="Example"
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'formula_sheet' && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-bold">
+                              <span>{isAr ? 'القوانين (KaTeX):' : 'Formulas (KaTeX):'}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateBlock(selectedBlock.id, {
+                                    formulaItems: [
+                                      ...(selectedBlock.formulaItems || []),
+                                      { label: isAr ? 'قانون جديد' : 'New Formula', latex: 'E = mc^2', note: '' },
+                                    ],
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-blue-700 text-white"
+                              >
+                                + {isAr ? 'قانون' : 'Formula'}
+                              </button>
+                            </div>
+                            {(selectedBlock.formulaItems || []).map((fi, fIdx) => (
+                              <div key={fIdx} className="grid grid-cols-3 gap-1">
+                                <input
+                                  value={fi.label}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.formulaItems || []).map((x, i) =>
+                                      i === fIdx ? { ...x, label: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { formulaItems: next });
+                                  }}
+                                  placeholder={isAr ? 'اسم القانون' : 'Label'}
+                                  className="px-2 py-1 text-xs font-bold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  dir="ltr"
+                                  value={fi.latex}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.formulaItems || []).map((x, i) =>
+                                      i === fIdx ? { ...x, latex: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { formulaItems: next });
+                                  }}
+                                  placeholder="LaTeX"
+                                  className="px-2 py-1 text-xs font-mono rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                                <input
+                                  value={fi.note || ''}
+                                  onChange={(e) => {
+                                    const next = (selectedBlock.formulaItems || []).map((x, i) =>
+                                      i === fIdx ? { ...x, note: e.target.value } : x
+                                    );
+                                    updateBlock(selectedBlock.id, { formulaItems: next });
+                                  }}
+                                  placeholder={isAr ? 'وحدة / ملاحظة' : 'Unit / Note'}
+                                  className="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
                         {selectedBlock.type !== 'heading' &&
                           selectedBlock.type !== 'comparison_table' &&
                           selectedBlock.type !== 'vocabulary_table' &&
+                          selectedBlock.type !== 'bilingual_glossary' &&
+                          selectedBlock.type !== 'flashcard_grid' &&
+                          selectedBlock.type !== 'checklist_goals' &&
+                          selectedBlock.type !== 'formula_sheet' &&
                           selectedBlock.type !== 'mind_steps' &&
                           selectedBlock.type !== 'student_notes' &&
                           selectedBlock.type !== 'page_break' && (
@@ -1423,7 +1644,7 @@ export function BookletStudioPage({
               </div>
             )}
 
-            {/* TAB 2: DESIGN GALLERY (36 THEMES + 64 COVERS + 14 FRAMES + 12 BOXES) */}
+            {/* TAB 2: DESIGN GALLERY (36 THEMES + 76 COVERS + 14 FRAMES + 12 BOXES) */}
             {sidebarTab === 'design' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">

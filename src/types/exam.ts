@@ -46,6 +46,11 @@ export type QuestionType =
   | 'table_completion'
   | 'assertion_reason'
   | 'comparison'
+  | 'venn_diagram'
+  | 'timeline_order'
+  | 'situation_response'
+  | 'punctuation_fix'
+  | 'sentence_combining'
   | 'bloom_application'
   | 'bloom_analysis'
   | 'bloom_synthesis'
@@ -170,6 +175,10 @@ export interface Question {
   accentColor?: string;
   stemBgColor?: string;
   stemTextColor?: string;
+  contentDir?: 'auto' | 'rtl' | 'ltr';
+  translationDirection?: 'auto' | 'en_to_ar' | 'ar_to_en';
+  vennLabels?: { left: string; middle?: string; right: string };
+  timelineCount?: number;
   forceNewPageBefore?: boolean;
   isolateOnOwnPage?: boolean;
   createdAt: string;
@@ -969,7 +978,11 @@ export type HeaderLayoutStyle =
   | 'university_senate'
   | 'bilingual_split_bar'
   | 'clean_rubric_grid'
-  | 'sovereign_crest_bar';
+  | 'sovereign_crest_bar'
+  | 'cambridge_editorial'
+  | 'arabic_ministry_royal'
+  | 'stem_lab_blueprint'
+  | 'bilingual_dual_crest';
 
 export type PaperGradingMode = 'in_paper' | 'external_sheet';
 export type SectionDividerStyle = 'band' | 'underline' | 'boxed' | 'minimal';
@@ -1361,7 +1374,19 @@ export type AcademicPresetKey =
   | 'sovereign_official_rtl'
   | 'sovereign_official_ltr'
   | 'sovereign_external_rtl'
-  | 'sovereign_two_col_rtl';
+  | 'sovereign_two_col_rtl'
+  | 'cambridge_editorial_ltr'
+  | 'cambridge_editorial_booklet_ltr'
+  | 'cambridge_editorial_rtl'
+  | 'royal_arabic_ministry_rtl'
+  | 'royal_arabic_control_rtl'
+  | 'royal_arabic_two_col_rtl'
+  | 'stem_lab_blueprint_ltr'
+  | 'stem_lab_blueprint_rtl'
+  | 'stem_olympiad_compact_ltr'
+  | 'bilingual_dual_crest_ar'
+  | 'bilingual_dual_crest_en'
+  | 'bilingual_dual_crest_external';
 
 export type EssayPaperStyle = 'lined' | 'wide_lined' | 'grid_math' | 'blank_framed';
 
@@ -1462,6 +1487,8 @@ export interface TeacherPreferences {
   defaultMarksPerQuestion?: number;
   defaultAnswerSpaceLines?: number;
   defaultNumeralStyle?: 'arabic_indic' | 'western' | 'auto';
+  defaultContentDir?: 'auto' | 'rtl' | 'ltr';
+  defaultTranslationDirection?: 'auto' | 'en_to_ar' | 'ar_to_en';
   defaultHeaderBoxes?: HeaderBox[];
   defaultStudentFields?: StudentField[];
   librarySettings?: {

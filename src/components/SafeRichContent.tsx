@@ -97,7 +97,10 @@ function renderDomNode(node: ChildNode, key: string): React.ReactNode {
   if (node.nodeType === Node.TEXT_NODE) {
     return (node.textContent || '')
       .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
-      .replace(/[\u00A0\u200B]+/g, ' ');
+      .replace(/[\u00A0\u200B]+/g, ' ')
+      .replace(/مسسئول/g, 'مسؤول')
+      .replace(/\bgreat\s+eat\s+cities\b/gi, 'great cities')
+      .replace(/(^|\s)\.\s+(?=(?:_{2,}|\.{3,}))/g, '$1');
   }
   if (node.nodeType !== Node.ELEMENT_NODE) {
     return null;
@@ -241,6 +244,8 @@ function trimTrailingEmptyHtml(raw: string): string {
     .replace(/&amp;(?:nbsp|#160|#xA0);/gi, ' ')
     .replace(/&(?:nbsp|#160|#xA0);/gi, ' ')
     .replace(/[\u00A0\u200B]+/g, ' ')
+    .replace(/مسسئول/g, 'مسؤول')
+    .replace(/\bgreat\s+eat\s+cities\b/gi, 'great cities')
     .replace(/(?:\s|<br\s*\/?>|<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>|<div[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/div>)+$/gi, '')
     .replace(/^(?:\s|<br\s*\/?>|<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>)+/gi, '')
     .trim();

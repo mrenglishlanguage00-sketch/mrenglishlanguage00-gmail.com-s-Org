@@ -950,6 +950,43 @@ export function TeacherSettingsPage() {
                 <option value="clean_rubric_grid">{isAr ? 'بطاقة التقييم والدرجة المستقلة' : 'Scorecard & Rubric Header'}</option>
                 <option value="compact_two_up_bar">{isAr ? 'شريط مدمج للاختبارات السريعة' : 'Compact Single Bar'}</option>
                 <option value="minimal_academic">{isAr ? 'رأس أكاديمي مدمج' : 'Minimal Compact Header'}</option>
+                <option value="cambridge_editorial">{isAr ? 'التصميم التحريري الأكاديمي (كامبريدج LTR)' : 'Cambridge Editorial (LTR)'}</option>
+                <option value="arabic_ministry_royal">{isAr ? 'الترويسة الملكية العربية المذهّبة (RTL)' : 'Arabic Royal Ministry (RTL)'}</option>
+                <option value="stem_lab_blueprint">{isAr ? 'مخطط المختبر العلمي والهندسي (STEM)' : 'STEM Lab Blueprint'}</option>
+                <option value="bilingual_dual_crest">{isAr ? 'الشعار المزدوج ثنائي اللغة (AR / EN)' : 'Bilingual Dual Crest (AR/EN)'}</option>
+              </select>
+            </label>
+
+            <label className="space-y-1.5">
+              <span className="font-semibold">{isAr ? 'اتجاه الأسئلة الافتراضي (RTL / LTR)' : 'Default Question Text Direction'}</span>
+              <select
+                value={prefs.defaultContentDir || 'auto'}
+                onChange={(e) =>
+                  setPrefs((p) => ({ ...p, defaultContentDir: e.target.value as 'auto' | 'rtl' | 'ltr' }))
+                }
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              >
+                <option value="auto">{isAr ? 'تلقائي حسب لغة الامتحان' : 'Auto (Follows Exam Language)'}</option>
+                <option value="ltr">{isAr ? 'من اليسار لليمين (LTR — إنجليزي)' : 'Force LTR (English)'}</option>
+                <option value="rtl">{isAr ? 'من اليمين لليسار (RTL — عربي)' : 'Force RTL (Arabic)'}</option>
+              </select>
+            </label>
+
+            <label className="space-y-1.5">
+              <span className="font-semibold">{isAr ? 'اتجاه سؤال الترجمة الافتراضي' : 'Default Translation Direction'}</span>
+              <select
+                value={prefs.defaultTranslationDirection || 'auto'}
+                onChange={(e) =>
+                  setPrefs((p) => ({
+                    ...p,
+                    defaultTranslationDirection: e.target.value as 'auto' | 'en_to_ar' | 'ar_to_en',
+                  }))
+                }
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+              >
+                <option value="auto">{isAr ? 'تلقائي' : 'Auto'}</option>
+                <option value="en_to_ar">{isAr ? 'إنجليزي ← عربي (EN → AR)' : 'English → Arabic (EN → AR)'}</option>
+                <option value="ar_to_en">{isAr ? 'عربي ← إنجليزي (AR → EN)' : 'Arabic → English (AR → EN)'}</option>
               </select>
             </label>
 

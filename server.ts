@@ -3014,6 +3014,18 @@ app.put('/api/profile', requireApprovedTeacher, (req, res) => {
         preferences.defaultNumeralStyle === 'arabic_indic' || preferences.defaultNumeralStyle === 'western'
           ? preferences.defaultNumeralStyle
           : prevPrefs.defaultNumeralStyle ?? (db.users[idx].preferredLanguage === 'en' ? 'western' : 'arabic_indic'),
+      defaultContentDir:
+        preferences.defaultContentDir === 'auto' ||
+        preferences.defaultContentDir === 'rtl' ||
+        preferences.defaultContentDir === 'ltr'
+          ? preferences.defaultContentDir
+          : prevPrefs.defaultContentDir ?? 'auto',
+      defaultTranslationDirection:
+        preferences.defaultTranslationDirection === 'auto' ||
+        preferences.defaultTranslationDirection === 'en_to_ar' ||
+        preferences.defaultTranslationDirection === 'ar_to_en'
+          ? preferences.defaultTranslationDirection
+          : prevPrefs.defaultTranslationDirection ?? 'auto',
       defaultBorderStyle: cleanedTplFields.borderStyle,
       defaultPageNumberStyle: cleanedTplFields.pageNumberStyle,
       defaultFontFamily: cleanedTplFields.fontFamily,

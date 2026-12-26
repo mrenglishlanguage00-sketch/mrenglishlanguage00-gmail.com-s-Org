@@ -458,6 +458,36 @@
   display: inline;
 }
 
+/* Precision pagination & break protection across A4 exams, answer keys, and booklets */
+.a4-paper article,
+.a4-paper tr,
+.a4-paper .ak-row,
+.booklet-card,
+.booklet-page-item {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.a4-paper thead {
+  display: table-header-group;
+}
+
+.a4-paper tfoot {
+  display: table-footer-group;
+}
+
+.a4-paper .translation-item[dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+.a4-paper .translation-item[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -499,6 +529,19 @@
     overflow: visible !important;
     zoom: 1 !important;
     transform: none !important;
+  }
+
+  .a4-paper article,
+  .a4-paper tr,
+  .a4-paper .ak-row,
+  .booklet-card,
+  .booklet-page-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .a4-paper thead {
+    display: table-header-group !important;
   }
 
   .a4-paper:last-child {
