@@ -52,7 +52,9 @@ import {
   BOOKLET_DIVIDER_STYLES,
   BOOKLET_FONT_OPTIONS,
   BOOKLET_FORMAT_SPECS,
+  BOOKLET_IMAGE_TEXT_LAYOUTS,
   BOOKLET_PAGE_FRAMES,
+  BOOKLET_PAGE_NUMBER_BADGES,
   BOOKLET_QUESTION_BOX_STYLES,
   BOOKLET_RUNNING_STYLES,
   BOOKLET_STAGES,
@@ -71,6 +73,8 @@ import type {
   BookletDesignConfig,
   BookletExportRecord,
   BookletFormat,
+  BookletImageTextLayout,
+  BookletPageNumberBadgeId,
   BookletRecord,
   BookletSubjectCategory,
 } from '../../types/booklet';
@@ -120,6 +124,9 @@ export function BookletStudioPage({
   // Import from Question Bank modal
   const [bankPickerOpen, setBankPickerOpen] = useState(false);
   const [bankPickerSearch, setBankPickerSearch] = useState('');
+  const [bankDiffFilter, setBankDiffFilter] = useState<string>('all');
+  const [bankTypeFilter, setBankTypeFilter] = useState<string>('all');
+  const [selectedBankIds, setSelectedBankIds] = useState<string[]>([]);
 
   // CAD Diagram picker modal
   const [diagramPickerOpen, setDiagramPickerOpen] = useState(false);
@@ -136,7 +143,10 @@ export function BookletStudioPage({
   const [exportLogs, setExportLogs] = useState<BookletExportRecord[]>([]);
   const fullExportRef = useRef<HTMLDivElement | null>(null);
   const coverUploadRef = useRef<HTMLInputElement | null>(null);
+  const backCoverUploadRef = useRef<HTMLInputElement | null>(null);
   const logoUploadRef = useRef<HTMLInputElement | null>(null);
+  const pageTextureUploadRef = useRef<HTMLInputElement | null>(null);
+  const blockImgUploadRef = useRef<HTMLInputElement | null>(null);
 
   const loadBooklets = async () => {
     setLoading(true);
@@ -413,35 +423,58 @@ export function BookletStudioPage({
     setSelectedBlockId(copy.id);
   };
 
+  const buildQuestionBlockFromBank = (q: Question, idx = 0): BookletBlock => ({
+    id: `blk_q_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+    type: 'question_item',
+    title: q.subject || (isAr ? 'سؤال من البنك' : 'Bank Question'),
+    badgeText: isAr ? 'من بنك الأسئلة' : 'Question Bank',
+    bodyHtml: q.stemHtml,
+    solutionHtml: q.modelAnswerHtml,
+    sourceQuestionId: q.id,
+    questionMarks: q.marks,
+    questionOptions: q.options,
+    questionTypeLabel: q.type,
+    writingLines: q.answerSpaceLines || (q.options?.length ? 0 : 3),
+    drawingBoxHeightMm: q.drawingBoxHeightMm || 0,
+    diagram: q.geometryScene
+      ? { kind: 'geometry', scene: q.geometryScene, scalePct: q.geometryScalePct || 70 }
+      : q.physicsScene
+      ? { kind: 'physics', scene: q.physicsScene, scalePct: q.physicsScalePct || 70 }
+      : q.chemistryScene
+      ? { kind: 'chemistry', scene: q.chemistryScene, scalePct: q.chemistryScalePct || 70 }
+      : q.algebraScene
+      ? { kind: 'algebra', scene: q.algebraScene, scalePct: q.algebraScalePct || 70 }
+      : undefined,
+  });
+
   const insertQuestionFromBank = (q: Question) => {
     if (!selectedChapter) return;
-    const newBlk: BookletBlock = {
-      id: `blk_q_${Date.now().toString(36)}`,
-      type: 'question_item',
-      title: q.subject || (isAr ? 'سؤال من البنك' : 'Bank Question'),
-      badgeText: isAr ? 'من بنك الأسئلة' : 'Question Bank',
-      bodyHtml: q.stemHtml,
-      solutionHtml: q.modelAnswerHtml,
-      sourceQuestionId: q.id,
-      questionMarks: q.marks,
-      questionOptions: q.options,
-      questionTypeLabel: q.type,
-      writingLines: q.answerSpaceLines || (q.options?.length ? 0 : 3),
-      drawingBoxHeightMm: q.drawingBoxHeightMm || 0,
-      diagram: q.geometryScene
-        ? { kind: 'geometry', scene: q.geometryScene, scalePct: q.geometryScalePct || 70 }
-        : q.physicsScene
-        ? { kind: 'physics', scene: q.physicsScene, scalePct: q.physicsScalePct || 70 }
-        : q.chemistryScene
-        ? { kind: 'chemistry', scene: q.chemistryScene, scalePct: q.chemistryScalePct || 70 }
-        : q.algebraScene
-        ? { kind: 'algebra', scene: q.algebraScene, scalePct: q.algebraScalePct || 70 }
-        : undefined,
-    };
+    const newBlk = buildQuestionBlockFromBank(q, 0);
     updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, newBlk] });
     setSelectedBlockId(newBlk.id);
     setBankPickerOpen(false);
+    setSelectedBankIds([]);
     notify(pickDialect(dialect, 'تم إدراج السؤال داخل الملزمة بنجاح', 'السؤال اتضاف جوه الملزمة', 'Question embedded'), 'success');
+  };
+
+  const insertSelectedQuestionsBulk = () => {
+    if (!selectedChapter || selectedBankIds.length === 0) return;
+    const chosen = questions.filter((q) => selectedBankIds.includes(q.id));
+    if (chosen.length === 0) return;
+    const newBlks = chosen.map((q, i) => buildQuestionBlockFromBank(q, i));
+    updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, ...newBlks] });
+    setSelectedBlockId(newBlks[0].id);
+    setBankPickerOpen(false);
+    setSelectedBankIds([]);
+    notify(
+      pickDialect(
+        dialect,
+        `تم إدراج ${newBlks.length} سؤالاً في الفصل الحالي بنجاح`,
+        `تم إضافة ${newBlks.length} سؤال جوه الملزمة`,
+        `Embedded ${newBlks.length} questions`
+      ),
+      'success'
+    );
   };
 
   const insertDiagramFromLibrary = (
@@ -576,19 +609,44 @@ export function BookletStudioPage({
 
   const handleCoverOrLogoUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    target: 'cover' | 'logo'
+    target: 'cover' | 'back_cover' | 'logo' | 'page_texture'
   ) => {
     const file = e.target.files?.[0];
     if (!file || !activeBooklet) return;
     try {
       const url = await uploadImage(file, target === 'logo' ? 'logo' : 'question');
-      updateConfig({
-        cover: {
-          ...activeBooklet.config.cover,
-          ...(target === 'cover' ? { customCoverImageUrl: url } : { logoUrl: url }),
-        },
-      });
+      if (target === 'page_texture') {
+        updateConfig({
+          pageTextureUrl: url,
+          pageTextureOpacity: activeBooklet.config.pageTextureOpacity ?? 0.08,
+        });
+      } else {
+        updateConfig({
+          cover: {
+            ...activeBooklet.config.cover,
+            ...(target === 'cover'
+              ? { customCoverImageUrl: url }
+              : target === 'back_cover'
+              ? { customBackCoverImageUrl: url, showBackCover: true }
+              : { logoUrl: url }),
+          },
+        });
+      }
       notify(pickDialect(dialect, 'تم رفع الصورة بنجاح', 'الصورة اترفعت بنجاح', 'Image uploaded'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'error');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleBlockImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, blockId: string) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeBooklet) return;
+    try {
+      const url = await uploadImage(file, 'question');
+      updateBlock(blockId, { imageUrl: url });
+      notify(pickDialect(dialect, 'تم إرفاق الصورة بالفقرة بنجاح', 'الصورة اترفعت على العنصر بنجاح', 'Image attached to block'), 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Upload failed', 'error');
     } finally {
@@ -626,9 +684,9 @@ export function BookletStudioPage({
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed tabular-nums">
               {pickDialect(
                 dialect,
-                `${BOOKLET_COVER_TEMPLATES.length} غلافاً احترافياً · ${BOOKLET_THEMES.length} هوية كاملة لجميع المواد والمراحل · 14 إطاراً · 12 نمط شرح · 6 صيغ إخراج (A4 / A5 / B5 / شرائح 16:9 / ورق توزيع).`,
-                `${BOOKLET_COVER_TEMPLATES.length} غلاف احترافي · ${BOOKLET_THEMES.length} ثيم لكل المواد · 14 إطار · 12 شكل لصناديق الشرح · A4 وA5 وB5 وشرائح 16:9.`,
-                `${BOOKLET_COVER_TEMPLATES.length} covers · ${BOOKLET_THEMES.length} subject themes · 14 frames · 12 callout skins · 6 output formats (A4/A5/B5/Slides/Handouts).`
+                `${BOOKLET_COVER_TEMPLATES.length} غلافاً احترافياً · ${BOOKLET_THEMES.length} هوية كاملة لجميع المواد والمراحل · ${BOOKLET_PAGE_FRAMES.length} إطاراً · ${BOOKLET_QUESTION_BOX_STYLES.length} صندوق أسئلة · ${BOOKLET_PAGE_NUMBER_BADGES.length} شارة ترقيم · 6 صيغ إخراج.`,
+                `${BOOKLET_COVER_TEMPLATES.length} غلاف احترافي · ${BOOKLET_THEMES.length} ثيم لكل المواد · ${BOOKLET_PAGE_FRAMES.length} إطار · ${BOOKLET_QUESTION_BOX_STYLES.length} شكل سؤال · ${BOOKLET_PAGE_NUMBER_BADGES.length} شارة رقم صفحة · A4 وA5 وB5 وشرائح.`,
+                `${BOOKLET_COVER_TEMPLATES.length} covers · ${BOOKLET_THEMES.length} editorial themes · ${BOOKLET_PAGE_FRAMES.length} frames · ${BOOKLET_QUESTION_BOX_STYLES.length} question boxes · ${BOOKLET_PAGE_NUMBER_BADGES.length} folio badges.`
               )}
             </p>
           </div>
@@ -831,8 +889,11 @@ export function BookletStudioPage({
   const filteredCovers = BOOKLET_COVER_TEMPLATES.filter((c) => coverCatFilter === 'all' || c.category === coverCatFilter);
   const filteredThemes = BOOKLET_THEMES.filter((t) => themeCatFilter === 'all' || t.category === themeCatFilter);
   const filteredBankQs = questions.filter((q) => {
+    if (bankDiffFilter !== 'all' && q.difficulty !== bankDiffFilter) return false;
+    if (bankTypeFilter !== 'all' && q.type !== bankTypeFilter) return false;
     if (!bankPickerSearch.trim()) return true;
-    return `${q.stemHtml} ${q.subject} ${q.gradeLevel}`.toLowerCase().includes(bankPickerSearch.trim().toLowerCase());
+    const hay = `${q.stemHtml} ${q.subject} ${q.gradeLevel} ${(q.tags || []).join(' ')}`.toLowerCase();
+    return hay.includes(bankPickerSearch.trim().toLowerCase());
   });
   const currentSpec = BOOKLET_FORMAT_SPECS[activeBooklet.config.format];
   const verHash = computeBookletVerificationHash(activeBooklet);
@@ -1571,6 +1632,211 @@ export function BookletStudioPage({
                           </div>
                         )}
 
+                        {(selectedBlock.type === 'text' ||
+                          selectedBlock.type === 'magazine_article' ||
+                          selectedBlock.type === 'image_figure' ||
+                          selectedBlock.type === 'full_page_image') && (
+                          <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-2 text-xs">
+                            <input
+                              ref={blockImgUploadRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => handleBlockImageUpload(e, selectedBlock.id)}
+                            />
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-bold text-slate-700 dark:text-slate-200">
+                                {isAr ? 'الصورة وتخطيط الالتفاف حول النص' : 'Image & Text-Wrap Layout'}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => blockImgUploadRef.current?.click()}
+                                  className="px-2.5 py-1 rounded bg-blue-700 text-white font-bold inline-flex items-center gap-1 hover:bg-blue-800"
+                                >
+                                  <ImagePlus className="w-3.5 h-3.5" />
+                                  <span>{isAr ? 'رفع صورة' : 'Upload'}</span>
+                                </button>
+                                {selectedBlock.imageUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => updateBlock(selectedBlock.id, { imageUrl: undefined })}
+                                    className="px-2 py-1 rounded border border-red-300 text-red-600 font-bold"
+                                  >
+                                    {isAr ? 'حذف' : 'Clear'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {selectedBlock.type === 'full_page_image' ? (
+                              <div className="grid grid-cols-2 gap-2">
+                                <label className="space-y-1">
+                                  <span className="text-slate-500">{isAr ? 'ملائمة الصفحة' : 'Page Fit'}</span>
+                                  <select
+                                    value={selectedBlock.fullPageFit || 'contain'}
+                                    onChange={(e) => updateBlock(selectedBlock.id, { fullPageFit: e.target.value as 'cover' | 'contain' })}
+                                    className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                  >
+                                    <option value="contain">{isAr ? 'إظهار كامل الصورة' : 'Contain (No Crop)'}</option>
+                                    <option value="cover">{isAr ? 'ملء الصفحة بالكامل' : 'Cover (Full Bleed)'}</option>
+                                  </select>
+                                </label>
+                                <label className="flex items-center gap-2 pt-4 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(selectedBlock.hideHeaderFooterOnPage)}
+                                    onChange={(e) => updateBlock(selectedBlock.id, { hideHeaderFooterOnPage: e.target.checked })}
+                                    className="w-4 h-4 accent-blue-700"
+                                  />
+                                  <span>{isAr ? 'إخفاء الإطار والترويسة' : 'Hide Frame/Header'}</span>
+                                </label>
+                              </div>
+                            ) : (
+                              selectedBlock.type !== 'image_figure' && (
+                                <div className="grid grid-cols-2 gap-2">
+                                  <label className="space-y-1">
+                                    <span className="text-slate-500">{isAr ? 'تموضع الصورة' : 'Layout'}</span>
+                                    <select
+                                      value={selectedBlock.imageTextLayout || 'top'}
+                                      onChange={(e) =>
+                                        updateBlock(selectedBlock.id, {
+                                          imageTextLayout: e.target.value as BookletImageTextLayout,
+                                        })
+                                      }
+                                      className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                                    >
+                                      {BOOKLET_IMAGE_TEXT_LAYOUTS.map((l) => (
+                                        <option key={l.id} value={l.id}>
+                                          {isAr ? l.labelAr : l.labelEn}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="space-y-1">
+                                    <span className="text-slate-500">
+                                      {isAr ? `حجم الصورة (${selectedBlock.imageScalePct || 40}%)` : `Scale (${selectedBlock.imageScalePct || 40}%)`}
+                                    </span>
+                                    <input
+                                      type="range"
+                                      min={25}
+                                      max={95}
+                                      step={5}
+                                      value={selectedBlock.imageScalePct || 40}
+                                      onChange={(e) => updateBlock(selectedBlock.id, { imageScalePct: Number(e.target.value) })}
+                                      className="w-full accent-blue-700"
+                                    />
+                                  </label>
+                                </div>
+                              )
+                            )}
+
+                            <input
+                              type="text"
+                              value={selectedBlock.imageCaption || ''}
+                              onChange={(e) => updateBlock(selectedBlock.id, { imageCaption: e.target.value })}
+                              placeholder={isAr ? 'تعليق توضيحي أسفل الصورة (اختياري)' : 'Optional figure caption'}
+                              className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                            />
+                            {(selectedBlock.type === 'text' || selectedBlock.type === 'magazine_article') && (
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(selectedBlock.dropCap)}
+                                  onChange={(e) => updateBlock(selectedBlock.id, { dropCap: e.target.checked })}
+                                  className="w-4 h-4 accent-blue-700"
+                                />
+                                <span>{isAr ? 'حرف افتتاحي بارز (أسلوب المجلات)' : 'Drop-Cap Opening Letter'}</span>
+                              </label>
+                            )}
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'unit_cover_card' && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-bold">
+                              <span>{isAr ? 'أهداف الوحدة السريعة:' : 'Unit Objectives:'}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateBlock(selectedBlock.id, {
+                                    checklistItems: [...(selectedBlock.checklistItems || []), isAr ? 'هدف جديد' : 'New Goal'],
+                                  })
+                                }
+                                className="px-2 py-0.5 rounded bg-blue-700 text-white"
+                              >
+                                + {isAr ? 'هدف' : 'Goal'}
+                              </button>
+                            </div>
+                            {(selectedBlock.checklistItems || []).map((item, cIdx) => (
+                              <input
+                                key={cIdx}
+                                value={item}
+                                onChange={(e) => {
+                                  const next = (selectedBlock.checklistItems || []).map((x, i) =>
+                                    i === cIdx ? e.target.value : x
+                                  );
+                                  updateBlock(selectedBlock.id, { checklistItems: next });
+                                }}
+                                className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                              />
+                            ))}
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'solved_qa_pair' && (
+                          <div className="space-y-2 text-xs">
+                            <div>
+                              <span className="font-bold text-slate-700 dark:text-slate-200 block mb-1">
+                                {isAr ? 'نص السؤال (س):' : 'Question (Q):'}
+                              </span>
+                              <RichTextEditor
+                                compact
+                                value={selectedBlock.qaQuestionHtml || ''}
+                                onChange={(html) => updateBlock(selectedBlock.id, { qaQuestionHtml: html })}
+                                dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                                minHeightClass="min-h-[70px]"
+                              />
+                            </div>
+                            <div>
+                              <span className="font-bold text-emerald-700 dark:text-emerald-400 block mb-1">
+                                {isAr ? 'الإجابة النموذجية (ج):' : 'Model Answer (A):'}
+                              </span>
+                              <RichTextEditor
+                                compact
+                                value={selectedBlock.qaAnswerHtml || ''}
+                                onChange={(html) => updateBlock(selectedBlock.id, { qaAnswerHtml: html })}
+                                dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                                minHeightClass="min-h-[80px]"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {selectedBlock.type === 'question_item' && (
+                          <label className="block space-y-1 text-xs">
+                            <span className="font-bold text-slate-600 dark:text-slate-300">
+                              {isAr ? 'تخصيص شكل هذا السؤال فقط:' : 'Override This Question Style:'}
+                            </span>
+                            <select
+                              value={selectedBlock.questionBoxOverride || ''}
+                              onChange={(e) =>
+                                updateBlock(selectedBlock.id, {
+                                  questionBoxOverride: (e.target.value || undefined) as BookletBlock['questionBoxOverride'],
+                                })
+                              }
+                              className="w-full px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                            >
+                              <option value="">{isAr ? '— استخدام تصميم المذكرة العام —' : '— Use Booklet Default —'}</option>
+                              {BOOKLET_QUESTION_BOX_STYLES.map((qs) => (
+                                <option key={qs.id} value={qs.id}>
+                                  {isAr ? qs.labelAr : qs.labelEn}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+
                         {selectedBlock.type !== 'heading' &&
                           selectedBlock.type !== 'comparison_table' &&
                           selectedBlock.type !== 'vocabulary_table' &&
@@ -1580,6 +1846,8 @@ export function BookletStudioPage({
                           selectedBlock.type !== 'formula_sheet' &&
                           selectedBlock.type !== 'mind_steps' &&
                           selectedBlock.type !== 'student_notes' &&
+                          selectedBlock.type !== 'full_page_image' &&
+                          selectedBlock.type !== 'solved_qa_pair' &&
                           selectedBlock.type !== 'page_break' && (
                             <RichTextEditor
                               compact
@@ -1818,23 +2086,46 @@ export function BookletStudioPage({
                     </div>
 
                     <label className="block space-y-1">
-                      <span className="font-bold">{isAr ? 'إطار الصفحة (14 نمطاً)' : 'Page Frame (14)'}</span>
+                      <span className="font-bold">
+                        {isAr ? `إطار الصفحة (${BOOKLET_PAGE_FRAMES.length} نمطاً)` : `Page Frame (${BOOKLET_PAGE_FRAMES.length})`}
+                      </span>
                       <select value={activeBooklet.config.frameId} onChange={(e) => updateConfig({ frameId: e.target.value as BookletDesignConfig['frameId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
                         {BOOKLET_PAGE_FRAMES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
                       </select>
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="font-bold">{isAr ? 'تصميم صناديق الشرح (12 نمطاً)' : 'Explanation Boxes (12)'}</span>
+                      <span className="font-bold">
+                        {isAr ? `تصميم صناديق الشرح (${BOOKLET_BOX_STYLES.length} نمطاً)` : `Explanation Boxes (${BOOKLET_BOX_STYLES.length})`}
+                      </span>
                       <select value={activeBooklet.config.boxStyleId} onChange={(e) => updateConfig({ boxStyleId: e.target.value as BookletDesignConfig['boxStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
                         {BOOKLET_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
                       </select>
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="font-bold">{isAr ? 'تصميم مربعات الأسئلة (8 أنماط)' : 'Question Boxes (8)'}</span>
+                      <span className="font-bold">
+                        {isAr ? `تصميم مربعات الأسئلة (${BOOKLET_QUESTION_BOX_STYLES.length} شكلاً مبتكراً)` : `Question Boxes (${BOOKLET_QUESTION_BOX_STYLES.length})`}
+                      </span>
                       <select value={activeBooklet.config.questionBoxStyleId} onChange={(e) => updateConfig({ questionBoxStyleId: e.target.value as BookletDesignConfig['questionBoxStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
                         {BOOKLET_QUESTION_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="font-bold">
+                        {isAr ? `شارة رقم الصفحة الإبداعية (${BOOKLET_PAGE_NUMBER_BADGES.length})` : `Artistic Page Number Badge (${BOOKLET_PAGE_NUMBER_BADGES.length})`}
+                      </span>
+                      <select
+                        value={activeBooklet.config.pageNumberBadgeId || 'classic_plain'}
+                        onChange={(e) => updateConfig({ pageNumberBadgeId: e.target.value as BookletPageNumberBadgeId })}
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      >
+                        {BOOKLET_PAGE_NUMBER_BADGES.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {isAr ? x.labelAr : x.labelEn}
+                          </option>
+                        ))}
                       </select>
                     </label>
 
@@ -1873,6 +2164,101 @@ export function BookletStudioPage({
                       </select>
                     </label>
 
+                    <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+                      <div className="font-bold text-slate-700 dark:text-slate-200">
+                        {isAr ? 'خلفية ورق الصفحات (صورة شفافة)' : 'Page Texture / Watermark Image'}
+                      </div>
+                      <input
+                        ref={pageTextureUploadRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => handleCoverOrLogoUpload(e, 'page_texture')}
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => pageTextureUploadRef.current?.click()}
+                          className="flex-1 px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'رفع خلفية للورق' : 'Upload Texture'}</span>
+                        </button>
+                        {activeBooklet.config.pageTextureUrl && (
+                          <button
+                            type="button"
+                            onClick={() => updateConfig({ pageTextureUrl: undefined })}
+                            className="px-2 py-1.5 rounded border border-red-300 text-red-600 font-bold"
+                          >
+                            {isAr ? 'إزالة' : 'Clear'}
+                          </button>
+                        )}
+                      </div>
+                      {activeBooklet.config.pageTextureUrl && (
+                        <label className="block space-y-1">
+                          <span className="text-slate-500">
+                            {isAr ? `الشفافية: ${Math.round((activeBooklet.config.pageTextureOpacity ?? 0.08) * 100)}%` : `Opacity: ${Math.round((activeBooklet.config.pageTextureOpacity ?? 0.08) * 100)}%`}
+                          </span>
+                          <input
+                            type="range"
+                            min={0.02}
+                            max={0.35}
+                            step={0.01}
+                            value={activeBooklet.config.pageTextureOpacity ?? 0.08}
+                            onChange={(e) => updateConfig({ pageTextureOpacity: Number(e.target.value) })}
+                            className="w-full accent-blue-700"
+                          />
+                        </label>
+                      )}
+                    </div>
+
+                    <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+                      <div className="font-bold text-slate-700 dark:text-slate-200">
+                        {isAr ? 'بيانات الترويسة والتذييل (المعلم والتواصل)' : 'Running Header & Footer Info'}
+                      </div>
+                      <input
+                        type="text"
+                        value={activeBooklet.config.headerTeacherName || ''}
+                        onChange={(e) => updateConfig({ headerTeacherName: e.target.value })}
+                        placeholder={isAr ? 'اسم الأستاذ / الدكتورة في الترويسة' : 'Teacher Name in Header'}
+                        className="w-full px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={activeBooklet.config.headerTeacherPhone || ''}
+                        onChange={(e) => updateConfig({ headerTeacherPhone: e.target.value })}
+                        placeholder={isAr ? 'رقم الهاتف أو الواتساب' : 'Phone / WhatsApp'}
+                        className="w-full px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={activeBooklet.config.headerSocialHandle || ''}
+                        onChange={(e) => updateConfig({ headerSocialHandle: e.target.value })}
+                        placeholder={isAr ? 'معرّف المنصة أو القناة (@channel)' : 'Channel / Social Handle'}
+                        className="w-full px-2 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                      />
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activeBooklet.config.showHeaderSubjectBadge !== false}
+                          onChange={(e) => updateConfig({ showHeaderSubjectBadge: e.target.checked })}
+                          className="w-4 h-4 accent-blue-700"
+                        />
+                        <span>{isAr ? 'إظهار شارة المادة الملونة بالترويسة' : 'Show Subject Badge in Header'}</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={activeBooklet.config.preventOrphanHeadings !== false}
+                          onChange={(e) => updateConfig({ preventOrphanHeadings: e.target.checked })}
+                          className="w-4 h-4 accent-blue-700"
+                        />
+                        <span>{isAr ? 'منع انفصال العنوان عن الفقرة التالية (ذكي)' : 'Prevent Orphan Headings'}</span>
+                      </label>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-2">
                       <label className="space-y-1">
                         <span>{isAr ? 'تنسيق الرقم' : 'Page Label'}</span>
@@ -1901,15 +2287,42 @@ export function BookletStudioPage({
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <input ref={coverUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'cover')} />
+                  <input ref={backCoverUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'back_cover')} />
                   <input ref={logoUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'logo')} />
                   <button type="button" onClick={() => coverUploadRef.current?.click()} className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
                     <ImagePlus className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'رفع صورة غلاف' : 'Upload Cover'}</span>
+                    <span>{isAr ? 'رفع الغلاف الأمامي' : 'Front Cover'}</span>
                   </button>
-                  <button type="button" onClick={() => logoUploadRef.current?.click()} className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <button type="button" onClick={() => backCoverUploadRef.current?.click()} className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <ImagePlus className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'رفع الغلاف الخلفي' : 'Back Cover'}</span>
+                  </button>
+                  <button type="button" onClick={() => logoUploadRef.current?.click()} className="col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'رفع الشعار' : 'Upload Logo'}</span>
+                    <span>{isAr ? 'رفع شعار المعلم أو المؤسسة' : 'Upload Logo'}</span>
                   </button>
+                  {(activeBooklet.config.cover.customCoverImageUrl || activeBooklet.config.cover.customBackCoverImageUrl) && (
+                    <div className="col-span-2 flex gap-2">
+                      {activeBooklet.config.cover.customCoverImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ cover: { ...activeBooklet.config.cover, customCoverImageUrl: undefined } })}
+                          className="flex-1 py-1 rounded border border-red-300 text-red-600 font-bold"
+                        >
+                          {isAr ? 'مسح الغلاف الأمامي المخصص' : 'Clear Front'}
+                        </button>
+                      )}
+                      {activeBooklet.config.cover.customBackCoverImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => updateConfig({ cover: { ...activeBooklet.config.cover, customBackCoverImageUrl: undefined } })}
+                          className="flex-1 py-1 rounded border border-red-300 text-red-600 font-bold"
+                        >
+                          {isAr ? 'مسح الغلاف الخلفي المخصص' : 'Clear Back'}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {(
@@ -2186,43 +2599,111 @@ export function BookletStudioPage({
         )}
       </div>
 
-      {/* Import Question from Exam Question Bank Modal */}
+      {/* Import Question from Exam Question Bank Modal (with Filters & Multi-Select Bulk Import!) */}
       {bankPickerOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4" onClick={() => setBankPickerOpen(false)}>
-          <div className="w-full max-w-2xl max-h-[80vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-3xl max-h-[84vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="font-bold text-sm">{isAr ? 'استيراد سؤال من بنك الأسئلة' : 'Embed Question from Bank'}</h3>
+              <h3 className="font-bold text-sm">{isAr ? 'استيراد أسئلة من بنك الأسئلة (مفرد أو جماعي)' : 'Embed Questions from Bank (Single or Bulk)'}</h3>
               <button type="button" onClick={() => setBankPickerOpen(false)} className="p-1"><X className="w-4 h-4" /></button>
             </div>
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2">
               <input
                 type="text"
                 value={bankPickerSearch}
                 onChange={(e) => setBankPickerSearch(e.target.value)}
-                placeholder={isAr ? 'ابحث في نص السؤال أو المادة...' : 'Search question text or subject...'}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                placeholder={isAr ? 'ابحث في نص السؤال أو الوسوم...' : 'Search text, subject, tags...'}
+                className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
               />
+              <select
+                value={bankDiffFilter}
+                onChange={(e) => setBankDiffFilter(e.target.value)}
+                className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+              >
+                <option value="all">{isAr ? 'كل المستويات' : 'All Difficulty'}</option>
+                <option value="easy">{isAr ? 'سهل' : 'Easy'}</option>
+                <option value="medium">{isAr ? 'متوسط' : 'Medium'}</option>
+                <option value="hard">{isAr ? 'صعب' : 'Hard'}</option>
+              </select>
+              <select
+                value={bankTypeFilter}
+                onChange={(e) => setBankTypeFilter(e.target.value)}
+                className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+              >
+                <option value="all">{isAr ? 'كل الأنواع' : 'All Types'}</option>
+                {Array.from(new Set(questions.map((q) => q.type))).map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="p-4 overflow-y-auto space-y-2 flex-1">
               {filteredBankQs.length === 0 ? (
                 <p className="text-xs text-slate-500 text-center py-8">{isAr ? 'لا توجد أسئلة مطابقة.' : 'No matching questions.'}</p>
               ) : (
-                filteredBankQs.slice(0, 40).map((q) => (
-                  <button
-                    key={q.id}
-                    type="button"
-                    onClick={() => insertQuestionFromBank(q)}
-                    className="w-full text-start p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-600 space-y-1"
-                  >
-                    <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
-                      {q.stemHtml.replace(/<[^>]+>/g, ' ')}
+                filteredBankQs.slice(0, 60).map((q) => {
+                  const checked = selectedBankIds.includes(q.id);
+                  return (
+                    <div
+                      key={q.id}
+                      className={`p-3 rounded-xl border flex items-start gap-3 transition ${
+                        checked ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setSelectedBankIds((prev) =>
+                            prev.includes(q.id) ? prev.filter((id) => id !== q.id) : [...prev, q.id]
+                          )
+                        }
+                        className="mt-1 w-4 h-4 accent-blue-700 shrink-0 cursor-pointer"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                          {q.stemHtml.replace(/<[^>]+>/g, ' ')}
+                        </div>
+                        <div className="text-xs text-slate-500 tabular-nums">
+                          {q.subject} · {q.marks} {isAr ? 'درجة' : 'pts'} · {q.type} · {q.difficulty}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => insertQuestionFromBank(q)}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-700 hover:text-white text-xs font-bold shrink-0"
+                      >
+                        {isAr ? 'إدراج' : 'Insert'}
+                      </button>
                     </div>
-                    <div className="text-xs text-slate-500 tabular-nums">
-                      {q.subject} · {q.marks} {isAr ? 'درجة' : 'pts'} · {q.type}
-                    </div>
-                  </button>
-                ))
+                  );
+                })
               )}
+            </div>
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                {isAr ? `المحدد: ${selectedBankIds.length} سؤال` : `Selected: ${selectedBankIds.length}`}
+              </span>
+              <div className="flex items-center gap-2">
+                {selectedBankIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBankIds([])}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-bold"
+                  >
+                    {isAr ? 'مسح التحديد' : 'Clear'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={selectedBankIds.length === 0}
+                  onClick={insertSelectedQuestionsBulk}
+                  className="px-4 py-1.5 rounded-lg bg-blue-700 text-white font-bold disabled:opacity-40"
+                >
+                  {isAr ? `إدراج المحدد (${selectedBankIds.length})` : `Embed Selected (${selectedBankIds.length})`}
+                </button>
+              </div>
             </div>
           </div>
         </div>

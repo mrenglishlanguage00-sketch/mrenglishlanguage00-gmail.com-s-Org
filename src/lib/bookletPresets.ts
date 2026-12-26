@@ -8,8 +8,10 @@ import type {
   BookletDesignConfig,
   BookletDividerStyleId,
   BookletFormat,
+  BookletImageTextLayout,
   BookletLibrarySettings,
   BookletPageFrameId,
+  BookletPageNumberBadgeId,
   BookletQuestionBoxStyleId,
   BookletRecord,
   BookletRunningStyleId,
@@ -192,6 +194,14 @@ export const BOOKLET_PAGE_FRAMES: Array<{ id: BookletPageFrameId; labelAr: strin
   { id: 'rounded_soft', labelAr: 'إطار ناعم للتعليم الأساسي', labelEn: 'Soft Rounded Frame' },
   { id: 'minimal_offset', labelAr: 'إطار متداخل عصري', labelEn: 'Offset Layered Frame' },
   { id: 'technical_grid', labelAr: 'هامش تقني محدد بالزوايا', labelEn: 'Technical Crosshair Margin' },
+  { id: 'islamic_geometric', labelAr: 'زخرفة هندسية إسلامية فاخرة', labelEn: 'Islamic Geometric Border' },
+  { id: 'corner_medallions', labelAr: 'ميداليات زوايا ملكية', labelEn: 'Royal Corner Medallions' },
+  { id: 'spiral_margin', labelAr: 'حلقات سلك حلزوني جانبية', labelEn: 'Spiral Binding Margin' },
+  { id: 'vintage_bookplate', labelAr: 'لوحة كتاب كلاسيكية عريقة', labelEn: 'Vintage Bookplate Frame' },
+  { id: 'blueprint_coordinates', labelAr: 'إحداثيات هندسية ومقياس رسم', labelEn: 'Blueprint Coordinate Grid' },
+  { id: 'botanical_corners', labelAr: 'أقواس وأوراق زوايا رقيقة', labelEn: 'Botanical Corner Flourish' },
+  { id: 'ribbon_spine', labelAr: 'شريط كعب جانبي بعلامة وحدة', labelEn: 'Ribbon Spine Tab Frame' },
+  { id: 'diploma_engraved', labelAr: 'إطار شهادة ودبلوم محفور', labelEn: 'Engraved Diploma Border' },
 ];
 
 export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string; labelEn: string }> = [
@@ -218,6 +228,40 @@ export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId;
   { id: 'q_minimal_clean', labelAr: 'نظيف ومباشر (الكتب الجامعية)', labelEn: 'Minimal University Style' },
   { id: 'q_two_column_grid', labelAr: 'بطاقة مضغوطة للمراجعات', labelEn: 'Compact Drill Card' },
   { id: 'q_flash_drill', labelAr: 'بطاقة «اختبر نفسك» التفاعلية', labelEn: 'Quick Self-Check Card' },
+  { id: 'q_stapled_card', labelAr: 'ورقة دبوس/مشبك معدني', labelEn: 'Stapled Paper Card' },
+  { id: 'q_floating_ribbon_num', labelAr: 'شريط رقم عائم متدلي', labelEn: 'Floating Ribbon Number' },
+  { id: 'q_hex_badge', labelAr: 'شارة سداسية تقنية بارزة', labelEn: 'Hexagonal Tech Badge' },
+  { id: 'q_ticket_stub', labelAr: 'تذكرة سؤال مثقّبة الجوانب', labelEn: 'Perforated Ticket Stub' },
+  { id: 'q_vertical_spine_num', labelAr: 'عمود فهرسة رأسي بالرقم', labelEn: 'Vertical Spine Index' },
+  { id: 'q_folded_corner_tag', labelAr: 'بطاقة بزاوية مطوية مبتكرة', labelEn: 'Folded Corner Note' },
+  { id: 'q_spiral_margin', labelAr: 'مربع دفتر سلك بحلقات', labelEn: 'Spiral Notebook Box' },
+  { id: 'q_stamp_framed', labelAr: 'إطار طابع مثقّب احترافي', labelEn: 'Postage Stamp Frame' },
+  { id: 'q_dual_ring_medallion', labelAr: 'ميدالية دائرية مزدوجة', labelEn: 'Dual-Ring Medallion' },
+  { id: 'q_textbook_callout', labelAr: 'تصميم الكتاب المدرسي العالمي', labelEn: 'Global Textbook Callout' },
+];
+
+export const BOOKLET_PAGE_NUMBER_BADGES: Array<{ id: BookletPageNumberBadgeId; labelAr: string; labelEn: string }> = [
+  { id: 'classic_plain', labelAr: 'كلاسيكي أنيق', labelEn: 'Classic Clean' },
+  { id: 'ribbon_banner', labelAr: 'شريط علَمي متدلي', labelEn: 'Ribbon Banner' },
+  { id: 'shield_crest', labelAr: 'درع أكاديمي', labelEn: 'Academic Shield' },
+  { id: 'folded_corner', labelAr: 'ورقة بزاوية مطوية', labelEn: 'Folded Corner' },
+  { id: 'double_circle', labelAr: 'دائرة مزدوجة محفورة', labelEn: 'Double Ring Circle' },
+  { id: 'hex_tech', labelAr: 'سداسي هندسي', labelEn: 'Hexagon Badge' },
+  { id: 'ticket_notch', labelAr: 'تذكرة مثقّبة', labelEn: 'Ticket Notch' },
+  { id: 'arch_medallion', labelAr: 'قوس تراثي فاخر', labelEn: 'Heritage Arch' },
+  { id: 'stacked_fraction', labelAr: 'بسط ومقام رأسي', labelEn: 'Stacked Fraction' },
+  { id: 'ornate_star', labelAr: 'نجمة زخرفية مثمّنة', labelEn: 'Ornate Octagram' },
+  { id: 'blueprint_tag', labelAr: 'وسم هندسي دقيق', labelEn: 'Blueprint Tag' },
+  { id: 'side_tab', labelAr: 'لسان فهرس جانبي', labelEn: 'Book Edge Tab' },
+];
+
+export const BOOKLET_IMAGE_TEXT_LAYOUTS: Array<{ id: BookletImageTextLayout; labelAr: string; labelEn: string }> = [
+  { id: 'top', labelAr: 'صورة أعلى الشرح', labelEn: 'Image Above Text' },
+  { id: 'bottom', labelAr: 'صورة أسفل الشرح', labelEn: 'Image Below Text' },
+  { id: 'wrap_right', labelAr: 'التفاف النص حول الصورة (يمين)', labelEn: 'Wrap Around (Right)' },
+  { id: 'wrap_left', labelAr: 'التفاف النص حول الصورة (يسار)', labelEn: 'Wrap Around (Left)' },
+  { id: 'split_50_50', labelAr: 'تقسيم متوازن 50 / 50', labelEn: 'Split 50/50 Columns' },
+  { id: 'magazine_card', labelAr: 'بطاقة مجلة تحريرية', labelEn: 'Editorial Magazine Card' },
 ];
 
 export const BOOKLET_RUNNING_STYLES: Array<{ id: BookletRunningStyleId; labelAr: string; labelEn: string }> = [
@@ -285,6 +329,10 @@ export const BOOKLET_BLOCK_META: Record<
   chapter_divider: { labelAr: 'فاصل درس / قسم زخرفي', labelEn: 'Section / Lesson Divider', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
   bilingual_glossary: { labelAr: 'قاموس ثنائي اللغة (AR ⇄ EN)', labelEn: 'Bilingual Glossary (AR ⇄ EN)', defaultBadgeAr: 'قاموس ثنائي', defaultBadgeEn: 'Bilingual Glossary', group: 'content' },
   formula_sheet: { labelAr: 'ورقة القوانين المركّزة (KaTeX)', labelEn: 'Quick Formula Sheet', defaultBadgeAr: 'ملخص القوانين', defaultBadgeEn: 'Formula Sheet', group: 'study' },
+  full_page_image: { labelAr: 'صفحة صورة كاملة (مخطط / غلاف داخلي)', labelEn: 'Full-Page Image Sheet', defaultBadgeAr: 'لوحة كاملة', defaultBadgeEn: 'Full Sheet', group: 'media' },
+  magazine_article: { labelAr: 'مقال / شرح طويل ملتف حول صورة', labelEn: 'Long Text + Image Wrap', defaultBadgeAr: 'شرح مصوّر', defaultBadgeEn: 'Feature Guide', group: 'content' },
+  solved_qa_pair: { labelAr: 'بطاقة سؤال وجواب نموذجي (س & ج)', labelEn: 'Solved Q&A Pair Card', defaultBadgeAr: 'س & ج', defaultBadgeEn: 'Q & A', group: 'practice' },
+  unit_cover_card: { labelAr: 'بطاقة افتتاح وحدة / فصل مصممة', labelEn: 'Unit / Lesson Opener Card', defaultBadgeAr: 'وحدة جديدة', defaultBadgeEn: 'Unit Opener', group: 'content' },
   page_break: { labelAr: 'فاصل صفحة جديدة', labelEn: 'Page Break', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
 };
 
@@ -402,11 +450,11 @@ const COVER_SEEDS: CoverSeed[] = [
   ['cov_kids_mint', 'الأنشطة والأوراق المرحة', 'Fresh Mint Activity Book', 'primary_kids', 'primary', '#059669', '#10b981', '#f97316', '#f0fdf4', '#064e3b', 'dot_matrix', 'badge_emblem'],
   ['cov_kids_plum', 'مهارات القراءة والحساب', 'Warm Plum Notebook', 'primary_kids', 'primary', '#6b21a8', '#7e22ce', '#eab308', '#faf5ff', '#3b0764', 'radial_rings', 'centered_frame'],
 
-  // 12 New Signature Editorial Covers (Expanded Collection — 76 Total Covers)
-  ['cov_en_cambridge', 'كامبريدج الكلاسيكي للغة الإنجليزية', 'Cambridge English Classic', 'english', 'secondary', '#1e3a8a', '#1d4ed8', '#dc2626', '#f8fafc', '#0f172a', 'editorial_grid', 'centered_frame'],
+  // 12 Signature Editorial Covers (Expanded Collection — 76)
+  ['cov_en_cambridge_classic', 'كامبريدج الكلاسيكي للغة الإنجليزية', 'Cambridge English Classic', 'english', 'secondary', '#1e3a8a', '#1d4ed8', '#dc2626', '#f8fafc', '#0f172a', 'editorial_grid', 'centered_frame'],
   ['cov_en_ielts', 'تحضير الاختبارات الدولية والمهارات', 'International Exam Prep Slate', 'english', 'university', '#0f172a', '#334155', '#2563eb', '#ffffff', '#0f172a', 'diagonal_hatch', 'split_vertical'],
   ['cov_ar_majestic', 'المذكرة العربية الملكية المذهّبة', 'Royal Arabic Anthology', 'arabic', 'secondary', '#064e3b', '#047857', '#d97706', '#fefdf7', '#064e3b', 'arch_islamic', 'arch_classic'],
-  ['cov_ar_modern', 'النحو والبلاغة الحديث', 'Modern Arabic Rhetoric', 'arabic', 'preparatory', '#7c2d12', '#9a3412', '#f59e0b', '#fffbeb', '#451a03', 'corner_ornaments', 'top_banner'],
+  ['cov_ar_rhetoric_mod', 'النحو والبلاغة الحديث', 'Modern Arabic Rhetoric', 'arabic', 'preparatory', '#7c2d12', '#9a3412', '#f59e0b', '#fffbeb', '#451a03', 'corner_ornaments', 'top_banner'],
   ['cov_math_olympiad', 'أولمبياد الرياضيات والمسائل المتقدمة', 'Math Olympiad Obsidian', 'math', 'secondary', '#090d16', '#1e293b', '#38bdf8', '#090d16', '#f8fafc', 'geometric_lines', 'diagonal_slice', true],
   ['cov_phy_quantum', 'الفيزياء الحديثة والكمّية', 'Quantum Physics Indigo', 'physics', 'university', '#1e1b4b', '#3730a3', '#06b6d4', '#1e1b4b', '#eef2ff', 'radial_rings', 'centered_frame', true],
   ['cov_chem_organic', 'الكيمياء العضوية والمختبرات', 'Organic Lab Emerald', 'chemistry', 'secondary', '#065f46', '#0d9488', '#eab308', '#f0fdfa', '#064e3b', 'molecular_hex', 'split_vertical'],
@@ -415,6 +463,32 @@ const COVER_SEEDS: CoverSeed[] = [
   ['cov_cs_cyber', 'الأمن السيبراني والذكاء الاصطناعي', 'Cyber & AI Dark Monograph', 'computer', 'university', '#020617', '#0f172a', '#22d3ee', '#020617', '#e2e8f0', 'circuit_grid', 'minimal_border', true],
   ['cov_hum_atlas', 'الأطلس التاريخي والحضارات', 'Civilizations Heritage Atlas', 'humanities', 'secondary', '#451a03', '#78350f', '#d97706', '#fffdf5', '#292524', 'wave_contours', 'centered_frame'],
   ['cov_kids_sunny', 'مذكرة التفوق للناشئين', 'Sunny Junior Workbook', 'primary_kids', 'primary', '#ea580c', '#f59e0b', '#0ea5e9', '#fff7ed', '#431407', 'layered_waves', 'badge_emblem'],
+
+  // 24 Brand-New Flagship Covers (100 Total Unique Covers Across Every Subject & Stage)
+  ['cov_math_calculus_pro', 'التفاضل والتكامل المتقدم', 'Advanced Calculus Graphite', 'math', 'secondary', '#0f172a', '#1d4ed8', '#f59e0b', '#f8fafc', '#0f172a', 'geometric_lines', 'badge_emblem'],
+  ['cov_math_stat_mint', 'الإحصاء والاحتمالات التطبيقية', 'Applied Statistics Teal', 'math', 'university', '#134e4a', '#0f766e', '#2dd4bf', '#f0fdfa', '#134e4a', 'dot_matrix', 'bottom_editorial'],
+  ['cov_phy_relativity', 'الفيزياء النووية والنسبية', 'Nuclear & Relativity Dusk', 'physics', 'university', '#312e81', '#4338ca', '#f97316', '#312e81', '#eef2ff', 'radial_rings', 'diagonal_slice', true],
+  ['cov_phy_statics', 'الإستاتيكا والهندسة الميكانيكية', 'Statics Vector White', 'physics', 'secondary', '#1e293b', '#0284c7', '#f59e0b', '#ffffff', '#0f172a', 'editorial_grid', 'minimal_border'],
+  ['cov_chem_pharma', 'الكيمياء الحيوية والدوائية', 'Biochemistry Cyan Pearl', 'chemistry', 'university', '#155e75', '#0891b2', '#10b981', '#ecfeff', '#164e63', 'molecular_hex', 'centered_frame'],
+  ['cov_chem_industrial', 'التحاليل الصناعية والبتروكيماويات', 'Petrochem Industrial Slate', 'chemistry', 'vocational', '#1f2937', '#0f766e', '#f59e0b', '#1f2937', '#f8fafc', 'molecular_hex', 'top_banner', true],
+  ['cov_bio_ecology', 'علم البيئة والاستدامة', 'Ecology Sage Edition', 'biology', 'preparatory', '#166534', '#22c55e', '#d97706', '#f0fdf4', '#14532d', 'layered_waves', 'arch_classic'],
+  ['cov_bio_anatomy', 'أطلس التشريح والفسيولوجي', 'Anatomy Atlas Rose', 'biology', 'university', '#4c0519', '#9f1239', '#0d9488', '#fff1f2', '#4c0519', 'wave_contours', 'split_vertical'],
+  ['cov_ar_balagha_gold', 'البلاغة والنقد الأدبي المذهّب', 'Golden Rhetoric Edition', 'arabic', 'secondary', '#451a03', '#78350f', '#eab308', '#fefce8', '#451a03', 'corner_ornaments', 'centered_frame'],
+  ['cov_ar_poetry_ink', 'ديوان الشعر والنصوص الأدبية', 'Anthology Ink Manuscript', 'arabic', 'university', '#1c1917', '#44403c', '#b45309', '#fafaf9', '#1c1917', 'arch_islamic', 'bottom_editorial'],
+  ['cov_en_literature', 'الأدب الإنجليزي والرواية', 'English Literature Burgundy', 'english', 'university', '#4c0519', '#881337', '#d97706', '#fffdf9', '#1c1917', 'corner_ornaments', 'centered_frame'],
+  ['cov_en_conversation', 'المحادثة والطلاقة والمهارات الصوتية', 'Fluency & Speaking Coral', 'english', 'adult_training', '#0f766e', '#14b8a6', '#f43f5e', '#f0fdfa', '#134e4a', 'wave_contours', 'top_banner'],
+  ['cov_lang_italian', 'اللغة الإيطالية والسياحة', 'Italiano Cultura Verde', 'languages', 'adult_training', '#14532d', '#15803d', '#dc2626', '#ffffff', '#0f172a', 'editorial_grid', 'diagonal_slice'],
+  ['cov_lang_chinese', 'اللغات الآسيوية والترجمة الدولية', 'East Asian Crimson Gold', 'languages', 'university', '#7f1d1d', '#b91c1c', '#f59e0b', '#fef2f2', '#450a0a', 'geometric_lines', 'badge_emblem'],
+  ['cov_hum_psychology', 'علم النفس والاجتماع التطبيقي', 'Psychology Violet Calm', 'humanities', 'secondary', '#3b0764', '#6d28d9', '#06b6d4', '#faf5ff', '#2e1065', 'radial_rings', 'split_vertical'],
+  ['cov_hum_economy', 'الجغرافيا السياسية والاقتصاد', 'Geopolitics Navy Bronze', 'humanities', 'university', '#0f172a', '#1e3a5f', '#ca8a04', '#f8fafc', '#0f172a', 'wave_contours', 'minimal_border'],
+  ['cov_isl_tafsir', 'علوم التفسير والحديث الشريف', 'Tafsir & Hadith Emerald', 'islamic', 'university', '#064e3b', '#047857', '#ca8a04', '#fcfdf8', '#064e3b', 'arch_islamic', 'top_banner'],
+  ['cov_isl_tajweed', 'التجويد والقراءات الميسّرة', 'Tajweed Soft Sage', 'islamic', 'general', '#134e4a', '#0d9488', '#b45309', '#f0fdfa', '#134e4a', 'corner_ornaments', 'arch_classic'],
+  ['cov_cs_web_modern', 'تطوير الويب والتطبيقات الحديثة', 'Modern Web Dev Dark', 'computer', 'vocational', '#0f172a', '#334155', '#6366f1', '#0f172a', '#f1f5f9', 'circuit_grid', 'split_vertical', true],
+  ['cov_com_banking', 'البنوك والأسواق المالية', 'Banking & Markets Slate', 'commerce', 'university', '#172554', '#1e40af', '#10b981', '#ffffff', '#0f172a', 'diagonal_hatch', 'bottom_editorial'],
+  ['cov_tech_automotive', 'هندسة السيارات والميكاترونكس', 'Automotive Tech Carbon', 'technical', 'vocational', '#18181b', '#27272a', '#ef4444', '#18181b', '#f4f4f5', 'diagonal_hatch', 'diagonal_slice', true],
+  ['cov_tech_hvac', 'التبريد والتكييف والطاقة الشمسية', 'Energy & Solar Blue', 'technical', 'vocational', '#0369a1', '#0284c7', '#eab308', '#f0f9ff', '#0c4a6e', 'circuit_grid', 'top_banner'],
+  ['cov_med_dentistry', 'طب الأسنان والتقويم الرقمي', 'Dentistry Crisp Azure', 'medical', 'university', '#0c4a6e', '#0369a1', '#14b8a6', '#f0f9ff', '#0c4a6e', 'dot_matrix', 'minimal_border'],
+  ['cov_kids_stem', 'نادي العلوم والروبوت للناشئين', 'Junior STEM Explorer', 'primary_kids', 'primary', '#1d4ed8', '#7c3aed', '#f59e0b', '#f5f3ff', '#1e1b4b', 'dot_matrix', 'badge_emblem'],
 ];
 
 export const BOOKLET_COVER_TEMPLATES: BookletCoverTemplate[] = COVER_SEEDS.map(
@@ -508,6 +582,20 @@ const THEME_SEEDS: ThemeSeed[] = [
   ['thm_med_pharm', 'الصيدلة وعلم الأدوية', 'Pharmacology Reference', 'medical', 'university', '#115e59', '#0f766e', '#0284c7', '#f0fdfa', 'ibm_plex', 'modern_corners', 'editorial_hairline', 'q_flash_drill', 'minimal_hairline', 'two_column_clean', 'clean_half_tint', 'cov_med_pharma'],
 
   ['thm_uni_monograph', 'المذكرة الجامعية الكلاسيكية', 'University Monograph', 'university', 'university', '#1e293b', '#334155', '#1d4ed8', '#f8fafc', 'ibm_plex', 'academic_triple', 'shadow_paper', 'q_minimal_clean', 'framed_pill_free', 'academic_roman', 'editorial_minimal', 'cov_uni_thesis'],
+
+  // 12 Brand-New Flagship Editorial Themes (48 Total Themes)
+  ['thm_isl_geometric_royal', 'الهندسة الإسلامية المذهّبة', 'Royal Islamic Geometric', 'islamic', 'secondary', '#064e3b', '#065f46', '#ca8a04', '#fcfdf8', 'amiri', 'islamic_geometric', 'ornate_corner', 'q_dual_ring_medallion', 'ornate_divider', 'dotted_classic', 'classic_ornate_band', 'cov_isl_tafsir'],
+  ['thm_ar_diploma_gold', 'ديوان النخبة واللغة العربية', 'Arabic Diploma Engraved', 'arabic', 'secondary', '#451a03', '#78350f', '#b45309', '#fffdf5', 'amiri', 'diploma_engraved', 'classic_double', 'q_folded_corner_tag', 'academic_serif', 'academic_roman', 'classic_ornate_band', 'cov_ar_balagha_gold'],
+  ['thm_math_stapled_drill', 'موسوعة التمارين والمسائل المثبّتة', 'Stapled Practice Workbook', 'math', 'secondary', '#0f296b', '#1d4ed8', '#ea580c', '#f8fafc', 'ibm_plex', 'spiral_margin', 'ribbon_header', 'q_stapled_card', 'editorial_split', 'chapter_cards', 'numbered_giant', 'cov_math_calculus_pro'],
+  ['thm_phy_blueprint_coords', 'الفيزياء الهندسية بإحداثيات CAD', 'Blueprint Coordinates Physics', 'physics', 'secondary', '#0f172a', '#0284c7', '#f59e0b', '#f0f9ff', 'mono_tech', 'blueprint_coordinates', 'blueprint_grid', 'q_hex_badge', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_phy_statics'],
+  ['thm_en_magazine_pro', 'مجلة اللغة الإنجليزية العالمية', 'Global English Magazine', 'english', 'secondary', '#1e3a8a', '#1d4ed8', '#be123c', '#f8fafc', 'readex', 'ribbon_spine', 'modern_tinted', 'q_textbook_callout', 'editorial_split', 'bold_magazine', 'split_geometry', 'cov_en_cambridge_classic'],
+  ['thm_bio_botanical_press', 'موسوعة علوم الحياة النباتية', 'Botanical Science Press', 'biology', 'secondary', '#14532d', '#15803d', '#0d9488', '#f7fee7', 'readex', 'botanical_corners', 'floating_tab', 'q_floating_ribbon_num', 'modern_bar', 'timeline_vertical', 'clean_half_tint', 'cov_bio_ecology'],
+  ['thm_cs_ticket_lab', 'مختبر البرمجة والتحديات الرقمية', 'Tech Challenge Ticket Lab', 'computer', 'vocational', '#0f172a', '#334155', '#0ea5e9', '#f8fafc', 'mono_tech', 'blueprint_coordinates', 'blueprint_grid', 'q_ticket_stub', 'technical_spec', 'compact_syllabus', 'technical_blueprint', 'cov_cs_web_modern'],
+  ['thm_hum_vintage_book', 'الكتاب التاريخي والأدبي العريق', 'Vintage Bookplate Chronicle', 'humanities', 'university', '#3b2f2f', '#78350f', '#ca8a04', '#fdfbf7', 'amiri', 'vintage_bookplate', 'academic_rule', 'q_vertical_spine_num', 'academic_serif', 'editorial_numbered', 'editorial_minimal', 'cov_hum_atlas'],
+  ['thm_med_medallion_atlas', 'الأطلس الطبي والسريري المتكامل', 'Clinical Medallion Atlas', 'medical', 'university', '#0c4a6e', '#0d9488', '#be123c', '#f0fdfa', 'ibm_plex', 'corner_medallions', 'shadow_paper', 'q_stamp_framed', 'editorial_split', 'two_column_clean', 'full_accent_hero', 'cov_med_atlas'],
+  ['thm_kids_spiral_fun', 'دفتر السلك التفاعلي للناشئين', 'Interactive Spiral Kids', 'primary_kids', 'primary', '#0284c7', '#7c3aed', '#f59e0b', '#f0f9ff', 'readex', 'spiral_margin', 'floating_tab', 'q_spiral_margin', 'modern_bar', 'chapter_cards', 'clean_half_tint', 'cov_kids_stem'],
+  ['thm_tech_mech_auto', 'دليل الهندسة الصناعية والسيارات', 'Industrial Tech Manual', 'technical', 'vocational', '#18181b', '#27272a', '#ef4444', '#fafafa', 'mono_tech', 'ribbon_spine', 'solid_banner', 'q_hex_badge', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_tech_automotive'],
+  ['thm_com_executive_stamp', 'موسوعة المحاسبة والقانون التنفيذية', 'Executive Stamp & Ledger', 'commerce', 'university', '#172554', '#1e40af', '#059669', '#f8fafc', 'ibm_plex', 'corner_medallions', 'classic_double', 'q_stamp_framed', 'framed_pill_free', 'ruled_ledger', 'ribbon_centered', 'cov_com_banking'],
 ];
 
 export const BOOKLET_THEMES: BookletThemePreset[] = THEME_SEEDS.map(
@@ -771,6 +859,51 @@ export function createEmptyBlock(type: BookletBlockType, lang: 'ar' | 'en' = 'ar
           { label: isAr ? 'قانون نيوتن الثاني' : 'Newton’s 2nd Law', latex: 'F = m \\cdot a', note: isAr ? 'وحدة القياس: N' : 'Unit: N' },
         ],
       };
+    case 'full_page_image':
+      return {
+        ...base,
+        title: isAr ? 'لوحة مصوّرة كاملة الصفحة' : 'Full-Page Illustrated Sheet',
+        imageCaption: isAr ? 'يمكنك رفع غلاف داخلي أو خريطة ذهنية أو مخطط كامل الصفحة بدقة الطباعة.' : 'Upload a full-page mind map, chart, or visual sheet.',
+        fullPageFit: 'contain',
+        hideHeaderFooterOnPage: true,
+        startNewPageBefore: true,
+      };
+    case 'magazine_article':
+      return {
+        ...base,
+        title: isAr ? 'شرح تحريري مصوّر (التفاف النص حول الصورة)' : 'Editorial Illustrated Article',
+        bodyHtml: isAr
+          ? '<p>اكتب هنا شرحاً طويلاً ومعمقاً يلتف بسلاسة حول الصورة أو الرسم العلمي بجانبه تماماً مثل الكتب والمجلات العالمية. يمكنك التحكم في موضع الصورة (يمين / يسار / أعلى / أسفل / تقسيم متوازن) وحجمها ونوع الحرف الافتتاحي الكبير.</p><p>أضف فقرات إضافية أو قوائم نقطية وستنساب بسلاسة تحت الصورة عند امتلاء المساحة الجانبية.</p>'
+          : '<p>Write an extended editorial explanation that wraps smoothly around the paired image or diagram—just like published textbooks and magazines. Switch layout between wrap right, wrap left, top, bottom, split 50/50, or magazine card.</p><p>Additional paragraphs flow naturally beneath the image once the wrap height is cleared.</p>',
+        imageTextLayout: isAr ? 'wrap_left' : 'wrap_right',
+        imageScalePct: 40,
+        dropCap: true,
+        imageCaption: isAr ? 'شكل توضيحي مرفق بالشرح' : 'Paired editorial illustration',
+      };
+    case 'solved_qa_pair':
+      return {
+        ...base,
+        title: isAr ? 'سؤال وجواب نموذجي للمراجعة السريعة' : 'Model Q&A Review Card',
+        qaQuestionHtml: isAr
+          ? '<p>اشرح بإيجاز السبب العلمي أو الفكرة الجوهرية في هذا الجزء من المنهج؟</p>'
+          : '<p>Briefly explain the key principle or cause behind this topic?</p>',
+        qaAnswerHtml: isAr
+          ? '<p>الإجابة النموذجية المرتّبة بنقاط واضحة تساعد الطالب على الفهم والحفظ السريع ليلة الامتحان.</p>'
+          : '<p>A concise, structured model answer formatted for rapid exam revision.</p>',
+        questionMarks: 2,
+      };
+    case 'unit_cover_card':
+      return {
+        ...base,
+        badgeText: isAr ? 'الوحدة الأولى' : 'Unit 01',
+        title: isAr ? 'مقدمة الوحدة وأهداف التعلم' : 'Unit Overview & Learning Goals',
+        bodyHtml: isAr
+          ? '<p>يتناول هذا القسم أهم المفاهيم والتطبيقات العملية والمهارات المطلوبة لإتقان الوحدة بالكامل.</p>'
+          : '<p>This section introduces the core concepts, visual models, and mastery goals for the entire unit.</p>',
+        checklistItems: isAr
+          ? ['استيعاب المفاهيم الأساسية', 'تطبيق القوانين والأمثلة', 'اجتياز أسئلة التقييم']
+          : ['Master core concepts', 'Apply worked examples', 'Pass unit checkpoints'],
+      };
     default:
       return base;
   }
@@ -813,6 +946,19 @@ export function buildConfigFromTheme(
     showRunningFooter: true,
     showPageNumbers: true,
     pageNumberFormat: 'of_total',
+    pageNumberBadgeId:
+      theme.frameId === 'islamic_geometric' || theme.frameId === 'islamic_arch'
+        ? 'ornate_star'
+        : theme.frameId === 'blueprint_coordinates' || theme.frameId === 'blueprint_ticks' || theme.frameId === 'technical_grid'
+        ? 'hex_tech'
+        : theme.frameId === 'diploma_engraved' || theme.frameId === 'corner_medallions'
+        ? 'shield_crest'
+        : theme.frameId === 'spiral_margin'
+        ? 'folded_corner'
+        : 'ribbon_banner',
+    showHeaderSubjectBadge: true,
+    preventOrphanHeadings: true,
+    headerTeacherName: opts?.teacherName || '',
     headerTextRight: opts?.institution || (lang === 'ar' ? 'سلسلة المذكرات التعليمية المعتمدة' : 'Official Study Guide Series'),
     headerTextLeft: opts?.title || (lang === 'ar' ? theme.nameAr : theme.nameEn),
     footerTextCenter: opts?.teacherName || '',

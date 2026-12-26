@@ -69,6 +69,10 @@ export type BookletBlockType =
   | 'chapter_divider'
   | 'bilingual_glossary'
   | 'formula_sheet'
+  | 'full_page_image'
+  | 'magazine_article'
+  | 'solved_qa_pair'
+  | 'unit_cover_card'
   | 'page_break';
 
 export type BookletBoxStyleId =
@@ -93,7 +97,17 @@ export type BookletQuestionBoxStyleId =
   | 'q_dotted_worksheet'
   | 'q_minimal_clean'
   | 'q_two_column_grid'
-  | 'q_flash_drill';
+  | 'q_flash_drill'
+  | 'q_stapled_card'
+  | 'q_floating_ribbon_num'
+  | 'q_hex_badge'
+  | 'q_ticket_stub'
+  | 'q_vertical_spine_num'
+  | 'q_folded_corner_tag'
+  | 'q_spiral_margin'
+  | 'q_stamp_framed'
+  | 'q_dual_ring_medallion'
+  | 'q_textbook_callout';
 
 export type BookletPageFrameId =
   | 'none'
@@ -109,7 +123,37 @@ export type BookletPageFrameId =
   | 'academic_triple'
   | 'rounded_soft'
   | 'minimal_offset'
-  | 'technical_grid';
+  | 'technical_grid'
+  | 'islamic_geometric'
+  | 'corner_medallions'
+  | 'spiral_margin'
+  | 'vintage_bookplate'
+  | 'blueprint_coordinates'
+  | 'botanical_corners'
+  | 'ribbon_spine'
+  | 'diploma_engraved';
+
+export type BookletPageNumberBadgeId =
+  | 'classic_plain'
+  | 'ribbon_banner'
+  | 'shield_crest'
+  | 'folded_corner'
+  | 'double_circle'
+  | 'hex_tech'
+  | 'ticket_notch'
+  | 'arch_medallion'
+  | 'stacked_fraction'
+  | 'ornate_star'
+  | 'blueprint_tag'
+  | 'side_tab';
+
+export type BookletImageTextLayout =
+  | 'top'
+  | 'bottom'
+  | 'wrap_right'
+  | 'wrap_left'
+  | 'split_50_50'
+  | 'magazine_card';
 
 export type BookletRunningStyleId =
   | 'classic_centered'
@@ -272,6 +316,16 @@ export interface BookletBlock {
   grammarPattern?: string;
   checklistItems?: string[];
   formulaItems?: Array<{ label: string; latex: string; note?: string }>;
+  // Rich editorial long-text + image fusion, full-page image sheets, solved Q&A, and future library bridge
+  imageTextLayout?: BookletImageTextLayout;
+  dropCap?: boolean;
+  secondaryImageUrl?: string;
+  qaQuestionHtml?: string;
+  qaAnswerHtml?: string;
+  fullPageFit?: 'cover' | 'contain';
+  hideHeaderFooterOnPage?: boolean;
+  linkedLibrarySlug?: string;
+  linkedAssetTitle?: string;
 }
 
 export interface BookletChapter {
@@ -352,6 +406,14 @@ export interface BookletDesignConfig {
   showRunningFooter: boolean;
   showPageNumbers: boolean;
   pageNumberFormat: 'plain' | 'dash' | 'of_total' | 'parens';
+  pageNumberBadgeId?: BookletPageNumberBadgeId;
+  pageTextureUrl?: string;
+  pageTextureOpacity?: number;
+  headerTeacherName?: string;
+  headerTeacherPhone?: string;
+  headerSocialHandle?: string;
+  showHeaderSubjectBadge?: boolean;
+  preventOrphanHeadings?: boolean;
   headerTextLeft?: string;
   headerTextRight?: string;
   footerTextCenter?: string;

@@ -48,7 +48,9 @@ import type {
   BookletDiagramRef,
   BookletDividerStyleId,
   BookletFormat,
+  BookletImageTextLayout,
   BookletPageFrameId,
+  BookletPageNumberBadgeId,
   BookletProtectionConfig,
   BookletQuestionBoxStyleId,
   BookletRunningStyleId,
@@ -1878,6 +1880,10 @@ const ALLOWED_BOOKLET_BLOCK_TYPES = new Set<BookletBlockType>([
   'chapter_divider',
   'bilingual_glossary',
   'formula_sheet',
+  'full_page_image',
+  'magazine_article',
+  'solved_qa_pair',
+  'unit_cover_card',
   'page_break',
 ]);
 const ALLOWED_BOOKLET_BOX_STYLES = new Set<BookletBoxStyleId>([
@@ -1903,6 +1909,16 @@ const ALLOWED_BOOKLET_Q_BOX_STYLES = new Set<BookletQuestionBoxStyleId>([
   'q_minimal_clean',
   'q_two_column_grid',
   'q_flash_drill',
+  'q_stapled_card',
+  'q_floating_ribbon_num',
+  'q_hex_badge',
+  'q_ticket_stub',
+  'q_vertical_spine_num',
+  'q_folded_corner_tag',
+  'q_spiral_margin',
+  'q_stamp_framed',
+  'q_dual_ring_medallion',
+  'q_textbook_callout',
 ]);
 const ALLOWED_BOOKLET_FRAMES = new Set<BookletPageFrameId>([
   'none',
@@ -1919,6 +1935,36 @@ const ALLOWED_BOOKLET_FRAMES = new Set<BookletPageFrameId>([
   'rounded_soft',
   'minimal_offset',
   'technical_grid',
+  'islamic_geometric',
+  'corner_medallions',
+  'spiral_margin',
+  'vintage_bookplate',
+  'blueprint_coordinates',
+  'botanical_corners',
+  'ribbon_spine',
+  'diploma_engraved',
+]);
+const ALLOWED_BOOKLET_PAGE_NUM_BADGES = new Set<BookletPageNumberBadgeId>([
+  'classic_plain',
+  'ribbon_banner',
+  'shield_crest',
+  'folded_corner',
+  'double_circle',
+  'hex_tech',
+  'ticket_notch',
+  'arch_medallion',
+  'stacked_fraction',
+  'ornate_star',
+  'blueprint_tag',
+  'side_tab',
+]);
+const ALLOWED_BOOKLET_IMG_TEXT_LAYOUTS = new Set<BookletImageTextLayout>([
+  'top',
+  'bottom',
+  'wrap_right',
+  'wrap_left',
+  'split_50_50',
+  'magazine_card',
 ]);
 const ALLOWED_BOOKLET_RUNNING_STYLES = new Set<BookletRunningStyleId>([
   'classic_centered',
@@ -2118,6 +2164,19 @@ export function sanitizeBookletBlockServer(raw: unknown, idx = 0): BookletBlock 
     grammarPattern: b.grammarPattern !== undefined ? sanitizePlainString(b.grammarPattern, 320) : undefined,
     checklistItems: cleanChecklistItems,
     formulaItems: cleanFormulaItems,
+    imageTextLayout:
+      typeof b.imageTextLayout === 'string' &&
+      ALLOWED_BOOKLET_IMG_TEXT_LAYOUTS.has(b.imageTextLayout as BookletImageTextLayout)
+        ? (b.imageTextLayout as BookletImageTextLayout)
+        : undefined,
+    dropCap: b.dropCap ? true : undefined,
+    secondaryImageUrl: b.secondaryImageUrl ? sanitizeMediaUrl(b.secondaryImageUrl) || undefined : undefined,
+    qaQuestionHtml: b.qaQuestionHtml !== undefined ? sanitizeRichHtmlServer(b.qaQuestionHtml || '', 30000) : undefined,
+    qaAnswerHtml: b.qaAnswerHtml !== undefined ? sanitizeRichHtmlServer(b.qaAnswerHtml || '', 40000) : undefined,
+    fullPageFit: b.fullPageFit === 'cover' || b.fullPageFit === 'contain' ? b.fullPageFit : undefined,
+    hideHeaderFooterOnPage: b.hideHeaderFooterOnPage ? true : undefined,
+    linkedLibrarySlug: b.linkedLibrarySlug ? sanitizePlainString(b.linkedLibrarySlug, 60) : undefined,
+    linkedAssetTitle: b.linkedAssetTitle ? sanitizePlainString(b.linkedAssetTitle, 160) : undefined,
   };
 }
 
@@ -2250,6 +2309,19 @@ export function sanitizeBookletConfigServer(rawConfig: unknown, fallbackTitle = 
       c.pageNumberFormat === 'plain' || c.pageNumberFormat === 'dash' || c.pageNumberFormat === 'parens'
         ? c.pageNumberFormat
         : 'of_total',
+    pageNumberBadgeId:
+      typeof c.pageNumberBadgeId === 'string' &&
+      ALLOWED_BOOKLET_PAGE_NUM_BADGES.has(c.pageNumberBadgeId as BookletPageNumberBadgeId)
+        ? (c.pageNumberBadgeId as BookletPageNumberBadgeId)
+        : 'classic_plain',
+    pageTextureUrl: c.pageTextureUrl ? sanitizeMediaUrl(c.pageTextureUrl) || undefined : undefined,
+    pageTextureOpacity:
+      c.pageTextureOpacity !== undefined ? clampFinite(c.pageTextureOpacity, 0.02, 0.35, 0.08) : undefined,
+    headerTeacherName: c.headerTeacherName !== undefined ? sanitizePlainString(c.headerTeacherName, 140) : undefined,
+    headerTeacherPhone: c.headerTeacherPhone !== undefined ? sanitizePlainString(c.headerTeacherPhone, 60) : undefined,
+    headerSocialHandle: c.headerSocialHandle !== undefined ? sanitizePlainString(c.headerSocialHandle, 100) : undefined,
+    showHeaderSubjectBadge: c.showHeaderSubjectBadge !== undefined ? Boolean(c.showHeaderSubjectBadge) : undefined,
+    preventOrphanHeadings: c.preventOrphanHeadings !== undefined ? Boolean(c.preventOrphanHeadings) : true,
     headerTextLeft: c.headerTextLeft !== undefined ? sanitizePlainString(c.headerTextLeft, 160) : undefined,
     headerTextRight: c.headerTextRight !== undefined ? sanitizePlainString(c.headerTextRight, 160) : undefined,
     footerTextCenter: c.footerTextCenter !== undefined ? sanitizePlainString(c.footerTextCenter, 200) : undefined,

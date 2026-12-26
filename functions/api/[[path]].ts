@@ -4,6 +4,12 @@ import {
   addonLibraryToSupabaseRow,
   getCanonicalAddonLibraries,
 } from '../../src/lib/canonicalLibraries';
+import {
+  sanitizeBookletCategoryServer,
+  sanitizeBookletChaptersServer,
+  sanitizeBookletConfigServer,
+  sanitizeBookletStageServer,
+} from '../../server/sanitize';
 
 interface Env {
   SUPABASE_URL?: string;
@@ -3780,14 +3786,14 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       teacher_id: authUser.id,
       title,
       subject: cleanText(body.subject, 120) || 'مادة عامة',
-      category: cleanText(body.category, 40) || 'math',
-      stage: cleanText(body.stage, 40) || 'secondary',
+      category: sanitizeBookletCategoryServer(body.category),
+      stage: sanitizeBookletStageServer(body.stage),
       grade_level: cleanText(body.gradeLevel, 120),
       language: body.language === 'en' ? 'en' : 'ar',
       description: body.description ? cleanText(body.description, 600) : null,
       page_count_estimate: Math.max(1, Math.min(500, Math.round(Number(body.pageCountEstimate) || 1))),
-      config: body.config && typeof body.config === 'object' ? body.config : {},
-      chapters: Array.isArray(body.chapters) ? body.chapters.slice(0, 60) : [],
+      config: sanitizeBookletConfigServer(body.config, title),
+      chapters: sanitizeBookletChaptersServer(body.chapters),
       created_at: now,
       updated_at: now,
     };
@@ -3898,16 +3904,18 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (body.title !== undefined) patch.title = cleanText(body.title, 220);
       if (body.subject !== undefined) patch.subject = cleanText(body.subject, 120);
-      if (body.category !== undefined) patch.category = cleanText(body.category, 40);
-      if (body.stage !== undefined) patch.stage = cleanText(body.stage, 40);
+      if (body.category !== undefined) patch.category = sanitizeBookletCategoryServer(body.category);
+      if (body.stage !== undefined) patch.stage = sanitizeBookletStageServer(body.stage);
       if (body.gradeLevel !== undefined) patch.grade_level = cleanText(body.gradeLevel, 120);
       if (body.language === 'ar' || body.language === 'en') patch.language = body.language;
       if (body.description !== undefined) patch.description = cleanText(body.description, 600);
       if (body.pageCountEstimate !== undefined) {
         patch.page_count_estimate = Math.max(1, Math.min(500, Math.round(Number(body.pageCountEstimate) || 1)));
       }
-      if (body.config && typeof body.config === 'object') patch.config = body.config;
-      if (Array.isArray(body.chapters)) patch.chapters = body.chapters.slice(0, 60);
+      if (body.config !== undefined) {
+        patch.config = sanitizeBookletConfigServer(body.config, cleanText(body.title, 220) || 'مذكرة تعليمية');
+      }
+      if (body.chapters !== undefined) patch.chapters = sanitizeBookletChaptersServer(body.chapters);
       const upd = await supaRest<Array<Record<string, unknown>>>(
         cfg.url,
         cfg.serviceKey,

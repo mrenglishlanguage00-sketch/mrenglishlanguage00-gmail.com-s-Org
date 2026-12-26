@@ -228,6 +228,40 @@ function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig)
       h = 14 + Math.ceil(count / 2) * 24;
       break;
     }
+    case 'full_page_image':
+      return 9998; // Forces its own dedicated full sheet
+    case 'magazine_article': {
+      const hasVisual = Boolean(block.imageUrl || block.diagram);
+      const imgScale = (block.imageScalePct || 40) / 100;
+      const layout = block.imageTextLayout || 'wrap_left';
+      if (!hasVisual) {
+        h = 18 + Math.max(2, bodyLines) * lineMm + (block.title ? 8 : 0);
+      } else if (layout === 'top' || layout === 'bottom' || layout === 'magazine_card') {
+        h = 24 + Math.max(36, 70 * imgScale) + Math.max(2, bodyLines) * lineMm;
+      } else if (layout === 'split_50_50') {
+        const halfLines = Math.ceil(bodyLen / Math.max(16, charsPerLine * 0.5));
+        h = 22 + Math.max(48, halfLines * lineMm + 8, 66 * imgScale);
+      } else {
+        // wrap_right / wrap_left — text flows beside then beneath the floated image
+        const narrowChars = Math.max(18, Math.floor(charsPerLine * (1 - Math.min(0.55, imgScale))));
+        const wrapLines = Math.ceil(bodyLen / narrowChars);
+        h = 22 + Math.max(46, Math.min(bodyLines * lineMm + 28, wrapLines * lineMm + 12));
+      }
+      break;
+    }
+    case 'solved_qa_pair': {
+      const qLen = stripHtmlPlain(block.qaQuestionHtml || block.bodyHtml).length;
+      const aLen = stripHtmlPlain(block.qaAnswerHtml || block.solutionHtml).length;
+      const qLines = Math.ceil(qLen / charsPerLine);
+      const aLines = Math.ceil(aLen / charsPerLine);
+      h = 28 + Math.max(1, qLines) * lineMm + Math.max(1, aLines) * lineMm;
+      break;
+    }
+    case 'unit_cover_card': {
+      const goals = block.checklistItems?.length || 0;
+      h = 44 + Math.max(1, bodyLines) * lineMm + goals * 7;
+      break;
+    }
     default:
       h = 24;
   }
@@ -247,6 +281,9 @@ function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig)
       'image_figure',
       'code_lab',
       'mind_steps',
+      'magazine_article',
+      'unit_cover_card',
+      'full_page_image',
     ].includes(block.type)
   ) {
     h = h * 0.62;
@@ -373,15 +410,45 @@ export function paginateBooklet(booklet: BookletRecord): {
       currentUsedMm = 0;
     };
 
-    for (const blk of ch.blocks) {
+    for (let bi = 0; bi < ch.blocks.length; bi++) {
+      const blk = ch.blocks[bi];
       if (blk.type === 'page_break') {
         flush();
+        continue;
+      }
+      if (blk.type === 'full_page_image') {
+        flush();
+        pushPage({
+          id: `pg_${ch.id}_img_${chPageIdx++}`,
+          kind: 'content',
+          chapter: ch,
+          blocks: [blk],
+          slideIndex: pages.length + 1,
+          slideSubtitle: blk.title || ch.title,
+        });
         continue;
       }
       if (blk.startNewPageBefore && currentBlocks.length > 0) {
         flush();
       }
       const estMm = estimateBlockHeightMm(blk, config);
+
+      // Orphan-heading prevention: keep headings / section dividers attached to the following block
+      if (
+        !isDeck &&
+        config.preventOrphanHeadings !== false &&
+        (blk.type === 'heading' || blk.type === 'chapter_divider') &&
+        currentBlocks.length > 0
+      ) {
+        const nextBlk = ch.blocks[bi + 1];
+        if (nextBlk && nextBlk.type !== 'page_break' && nextBlk.type !== 'full_page_image') {
+          const nextMm = estimateBlockHeightMm(nextBlk, config);
+          if (currentUsedMm + estMm + Math.min(nextMm, 48) > pageBodyCapacityMm) {
+            flush();
+          }
+        }
+      }
+
       // Slide mode favors crisp, airy slides (max ~2 blocks or 1 heavy block per slide)
       const slideOverfull = isDeck && (currentBlocks.length >= 2 || (currentBlocks.length >= 1 && currentUsedMm + estMm > pageBodyCapacityMm * 0.92));
       const printOverfull = !isDeck && currentBlocks.length > 0 && currentUsedMm + estMm > pageBodyCapacityMm;
@@ -817,6 +884,50 @@ export async function exportBookletToDocx(booklet: BookletRecord): Promise<void>
             bidirectional: isRtl,
             spacing: { after: 120 },
             children: [new TextRun({ text: stripHtmlPlain(blk.solutionHtml), size: 21, color: '065F46' })],
+          })
+        );
+      }
+      if (blk.type === 'solved_qa_pair') {
+        if (blk.qaQuestionHtml) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { before: 60, after: 40 },
+              children: [new TextRun({ text: `${isRtl ? 'س:' : 'Q:'} ${stripHtmlPlain(blk.qaQuestionHtml)}`, bold: true, size: 21, color: '0F172A' })],
+            })
+          );
+        }
+        if (blk.qaAnswerHtml) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 120 },
+              children: [new TextRun({ text: `${isRtl ? 'ج:' : 'A:'} ${stripHtmlPlain(blk.qaAnswerHtml)}`, size: 21, color: '065F46' })],
+            })
+          );
+        }
+      }
+      if (blk.type === 'unit_cover_card' && blk.checklistItems) {
+        for (const item of blk.checklistItems) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 40 },
+              children: [new TextRun({ text: `✦ ${item}`, size: 20, color: '334155' })],
+            })
+          );
+        }
+      }
+      if (blk.type === 'full_page_image' && blk.imageCaption) {
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            bidirectional: isRtl,
+            spacing: { before: 120, after: 120 },
+            children: [new TextRun({ text: `[${blk.imageCaption}]`, italics: true, size: 20, color: '64748B' })],
           })
         );
       }
