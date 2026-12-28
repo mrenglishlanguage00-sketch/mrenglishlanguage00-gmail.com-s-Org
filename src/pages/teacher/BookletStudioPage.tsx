@@ -12,6 +12,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileEdit,
   FileJson,
   FileText,
   History,
@@ -26,6 +27,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  Settings2,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -109,6 +111,7 @@ import type {
   BookletPageSurface,
   BookletRecord,
   BookletSnapshot,
+  BookletStageBand,
   BookletSubjectCategory,
 } from '../../types/booklet';
 import type {
@@ -121,7 +124,7 @@ import type {
   QuestionBank,
 } from '../../types/exam';
 
-type SidebarTab = 'outline' | 'design' | 'cover' | 'protection';
+type WorkspaceTab = 'content' | 'design' | 'settings' | 'protection' | 'preview';
 
 export function BookletStudioPage({
   questions = [],
@@ -149,16 +152,51 @@ export function BookletStudioPage({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Editor Workspace State
-  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('outline');
+  // Full-Page New Booklet Creation Screen
+  const [newBookletOpen, setNewBookletOpen] = useState(false);
+  const [creatingNew, setCreatingNew] = useState(false);
+  const [newDraftForm, setNewDraftForm] = useState<{
+    title: string;
+    subject: string;
+    category: BookletSubjectCategory;
+    stage: BookletStageBand;
+    gradeLevel: string;
+    language: 'ar' | 'en';
+    format: BookletFormat;
+    themeId: string;
+    editionMode: 'student' | 'teacher';
+    authorName: string;
+    institution: string;
+    description: string;
+    initialChapters: number;
+    includeDivider: boolean;
+  }>({
+    title: '',
+    subject: user?.specialization || '',
+    category: 'math',
+    stage: 'secondary',
+    gradeLevel: '',
+    language: isAr ? 'ar' : 'en',
+    format: 'a4_portrait',
+    themeId: BOOKLET_THEMES[0].id,
+    editionMode: 'student',
+    authorName: user?.fullName || '',
+    institution: user?.institution || '',
+    description: '',
+    initialChapters: 1,
+    includeDivider: true,
+  });
+
+  // Full-Page Workspace Navigation & Editor State
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('content');
+  const [quickInsertGroup, setQuickInsertGroup] = useState<'content' | 'study' | 'practice' | 'media'>('content');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
   const [selectedBlockId, setSelectedBlockId] = useState<string>('');
   const [previewScope, setPreviewScope] = useState<'chapter' | 'full'>('full');
-  const [previewZoom, setPreviewZoom] = useState<number>(0.58);
-  const [designSubTab, setDesignSubTab] = useState<'themes' | 'covers' | 'boxes'>('themes');
+  const [previewZoom, setPreviewZoom] = useState<number>(0.68);
+  const [designSubTab, setDesignSubTab] = useState<'themes' | 'covers' | 'boxes' | 'cover_info'>('themes');
   const [coverCatFilter, setCoverCatFilter] = useState<BookletSubjectCategory>('all');
   const [themeCatFilter, setThemeCatFilter] = useState<BookletSubjectCategory>('all');
-  const [showAddBlockMenu, setShowAddBlockMenu] = useState(false);
 
   // Import from Question Bank modal
   const [bankPickerOpen, setBankPickerOpen] = useState(false);
@@ -255,12 +293,13 @@ export function BookletStudioPage({
 
   const openBooklet = (b: BookletRecord) => {
     setActiveBooklet(b);
+    setNewBookletOpen(false);
     setDirty(false);
     const firstCh = b.chapters[0];
     setSelectedChapterId(firstCh?.id || '');
     setSelectedBlockId(firstCh?.blocks[0]?.id || '');
-    setSidebarTab('outline');
-    setPreviewZoom(b.config.format === 'slides_16_9' ? 0.48 : b.config.format === 'a5_pocket' ? 0.72 : 0.56);
+    setWorkspaceTab('content');
+    setPreviewZoom(b.config.format === 'slides_16_9' ? 0.62 : b.config.format === 'a5_pocket' ? 0.86 : 0.72);
     apiFetch<{ exports: BookletExportRecord[] }>(`/api/booklets/${b.id}/exports`)
       .then((r) => setExportLogs(r.exports || []))
       .catch(() => setExportLogs([]));
@@ -282,41 +321,84 @@ export function BookletStudioPage({
     }
   };
 
-  const handleCreateBlank = async () => {
-    const lang = isAr ? 'ar' : 'en';
-    const theme = BOOKLET_THEMES[0];
-    const title = pickDialect(dialect, 'مذكرة تعليمية جديدة', 'ملزمة جديدة', 'New Study Guide');
-    const config = buildConfigFromTheme(theme, {}, { teacherName: user?.fullName || '', institution: user?.institution || '', lang, title });
-    const draft = {
-      title,
-      subject: user?.specialization || (isAr ? 'عام' : 'General'),
-      category: 'all' as BookletSubjectCategory,
-      stage: 'secondary' as const,
-      gradeLevel: isAr ? 'الصف الدراسي' : 'Grade Level',
-      language: lang as 'ar' | 'en',
+  const openNewBookletPage = () => {
+    setNewDraftForm({
+      title: '',
+      subject: user?.specialization || '',
+      category: 'math',
+      stage: 'secondary',
+      gradeLevel: '',
+      language: isAr ? 'ar' : 'en',
+      format: 'a4_portrait',
+      themeId: BOOKLET_THEMES[0].id,
+      editionMode: 'student',
+      authorName: user?.fullName || '',
+      institution: user?.institution || '',
       description: '',
-      pageCountEstimate: 3,
-      config,
-      chapters: [
-        {
-          id: `ch_${Date.now()}`,
-          orderIndex: 0,
-          numberLabel: isAr ? 'الفصل الأول' : 'Chapter 1',
-          title: isAr ? 'الدرس الأول' : 'Lesson 1',
-          showDividerPage: true,
-          blocks: [createEmptyBlock('definition', lang), createEmptyBlock('text', lang)],
-        },
-      ],
-    };
+      initialChapters: 1,
+      includeDivider: true,
+    });
+    setNewBookletOpen(true);
+  };
+
+  const handleCreateFromNewPage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newDraftForm.title.trim();
+    if (!title) {
+      notify(pickDialect(dialect, 'يرجى كتابة عنوان المذكرة أولاً', 'اكتب اسم الملزمة الأول', 'Please enter a booklet title'), 'error');
+      return;
+    }
+    setCreatingNew(true);
     try {
+      const lang = newDraftForm.language;
+      const theme = BOOKLET_THEMES.find((t) => t.id === newDraftForm.themeId) || BOOKLET_THEMES[0];
+      const config = buildConfigFromTheme(
+        theme,
+        {
+          format: newDraftForm.format,
+          editionMode: newDraftForm.editionMode,
+          headerTextLeft: title,
+          headerTeacherName: newDraftForm.authorName.trim(),
+        },
+        {
+          teacherName: newDraftForm.authorName.trim(),
+          institution: newDraftForm.institution.trim(),
+          lang,
+          title,
+        }
+      );
+      const count = Math.max(1, Math.min(12, newDraftForm.initialChapters || 1));
+      const chapters: BookletChapter[] = Array.from({ length: count }, (_, idx) => ({
+        id: `ch_${Date.now().toString(36)}_${idx}`,
+        orderIndex: idx,
+        numberLabel: lang === 'ar' ? `الفصل ${idx + 1}` : `Chapter ${idx + 1}`,
+        title: lang === 'ar' ? (idx === 0 ? 'مقدمة ومفاهيم الدرس الأول' : `الدرس ${idx + 1}`) : idx === 0 ? 'Lesson 1' : `Lesson ${idx + 1}`,
+        showDividerPage: newDraftForm.includeDivider,
+        blocks: idx === 0 ? [createEmptyBlock('heading', lang), createEmptyBlock('text', lang)] : [createEmptyBlock('text', lang)],
+      }));
+      const draft = {
+        title,
+        subject: newDraftForm.subject.trim() || (lang === 'ar' ? 'عام' : 'General'),
+        category: newDraftForm.category,
+        stage: newDraftForm.stage,
+        gradeLevel: newDraftForm.gradeLevel.trim() || (lang === 'ar' ? 'الصف الدراسي' : 'Grade Level'),
+        language: lang,
+        description: newDraftForm.description.trim(),
+        pageCountEstimate: count * 2 + 2,
+        config,
+        chapters,
+      };
       const res = await apiFetch<{ booklet: BookletRecord }>('/api/booklets', {
         method: 'POST',
         body: JSON.stringify(draft),
       });
       setBooklets((prev) => [res.booklet, ...prev]);
       openBooklet(res.booklet);
+      notify(pickDialect(dialect, 'تم إنشاء المذكرة — ابدأ الكتابة الآن في الصفحة الكاملة', 'تم إنشاء الملزمة بنجاح', 'Booklet created'), 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to create booklet', 'error');
+    } finally {
+      setCreatingNew(false);
     }
   };
 
@@ -535,7 +617,6 @@ export function BookletStudioPage({
     const blk = createEmptyBlock(type, activeBooklet.language);
     updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, blk] });
     setSelectedBlockId(blk.id);
-    setShowAddBlockMenu(false);
   };
 
   const updateBlock = (blockId: string, patch: Partial<BookletBlock>) => {
@@ -983,6 +1064,294 @@ export function BookletStudioPage({
     }
   };
 
+  // ── FULL-PAGE NEW BOOKLET CREATION SCREEN ──
+  if (!activeBooklet && newBookletOpen) {
+    const selectedNewTheme = BOOKLET_THEMES.find((t) => t.id === newDraftForm.themeId) || BOOKLET_THEMES[0];
+    const selectedNewCover = BOOKLET_COVER_TEMPLATES.find((c) => c.id === selectedNewTheme.defaultCoverId) || BOOKLET_COVER_TEMPLATES[0];
+    return (
+      <form onSubmit={handleCreateFromNewPage} className="max-w-5xl mx-auto space-y-6 pb-12">
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => setNewBookletOpen(false)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400"
+            >
+              <ArrowRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+              <span>{isAr ? 'العودة لمكتبة المذكرات' : 'Back to Library'}</span>
+            </button>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+              {isAr ? 'إنشاء مذكرة / ملزمة جديدة' : 'Create a New Booklet'}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {isAr
+                ? 'أدخل بيانات المذكرة الأساسية واختر المقاس والهوية، ثم انتقل مباشرة إلى صفحة الكتابة الكاملة.'
+                : 'Fill in the booklet details, pick a format and theme, then enter the full-page editor.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setNewBookletOpen(false);
+              setWizardOpen(true);
+            }}
+            className="px-4 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+          >
+            <Wand2 className="w-4 h-4" />
+            <span>{isAr ? 'أو استخدم المعالج السريع' : 'Or use Guided Wizard'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 space-y-5">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                {isAr ? '1. البيانات الأساسية للمذكرة' : '1. Basic Booklet Details'}
+              </h2>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  {isAr ? 'عنوان المذكرة / الكتاب *' : 'Booklet Title *'}
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={newDraftForm.title}
+                  onChange={(e) => setNewDraftForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder={isAr ? 'مثال: مذكرة الفيزياء الشاملة — الفصل الأول' : 'e.g., Physics Complete Study Guide'}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-bold"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'اسم المادة' : 'Subject'}</span>
+                  <input
+                    type="text"
+                    value={newDraftForm.subject}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, subject: e.target.value }))}
+                    placeholder={isAr ? 'مثال: الرياضيات / اللغة الإنجليزية' : 'Subject name'}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'الصف / الفرقة الدراسية' : 'Grade / Level'}</span>
+                  <input
+                    type="text"
+                    value={newDraftForm.gradeLevel}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, gradeLevel: e.target.value }))}
+                    placeholder={isAr ? 'مثال: الصف الثالث الثانوي' : 'e.g., Grade 12'}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'التصنيف / التخصص' : 'Category'}</span>
+                  <select
+                    value={newDraftForm.category}
+                    onChange={(e) => {
+                      const category = e.target.value as BookletSubjectCategory;
+                      const match = BOOKLET_THEMES.find((t) => t.category === category);
+                      setNewDraftForm((p) => ({ ...p, category, themeId: match?.id || p.themeId }));
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  >
+                    {BOOKLET_CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
+                      <option key={c.id} value={c.id}>{isAr ? c.labelAr : c.labelEn}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'المرحلة التعليمية' : 'Stage'}</span>
+                  <select
+                    value={newDraftForm.stage}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, stage: e.target.value as BookletStageBand }))}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  >
+                    {BOOKLET_STAGES.map((st) => (
+                      <option key={st.id} value={st.id}>{isAr ? st.labelAr : st.labelEn}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'اسم المؤلف / المعلم' : 'Author / Teacher'}</span>
+                  <input
+                    type="text"
+                    value={newDraftForm.authorName}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, authorName: e.target.value }))}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'الجهة / الأكاديمية / المدرسة' : 'Institution'}</span>
+                  <input
+                    type="text"
+                    value={newDraftForm.institution}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, institution: e.target.value }))}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'وصف مختصر (اختياري)' : 'Description (optional)'}</span>
+                <textarea
+                  rows={2}
+                  value={newDraftForm.description}
+                  onChange={(e) => setNewDraftForm((p) => ({ ...p, description: e.target.value }))}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                />
+              </label>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                {isAr ? '2. المقاس، اللغة، والهيكل الأولي' : '2. Format, Language & Structure'}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'مقاس الصفحات' : 'Paper Format'}</span>
+                  <select
+                    value={newDraftForm.format}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, format: e.target.value as BookletFormat }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    {Object.values(BOOKLET_FORMAT_SPECS).map((sp) => (
+                      <option key={sp.id} value={sp.id}>{isAr ? sp.labelAr : sp.labelEn}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'اتجاه اللغة' : 'Language'}</span>
+                  <select
+                    value={newDraftForm.language}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, language: e.target.value as 'ar' | 'en' }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold"
+                  >
+                    <option value="ar">{isAr ? 'عربي (من اليمين لليسار RTL)' : 'Arabic (RTL)'}</option>
+                    <option value="en">{isAr ? 'إنجليزي (من اليسار لليمين LTR)' : 'English (LTR)'}</option>
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{isAr ? 'عدد الفصول المبدئية' : 'Initial Chapters'}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={newDraftForm.initialChapters}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, initialChapters: Math.max(1, Math.min(12, Number(e.target.value) || 1)) }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm tabular-nums font-bold"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                <div className="inline-flex rounded-xl border border-slate-300 dark:border-slate-700 overflow-hidden text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setNewDraftForm((p) => ({ ...p, editionMode: 'student' }))}
+                    className={`px-4 py-2 ${newDraftForm.editionMode === 'student' ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300'}`}
+                  >
+                    {isAr ? 'نسخة الطالب' : 'Student Edition'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewDraftForm((p) => ({ ...p, editionMode: 'teacher' }))}
+                    className={`px-4 py-2 ${newDraftForm.editionMode === 'teacher' ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300'}`}
+                  >
+                    {isAr ? 'نسخة المعلم (محلولة)' : 'Teacher Edition'}
+                  </button>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newDraftForm.includeDivider}
+                    onChange={(e) => setNewDraftForm((p) => ({ ...p, includeDivider: e.target.checked }))}
+                    className="w-4 h-4 accent-blue-700"
+                  />
+                  <span>{isAr ? 'إدراج صفحة فاصل مزخرفة لكل فصل' : 'Include chapter divider pages'}</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                {isAr ? '3. اختر الهوية البصرية المبدئية (قابلة للتغيير لاحقاً)' : '3. Choose Initial Theme'}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pe-1">
+                {BOOKLET_THEMES.slice(0, 18).map((th) => {
+                  const active = newDraftForm.themeId === th.id;
+                  return (
+                    <button
+                      key={th.id}
+                      type="button"
+                      onClick={() => setNewDraftForm((p) => ({ ...p, themeId: th.id }))}
+                      className={`p-3 rounded-xl border text-start flex items-center justify-between gap-2 transition-colors ${
+                        active ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 ring-1 ring-blue-500/40' : 'border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                      }`}
+                    >
+                      <span className="text-xs font-bold truncate text-slate-900 dark:text-white">
+                        {isAr ? th.nameAr : th.nameEn}
+                      </span>
+                      <span className="flex items-center gap-1 shrink-0">
+                        <span className="w-3.5 h-3.5 rounded-full border border-white/70" style={{ backgroundColor: th.primaryColor }} />
+                        <span className="w-3.5 h-3.5 rounded-full border border-white/70" style={{ backgroundColor: th.accentColor }} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
+                {isAr ? 'معاينة فورية للغلاف المبدئي' : 'Live Initial Cover Preview'}
+              </div>
+              <div className="h-80 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                <BookletCoverVisual
+                  template={selectedNewCover}
+                  cover={{
+                    templateId: selectedNewCover.id,
+                    title: newDraftForm.title || (isAr ? 'عنوان المذكرة' : 'Booklet Title'),
+                    subjectLabel: newDraftForm.subject || (isAr ? 'المادة' : 'Subject'),
+                    gradeLabel: newDraftForm.gradeLevel || undefined,
+                    authorName: newDraftForm.authorName || undefined,
+                    institutionName: newDraftForm.institution || undefined,
+                    showBackCover: false,
+                  }}
+                  primaryOverride={selectedNewTheme.primaryColor}
+                  secondaryOverride={selectedNewTheme.secondaryColor}
+                  accentOverride={selectedNewTheme.accentColor}
+                  dir={newDraftForm.language === 'ar' ? 'rtl' : 'ltr'}
+                  thumbnail
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={creatingNew}
+                className="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <Plus className="w-4 h-4" />
+                <span>
+                  {creatingNew
+                    ? (isAr ? 'جاري الإنشاء...' : 'Creating...')
+                    : (isAr ? 'إنشاء المذكرة وبدء الكتابة' : 'Create & Start Writing')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewBookletOpen(false)}
+                className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200"
+              >
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    );
+  }
+
   // ── HUB VIEW (Library Gallery + Starter Blueprints) ──
   if (!activeBooklet) {
     const filteredBooklets = booklets.filter((b) => {
@@ -1039,7 +1408,7 @@ export function BookletStudioPage({
             </button>
             <button
               type="button"
-              onClick={handleCreateBlank}
+              onClick={openNewBookletPage}
               className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -1442,81 +1811,87 @@ export function BookletStudioPage({
         </div>
       </div>
 
-      {/* Main 3-Zone Responsive Authoring Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* Zone 1: Outline / Design Gallery / Cover / Protection Tabs */}
-        <div className="xl:col-span-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
-          <div className="grid grid-cols-4 border-b border-slate-200 dark:border-slate-800 text-xs font-bold">
-            {(
-              [
-                { id: 'outline', labelAr: 'المحتوى', labelEn: 'Outline', Icon: Layers },
-                { id: 'design', labelAr: 'القوالب', labelEn: 'Themes', Icon: Palette },
-                { id: 'cover', labelAr: 'الغلاف', labelEn: 'Cover', Icon: LayoutTemplate },
-                { id: 'protection', labelAr: 'الحماية', labelEn: 'Protect', Icon: ShieldCheck },
-              ] as const
-            ).map((t) => (
+      {/* Prominent 5-Tab Full-Page Workspace Navigation */}
+      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 text-xs font-extrabold">
+        {(
+          [
+            { id: 'content', labelAr: 'كتابة المحتوى', labelEn: 'Content Editor', descAr: 'محرر كامل مثل Word', Icon: FileEdit },
+            { id: 'design', labelAr: 'الأغلفة والمظهر', labelEn: 'Covers & Themes', descAr: `${BOOKLET_COVER_TEMPLATES.length} غلاف · ${BOOKLET_THEMES.length} هوية`, Icon: Palette },
+            { id: 'settings', labelAr: 'الضبط والإعدادات', labelEn: 'Page Setup', descAr: 'المقاس والهوامش والفهارس', Icon: Settings2 },
+            { id: 'protection', labelAr: 'الحماية والتصدير', labelEn: 'Protect & Export', descAr: 'العلامة المائية وPDF وWord', Icon: ShieldCheck },
+            { id: 'preview', labelAr: 'المعاينة والطباعة', labelEn: 'Live Preview', descAr: `${paginatedFull.pages.length} صفحة كاملة`, Icon: Eye },
+          ] as const
+        ).map((tab) => {
+          const active = workspaceTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setWorkspaceTab(tab.id)}
+              className={`px-3 py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors ${
+                active
+                  ? 'bg-blue-700 text-white shadow-sm'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <tab.Icon className="w-4 h-4 shrink-0" />
+              <div className="text-start leading-tight">
+                <div>{isAr ? tab.labelAr : tab.labelEn}</div>
+                <div className={`text-[10px] font-medium hidden xl:block ${active ? 'text-blue-100' : 'text-slate-400'}`}>
+                  {isAr ? tab.descAr : ''}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {/* FULL-PAGE TAB 1: WORD-LIKE CONTENT EDITOR                            */}
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {workspaceTab === 'content' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Clean Chapter Outline Rail (Chapters ONLY — zero cramming!) */}
+          <aside className="lg:col-span-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 lg:sticky lg:top-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                {isAr ? `الفصول والوحدات (${activeBooklet.chapters.length})` : `Chapters (${activeBooklet.chapters.length})`}
+              </span>
               <button
-                key={t.id}
                 type="button"
-                onClick={() => setSidebarTab(t.id)}
-                className={`py-2.5 px-1 inline-flex items-center justify-center gap-1 border-b-2 transition-colors ${
-                  sidebarTab === t.id
-                    ? 'border-blue-700 text-blue-700 dark:text-blue-400 bg-blue-50/40 dark:bg-blue-950/20'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
+                onClick={addChapter}
+                className="px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-1"
               >
-                <t.Icon className="w-3.5 h-3.5" />
-                <span>{isAr ? t.labelAr : t.labelEn}</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isAr ? 'فصل جديد' : 'Add'}</span>
               </button>
-            ))}
-          </div>
+            </div>
 
-          <div className="p-4 space-y-4 max-h-[76vh] overflow-y-auto">
-            {/* TAB 1: OUTLINE (CHAPTERS & BLOCKS) */}
-            {sidebarTab === 'outline' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isAr ? `الفصول والوحدات (${activeBooklet.chapters.length})` : `Chapters (${activeBooklet.chapters.length})`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={addChapter}
-                    className="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'فصل' : 'Add'}</span>
-                  </button>
-                </div>
+            <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => insertSpecialChapter('start', 'lined')}
+                className="px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-blue-500 truncate"
+              >
+                {isAr ? '+ تمهيدية' : '+ Front'}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertBlankPageInChapter('draft_workspace')}
+                className="px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-blue-500 truncate"
+              >
+                {isAr ? '+ مسودة' : '+ Draft'}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertSpecialChapter('end', 'cornell_notes')}
+                className="px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-blue-500 truncate"
+              >
+                {isAr ? '+ ختامية' : '+ Back'}
+              </button>
+            </div>
 
-                <div className="grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => insertSpecialChapter('start', 'lined')}
-                    className="px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:border-blue-500 text-slate-700 dark:text-slate-200 truncate"
-                    title={isAr ? 'إدراج صفحة حرة في بداية المذكرة قبل الفصل الأول' : 'Insert blank/lined page before Chapter 1'}
-                  >
-                    {isAr ? '+ تمهيدية' : '+ Front'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertBlankPageInChapter('draft_workspace')}
-                    className="px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:border-blue-500 text-slate-700 dark:text-slate-200 truncate"
-                    title={isAr ? 'إدراج صفحة مسودة/بيضاء/صورة داخل الفصل الحالي' : 'Insert flexible page in current chapter'}
-                  >
-                    {isAr ? '+ مسودة هنا' : '+ Draft Here'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertSpecialChapter('end', 'cornell_notes')}
-                    className="px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:border-blue-500 text-slate-700 dark:text-slate-200 truncate"
-                    title={isAr ? 'إدراج صفحات ملاحظات ومسودات في نهاية المذكرة' : 'Insert notes/draft pages at the end'}
-                  >
-                    {isAr ? '+ ختامية' : '+ Back'}
-                  </button>
-                </div>
-
-                <div className="space-y-1.5">
+            <div className="space-y-1.5 max-h-[60vh] overflow-y-auto pe-0.5">
                   {activeBooklet.chapters.map((ch, idx) => {
                     const isSel = ch.id === selectedChapter?.id;
                     return (
@@ -1569,153 +1944,219 @@ export function BookletStudioPage({
                   })}
                 </div>
 
-                {/* Selected Chapter Metadata */}
-                {selectedChapter && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-                    <div className="grid grid-cols-3 gap-2">
-                      <input
-                        type="text"
-                        value={selectedChapter.numberLabel || ''}
-                        onChange={(e) => updateChapter(selectedChapter.id, { numberLabel: e.target.value })}
-                        placeholder={isAr ? 'الفصل الأول' : 'Ch. 1'}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
-                      />
-                      <input
-                        type="text"
-                        value={selectedChapter.title}
-                        onChange={(e) => updateChapter(selectedChapter.id, { title: e.target.value })}
-                        placeholder={isAr ? 'عنوان الفصل' : 'Chapter Title'}
-                        className="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold"
-                      />
-                    </div>
+          </aside>
+
+          {/* WIDE WORD-LIKE DOCUMENT CANVAS (lg:col-span-9) */}
+          <section className="lg:col-span-9 space-y-5 min-w-0">
+            {selectedChapter ? (
+              <>
+                {/* Chapter Header Card */}
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <input
+                      type="text"
+                      value={selectedChapter.numberLabel || ''}
+                      onChange={(e) => updateChapter(selectedChapter.id, { numberLabel: e.target.value })}
+                      placeholder={isAr ? 'الفصل الأول' : 'Ch. 1'}
+                      className="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-bold text-blue-700 dark:text-blue-400"
+                    />
+                    <input
+                      type="text"
+                      value={selectedChapter.title}
+                      onChange={(e) => updateChapter(selectedChapter.id, { title: e.target.value })}
+                      placeholder={isAr ? 'عنوان الفصل أو الدرس الرئيسي' : 'Chapter or Lesson Title'}
+                      className="sm:col-span-9 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-base font-extrabold text-slate-950 dark:text-white"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <input
                       type="text"
                       value={selectedChapter.subtitle || ''}
                       onChange={(e) => updateChapter(selectedChapter.id, { subtitle: e.target.value })}
-                      placeholder={isAr ? 'وصف مختصر يظهر في الفاصل والفهرس' : 'Subtitle for divider & TOC'}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                      placeholder={isAr ? 'وصف مختصر يظهر في صفحة الفاصل والفهرس' : 'Subtitle for divider & TOC'}
+                      className="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
                     />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={selectedChapter.partTitle || ''}
-                        onChange={(e) => updateChapter(selectedChapter.id, { partTitle: e.target.value })}
-                        placeholder={isAr ? 'الباب / الجزء (اختياري)' : 'Part Title (optional)'}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
-                      />
-                      <select
-                        value={selectedChapter.layoutMode || 'full'}
-                        onChange={(e) => updateChapter(selectedChapter.id, { layoutMode: e.target.value as 'full' | 'cornell_split' })}
-                        className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
-                      >
-                        <option value="full">{isAr ? 'تخطيط صفحة كامل' : 'Full Width'}</option>
-                        <option value="cornell_split">{isAr ? 'تقسيم 70/30 + هامش' : 'Cornell 70/30 Split'}</option>
-                      </select>
-                    </div>
-                    <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="text"
+                      value={selectedChapter.partTitle || ''}
+                      onChange={(e) => updateChapter(selectedChapter.id, { partTitle: e.target.value })}
+                      placeholder={isAr ? 'الباب / الجزء (اختياري)' : 'Part / Volume (optional)'}
+                      className="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                    />
+                    <select
+                      value={selectedChapter.layoutMode || 'full'}
+                      onChange={(e) => updateChapter(selectedChapter.id, { layoutMode: e.target.value as 'full' | 'cornell_split' })}
+                      className="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold"
+                    >
+                      <option value="full">{isAr ? 'تخطيط صفحة كامل (Word)' : 'Full Width Page'}</option>
+                      <option value="cornell_split">{isAr ? 'تقسيم 70/30 + هامش' : 'Cornell 70/30 Split'}</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={Boolean(selectedChapter.showDividerPage)}
                         onChange={(e) => updateChapter(selectedChapter.id, { showDividerPage: e.target.checked })}
                         className="w-4 h-4 accent-blue-700"
                       />
-                      <span>{isAr ? 'إدراج صفحة فاصل وحدة قبل هذا الفصل' : 'Show Chapter Divider Page'}</span>
+                      <span>{isAr ? 'إدراج صفحة فاصل وحدة مزخرفة قبل هذا الفصل' : 'Show Chapter Divider Page'}</span>
                     </label>
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceTab('preview')}
+                      className="px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'معاينة شكل الصفحة الآن' : 'Preview Full Page'}</span>
+                    </button>
+                  </div>
+                </div>
 
-                    {/* Add Block / Import Question / CAD Actions */}
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setShowAddBlockMenu((v) => !v)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>{isAr ? 'إضافة عنصر / صندوق' : 'Add Block'}</span>
-                      </button>
+                {/* Categorized Quick-Insert Template Ribbon (All 37 Block Types + Bank + Smart Import + CAD) */}
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                      {(
+                        [
+                          { id: 'content', labelAr: 'النصوص والشرح', labelEn: 'Text & Layout' },
+                          { id: 'study', labelAr: 'القوانين والملخصات', labelEn: 'Study & Formulas' },
+                          { id: 'practice', labelAr: 'الأسئلة والتدريب', labelEn: 'Questions & Practice' },
+                          { id: 'media', labelAr: 'الوسائط والرسوم', labelEn: 'Media & Diagrams' },
+                        ] as const
+                      ).map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => setQuickInsertGroup(g.id)}
+                          className={`px-3 py-1.5 rounded-lg transition-colors ${
+                            quickInsertGroup === g.id
+                              ? 'bg-white dark:bg-slate-950 text-blue-700 dark:text-blue-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {isAr ? g.labelAr : g.labelEn}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setBankPickerOpen(true)}
-                        className="px-2.5 py-1.5 rounded-lg border border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <Database className="w-3.5 h-3.5" />
-                        <span>{isAr ? 'من بنك الأسئلة' : 'Bank Q'}</span>
+                        <span>{isAr ? 'استيراد من بنك الأسئلة' : 'Question Bank'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setSmartImportOpen(true)}
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>{isAr ? 'استيراد ذكي' : 'Import'}</span>
+                        <span>{isAr ? 'استيراد ذكي' : 'Smart Import'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setDiagramPickerOpen(true)}
-                        className="px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <ImagePlus className="w-3.5 h-3.5" />
-                        <span>{isAr ? 'رسم CAD' : 'Diagram'}</span>
+                        <span>{isAr ? 'رسم CAD' : 'CAD Diagram'}</span>
                       </button>
                     </div>
+                  </div>
 
-                    {showAddBlockMenu && (
-                      <div className="grid grid-cols-2 gap-1.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-                        {(Object.keys(BOOKLET_BLOCK_META) as BookletBlockType[]).map((bt) => (
-                          <button
-                            key={bt}
-                            type="button"
-                            onClick={() => addBlockToChapter(bt)}
-                            className="text-start px-2 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-600 truncate"
-                          >
-                            {isAr ? BOOKLET_BLOCK_META[bt].labelAr : BOOKLET_BLOCK_META[bt].labelEn}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Blocks List */}
-                    <div className="space-y-1.5 pt-2">
-                      {selectedChapter.blocks.map((blk, bIdx) => (
-                        <div
-                          key={blk.id}
-                          className={`rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${
-                            blk.id === selectedBlock?.id
-                              ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-                              : 'border-slate-200 dark:border-slate-800'
-                          }`}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                    {(Object.keys(BOOKLET_BLOCK_META) as BookletBlockType[])
+                      .filter((bt) => BOOKLET_BLOCK_META[bt].group === quickInsertGroup)
+                      .map((bt) => (
+                        <button
+                          key={bt}
+                          type="button"
+                          onClick={() => addBlockToChapter(bt)}
+                          className="text-start px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-blue-600 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 inline-flex items-center gap-1.5 transition-colors"
                         >
-                          <button
-                            type="button"
-                            onClick={() => setSelectedBlockId(blk.id)}
-                            className="text-start flex-1 min-w-0"
-                          >
-                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                              {blk.title || (isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn)}
-                            </div>
-                            <div className="text-xs text-slate-500 truncate">
-                              {isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn}
-                            </div>
-                          </button>
-                          <div className="flex items-center gap-0.5 shrink-0">
-                            <button type="button" onClick={() => moveBlock(bIdx, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button type="button" onClick={() => moveBlock(bIdx, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
-                            <button type="button" onClick={() => duplicateBlock(blk)} className="p-1 text-slate-500 hover:text-blue-700">
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                            <button type="button" onClick={() => deleteBlock(blk.id)} className="p-1 text-red-500 hover:text-red-700">
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
+                          <Plus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                          <span className="truncate">{isAr ? BOOKLET_BLOCK_META[bt].labelAr : BOOKLET_BLOCK_META[bt].labelEn}</span>
+                        </button>
                       ))}
-                    </div>
+                  </div>
+                </div>
 
-                    {/* Selected Block Inline Editor */}
-                    {selectedBlock && (
+                {/* Chapter Document Elements Stream (Readable Word-Like Cards) */}
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                    <h3 className="text-sm font-extrabold text-slate-950 dark:text-white tabular-nums">
+                      {isAr
+                        ? `محتوى الفصل (${selectedChapter.blocks.length} عنصر)`
+                        : `Chapter Content (${selectedChapter.blocks.length} blocks)`}
+                    </h3>
+                    <span className="text-xs text-slate-500">
+                      {isAr ? 'اضغط على أي عنصر لفتحه والكتابة داخله بكامل عرض الصفحة' : 'Click any block to edit it at full width below'}
+                    </span>
+                  </div>
+
+                  {selectedChapter.blocks.length === 0 ? (
+                    <div className="p-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-sm text-slate-500">
+                      {isAr
+                        ? 'هذا الفصل فارغ — اختر أحد القوالب السريعة بالأعلى لبدء الكتابة فوراً.'
+                        : 'This chapter is empty — pick any quick template above to start writing.'}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {selectedChapter.blocks.map((blk, bIdx) => {
+                        const snippet = (blk.bodyHtml || blk.qaQuestionHtml || '')
+                          .replace(/<[^>]+>/g, ' ')
+                          .replace(/\s+/g, ' ')
+                          .trim()
+                          .slice(0, 72);
+                        const isActive = blk.id === selectedBlock?.id;
+                        return (
+                          <div
+                            key={blk.id}
+                            className={`rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                              isActive
+                                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/35 ring-1 ring-blue-500/30'
+                                : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSelectedBlockId(blk.id)}
+                              className="text-start flex-1 min-w-0 space-y-0.5"
+                            >
+                              <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate tabular-nums">
+                                <span className="text-blue-700 dark:text-blue-400 me-1.5">#{bIdx + 1}</span>
+                                {blk.title || (isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn)}
+                              </div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn}
+                                {snippet ? ` — ${snippet}` : ''}
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button type="button" onClick={() => moveBlock(bIdx, -1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button type="button" onClick={() => moveBlock(bIdx, 1)} className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button type="button" onClick={() => duplicateBlock(blk)} className="p-1 text-slate-500 hover:text-blue-700">
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                              <button type="button" onClick={() => deleteBlock(blk.id)} className="p-1 text-red-500 hover:text-red-700">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Selected Block FULL-WIDTH Spacious Editor */}
+                  {selectedBlock && (
                       <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="text-xs font-extrabold text-blue-700 dark:text-blue-400">
@@ -2429,11 +2870,10 @@ export function BookletStudioPage({
                                 {isAr ? 'نص السؤال (س):' : 'Question (Q):'}
                               </span>
                               <RichTextEditor
-                                compact
                                 value={selectedBlock.qaQuestionHtml || ''}
                                 onChange={(html) => updateBlock(selectedBlock.id, { qaQuestionHtml: html })}
                                 dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
-                                minHeightClass="min-h-[70px]"
+                                minHeightClass="min-h-[120px]"
                               />
                             </div>
                             <div>
@@ -2441,11 +2881,10 @@ export function BookletStudioPage({
                                 {isAr ? 'الإجابة النموذجية (ج):' : 'Model Answer (A):'}
                               </span>
                               <RichTextEditor
-                                compact
                                 value={selectedBlock.qaAnswerHtml || ''}
                                 onChange={(html) => updateBlock(selectedBlock.id, { qaAnswerHtml: html })}
                                 dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
-                                minHeightClass="min-h-[80px]"
+                                minHeightClass="min-h-[130px]"
                               />
                             </div>
                           </div>
@@ -2807,11 +3246,10 @@ export function BookletStudioPage({
                           selectedBlock.type !== 'labeled_diagram' &&
                           selectedBlock.type !== 'page_break' && (
                             <RichTextEditor
-                              compact
                               value={selectedBlock.bodyHtml || ''}
                               onChange={(html) => updateBlock(selectedBlock.id, { bodyHtml: html })}
                               dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
-                              minHeightClass="min-h-[90px]"
+                              minHeightClass="min-h-[200px]"
                             />
                           )}
 
@@ -2821,11 +3259,10 @@ export function BookletStudioPage({
                               {isAr ? 'الإجابة النموذجية / الحل:' : 'Model Answer / Solution:'}
                             </span>
                             <RichTextEditor
-                              compact
                               value={selectedBlock.solutionHtml || ''}
                               onChange={(html) => updateBlock(selectedBlock.id, { solutionHtml: html })}
                               dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
-                              minHeightClass="min-h-[70px]"
+                              minHeightClass="min-h-[120px]"
                             />
                           </div>
                         )}
@@ -2910,52 +3347,68 @@ export function BookletStudioPage({
                         </label>
                       </div>
                     )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 2: DESIGN GALLERY (36 THEMES + 76 COVERS + 14 FRAMES + 12 BOXES) */}
-            {sidebarTab === 'design' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setDesignSubTab('themes')}
-                    className={`py-1.5 rounded-md ${designSubTab === 'themes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : ''}`}
-                  >
-                    {isAr ? `هويات (${BOOKLET_THEMES.length})` : `Themes (${BOOKLET_THEMES.length})`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDesignSubTab('covers')}
-                    className={`py-1.5 rounded-md ${designSubTab === 'covers' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : ''}`}
-                  >
-                    {isAr ? `أغلفة (${BOOKLET_COVER_TEMPLATES.length})` : `Covers (${BOOKLET_COVER_TEMPLATES.length})`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDesignSubTab('boxes')}
-                    className={`py-1.5 rounded-md ${designSubTab === 'boxes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : ''}`}
-                  >
-                    {isAr ? 'إطارات وصناديق' : 'Frames & Boxes'}
-                  </button>
                 </div>
+              </>
+            ) : null}
+          </section>
+        </div>
+      )}
 
-                {designSubTab === 'themes' && (
-                  <div className="space-y-3">
-                    <select
-                      value={themeCatFilter}
-                      onChange={(e) => setThemeCatFilter(e.target.value as BookletSubjectCategory)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
-                    >
-                      {BOOKLET_CATEGORIES.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {isAr ? c.labelAr : c.labelEn}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="grid grid-cols-1 gap-2">
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {/* FULL-PAGE TAB 2: COVERS, THEMES, FRAMES & BOXES STUDIO               */}
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {workspaceTab === 'design' && (
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+            <button
+              type="button"
+              onClick={() => setDesignSubTab('themes')}
+              className={`py-2.5 rounded-lg ${designSubTab === 'themes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              {isAr ? `الهويات الكاملة (${BOOKLET_THEMES.length})` : `Themes (${BOOKLET_THEMES.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDesignSubTab('covers')}
+              className={`py-2.5 rounded-lg ${designSubTab === 'covers' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              {isAr ? `معرض الأغلفة (${BOOKLET_COVER_TEMPLATES.length})` : `Covers (${BOOKLET_COVER_TEMPLATES.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDesignSubTab('boxes')}
+              className={`py-2.5 rounded-lg ${designSubTab === 'boxes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              {isAr ? 'الإطارات والصناديق والألوان' : 'Frames, Boxes & Colors'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDesignSubTab('cover_info')}
+              className={`py-2.5 rounded-lg ${designSubTab === 'cover_info' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              {isAr ? 'بيانات الغلاف الأمامي والخلفي' : 'Cover Info & Uploads'}
+            </button>
+          </div>
+
+          {designSubTab === 'themes' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <select
+                  value={themeCatFilter}
+                  onChange={(e) => setThemeCatFilter(e.target.value as BookletSubjectCategory)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold"
+                >
+                  {BOOKLET_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {isAr ? c.labelAr : c.labelEn}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  {isAr ? `عرض ${filteredThemes.length} هوية جاهزة` : `Showing ${filteredThemes.length} themes`}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                       {filteredThemes.map((th) => (
                         <button
                           key={th.id}
@@ -3010,7 +3463,7 @@ export function BookletStudioPage({
                         </option>
                       ))}
                     </select>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
                       {filteredCovers.map((cov) => (
                         <button
                           key={cov.id}
@@ -3045,7 +3498,7 @@ export function BookletStudioPage({
                 )}
 
                 {designSubTab === 'boxes' && (
-                  <div className="space-y-3 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div className="grid grid-cols-3 gap-2">
                       <label className="space-y-1">
                         <span>{isAr ? 'الرئيسي' : 'Primary'}</span>
@@ -3288,13 +3741,12 @@ export function BookletStudioPage({
                     </div>
                   </div>
                 )}
-              </div>
-            )}
 
-            {/* TAB 3: COVER & METADATA */}
-            {sidebarTab === 'cover' && (
-              <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-2">
+          {/* Sub-tab 4: Full-Page Cover Metadata + Live Cover Preview */}
+          {designSubTab === 'cover_info' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-xs">
+              <div className="lg:col-span-8 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <input ref={coverUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'cover')} />
                   <input ref={backCoverUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'back_cover')} />
                   <input ref={logoUploadRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => handleCoverOrLogoUpload(e, 'logo')} />
@@ -3378,52 +3830,17 @@ export function BookletStudioPage({
                   />
                 </label>
 
-                <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 font-semibold">
-                    <span>{isAr ? 'وزن الورق:' : 'Paper GSM:'}</span>
-                    <select
-                      value={activeBooklet.config.cover.paperWeightGsm || 80}
-                      onChange={(e) => updateConfig({ cover: { ...activeBooklet.config.cover, paperWeightGsm: Number(e.target.value) as 70 | 80 | 100 | 120 } })}
-                      className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
-                    >
-                      <option value={70}>70g</option>
-                      <option value={80}>80g</option>
-                      <option value={100}>100g</option>
-                      <option value={120}>120g</option>
-                    </select>
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-5">
+                  <label className="flex items-center gap-2 cursor-pointer font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(activeBooklet.config.showCover)}
+                      onChange={(e) => updateConfig({ showCover: e.target.checked })}
+                      className="w-4 h-4 accent-blue-700"
+                    />
+                    <span>{isAr ? 'إظهار الغلاف الأمامي' : 'Show Front Cover'}</span>
                   </label>
-                  <span className="font-mono font-bold text-blue-700 dark:text-blue-400 tabular-nums">
-                    {isAr ? `الكعب: ${currentSpineMm} مم` : `Spine: ${currentSpineMm} mm`}
-                  </span>
-                </div>
-
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                  {(
-                    [
-                      ['showCover', isAr ? 'إظهار الغلاف الأمامي' : 'Show Front Cover'],
-                      ['showToc', isAr ? 'توليد فهرس محتويات تلقائي' : 'Auto Table of Contents'],
-                      ['showListOfFigures', isAr ? 'توليد فهرس الأشكال والرسوم تلقائياً' : 'Auto List of Figures'],
-                      ['showFormulaIndex', isAr ? 'توليد فهرس القوانين والمعادلات' : 'Auto Formula Index'],
-                      ['showGlossaryIndex', isAr ? 'توليد فهرس المصطلحات والمفردات' : 'Auto Glossary Index'],
-                      ['showAnswerAppendix', isAr ? 'إرفاق ملحق الإجابات النموذجية' : 'Include Answer Appendix'],
-                      ['showRunningHeader', isAr ? 'إظهار الترويسة المتكررة' : 'Running Header'],
-                      ['showPageNumbers', isAr ? 'ترقيم الصفحات تلقائياً' : 'Auto Page Numbers'],
-                      ['showSpineBadge', isAr ? 'إظهار قياس كعب الكتاب على الظهر' : 'Show Spine Measurement on Back'],
-                      ['showCropMarks', isAr ? 'إظهار علامات القص للمطبعة' : 'Print Crop Marks'],
-                      ['inkSaverMode', isAr ? 'وضع توفير الحبر (أبيض وأسود)' : 'Ink-Saver Monochrome Mode'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <label key={key} className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(activeBooklet.config[key])}
-                        onChange={(e) => updateConfig({ [key]: e.target.checked })}
-                        className="w-4 h-4 accent-blue-700"
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2 cursor-pointer font-semibold">
                     <input
                       type="checkbox"
                       checked={Boolean(activeBooklet.config.cover.showBackCover)}
@@ -3433,21 +3850,274 @@ export function BookletStudioPage({
                     <span>{isAr ? 'إظهار الغلاف الخلفي ببيانات التحقق' : 'Show Back Cover with QR'}</span>
                   </label>
                 </div>
-              </div>
-            )}
-
-            {/* TAB 4: ANTI-PIRACY PROTECTION & EXPORT LOG */}
-            {sidebarTab === 'protection' && (
-              <div className="space-y-3.5 text-xs">
-                <div className="p-3 rounded-lg border border-blue-200 dark:border-blue-900/70 bg-blue-50/50 dark:bg-blue-950/30 space-y-1">
-                  <div className="font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'بصمة التحقق الرقمي' : 'Verification Fingerprint'}</span>
-                  </div>
-                  <div className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
-                    {activeBooklet.config.protection.serialCode} · {verHash}
-                  </div>
+                <div className="text-[11px] text-slate-500">
+                  {isAr ? 'إعدادات وزن الورق والكعب والفهارس وعلامات القص متاحة الآن في تبويب «الضبط والإعدادات».' : 'Paper weight, spine width, auto indexes, and print crop marks are now in the Settings tab.'}
                 </div>
+              </div>
+
+              <div className="lg:col-span-4 lg:sticky lg:top-4 space-y-2">
+                <div className="text-xs font-bold text-slate-500 text-center">
+                  {isAr ? 'معاينة حية للغلاف الأمامي' : 'Live Front Cover Preview'}
+                </div>
+                <div className="h-[440px] w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm">
+                  <BookletCoverVisual
+                    template={BOOKLET_COVER_TEMPLATES.find((c) => c.id === activeBooklet.config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0]}
+                    cover={activeBooklet.config.cover}
+                    primaryOverride={activeBooklet.config.primaryColor}
+                    secondaryOverride={activeBooklet.config.secondaryColor}
+                    accentOverride={activeBooklet.config.accentColor}
+                    dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                    thumbnail
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {/* FULL-PAGE TAB 3: PUBLISHING & PAGE SETTINGS                          */}
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {workspaceTab === 'settings' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+          {/* Card 1: Format, Binding, Paper GSM & Live Spine Width */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              {isAr ? 'مقاس الورق والتجليد والكعب' : 'Paper Format, Binding & Spine'}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'صيغة وحجم المذكرة' : 'Format'}</span>
+                <select
+                  value={activeBooklet.config.format}
+                  onChange={(e) => {
+                    const format = e.target.value as BookletFormat;
+                    updateConfig({ format });
+                    setPreviewZoom(format === 'slides_16_9' ? 0.62 : format === 'a5_pocket' ? 0.86 : 0.72);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                >
+                  {Object.values(BOOKLET_FORMAT_SPECS).map((sp) => (
+                    <option key={sp.id} value={sp.id}>{isAr ? sp.labelAr : sp.labelEn}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'نوع التجليد وهامش السلك' : 'Binding Mode'}</span>
+                <select
+                  value={activeBooklet.config.bindingMode}
+                  onChange={(e) => {
+                    const opt = BOOKLET_BINDING_OPTIONS.find((o) => o.id === e.target.value)!;
+                    updateConfig({ bindingMode: opt.id, gutterExtraMm: opt.gutterMm, alternatingMargins: opt.alternating });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                >
+                  {BOOKLET_BINDING_OPTIONS.map((o) => <option key={o.id} value={o.id}>{isAr ? o.labelAr : o.labelEn}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'وزن الورق (GSM)' : 'Paper GSM'}</span>
+                <select
+                  value={activeBooklet.config.cover.paperWeightGsm || 80}
+                  onChange={(e) => updateConfig({ cover: { ...activeBooklet.config.cover, paperWeightGsm: Number(e.target.value) as 70 | 80 | 100 | 120 } })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                >
+                  <option value={70}>70g</option>
+                  <option value={80}>80g</option>
+                  <option value={100}>100g</option>
+                  <option value={120}>120g</option>
+                </select>
+              </label>
+              <div className="flex items-end">
+                <div className="w-full px-3 py-2 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/30 font-mono font-bold text-blue-800 dark:text-blue-300 tabular-nums text-center">
+                  {isAr ? `سمك الكعب: ${currentSpineMm} مم` : `Spine Width: ${currentSpineMm} mm`}
+                </div>
+              </div>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'الهامش الأساسي (مم)' : 'Base Margin (mm)'}</span>
+                <input
+                  type="number"
+                  min={8}
+                  max={28}
+                  value={activeBooklet.config.marginMm}
+                  onChange={(e) => updateConfig({ marginMm: Math.max(8, Math.min(28, Number(e.target.value) || 14)) })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'هامش التجليد الإضافي (مم)' : 'Extra Gutter (mm)'}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={18}
+                  value={activeBooklet.config.gutterExtraMm}
+                  onChange={(e) => updateConfig({ gutterExtraMm: Math.max(0, Math.min(18, Number(e.target.value) || 0)) })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums"
+                />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer font-semibold">
+              <input
+                type="checkbox"
+                checked={Boolean(activeBooklet.config.alternatingMargins)}
+                onChange={(e) => updateConfig({ alternatingMargins: e.target.checked })}
+                className="w-4 h-4 accent-blue-700"
+              />
+              <span>{isAr ? 'تبديل الهوامش تلقائياً للطباعة على الوجهين (Duplex)' : 'Alternating margins for double-sided print'}</span>
+            </label>
+          </div>
+
+          {/* Card 2: Typography, Running Headers, Footers & Page Numbers */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              {isAr ? 'الخطوط والترويسة والتذييل وترقيم الصفحات' : 'Typography, Headers & Numbering'}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'الخط الرئيسي' : 'Font'}</span>
+                <select value={activeBooklet.config.fontFamily} onChange={(e) => updateConfig({ fontFamily: e.target.value as BookletDesignConfig['fontFamily'] })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                  {BOOKLET_FONT_OPTIONS.map((f) => <option key={f.id} value={f.id}>{isAr ? f.labelAr : f.labelEn}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'أعمدة الشرح' : 'Columns'}</span>
+                <select value={activeBooklet.config.contentColumns} onChange={(e) => updateConfig({ contentColumns: Number(e.target.value) as 1 | 2 })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                  <option value={1}>{isAr ? 'عمود واحد' : '1 Column'}</option>
+                  <option value={2}>{isAr ? 'عمودان' : '2 Columns'}</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'حجم الخط (pt)' : 'Font Size (pt)'}</span>
+                <input type="number" min={8.5} max={15} step={0.5} value={activeBooklet.config.fontSizePt} onChange={(e) => updateConfig({ fontSizePt: Number(e.target.value) || 11 })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'تباعد الأسطر' : 'Line Height'}</span>
+                <input type="number" min={1.25} max={2.0} step={0.05} value={activeBooklet.config.lineHeight} onChange={(e) => updateConfig({ lineHeight: Number(e.target.value) || 1.6 })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 tabular-nums" />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'تنسيق رقم الصفحة' : 'Number Format'}</span>
+                <select value={activeBooklet.config.pageNumberFormat} onChange={(e) => updateConfig({ pageNumberFormat: e.target.value as BookletDesignConfig['pageNumberFormat'] })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                  <option value="of_total">{isAr ? 'صفحة 1 من 10' : 'Page 1 of 10'}</option>
+                  <option value="dash">— 1 —</option>
+                  <option value="parens">(1)</option>
+                  <option value="plain">1</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-slate-600 dark:text-slate-300">{isAr ? 'نمط الأرقام' : 'Numerals'}</span>
+                <select value={activeBooklet.config.numeralMode} onChange={(e) => updateConfig({ numeralMode: e.target.value as BookletDesignConfig['numeralMode'] })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                  <option value="arabic_indic">٠١٢٣٤٥٦٧٨٩</option>
+                  <option value="western">0123456789</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {/* Card 3: Auto-Generated Indexes & Sections */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              {isAr ? 'الفهارس التلقائية وعناصر الكتاب' : 'Auto Indexes & Book Sections'}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(
+                [
+                  ['showCover', isAr ? 'إظهار الغلاف الأمامي' : 'Show Front Cover'],
+                  ['showToc', isAr ? 'فهرس المحتويات التلقائي' : 'Auto Table of Contents'],
+                  ['showListOfFigures', isAr ? 'فهرس الأشكال والرسوم' : 'List of Figures'],
+                  ['showFormulaIndex', isAr ? 'فهرس القوانين والمعادلات' : 'Formula Index'],
+                  ['showGlossaryIndex', isAr ? 'فهرس المصطلحات والمفردات' : 'Glossary Index'],
+                  ['showAnswerAppendix', isAr ? 'ملحق الإجابات النموذجية' : 'Answer Appendix'],
+                  ['showRunningHeader', isAr ? 'الترويسة المتكررة' : 'Running Header'],
+                  ['showPageNumbers', isAr ? 'ترقيم الصفحات تلقائياً' : 'Auto Page Numbers'],
+                  ['showSpineBadge', isAr ? 'قياس كعب الكتاب على الظهر' : 'Spine Badge on Back'],
+                  ['preventOrphanHeadings', isAr ? 'حارس منع العناوين اليتيمة' : 'Orphan Heading Guard'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2 cursor-pointer font-medium">
+                  <input
+                    type="checkbox"
+                    checked={key === 'preventOrphanHeadings' ? activeBooklet.config.preventOrphanHeadings !== false : Boolean(activeBooklet.config[key])}
+                    onChange={(e) => updateConfig({ [key]: e.target.checked })}
+                    className="w-4 h-4 accent-blue-700"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Card 4: Edition Mode & Pre-Press Print Controls */}
+          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              {isAr ? 'وضع الطباعة وتجهيزات المطبعة' : 'Edition & Pre-Press Options'}
+            </h2>
+            <div className="inline-flex rounded-xl border border-slate-300 dark:border-slate-700 overflow-hidden font-bold w-full">
+              <button
+                type="button"
+                onClick={() => updateConfig({ editionMode: 'student' })}
+                className={`flex-1 py-2.5 ${(activeBooklet.config.editionMode || 'student') === 'student' ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300'}`}
+              >
+                {isAr ? 'نسخة الطالب (أسطر حل)' : 'Student Edition'}
+              </button>
+              <button
+                type="button"
+                onClick={() => updateConfig({ editionMode: 'teacher' })}
+                className={`flex-1 py-2.5 ${activeBooklet.config.editionMode === 'teacher' ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300'}`}
+              >
+                {isAr ? 'نسخة المعلم (الحلول ظاهرة)' : 'Teacher Edition'}
+              </button>
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer font-semibold">
+              <input
+                type="checkbox"
+                checked={Boolean(activeBooklet.config.inkSaverMode)}
+                onChange={(e) => updateConfig({ inkSaverMode: e.target.checked })}
+                className="w-4 h-4 accent-emerald-700"
+              />
+              <span>{isAr ? 'وضع توفير الحبر الاقتصادي (أبيض وأسود)' : 'Ink-Saver Monochrome Eco-Print'}</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer font-semibold">
+              <input
+                type="checkbox"
+                checked={Boolean(activeBooklet.config.showCropMarks)}
+                onChange={(e) => updateConfig({ showCropMarks: e.target.checked })}
+                className="w-4 h-4 accent-blue-700"
+              />
+              <span>{isAr ? 'إظهار علامات القص للمطبعة (Crop Marks)' : 'Print Crop Marks'}</span>
+            </label>
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" onClick={() => setPreflightOpen(true)} className="px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-bold inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{isAr ? `فحص الجودة قبل الطباعة (${preflightIssues.length})` : `Preflight (${preflightIssues.length})`}</span>
+              </button>
+              <button type="button" onClick={() => setBrandModalOpen(true)} className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center gap-1.5">
+                <History className="w-4 h-4" />
+                <span>{isAr ? 'الهوية الموحدة ونقاط الحفظ' : 'Brand Kit & Snapshots'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {/* FULL-PAGE TAB 4: ANTI-PIRACY PROTECTION & EXPORT CENTER              */}
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {workspaceTab === 'protection' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+          <div className="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              {isAr ? 'إعدادات الحماية ومنع التسريب' : 'Anti-Piracy & Watermark Protection'}
+            </h2>
+            <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/50 dark:bg-blue-950/30 space-y-1">
+              <div className="font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                <Lock className="w-4 h-4" />
+                <span>{isAr ? 'بصمة التحقق الرقمي' : 'Verification Fingerprint'}</span>
+              </div>
+              <div className="font-mono text-sm tabular-nums text-slate-800 dark:text-slate-100">
+                {activeBooklet.config.protection.serialCode} · {verHash}
+              </div>
+            </div>
 
                 <label className="flex items-center gap-2 cursor-pointer font-semibold">
                   <input
@@ -3582,13 +4252,62 @@ export function BookletStudioPage({
                     ))}
                   </div>
                 )}
-              </div>
-            )}
+          </div>
+
+          {/* Right Column: Export Center Actions */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                {isAr ? 'مركز التصدير والطباعة الاحترافية' : 'Professional Export Center'}
+              </h2>
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={handleExportPdf}
+                className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <Printer className="w-4 h-4" />
+                <span>
+                  {exportingPdf && exportProgress
+                    ? `PDF ${exportProgress.done}/${exportProgress.total}`
+                    : (isAr ? `تصدير المذكرة كاملة PDF (${paginatedFull.pages.length} صفحة)` : `Export Full PDF (${paginatedFull.pages.length} pg)`)}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBatchExportOpen(true)}
+                className="w-full py-2.5 rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 font-bold inline-flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{isAr ? 'تصدير دفعة مدموغة (حتى 20 مستلماً)' : 'Batch Watermarked Copies'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={exportingDocx}
+                onClick={handleExportDocx}
+                className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <FileText className="w-4 h-4" />
+                <span>{isAr ? 'تصدير ملف Word قابل للتعديل (.docx)' : 'Export Editable Word (.docx)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportJsonBackup}
+                className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <FileJson className="w-4 h-4" />
+                <span>{isAr ? 'تحميل نسخة احتياطية JSON' : 'Download JSON Backup'}</span>
+              </button>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Zone 2: Live Paginated Multi-Format Preview Stage */}
-        <div className="xl:col-span-8 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {/* FULL-PAGE TAB 5: FULL-WIDTH PRINT PREVIEW STAGE                      */}
+      {/* ════════════════════════════════════════════════════════════════════ */}
+      {workspaceTab === 'preview' && (
+        <div className="rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
           <div className="px-4 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5">
               <button
@@ -3617,7 +4336,7 @@ export function BookletStudioPage({
             </div>
           </div>
 
-          <div ref={previewScrollRef} className="p-5 overflow-auto max-h-[68vh] flex justify-center">
+          <div ref={previewScrollRef} className="p-5 overflow-auto max-h-[76vh] flex justify-center">
             <div
               data-booklet-scale="true"
               style={{
@@ -3681,7 +4400,7 @@ export function BookletStudioPage({
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Off-screen Full-Resolution Export Stage (guarantees full multi-page PDF export regardless of preview scope!) */}
       <div
