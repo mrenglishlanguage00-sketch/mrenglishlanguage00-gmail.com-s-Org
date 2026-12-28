@@ -13,6 +13,7 @@ import {
   BOOKLET_FONT_OPTIONS,
   BOOKLET_FORMAT_SPECS,
 } from '../lib/bookletPresets';
+import { computeSpineWidthMm } from '../lib/bookletSmartTools';
 import type {
   BookletBlock,
   BookletBoxStyleId,
@@ -216,6 +217,188 @@ function CoverVectorPattern({
           <rect x="368" y="528" width="12" height="12" transform="rotate(45 374 534)" fill={color} fillOpacity={opacity * 0.9} />
         </g>
       )}
+
+      {/* 10 Bespoke Subject-Native Editorial Artwork Systems */}
+      {pattern === 'math_golden_spiral' && (
+        <g stroke={color} fill="none">
+          <g strokeOpacity={opacity * 0.5} strokeWidth="0.6">
+            {[60, 120, 180, 240, 300, 360].map((x) => <line key={`gx${x}`} x1={x} y1="0" x2={x} y2="560" />)}
+            {[70, 140, 210, 280, 350, 420, 490].map((y) => <line key={`gy${y}`} x1="0" y1={y} x2="400" y2={y} />)}
+          </g>
+          <path d="M240 280 Q240 210 310 210 Q380 210 380 310 Q380 420 260 420 Q110 420 110 260 Q110 80 310 80" strokeWidth="1.8" strokeOpacity={opacity * 1.45} />
+          <path d="M40 470 Q200 120 360 470" strokeWidth="1.5" strokeDasharray="5 4" strokeOpacity={opacity * 1.15} />
+          <circle cx="290" cy="290" r="95" strokeWidth="1.2" strokeOpacity={opacity * 0.95} />
+          <polygon points="35,440 165,440 165,335" strokeWidth="1.4" strokeOpacity={opacity * 1.2} />
+          <path d="M145 440 V420 H165" strokeWidth="1.1" strokeOpacity={opacity * 1.2} />
+          <text x="315" y="130" fill={color} fillOpacity={opacity * 1.5} fontSize="42" fontFamily="Georgia, serif" fontStyle="italic">∫π</text>
+          <text x="48" y="115" fill={color} fillOpacity={opacity * 1.2} fontSize="30" fontFamily="Georgia, serif">∑Δ</text>
+        </g>
+      )}
+
+      {pattern === 'physics_orbital_wave' && (
+        <g stroke={color} fill="none">
+          <g transform="translate(275 185)" strokeOpacity={opacity * 1.45} strokeWidth="1.5">
+            <ellipse cx="0" cy="0" rx="88" ry="30" />
+            <ellipse cx="0" cy="0" rx="88" ry="30" transform="rotate(60)" />
+            <ellipse cx="0" cy="0" rx="88" ry="30" transform="rotate(120)" />
+            <circle cx="0" cy="0" r="8" fill={color} fillOpacity={opacity * 1.5} />
+            <circle cx="88" cy="0" r="4" fill={color} fillOpacity={opacity * 1.6} />
+            <circle cx="-44" cy="76" r="4" fill={color} fillOpacity={opacity * 1.6} />
+          </g>
+          <polygon points="60,410 120,305 180,410" strokeWidth="1.8" strokeOpacity={opacity * 1.4} />
+          <line x1="0" y1="365" x2="88" y2="360" strokeWidth="1.6" strokeOpacity={opacity * 1.4} />
+          <line x1="150" y1="358" x2="400" y2="320" strokeWidth="1.2" strokeOpacity={opacity * 1.2} />
+          <line x1="154" y1="366" x2="400" y2="375" strokeWidth="1.2" strokeOpacity={opacity * 1.2} />
+          <line x1="158" y1="374" x2="400" y2="430" strokeWidth="1.2" strokeOpacity={opacity * 1.2} />
+          <path d="M0 495 Q25 460 50 495 T100 495 T150 495 T200 495 T250 495 T300 495 T350 495 T400 495" strokeWidth="1.6" strokeOpacity={opacity * 1.35} />
+        </g>
+      )}
+
+      {pattern === 'chemistry_flask_lattice' && (
+        <g stroke={color} fill="none">
+          <g strokeOpacity={opacity * 1.25} strokeWidth="1.4" transform="translate(215 70)">
+            <polygon points="40,0 75,20 75,60 40,80 5,60 5,20" />
+            <polygon points="110,40 145,60 145,100 110,120 75,100 75,60" />
+            <polygon points="40,80 75,100 75,140 40,160 5,140 5,100" />
+            <circle cx="40" cy="40" r="21" strokeDasharray="4 3" />
+            <circle cx="110" cy="80" r="21" strokeDasharray="4 3" />
+          </g>
+          <g strokeOpacity={opacity * 1.5} strokeWidth="1.8" transform="translate(36 300)">
+            <path d="M52 20 V68 L14 148 Q8 164 26 164 H104 Q122 164 116 148 L78 68 V20" />
+            <line x1="42" y1="20" x2="88" y2="20" strokeWidth="2.4" />
+            <path d="M30 124 Q65 110 100 124 L112 150 Q116 158 104 158 H26 Q14 158 18 150 Z" fill={color} fillOpacity={opacity * 0.65} />
+            <circle cx="52" cy="140" r="5" fill="#fff" fillOpacity="0.4" />
+            <circle cx="78" cy="134" r="3.5" fill="#fff" fillOpacity="0.4" />
+            <circle cx="62" cy="52" r="4" strokeOpacity={opacity * 1.3} />
+            <circle cx="72" cy="34" r="3" strokeOpacity={opacity * 1.1} />
+          </g>
+        </g>
+      )}
+
+      {pattern === 'biology_dna_helix' && (
+        <g stroke={color} fill="none">
+          <g transform="translate(270 15)" strokeOpacity={opacity * 1.45} strokeWidth="1.8">
+            <path d="M15 0 C95 70 -15 140 65 210 C135 280 -10 350 70 420 C125 470 25 510 55 545" />
+            <path d="M75 0 C-5 70 105 140 25 210 C-45 280 100 350 20 420 C-35 470 65 510 35 545" />
+            {[35, 70, 105, 140, 175, 210, 245, 280, 315, 350, 385, 420, 455, 490].map((y, idx) => (
+              <line key={y} x1={idx % 2 === 0 ? 18 : 28} y1={y} x2={idx % 2 === 0 ? 74 : 62} y2={y} strokeWidth="1.2" strokeOpacity={opacity * 1.15} />
+            ))}
+          </g>
+          <g strokeOpacity={opacity * 1.15} strokeWidth="1.3" transform="translate(30 340)">
+            <path d="M10 150 Q15 45 120 20 Q110 125 10 150 Z" fill={color} fillOpacity={opacity * 0.25} />
+            <path d="M10 150 L118 22" />
+            <path d="M40 122 L38 78 M68 94 L66 56 M92 66 L90 36" strokeWidth="0.9" />
+          </g>
+        </g>
+      )}
+
+      {pattern === 'arabic_arabesque_star' && (
+        <g stroke={color} fill="none">
+          <g transform="translate(200 220)" strokeOpacity={opacity * 1.35} strokeWidth="1.4">
+            {[0, 22.5, 45, 67.5].map((deg) => (
+              <rect key={deg} x="-92" y="-92" width="184" height="184" transform={`rotate(${deg})`} strokeOpacity={deg % 45 === 0 ? opacity * 1.45 : opacity * 0.7} />
+            ))}
+            <circle cx="0" cy="0" r="142" strokeWidth="1.8" strokeOpacity={opacity * 1.15} />
+            <circle cx="0" cy="0" r="154" strokeWidth="0.9" strokeDasharray="4 4" strokeOpacity={opacity * 1.1} />
+            <circle cx="0" cy="0" r="46" strokeWidth="1.4" strokeOpacity={opacity * 1.4} />
+          </g>
+          <path d="M40 535 V170 Q40 60 200 24 Q360 60 360 170 V535" strokeWidth="1.6" strokeOpacity={opacity * 1.25} />
+          <path d="M52 525 V176 Q52 76 200 42 Q348 76 348 176 V525" strokeWidth="0.9" strokeOpacity={opacity * 0.85} />
+        </g>
+      )}
+
+      {pattern === 'literature_book_quill' && (
+        <g stroke={color} fill="none">
+          <g transform="translate(55 340)" strokeOpacity={opacity * 1.45} strokeWidth="1.6">
+            <path d="M145 45 Q90 22 20 42 V145 Q90 124 145 148 Q200 124 270 145 V42 Q200 22 145 45 Z" fill={color} fillOpacity={opacity * 0.14} />
+            <line x1="145" y1="45" x2="145" y2="148" strokeWidth="1.8" />
+            <path d="M40 68 Q90 54 125 68 M40 88 Q90 74 125 88 M40 108 Q90 94 125 108" strokeWidth="1" strokeOpacity={opacity} />
+            <path d="M165 68 Q205 54 250 68 M165 88 Q205 74 250 88 M165 108 Q205 94 250 108" strokeWidth="1" strokeOpacity={opacity} />
+          </g>
+          <g transform="translate(275 55) rotate(22)" strokeOpacity={opacity * 1.5} strokeWidth="1.6">
+            <path d="M25 0 Q58 55 28 145 L25 162 L22 145 Q-8 55 25 0 Z" fill={color} fillOpacity={opacity * 0.25} />
+            <line x1="25" y1="0" x2="25" y2="162" />
+            <circle cx="25" cy="110" r="3" fill={color} fillOpacity={opacity * 1.5} />
+          </g>
+        </g>
+      )}
+
+      {pattern === 'geography_compass_contours' && (
+        <g stroke={color} fill="none">
+          {[55, 90, 128, 170, 215].map((r, i) => (
+            <ellipse key={r} cx="310" cy="400" rx={r} ry={r * 0.72} transform={`rotate(${-18 + i * 4} 310 400)`} strokeWidth="1.1" strokeOpacity={opacity * 1.05} />
+          ))}
+          <g transform="translate(305 140)" strokeOpacity={opacity * 1.5} strokeWidth="1.5">
+            <circle cx="0" cy="0" r="64" />
+            <circle cx="0" cy="0" r="52" strokeDasharray="3 4" strokeWidth="1" />
+            <polygon points="0,-58 10,-10 0,0 -10,-10" fill={color} fillOpacity={opacity * 1.2} />
+            <polygon points="0,58 10,10 0,0 -10,10" />
+            <polygon points="58,0 10,10 0,0 10,-10" />
+            <polygon points="-58,0 -10,10 0,0 -10,-10" fill={color} fillOpacity={opacity * 0.8} />
+            <circle cx="0" cy="0" r="6" fill={color} fillOpacity={opacity * 1.4} />
+          </g>
+          <path d="M0 120 Q120 80 220 140 T400 100" strokeWidth="0.9" strokeDasharray="6 4" strokeOpacity={opacity * 0.85} />
+        </g>
+      )}
+
+      {pattern === 'engineering_gears_cad' && (
+        <g stroke={color} fill="none">
+          <g transform="translate(300 155)" strokeOpacity={opacity * 1.45} strokeWidth="1.8">
+            <circle cx="0" cy="0" r="58" strokeWidth="2.2" />
+            <circle cx="0" cy="0" r="40" strokeDasharray="6 4" />
+            <circle cx="0" cy="0" r="18" fill={color} fillOpacity={opacity * 0.25} />
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+              <rect key={a} x="-8" y="-74" width="16" height="18" rx="2" transform={`rotate(${a})`} fill={color} fillOpacity={opacity * 0.5} />
+            ))}
+          </g>
+          <g transform="translate(215 268)" strokeOpacity={opacity * 1.2} strokeWidth="1.4">
+            <circle cx="0" cy="0" r="38" />
+            <circle cx="0" cy="0" r="14" />
+            {[0, 60, 120, 180, 240, 300].map((a) => (
+              <rect key={a} x="-6" y="-50" width="12" height="14" rx="2" transform={`rotate(${a})`} />
+            ))}
+          </g>
+          <g strokeOpacity={opacity * 0.9} strokeWidth="0.9" strokeDasharray="4 4">
+            <line x1="0" y1="455" x2="400" y2="455" />
+            <line x1="38" y1="380" x2="38" y2="520" />
+            <rect x="28" y="445" width="20" height="20" />
+          </g>
+        </g>
+      )}
+
+      {pattern === 'medical_ecg_cross' && (
+        <g stroke={color} fill="none">
+          <path d="M0 395 H95 L118 355 L138 430 L162 290 L186 445 L208 380 L232 395 H400" strokeWidth="2.4" strokeOpacity={opacity * 1.65} />
+          <g transform="translate(295 145)" strokeOpacity={opacity * 1.35} strokeWidth="1.6">
+            <circle cx="0" cy="0" r="62" strokeDasharray="5 4" />
+            <path d="M-16 -40 H16 V-16 H40 V16 H16 V40 H-16 V16 H-40 V-16 H-16 Z" fill={color} fillOpacity={opacity * 0.25} />
+          </g>
+          <g strokeOpacity={opacity * 0.5} strokeWidth="0.6">
+            {[40, 80, 120, 160, 200, 240, 280, 320, 360].map((x) => <line key={x} x1={x} y1="310" x2={x} y2="470" />)}
+            {[330, 360, 390, 420, 450].map((y) => <line key={y} x1="0" y1={y} x2="400" y2={y} />)}
+          </g>
+        </g>
+      )}
+
+      {pattern === 'arts_cultural_mosaic' && (
+        <g stroke={color} fill="none">
+          <g transform="translate(285 155)" strokeOpacity={opacity * 1.35}>
+            <circle cx="0" cy="0" r="82" strokeWidth="1.6" />
+            <polygon points="0,-82 71,41 -71,41" fill={color} fillOpacity={opacity * 0.16} strokeWidth="1.2" />
+            <polygon points="0,82 71,-41 -71,-41" fill={color} fillOpacity={opacity * 0.22} strokeWidth="1.2" />
+            <circle cx="0" cy="0" r="24" strokeWidth="1.8" />
+          </g>
+          <g strokeOpacity={opacity * 1.15} strokeWidth="1.2" transform="translate(0 385)">
+            {[0, 14, 28, 42, 56].map((y) => (
+              <path key={y} d={`M0 ${y} Q120 ${y - 26} 240 ${y + 12} T400 ${y - 8}`} />
+            ))}
+            <circle cx="115" cy="22" r="7" fill={color} fillOpacity={opacity * 1.4} />
+            <line x1="122" y1="22" x2="122" y2="-18" strokeWidth="2" />
+            <circle cx="265" cy="36" r="7" fill={color} fillOpacity={opacity * 1.4} />
+            <line x1="272" y1="36" x2="272" y2="-4" strokeWidth="2" />
+          </g>
+        </g>
+      )}
     </svg>
   );
 }
@@ -356,6 +539,113 @@ export function BookletCoverVisual({
         />
       )}
 
+      {/* 6 Brand-New Luxury Master-Teacher Cover Layouts */}
+      {template.layout === 'magazine_masthead' && (
+        <>
+          <div
+            className="absolute inset-x-0 top-0 flex items-center justify-between px-6"
+            style={{
+              height: thumbnail ? '22%' : '14%',
+              background: `linear-gradient(90deg, ${p}, ${s})`,
+              borderBottom: `${thumbnail ? 2 : 5}px solid ${a}`,
+            }}
+          />
+          <div
+            className="absolute inset-x-0 bottom-0"
+            style={{
+              height: thumbnail ? '14%' : '10%',
+              backgroundColor: p,
+              borderTop: `${thumbnail ? 2 : 4}px solid ${a}`,
+            }}
+          />
+        </>
+      )}
+
+      {template.layout === 'luxury_spine_foil' && (
+        <>
+          <div
+            className="absolute inset-y-0 start-0"
+            style={{
+              width: thumbnail ? '14%' : '11%',
+              background: `linear-gradient(180deg, ${p}, ${s}, ${p})`,
+              borderInlineEnd: `${thumbnail ? 2 : 4}px solid ${a}`,
+            }}
+          />
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              top: thumbnail ? 6 : 22,
+              bottom: thumbnail ? 6 : 22,
+              insetInlineStart: thumbnail ? '18%' : '14.5%',
+              insetInlineEnd: thumbnail ? 6 : 24,
+              border: `${thumbnail ? 1 : 2}px solid ${a}`,
+              outline: `1px solid ${p}55`,
+              outlineOffset: thumbnail ? 2 : 5,
+            }}
+          />
+        </>
+      )}
+
+      {template.layout === 'split_diagonal_photo' && (
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 560" preserveAspectRatio="none">
+          <polygon points="0,0 400,0 400,320 0,435" fill={p} />
+          <polygon points="0,435 400,320 400,338 0,453" fill={a} />
+          <polygon points="0,453 400,338 400,348 0,463" fill={s} fillOpacity="0.65" />
+        </svg>
+      )}
+
+      {template.layout === 'arch_gallery_frame' && (
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 560" preserveAspectRatio="none">
+          <rect x="0" y="0" width="400" height="560" fill={p} fillOpacity={isDark ? 0.25 : 0.08} />
+          <path d="M36 524 V205 Q36 52 200 32 Q364 52 364 205 V524 Z" fill={bg} stroke={a} strokeWidth="3.5" />
+          <path d="M48 512 V210 Q48 68 200 50 Q352 68 352 210 V512 Z" fill="none" stroke={p} strokeWidth="1.4" strokeOpacity="0.55" />
+        </svg>
+      )}
+
+      {template.layout === 'band_editorial_stack' && (
+        <>
+          <div className="absolute inset-x-0 top-0" style={{ height: thumbnail ? '18%' : '16%', backgroundColor: p }} />
+          <div
+            className="absolute inset-x-0"
+            style={{
+              top: thumbnail ? '34%' : '32%',
+              height: thumbnail ? '32%' : '34%',
+              background: `linear-gradient(135deg, ${s}, ${p})`,
+              borderTop: `${thumbnail ? 2 : 5}px solid ${a}`,
+              borderBottom: `${thumbnail ? 2 : 5}px solid ${a}`,
+            }}
+          />
+          <div className="absolute inset-x-0 bottom-0" style={{ height: thumbnail ? '10%' : '8%', backgroundColor: a }} />
+        </>
+      )}
+
+      {template.layout === 'royal_medallion_seal' && (
+        <>
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              inset: thumbnail ? 5 : 20,
+              border: `${thumbnail ? 1.5 : 3}px double ${a}`,
+            }}
+          />
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              inset: thumbnail ? 9 : 30,
+              border: `1px solid ${isDark ? `${a}80` : `${p}55`}`,
+            }}
+          />
+          {!thumbnail && (
+            <svg className="absolute start-1/2 -translate-x-1/2 top-16 w-28 h-28 pointer-events-none" viewBox="0 0 112 112">
+              <circle cx="56" cy="56" r="46" fill={isDark ? `${a}20` : `${p}12`} stroke={a} strokeWidth="2.2" />
+              <circle cx="56" cy="56" r="38" fill="none" stroke={isDark ? '#fde68a' : p} strokeWidth="1" strokeDasharray="3 3" />
+              <polygon points="56,22 65,42 87,44 70,58 76,79 56,67 36,79 42,58 25,44 47,42" fill="none" stroke={a} strokeWidth="1.6" />
+              <circle cx="56" cy="56" r="9" fill={a} />
+            </svg>
+          )}
+        </>
+      )}
+
       {/* Content Zone */}
       {thumbnail ? (
         <div
@@ -401,13 +691,21 @@ export function BookletCoverVisual({
           {/* Top Header Zone */}
           <div
             className={`w-full flex items-start justify-between gap-4 ${
-              template.layout === 'centered_frame' || template.layout === 'arch_classic' ? 'flex-col items-center' : ''
+              template.layout === 'centered_frame' || template.layout === 'arch_classic' || template.layout === 'arch_gallery_frame' || template.layout === 'royal_medallion_seal'
+                ? 'flex-col items-center'
+                : ''
             }`}
             style={{
               color:
-                template.layout === 'top_banner' || template.layout === 'diagonal_slice' || isDark
+                template.layout === 'top_banner' ||
+                template.layout === 'diagonal_slice' ||
+                template.layout === 'magazine_masthead' ||
+                template.layout === 'band_editorial_stack' ||
+                template.layout === 'split_diagonal_photo' ||
+                isDark
                   ? '#ffffff'
                   : fg,
+              paddingTop: template.layout === 'royal_medallion_seal' ? 120 : undefined,
             }}
           >
             <div className="space-y-1.5">
@@ -419,7 +717,12 @@ export function BookletCoverVisual({
                   className="text-xs font-bold tracking-wide"
                   style={{
                     color:
-                      template.layout === 'top_banner' || template.layout === 'diagonal_slice' || isDark
+                      template.layout === 'top_banner' ||
+                      template.layout === 'diagonal_slice' ||
+                      template.layout === 'magazine_masthead' ||
+                      template.layout === 'band_editorial_stack' ||
+                      template.layout === 'split_diagonal_photo' ||
+                      isDark
                         ? '#fde68a'
                         : a,
                   }}
@@ -441,16 +744,16 @@ export function BookletCoverVisual({
           {/* Main Title Hero Zone */}
           <div
             className={`space-y-5 my-auto py-8 max-w-2xl ${
-              template.layout === 'centered_frame' || template.layout === 'arch_classic' ? 'text-center mx-auto' : ''
-            }`}
+              template.layout === 'centered_frame' || template.layout === 'arch_classic' || template.layout === 'arch_gallery_frame' || template.layout === 'royal_medallion_seal'
+                ? 'text-center mx-auto'
+                : ''
+            } ${template.layout === 'luxury_spine_foil' ? 'ps-[14%]' : ''}`}
             style={{
               color:
-                template.layout === 'diagonal_slice'
+                template.layout === 'diagonal_slice' ||
+                template.layout === 'band_editorial_stack' ||
+                template.layout === 'split_diagonal_photo'
                   ? '#ffffff'
-                  : isDark
-                  ? fg
-                  : template.layout === 'bottom_editorial'
-                  ? fg
                   : fg,
             }}
           >
@@ -466,11 +769,14 @@ export function BookletCoverVisual({
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold justify-inherit"
               style={{
                 justifyContent:
-                  template.layout === 'centered_frame' || template.layout === 'arch_classic'
+                  template.layout === 'centered_frame' || template.layout === 'arch_classic' || template.layout === 'arch_gallery_frame' || template.layout === 'royal_medallion_seal'
                     ? 'center'
                     : 'flex-start',
                 color:
-                  template.layout === 'diagonal_slice' || isDark
+                  template.layout === 'diagonal_slice' ||
+                  template.layout === 'band_editorial_stack' ||
+                  template.layout === 'split_diagonal_photo' ||
+                  isDark
                     ? a
                     : p,
               }}
@@ -484,8 +790,19 @@ export function BookletCoverVisual({
               className="font-extrabold leading-[1.22] text-balance"
               style={{
                 fontSize: '2.65rem',
-                color: template.layout === 'diagonal_slice' ? '#ffffff' : isDark ? '#ffffff' : p,
-                textShadow: template.layout === 'diagonal_slice' ? '0 2px 12px rgba(0,0,0,0.22)' : 'none',
+                color:
+                  template.layout === 'diagonal_slice' ||
+                  template.layout === 'band_editorial_stack' ||
+                  template.layout === 'split_diagonal_photo' ||
+                  isDark
+                    ? '#ffffff'
+                    : p,
+                textShadow:
+                  template.layout === 'diagonal_slice' ||
+                  template.layout === 'band_editorial_stack' ||
+                  template.layout === 'split_diagonal_photo'
+                    ? '0 2px 12px rgba(0,0,0,0.22)'
+                    : 'none',
               }}
             >
               {cover.title}
@@ -834,6 +1151,85 @@ function BookletFrameOverlay({
       </>
     );
   }
+  // 6 Master-Teacher Museum-Grade Frames (28 Total)
+  if (frameId === 'grand_calligraphy_border') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx - 4, border: `3px solid ${primary}`, borderRadius: 4 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 1, border: `1.5px solid ${accent}`, borderRadius: 2 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 6, border: `0.75px solid ${primary}75`, borderRadius: 2 }} />
+        {['top-1 left-1', 'top-1 right-1', 'bottom-1 left-1', 'bottom-1 right-1'].map((pos) => (
+          <svg key={pos} className={`absolute ${pos} w-10 h-10 pointer-events-none`} viewBox="0 0 40 40">
+            <rect x="6" y="6" width="28" height="28" fill="#ffffff" stroke={primary} strokeWidth="1.5" />
+            <rect x="10" y="10" width="20" height="20" fill={accent} fillOpacity="0.22" stroke={accent} strokeWidth="1.4" transform="rotate(45 20 20)" />
+            <circle cx="20" cy="20" r="4" fill={primary} />
+          </svg>
+        ))}
+      </>
+    );
+  }
+  if (frameId === 'oxford_folio_frame') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, borderTop: `4px double ${primary}`, borderBottom: `4px double ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 5, borderInlineStart: `1px solid ${accent}80`, borderInlineEnd: `1px solid ${accent}80` }} />
+        <div className="absolute start-1/2 -translate-x-1/2 bg-white px-2.5 flex items-center gap-1.5 pointer-events-none" style={{ top: insetPx - 5 }}>
+          <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: accent }} />
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: primary }} />
+          <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: accent }} />
+        </div>
+      </>
+    );
+  }
+  if (frameId === 'scientific_double_rule') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: `0.8px solid ${accent}` }} />
+        <div className="absolute top-0 start-0 w-10 h-10 pointer-events-none" style={{ borderTop: `5px solid ${accent}`, borderLeft: `5px solid ${accent}` }} />
+        <div className="absolute bottom-0 right-0 w-10 h-10 pointer-events-none" style={{ borderBottom: `5px solid ${primary}`, borderRight: `5px solid ${primary}` }} />
+      </>
+    );
+  }
+  if (frameId === 'editorial_magazine_edge') {
+    return (
+      <>
+        <div className="absolute inset-x-0 top-0 h-2 pointer-events-none" style={{ background: `linear-gradient(90deg, ${primary}, ${accent})` }} />
+        <div className="absolute inset-x-0 bottom-0 h-1.5 pointer-events-none" style={{ backgroundColor: primary }} />
+        <div className="absolute inset-y-6 end-0 w-1 pointer-events-none" style={{ backgroundColor: `${accent}85` }} />
+      </>
+    );
+  }
+  if (frameId === 'art_deco_corners') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 2, border: `1.2px solid ${primary}75` }} />
+        {[
+          { cls: 'top-2 left-2', rot: 0 },
+          { cls: 'top-2 right-2', rot: 90 },
+          { cls: 'bottom-2 right-2', rot: 180 },
+          { cls: 'bottom-2 left-2', rot: 270 },
+        ].map((c) => (
+          <svg key={c.cls} className={`absolute ${c.cls} w-12 h-12 pointer-events-none`} style={{ transform: `rotate(${c.rot}deg)` }} viewBox="0 0 48 48">
+            <path d="M4 40 V4 H40" fill="none" stroke={primary} strokeWidth="2.5" />
+            <path d="M10 34 V10 H34" fill="none" stroke={accent} strokeWidth="1.6" />
+            <path d="M16 26 V16 H26" fill="none" stroke={primary} strokeWidth="1" />
+            <polygon points="4,4 12,4 4,12" fill={accent} />
+          </svg>
+        ))}
+      </>
+    );
+  }
+  if (frameId === 'master_revision_rail') {
+    return (
+      <>
+        <div className="absolute inset-y-0 start-0 w-3.5 pointer-events-none" style={{ background: `linear-gradient(180deg, ${primary}, ${accent}, ${primary})` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, insetInlineStart: insetPx + 8, border: `1.5px solid ${primary}55`, borderRadius: 6 }} />
+        <div className="absolute top-0 inset-x-10 h-1 pointer-events-none" style={{ backgroundColor: accent }} />
+      </>
+    );
+  }
+
   // minimal_offset
   return (
     <>
@@ -1016,23 +1412,60 @@ function renderDiagram(block: BookletBlock) {
   );
 }
 
-function renderWritingLines(count = 0, drawingBoxHeightMm = 0) {
+function renderWritingLines(
+  count = 0,
+  drawingBoxHeightMm = 0,
+  style: BookletBlock['answerSpaceStyle'] = 'lined'
+) {
+  const heightPx = Math.max(0, Math.min(26, count) * 24);
   return (
     <>
-      {count > 0 && (
+      {count > 0 && style === 'lined' && (
         <div className="mt-2.5 space-y-4">
-          {Array.from({ length: Math.min(count, 20) }).map((_, idx) => (
+          {Array.from({ length: Math.min(count, 24) }).map((_, idx) => (
             <div key={idx} className="border-b border-dashed border-slate-300 h-2.5" />
           ))}
         </div>
+      )}
+      {count > 0 && style === 'grid' && (
+        <div
+          className="mt-2.5 rounded-md border border-slate-300"
+          style={{
+            height: `${Math.min(340, heightPx)}px`,
+            backgroundImage:
+              'linear-gradient(to right, rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.35) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+          }}
+        />
+      )}
+      {count > 0 && style === 'dotted' && (
+        <div
+          className="mt-2.5 rounded-md border border-slate-300 bg-white"
+          style={{
+            height: `${Math.min(340, heightPx)}px`,
+            backgroundImage: 'radial-gradient(#94a3b8 1px, transparent 1px)',
+            backgroundSize: '14px 14px',
+          }}
+        />
+      )}
+      {count > 0 && style === 'blank_box' && (
+        <div
+          className="mt-2.5 rounded-md border border-dashed border-slate-300 bg-slate-50/40"
+          style={{ height: `${Math.min(340, heightPx)}px` }}
+        />
       )}
       {drawingBoxHeightMm > 0 && (
         <div
           className="mt-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60"
           style={{
-            height: `${Math.min(140, drawingBoxHeightMm)}mm`,
-            backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
-            backgroundSize: '12px 12px',
+            height: `${Math.min(160, drawingBoxHeightMm)}mm`,
+            backgroundImage:
+              style === 'grid'
+                ? 'linear-gradient(to right, rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.35) 1px, transparent 1px)'
+                : style === 'blank_box'
+                ? 'none'
+                : 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+            backgroundSize: style === 'grid' ? '18px 18px' : '12px 12px',
           }}
         />
       )}
@@ -1281,6 +1714,7 @@ export function BookletBlockView({
   }
 
   if (block.type === 'solved_qa_pair') {
+    const isTeacher = config.editionMode === 'teacher';
     return (
       <div
         className="mb-3.5 rounded-xl border overflow-hidden break-inside-avoid bg-white shadow-xs"
@@ -1308,14 +1742,23 @@ export function BookletBlockView({
             <SafeRichContent html={block.qaQuestionHtml || block.bodyHtml} dir={dir} />
           </div>
         </div>
-        <div className="flex items-start gap-2.5 p-3 bg-emerald-50/45">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-md font-extrabold text-xs text-white shrink-0 mt-0.5 bg-emerald-700">
-            {isAr ? 'ج' : 'A'}
-          </span>
-          <div className="flex-1 min-w-0 text-slate-900">
-            <SafeRichContent html={block.qaAnswerHtml || block.solutionHtml || ''} dir={dir} />
+        {isTeacher ? (
+          <div className="flex items-start gap-2.5 p-3 bg-emerald-50/60">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-md font-extrabold text-xs text-white shrink-0 mt-0.5 bg-emerald-700">
+              {isAr ? 'ج' : 'A'}
+            </span>
+            <div className="flex-1 min-w-0 text-slate-900">
+              <SafeRichContent html={block.qaAnswerHtml || block.solutionHtml || ''} dir={dir} />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="p-3 bg-white">
+            <div className="text-[10px] font-bold text-slate-400 mb-1">
+              {isAr ? 'مساحة إجابة الطالب:' : 'Student Answer Space:'}
+            </div>
+            {renderWritingLines(Math.max(2, block.writingLines || 2), block.drawingBoxHeightMm || 0, block.answerSpaceStyle || 'lined')}
+          </div>
+        )}
       </div>
     );
   }
@@ -1351,6 +1794,362 @@ export function BookletBlockView({
             </div>
           )}
         </div>
+      </div>
+    );
+  }
+
+  // Flexible Arbitrary Blank / Draft / Lined / Grid / Cornell / Custom Uploaded Image Sheet
+  if (block.type === 'blank_page') {
+    const surface = block.pageSurface || 'lined';
+    const gapPx = Math.max(18, Math.round((block.lineSpacingMm || 8) * 3.1));
+    const surfaceStyle: React.CSSProperties =
+      surface === 'lined'
+        ? {
+            backgroundImage: `repeating-linear-gradient(to bottom, transparent 0px, transparent ${gapPx - 1}px, rgba(148,163,184,0.55) ${gapPx - 1}px, rgba(148,163,184,0.55) ${gapPx}px)`,
+          }
+        : surface === 'grid_graph'
+        ? {
+            backgroundImage:
+              `linear-gradient(to right, rgba(100,116,139,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(100,116,139,0.28) 1px, transparent 1px)`,
+            backgroundSize: `${Math.max(14, Math.round(gapPx * 0.85))}px ${Math.max(14, Math.round(gapPx * 0.85))}px`,
+          }
+        : surface === 'dot_grid'
+        ? {
+            backgroundImage: `radial-gradient(rgba(100,116,139,0.5) 1.2px, transparent 1.2px)`,
+            backgroundSize: `${Math.max(14, Math.round(gapPx * 0.85))}px ${Math.max(14, Math.round(gapPx * 0.85))}px`,
+          }
+        : {};
+
+    if (surface === 'custom_image' && isSafeImgUrl(block.imageUrl)) {
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center overflow-hidden">
+          <img
+            src={block.imageUrl}
+            alt={block.imageCaption || block.title || 'Custom sheet'}
+            referrerPolicy="no-referrer"
+            className={`w-full flex-1 min-h-0 ${block.fullPageFit === 'cover' ? 'object-cover' : 'object-contain'}`}
+          />
+          {block.imageCaption && !block.hideHeaderFooterOnPage && (
+            <div className="pt-2 text-center text-xs text-slate-500">{block.imageCaption}</div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-full h-full flex-1 min-h-0 flex flex-col gap-3" dir={dir}>
+        {(block.title || surface === 'draft_workspace' || surface === 'cornell_notes') && (
+          <div
+            className="pb-2 border-b flex items-center justify-between gap-3 shrink-0"
+            style={{ borderColor: `${color}55` }}
+          >
+            <div className="font-extrabold text-sm" style={{ color }}>
+              {block.title || (isAr ? 'صفحة مسودة وملاحظات' : 'Draft & Notes Sheet')}
+            </div>
+            {surface === 'draft_workspace' && (
+              <div className="text-[11px] text-slate-400 font-mono">
+                {isAr ? 'التاريخ: ____ / ____ / ______' : 'Date: ____ / ____ / ______'}
+              </div>
+            )}
+          </div>
+        )}
+        {block.bodyHtml && (
+          <div className="shrink-0 text-slate-700" style={{ fontSize: `${config.fontSizePt}pt` }}>
+            <SafeRichContent html={block.bodyHtml} dir={dir} />
+          </div>
+        )}
+
+        {surface === 'cornell_notes' ? (
+          <div className="flex-1 min-h-0 flex flex-col gap-2">
+            <div className="flex-1 min-h-0 grid grid-cols-12 border rounded-lg overflow-hidden" style={{ borderColor: `${color}50` }}>
+              <div
+                className="col-span-4 p-2 border-e text-[11px] font-bold"
+                style={{ borderColor: `${color}40`, backgroundColor: `${color}08`, color }}
+              >
+                {isAr ? 'الأفكار / الأسئلة المفتاحية' : 'Cues / Key Questions'}
+              </div>
+              <div
+                className="col-span-8 p-2"
+                style={{
+                  backgroundImage: `repeating-linear-gradient(to bottom, transparent 0px, transparent ${gapPx - 1}px, rgba(148,163,184,0.45) ${gapPx - 1}px, rgba(148,163,184,0.45) ${gapPx}px)`,
+                }}
+              />
+            </div>
+            <div
+              className="h-28 shrink-0 rounded-lg border p-2 text-[11px] font-bold"
+              style={{ borderColor: `${color}50`, backgroundColor: `${accent}08`, color }}
+            >
+              {isAr ? 'الخلاصة النهائية للصفحة:' : 'Page Summary:'}
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`flex-1 min-h-0 w-full rounded-md ${
+              surface === 'draft_workspace'
+                ? 'border border-dashed border-slate-300 bg-slate-50/35'
+                : surface === 'grid_graph'
+                ? 'border border-slate-300/80'
+                : ''
+            }`}
+            style={surfaceStyle}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ── Stage 3 Specialized Creative Blocks ──
+  if (block.type === 'poetry_verses') {
+    const lines = block.poetryLines || [];
+    return (
+      <div
+        className="mb-4 p-4 rounded-xl border break-inside-avoid relative bg-white"
+        dir={dir}
+        style={{ borderColor: `${color}45`, backgroundColor: `${config.tintBg}99` }}
+      >
+        <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b" style={{ borderColor: `${accent}55` }}>
+          <div className="flex items-center gap-2">
+            {badge && <span className="text-[10px] font-extrabold px-2 py-0.5 rounded text-white" style={{ backgroundColor: accent }}>{badge}</span>}
+            {block.title && <h4 className="font-extrabold text-sm" style={{ color }}>{block.title}</h4>}
+          </div>
+          {block.attribution && <span className="text-xs font-semibold text-slate-500">{block.attribution}</span>}
+        </div>
+        <div className="space-y-3" style={{ fontFamily: '"Amiri", Georgia, serif', fontSize: `${config.fontSizePt + 1}pt` }}>
+          {lines.map((pl, idx) => (
+            <div key={idx} className="space-y-0.5">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+                <span className="font-bold text-slate-900">{pl.right}</span>
+                <span className="text-xs opacity-60" style={{ color: accent }}>✦</span>
+                <span className="font-bold text-slate-900">{pl.left}</span>
+              </div>
+              {pl.note && (
+                <div className="text-[10px] text-center text-slate-500 font-sans">
+                  {pl.note}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'dialogue_bubbles') {
+    const lines = block.dialogueLines || [];
+    return (
+      <div
+        className="mb-4 p-4 rounded-xl border border-slate-200 bg-white break-inside-avoid space-y-2.5"
+        dir={dir}
+        style={{ fontSize: `${config.fontSizePt}pt` }}
+      >
+        {(block.title || badge) && (
+          <div className="flex items-center gap-2 pb-1.5 border-b border-slate-200">
+            {badge && <span className="text-[10px] font-extrabold px-2 py-0.5 rounded text-white" style={{ backgroundColor: color }}>{badge}</span>}
+            {block.title && <h4 className="font-extrabold text-sm" style={{ color }}>{block.title}</h4>}
+          </div>
+        )}
+        <div className="space-y-2">
+          {lines.map((dl, idx) => {
+            const isEnd = dl.side === 'end';
+            return (
+              <div key={idx} className={`flex flex-col ${isEnd ? 'items-end' : 'items-start'}`}>
+                <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">{dl.speaker}</span>
+                <div
+                  className="max-w-[82%] px-3.5 py-2 rounded-2xl border"
+                  style={{
+                    backgroundColor: isEnd ? `${accent}14` : `${color}10`,
+                    borderColor: isEnd ? `${accent}45` : `${color}35`,
+                  }}
+                >
+                  <div className="font-semibold text-slate-900 leading-snug">{dl.text}</div>
+                  {dl.translation && (
+                    <div className="text-[10px] text-slate-500 mt-1 border-t border-slate-200/70 pt-0.5">
+                      {dl.translation}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'timeline_flow') {
+    const events = block.timelineEvents || [];
+    return (
+      <div className="mb-4 p-4 rounded-xl border border-slate-200 bg-white break-inside-avoid" dir={dir}>
+        {(block.title || badge) && (
+          <div className="flex items-center gap-2 pb-2 mb-3 border-b border-slate-200">
+            {badge && <span className="text-[10px] font-extrabold px-2 py-0.5 rounded text-white" style={{ backgroundColor: color }}>{badge}</span>}
+            {block.title && <h4 className="font-extrabold text-sm" style={{ color }}>{block.title}</h4>}
+          </div>
+        )}
+        <div className="relative space-y-3 ps-5">
+          <div className="absolute top-1 bottom-1 start-1.5 w-0.5" style={{ backgroundColor: `${color}45` }} />
+          {events.map((ev, idx) => (
+            <div key={idx} className="relative flex items-start gap-3">
+              <span
+                className="w-3.5 h-3.5 rounded-full border-2 border-white shadow-xs shrink-0 absolute -start-[18px] top-1"
+                style={{ backgroundColor: idx % 2 === 0 ? color : accent }}
+              />
+              <div className="flex-1 rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono font-extrabold tabular-nums" style={{ color: accent }}>
+                    {ev.date}
+                  </span>
+                  <span className="text-xs font-extrabold text-slate-900">{ev.title}</span>
+                </div>
+                {ev.detail && <p className="text-xs text-slate-600 mt-0.5 leading-snug">{ev.detail}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'math_steps') {
+    const rows = block.mathStepRows || [];
+    return (
+      <div className="mb-4 rounded-xl border overflow-hidden break-inside-avoid bg-white" dir={dir} style={{ borderColor: `${color}40` }}>
+        <div className="px-3.5 py-2 flex items-center gap-2 text-white text-xs font-extrabold" style={{ backgroundColor: color }}>
+          {badge && <span className="px-1.5 py-0.5 rounded bg-white/20 text-[10px]">{badge}</span>}
+          <span>{block.title || (isAr ? 'خطوات الحل المتراصة' : 'Aligned Steps')}</span>
+        </div>
+        <div className="divide-y divide-slate-200/80">
+          {rows.map((ms, idx) => (
+            <div key={idx} className="grid grid-cols-[1.3fr_1fr] items-center gap-3 px-3.5 py-2">
+              <div className="font-mono font-bold text-slate-900 text-sm overflow-x-auto" dir="ltr">
+                {ms.expr}
+              </div>
+              <div className="text-xs text-slate-600 border-s border-slate-200 ps-3">
+                {ms.reason || ''}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'handwriting_trace') {
+    const items = block.traceItems || [];
+    return (
+      <div className="mb-4 p-4 rounded-xl border border-slate-300 bg-white break-inside-avoid space-y-3" dir={dir}>
+        <div className="flex items-center gap-2 pb-1.5 border-b border-slate-200">
+          {badge && <span className="text-[10px] font-extrabold px-2 py-0.5 rounded text-white" style={{ backgroundColor: accent }}>{badge}</span>}
+          {block.title && <h4 className="font-extrabold text-sm" style={{ color }}>{block.title}</h4>}
+        </div>
+        {items.map((tr, idx) => {
+          const reps = Math.max(1, Math.min(6, tr.repeats || 3));
+          return (
+            <div key={idx} className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-extrabold" style={{ color }}>{tr.text}</span>
+                {tr.phonetic && <span className="font-mono text-[11px] text-slate-500" dir="ltr">{tr.phonetic}</span>}
+              </div>
+              {Array.from({ length: reps }).map((_, ri) => (
+                <div
+                  key={ri}
+                  className="h-9 flex items-center px-3 border-b-2 border-t border-slate-300 relative"
+                  style={{
+                    backgroundImage: 'linear-gradient(to bottom, transparent 48%, rgba(148,163,184,0.45) 48%, rgba(148,163,184,0.45) 52%, transparent 52%)',
+                  }}
+                >
+                  <span
+                    className="font-bold text-xl tracking-wide select-none"
+                    style={{
+                      color: ri === 0 ? 'rgba(15,23,42,0.75)' : 'rgba(100,116,139,0.28)',
+                      WebkitTextStroke: ri > 0 ? '0.6px rgba(71,85,105,0.45)' : undefined,
+                    }}
+                  >
+                    {tr.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (block.type === 'qr_media_card') {
+    const kindLabel =
+      block.qrKind === 'audio' ? (isAr ? 'مقطع صوتي' : 'Audio Track') :
+      block.qrKind === 'worksheet' ? (isAr ? 'ملف تدريبات' : 'Worksheet') :
+      block.qrKind === 'link' ? (isAr ? 'مرجع إلكتروني' : 'Web Reference') :
+      (isAr ? 'شرح فيديو' : 'Video Lesson');
+    return (
+      <div
+        className="mb-3.5 p-3.5 rounded-xl border flex items-center justify-between gap-4 break-inside-avoid"
+        dir={dir}
+        style={{ borderColor: `${color}40`, backgroundColor: `${color}08` }}
+      >
+        <div className="space-y-1 flex-1 min-w-0">
+          <div className="text-[10px] font-extrabold uppercase tracking-wide" style={{ color: accent }}>
+            {kindLabel} · QR
+          </div>
+          {block.title && <div className="text-sm font-extrabold" style={{ color }}>{block.title}</div>}
+          {block.qrLabel && <p className="text-xs text-slate-600 leading-snug">{block.qrLabel}</p>}
+          {block.qrUrl && <div className="text-[10px] font-mono text-slate-500 truncate" dir="ltr">{block.qrUrl}</div>}
+        </div>
+        <div className="shrink-0 p-1.5 rounded-lg bg-white border border-slate-200">
+          <BookletQrBadge value={block.qrUrl || 'https://example.com'} size={74} />
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'labeled_diagram') {
+    const pins = block.pins || [];
+    return (
+      <div className="mb-4 p-3.5 rounded-xl border border-slate-200 bg-white break-inside-avoid space-y-3" dir={dir}>
+        {(block.title || badge) && (
+          <div className="flex items-center gap-2 pb-1.5 border-b border-slate-200">
+            {badge && <span className="text-[10px] font-extrabold px-2 py-0.5 rounded text-white" style={{ backgroundColor: color }}>{badge}</span>}
+            {block.title && <h4 className="font-extrabold text-sm" style={{ color }}>{block.title}</h4>}
+          </div>
+        )}
+        <div className="relative rounded-lg overflow-hidden border border-slate-200 bg-slate-50 min-h-[160px] flex items-center justify-center">
+          {isSafeImgUrl(block.imageUrl) ? (
+            <img src={block.imageUrl} alt={block.title || 'Diagram'} referrerPolicy="no-referrer" className="w-full max-h-[260px] object-contain" />
+          ) : (
+            <div className="text-xs text-slate-400 p-8 text-center">
+              {isAr ? 'ارفع صورة المخطط من لوحة الخصائص لظهور الدبابيس عليها' : 'Upload diagram image in inspector to display pins'}
+            </div>
+          )}
+          {pins.map((pin, idx) => (
+            <span
+              key={idx}
+              className="absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center shadow-md ring-2 ring-white tabular-nums"
+              style={{ left: `${pin.xPct}%`, top: `${pin.yPct}%`, backgroundColor: idx % 2 === 0 ? color : accent }}
+            >
+              {pin.num}
+            </span>
+          ))}
+        </div>
+        {pins.length > 0 && (
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            {pins.map((pin, idx) => (
+              <div key={idx} className="flex items-start gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200/80">
+                <span
+                  className="w-5 h-5 rounded-full text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 tabular-nums mt-0.5"
+                  style={{ backgroundColor: idx % 2 === 0 ? color : accent }}
+                >
+                  {pin.num}
+                </span>
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900">{pin.label}</div>
+                  {pin.detail && <div className="text-[11px] text-slate-600 leading-snug">{pin.detail}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {block.imageCaption && <div className="text-[11px] text-center text-slate-500">{block.imageCaption}</div>}
       </div>
     );
   }
@@ -1417,6 +2216,18 @@ export function BookletBlockView({
         ? { border: `1px solid ${color}35`, borderRadius: 12, padding: 12, backgroundColor: config.tintBg }
         : qSkin === 'q_textbook_callout'
         ? { border: `1px solid #e2e8f0`, borderInlineStart: `5px solid ${color}`, borderRadius: 6, padding: 12, backgroundColor: '#ffffff', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }
+        : qSkin === 'q_master_gold_ribbon'
+        ? { border: `1.5px solid ${accent}85`, borderTop: `4px solid ${color}`, borderRadius: 8, padding: 14, backgroundColor: '#fffdf7', boxShadow: '0 3px 10px rgba(15,23,42,0.05)' }
+        : qSkin === 'q_editorial_drop_index'
+        ? { borderTop: `2px solid ${color}`, borderBottom: `1px solid #e2e8f0`, padding: '12px 6px', backgroundColor: 'transparent' }
+        : qSkin === 'q_exam_bubble_row'
+        ? { border: `1.5px solid ${color}60`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' }
+        : qSkin === 'q_split_side_marks'
+        ? { border: `1.5px solid ${color}50`, borderRadius: 8, overflow: 'hidden', backgroundColor: '#ffffff' }
+        : qSkin === 'q_blueprint_spec_box'
+        ? { border: `1.5px solid ${color}`, outline: `1px dashed ${accent}80`, outlineOffset: 2, borderRadius: 2, padding: 12, backgroundColor: '#f8fbff' }
+        : qSkin === 'q_luxury_double_crest'
+        ? { border: `3px double ${color}`, borderRadius: 10, padding: 14, backgroundColor: config.tintBg }
         : { border: `1px solid ${config.primaryColor}35`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' };
 
     const innerBody = (
@@ -1425,24 +2236,53 @@ export function BookletBlockView({
         {block.diagram && renderDiagram(block)}
         {block.questionOptions && block.questionOptions.length > 0 && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
-            {block.questionOptions.map((opt, idx) => (
-              <div key={opt.id || idx} className="flex items-baseline gap-1.5 leading-snug">
-                <span className="font-bold shrink-0 leading-snug" style={{ color }}>
-                  ({isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'][idx] || idx + 1 : ['A', 'B', 'C', 'D', 'E'][idx] || idx + 1})
-                </span>
-                <SafeRichContent html={opt.textHtml} dir={dir} className="uniform-option-text leading-snug min-w-0" />
-              </div>
-            ))}
+            {block.questionOptions.map((opt, idx) => {
+              const highlightAns = config.editionMode === 'teacher' && opt.isCorrect;
+              return (
+                <div
+                  key={opt.id || idx}
+                  className={`flex items-baseline gap-1.5 leading-snug ${highlightAns ? 'px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-300' : ''}`}
+                >
+                  {qSkin === 'q_exam_bubble_row' ? (
+                    <span
+                      className="inline-flex items-center justify-center w-5 h-5 rounded-full border-2 text-[10px] font-extrabold shrink-0"
+                      style={{
+                        borderColor: highlightAns ? '#059669' : color,
+                        backgroundColor: highlightAns ? '#059669' : undefined,
+                        color: highlightAns ? '#ffffff' : color,
+                      }}
+                    >
+                      {isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'][idx] || idx + 1 : ['A', 'B', 'C', 'D', 'E'][idx] || idx + 1}
+                    </span>
+                  ) : (
+                    <span className="font-bold shrink-0 leading-snug" style={{ color: highlightAns ? '#059669' : color }}>
+                      ({isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'][idx] || idx + 1 : ['A', 'B', 'C', 'D', 'E'][idx] || idx + 1})
+                    </span>
+                  )}
+                  <SafeRichContent html={opt.textHtml} dir={dir} className="uniform-option-text leading-snug min-w-0" />
+                </div>
+              );
+            })}
           </div>
         )}
-        {renderWritingLines(
-          qSkin === 'q_dotted_worksheet' ? Math.max(3, block.writingLines || 3) : block.writingLines || 0,
-          block.drawingBoxHeightMm || 0
+        {config.editionMode === 'teacher' && block.solutionHtml && (
+          <div className="mt-2 p-2 rounded-lg bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950">
+            <span className="font-extrabold text-emerald-800 me-1.5">
+              {isAr ? 'الإجابة النموذجية:' : 'Model Answer:'}
+            </span>
+            <SafeRichContent html={block.solutionHtml} dir={dir} />
+          </div>
         )}
+        {config.editionMode !== 'teacher' &&
+          renderWritingLines(
+            qSkin === 'q_dotted_worksheet' ? Math.max(3, block.writingLines || 3) : block.writingLines || 0,
+            block.drawingBoxHeightMm || 0,
+            block.answerSpaceStyle || 'lined'
+          )}
         {qSkin === 'q_split_answer' && !block.writingLines && (
           <div className="mt-2 pt-2 border-t border-dashed border-slate-300 text-xs text-slate-400">
             {isAr ? 'مساحة الحل والإجابة:' : 'Solution space:'}
-            {renderWritingLines(3, 0)}
+            {renderWritingLines(3, 0, block.answerSpaceStyle || 'lined')}
           </div>
         )}
       </>
@@ -1489,6 +2329,52 @@ export function BookletBlockView({
               )}
             </div>
             {innerBody}
+          </div>
+        </div>
+      );
+    }
+
+    // Special Giant Editorial Drop Index Layout
+    if (qSkin === 'q_editorial_drop_index') {
+      return (
+        <div className="mb-3.5 flex items-start gap-3.5 break-inside-avoid" style={qStyle} dir={dir}>
+          <div className="shrink-0 leading-none font-extrabold tabular-nums pt-0.5" style={{ fontSize: '2rem', color: accent }}>
+            {String(questionCounter || 1).padStart(2, '0')}
+          </div>
+          <div className="flex-1 min-w-0" style={{ fontSize: `${config.fontSizePt}pt`, lineHeight: config.lineHeight }}>
+            {(block.title || (typeof block.questionMarks === 'number' && block.questionMarks > 0)) && (
+              <div className="flex items-center justify-between gap-2 text-xs font-bold mb-1" style={{ color }}>
+                <span>{block.title || block.questionTypeLabel || ''}</span>
+                {typeof block.questionMarks === 'number' && block.questionMarks > 0 && (
+                  <span className="font-mono tabular-nums">[{formatBookletNumber(block.questionMarks, config.numeralMode)} {isAr ? 'د' : 'pt'}]</span>
+                )}
+              </div>
+            )}
+            {innerBody}
+          </div>
+        </div>
+      );
+    }
+
+    // Special Split Side Marks Rail Layout
+    if (qSkin === 'q_split_side_marks') {
+      return (
+        <div className="mb-3.5 flex items-stretch break-inside-avoid" style={qStyle} dir={dir}>
+          <div className="flex-1 p-3 min-w-0" style={{ fontSize: `${config.fontSizePt}pt`, lineHeight: config.lineHeight }}>
+            <div className="flex items-center gap-2 font-bold text-xs mb-1.5" style={{ color }}>
+              <span>{qNumTxt}</span>
+              {block.title && <span className="opacity-85">· {block.title}</span>}
+            </div>
+            {innerBody}
+          </div>
+          <div
+            className="w-16 shrink-0 border-s flex flex-col items-center justify-center gap-1 p-2 text-center"
+            style={{ borderColor: `${color}35`, backgroundColor: `${color}08` }}
+          >
+            <span className="text-[9px] font-bold text-slate-500">{isAr ? 'الدرجة' : 'Score'}</span>
+            <div className="text-xs font-mono font-extrabold tabular-nums" style={{ color }}>
+              ___ / {formatBookletNumber(block.questionMarks || 1, config.numeralMode)}
+            </div>
           </div>
         </div>
       );
@@ -1621,9 +2507,15 @@ export function BookletBlockView({
         )}
 
         {block.type === 'worked_example' && block.solutionHtml && (
-          <div className="mt-2 pt-2 border-t border-dashed border-slate-300">
-            <SafeRichContent html={block.solutionHtml} dir={dir} />
-          </div>
+          config.editionMode === 'teacher' || (block.writingLines || 0) === 0 ? (
+            <div className="mt-2 pt-2 border-t border-dashed border-slate-300">
+              <SafeRichContent html={block.solutionHtml} dir={dir} />
+            </div>
+          ) : (
+            <div className="mt-2 pt-2 border-t border-dashed border-slate-300">
+              {renderWritingLines(block.writingLines || 3, block.drawingBoxHeightMm || 0, block.answerSpaceStyle || 'lined')}
+            </div>
+          )
         )}
 
         {block.type === 'comparison_table' && block.tableHeaders && block.tableRows && (
@@ -1785,8 +2677,8 @@ export function BookletBlockView({
                 style={{ borderTop: `3px solid ${color}` }}
               >
                 <div className="text-xs font-bold text-slate-700">{fi.label}</div>
-                <div dir="ltr" className="text-sm font-mono font-bold text-center py-1 text-slate-950 bg-slate-50 rounded">
-                  <SafeRichContent html={`<span data-latex="${fi.latex.replace(/"/g, '&quot;')}">${fi.latex}</span>`} dir="ltr" />
+                <div dir="ltr" className="py-1 px-2 text-slate-950 bg-slate-50 rounded">
+                  <BookletKatex latex={fi.latex} />
                 </div>
                 {fi.note && <div className="text-[11px] text-slate-500 text-center">{fi.note}</div>}
               </div>
@@ -1811,8 +2703,8 @@ export function BookletBlockView({
           </figure>
         )}
 
-        {(block.type === 'quick_exercise' || block.type === 'student_notes') &&
-          renderWritingLines(block.writingLines || 0, block.drawingBoxHeightMm || 0)}
+        {(block.type === 'quick_exercise' || block.type === 'student_notes' || block.type === 'worked_example') &&
+          renderWritingLines(block.writingLines || 0, block.drawingBoxHeightMm || 0, block.answerSpaceStyle || 'lined')}
       </div>
     </div>
   );
@@ -1849,6 +2741,31 @@ export function BookletPageView({
     fontFamily: getFontCss(config.fontFamily),
     backgroundColor: '#ffffff',
     color: '#0f172a',
+    filter: config.inkSaverMode ? 'grayscale(1) contrast(1.12)' : undefined,
+  };
+
+  const spineWidthMm = computeSpineWidthMm(
+    page.totalContentPages || 20,
+    config.cover.paperWeightGsm || 80,
+    config.bindingMode
+  );
+
+  // Real printing-press crop & bleed hairlines when enabled
+  const renderCropMarks = () => {
+    if (!config.showCropMarks || isDeckUnit) return null;
+    const stroke = '#0f172a';
+    return (
+      <div className="absolute inset-0 pointer-events-none z-30" aria-hidden="true">
+        <div className="absolute top-2.5 start-0 w-4 h-px" style={{ backgroundColor: stroke }} />
+        <div className="absolute top-0 start-2.5 w-px h-4" style={{ backgroundColor: stroke }} />
+        <div className="absolute top-2.5 end-0 w-4 h-px" style={{ backgroundColor: stroke }} />
+        <div className="absolute top-0 end-2.5 w-px h-4" style={{ backgroundColor: stroke }} />
+        <div className="absolute bottom-2.5 start-0 w-4 h-px" style={{ backgroundColor: stroke }} />
+        <div className="absolute bottom-0 start-2.5 w-px h-4" style={{ backgroundColor: stroke }} />
+        <div className="absolute bottom-2.5 end-0 w-4 h-px" style={{ backgroundColor: stroke }} />
+        <div className="absolute bottom-0 end-2.5 w-px h-4" style={{ backgroundColor: stroke }} />
+      </div>
+    );
   };
 
   // Watermark Layer
@@ -1950,14 +2867,30 @@ export function BookletPageView({
           <h2 className="text-2xl font-extrabold">{config.cover.title}</h2>
         </div>
 
-        <div className="relative z-10 max-w-lg mx-auto text-center space-y-5">
+        <div className="relative z-10 max-w-lg mx-auto text-center space-y-4">
           {config.cover.backCoverNote && (
             <p className="text-sm leading-relaxed opacity-90">{config.cover.backCoverNote}</p>
           )}
+          {config.cover.authorBio && (
+            <div className="text-xs leading-relaxed opacity-85 border-t border-b border-current/15 py-3 px-4">
+              {config.cover.authorBio}
+            </div>
+          )}
           <div className="text-sm font-bold">{config.cover.authorName}</div>
-          {config.cover.contactLine && (
+          {config.cover.seriesIndex && (
+            <div className="text-xs opacity-80">{config.cover.seriesIndex}</div>
+          )}
+          {(config.cover.backPhone || config.cover.contactLine) && (
             <div className="text-xs opacity-85" dir="ltr">
-              {config.cover.contactLine}
+              {[config.cover.backPhone, config.cover.contactLine, config.cover.backWebsite].filter(Boolean).join(' · ')}
+            </div>
+          )}
+          {config.showSpineBadge !== false && (
+            <div className="text-[11px] font-mono tabular-nums opacity-75">
+              {isAr
+                ? `ورق ${config.cover.paperWeightGsm || 80} جم · سمك الكعب التقديري: ${spineWidthMm} مم`
+                : `${config.cover.paperWeightGsm || 80} gsm · Est. Spine: ${spineWidthMm} mm`}
+              {config.cover.isbnOrCode ? ` · ${config.cover.isbnOrCode}` : ''}
             </div>
           )}
         </div>
@@ -1973,6 +2906,7 @@ export function BookletPageView({
             <BookletQrBadge value={qrPayload} size={64} />
           )}
         </div>
+        {renderCropMarks()}
       </div>
     );
   }
@@ -1992,37 +2926,113 @@ export function BookletPageView({
     );
   };
 
-  // Running Header & Footer helper (rich subject badge, teacher info, phone/social, artistic page number badge)
+  // Running Header & Footer helper (14 visually distinct museum & master-teacher styles!)
   const renderHeader = () => {
     if (!config.showRunningHeader) return null;
-    const isTinted = config.runningStyleId === 'modern_bar';
-    const isCentered = config.runningStyleId === 'classic_centered';
-    const isOrnate = config.runningStyleId === 'ornate_divider';
-    const isTech = config.runningStyleId === 'technical_spec';
+    const rs = config.runningStyleId;
     const teacherMeta = [config.headerTeacherName || config.cover.authorName, config.headerTeacherPhone, config.headerSocialHandle]
       .filter(Boolean)
       .join('  ·  ');
+    const chapterTitle = page.chapter?.title || config.headerTextRight || booklet.title;
+    const subjectText = config.cover.subjectLabel || booklet.subject;
+
+    if (rs === 'master_gradient_band') {
+      return (
+        <div
+          className="relative z-10 flex items-center justify-between gap-3 px-4 py-2 mb-3 rounded-lg text-white text-xs"
+          style={{ background: `linear-gradient(90deg, ${config.primaryColor}, ${config.secondaryColor})`, borderBottom: `3px solid ${config.accentColor}` }}
+        >
+          <div className="flex items-center gap-2 min-w-0 truncate">
+            {subjectText && <span className="font-extrabold text-amber-200 shrink-0">{subjectText}</span>}
+            <span className="opacity-50">|</span>
+            <span className="font-bold truncate">{chapterTitle}</span>
+          </div>
+          <span className="text-[11px] font-semibold opacity-95 truncate max-w-[45%]">{teacherMeta || config.headerTextLeft || booklet.title}</span>
+        </div>
+      );
+    }
+    if (rs === 'crest_centered_rule') {
+      return (
+        <div className="relative z-10 mb-3 text-center">
+          <div className="flex items-center justify-center gap-3 text-xs font-extrabold" style={{ color: config.primaryColor }}>
+            <span className="h-[1px] flex-1" style={{ backgroundColor: `${config.primaryColor}40` }} />
+            <span style={{ color: config.accentColor }}>◆</span>
+            <span className="truncate max-w-[60%]">{[subjectText, chapterTitle].filter(Boolean).join(' · ')}</span>
+            <span style={{ color: config.accentColor }}>◆</span>
+            <span className="h-[1px] flex-1" style={{ backgroundColor: `${config.primaryColor}40` }} />
+          </div>
+          {teacherMeta && <div className="text-[10px] text-slate-500 mt-0.5 truncate">{teacherMeta}</div>}
+        </div>
+      );
+    }
+    if (rs === 'magazine_masthead_bar') {
+      return (
+        <div
+          className="relative z-10 flex items-end justify-between gap-3 pb-1.5 mb-3"
+          style={{ borderBottom: `3px solid ${config.primaryColor}` }}
+        >
+          <div className="min-w-0 truncate">
+            <div className="text-[9px] font-bold tracking-widest uppercase" style={{ color: config.accentColor }}>
+              {booklet.config.cover.seriesLabel || subjectText}
+            </div>
+            <div className="text-xs font-extrabold truncate" style={{ color: config.primaryColor }}>
+              {chapterTitle}
+            </div>
+          </div>
+          <span className="text-[11px] font-semibold text-slate-600 truncate max-w-[45%]">{teacherMeta || booklet.title}</span>
+        </div>
+      );
+    }
+    if (rs === 'dual_ribbon_folio') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 text-[11px] font-extrabold">
+          <span
+            className="px-3 py-1 text-white truncate max-w-[48%]"
+            style={{ backgroundColor: config.primaryColor, clipPath: dir === 'rtl' ? 'polygon(0 0, 100% 0, 100% 100%, 10% 100%)' : 'polygon(0 0, 100% 0, 90% 100%, 0 100%)' }}
+          >
+            {subjectText} · {chapterTitle}
+          </span>
+          <span
+            className="px-3 py-1 text-white truncate max-w-[46%]"
+            style={{ backgroundColor: config.accentColor, clipPath: dir === 'rtl' ? 'polygon(0 0, 90% 0, 100% 100%, 0 100%)' : 'polygon(10% 0, 100% 0, 100% 100%, 0 100%)' }}
+          >
+            {teacherMeta || config.headerTextLeft || booklet.title}
+          </span>
+        </div>
+      );
+    }
+    if (rs === 'clean_folio') {
+      return <div className="relative z-10 mb-2 h-1" />;
+    }
+
+    const isTinted = rs === 'modern_bar';
+    const isCentered = rs === 'classic_centered';
+    const isOrnate = rs === 'ornate_divider';
+    const isTech = rs === 'technical_spec';
+    const isSerif = rs === 'academic_serif';
+    const isDouble = rs === 'framed_pill_free';
+    const isAccentBlock = rs === 'accent_block';
     return (
       <div
-        className={`relative z-10 flex items-center ${isCentered ? 'justify-center gap-4' : 'justify-between gap-3'} pb-2 mb-3 text-xs border-b ${
-          isTinted ? 'px-3 py-1.5 rounded-md border-b-0' : ''
-        } ${isTech ? 'font-mono border-b-2' : ''}`}
+        className={`relative z-10 flex items-center ${isCentered ? 'justify-center gap-4' : 'justify-between gap-3'} pb-2 mb-3 text-xs ${
+          isDouble ? 'border-y-2 py-1.5' : isTinted ? 'px-3 py-1.5 rounded-md' : 'border-b'
+        } ${isTech ? 'font-mono border-b-2' : ''} ${isSerif ? 'italic font-serif' : ''}`}
         style={{
-          borderColor: config.runningStyleId === 'framed_pill_free' || isTech ? config.primaryColor : `${config.primaryColor}35`,
+          borderColor: isDouble || isTech || isAccentBlock ? config.primaryColor : `${config.primaryColor}35`,
           backgroundColor: isTinted ? config.tintBg : undefined,
           color: config.primaryColor,
         }}
       >
         <div className="flex items-center gap-2 min-w-0 truncate">
-          {config.showHeaderSubjectBadge !== false && (booklet.subject || config.cover.subjectLabel) && (
+          {config.showHeaderSubjectBadge !== false && subjectText && (
             <span
               className="px-2 py-0.5 rounded-sm text-[10px] font-extrabold text-white shrink-0"
-              style={{ backgroundColor: config.accentColor }}
+              style={{ backgroundColor: isAccentBlock ? config.primaryColor : config.accentColor }}
             >
-              {config.cover.subjectLabel || booklet.subject}
+              {subjectText}
             </span>
           )}
-          <span className="font-bold truncate">{page.chapter?.title || config.headerTextRight || booklet.title}</span>
+          <span className="font-bold truncate">{chapterTitle}</span>
         </div>
         {isOrnate && <span style={{ color: config.accentColor }}>◆</span>}
         <div className="flex items-center gap-2 truncate opacity-85 text-[11px] shrink-0 max-w-[45%]">
@@ -2034,6 +3044,7 @@ export function BookletPageView({
 
   const renderFooter = () => {
     if (!config.showRunningFooter && !config.showPageNumbers) return null;
+    const rs = config.runningStyleId;
     const pageLabel = formatBookletPageLabel(
       page.displayNumber,
       page.totalContentPages,
@@ -2044,19 +3055,33 @@ export function BookletPageView({
     const footerContact = [config.footerTextCenter || config.protection.copyrightFooter, config.headerSocialHandle]
       .filter(Boolean)
       .join(' · ');
+    const isBand = rs === 'master_gradient_band';
+    const isCentered = rs === 'classic_centered' || rs === 'crest_centered_rule' || rs === 'clean_folio';
+    const isDouble = rs === 'framed_pill_free' || rs === 'magazine_masthead_bar';
+
     return (
       <div
-        className="relative z-10 mt-auto pt-2 border-t flex items-center justify-between gap-3 text-xs"
-        style={{ borderColor: `${config.primaryColor}30`, color: '#475569' }}
+        className={`relative z-10 mt-auto flex items-center gap-3 text-xs ${
+          isCentered ? 'justify-center pt-2 border-t' : 'justify-between'
+        } ${isBand ? 'px-4 py-1.5 rounded-lg text-white' : isDouble ? 'pt-2 border-t-2' : 'pt-2 border-t'}`}
+        style={{
+          background: isBand ? `linear-gradient(90deg, ${config.secondaryColor}, ${config.primaryColor})` : undefined,
+          borderColor: isDouble ? config.primaryColor : `${config.primaryColor}30`,
+          color: isBand ? '#ffffff' : '#475569',
+        }}
       >
-        <div className="flex items-center gap-2 min-w-0 truncate">
-          {config.protection.qrVerificationEnabled && (
-            <span className="font-mono tabular-nums text-slate-500 text-[10px]">{verHash}</span>
-          )}
-          <span className="truncate text-[11px]">{footerContact}</span>
-        </div>
-        {config.protection.batchStampEnabled && config.protection.batchRecipientLabel && (
-          <span className="font-semibold text-slate-600 truncate max-w-[160px] text-[10px]">
+        {!isCentered && (
+          <div className="flex items-center gap-2 min-w-0 truncate">
+            {config.protection.qrVerificationEnabled && (
+              <span className={`font-mono tabular-nums text-[10px] ${isBand ? 'text-amber-200' : 'text-slate-500'}`}>
+                {verHash}
+              </span>
+            )}
+            <span className="truncate text-[11px]">{footerContact}</span>
+          </div>
+        )}
+        {!isCentered && config.protection.batchStampEnabled && config.protection.batchRecipientLabel && (
+          <span className={`font-semibold truncate max-w-[160px] text-[10px] ${isBand ? 'text-white/90' : 'text-slate-600'}`}>
             {config.protection.batchRecipientLabel}
           </span>
         )}
@@ -2066,7 +3091,7 @@ export function BookletPageView({
             displayNumber={page.displayNumber}
             totalContentPages={page.totalContentPages}
             pageLabel={pageLabel}
-            primary={config.primaryColor}
+            primary={isBand ? config.accentColor : config.primaryColor}
             accent={config.accentColor}
             numeralMode={config.numeralMode}
           />
@@ -2112,43 +3137,58 @@ export function BookletPageView({
                 : 'space-y-3'
             }
           >
-            {entries.map((entry, idx) => (
-              <div
-                key={entry.chapterId}
-                className={
-                  tocStyle === 'chapter_cards'
-                    ? 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2'
-                    : tocStyle === 'ruled_ledger'
-                    ? 'py-2.5 border-b border-slate-300 flex items-center justify-between gap-3'
-                    : 'flex items-baseline gap-2.5'
-                }
-              >
-                <div className="flex items-baseline gap-2.5 min-w-0">
-                  <span
-                    className="font-extrabold tabular-nums shrink-0"
-                    style={{
-                      color: entry.accentColor || config.accentColor,
-                      fontSize: tocStyle === 'editorial_numbered' || tocStyle === 'bold_magazine' ? '1.25rem' : '0.9rem',
-                    }}
-                  >
-                    {formatBookletNumber(idx + 1, config.numeralMode)}.
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-bold truncate" style={{ color: config.primaryColor }}>
-                      {entry.numberLabel ? `${entry.numberLabel}: ` : ''}
-                      {entry.title}
+            {entries.map((entry, idx) => {
+              const prevPart = idx > 0 ? entries[idx - 1].partTitle : undefined;
+              const showPartHeader = Boolean(entry.partTitle && entry.partTitle !== prevPart);
+              return (
+                <React.Fragment key={entry.chapterId}>
+                  {showPartHeader && (
+                    <div
+                      className={`text-xs font-extrabold pt-2 pb-1 border-b ${
+                        tocStyle === 'two_column_clean' || tocStyle === 'chapter_cards' ? 'col-span-2' : ''
+                      }`}
+                      style={{ color: config.accentColor, borderColor: `${config.accentColor}40` }}
+                    >
+                      {entry.partTitle}
                     </div>
-                    {entry.subtitle && <div className="text-xs text-slate-500 truncate">{entry.subtitle}</div>}
+                  )}
+                  <div
+                    className={
+                      tocStyle === 'chapter_cards'
+                        ? 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2'
+                        : tocStyle === 'ruled_ledger'
+                        ? 'py-2.5 border-b border-slate-300 flex items-center justify-between gap-3'
+                        : 'flex items-baseline gap-2.5'
+                    }
+                  >
+                    <div className="flex items-baseline gap-2.5 min-w-0">
+                      <span
+                        className="font-extrabold tabular-nums shrink-0"
+                        style={{
+                          color: entry.accentColor || config.accentColor,
+                          fontSize: tocStyle === 'editorial_numbered' || tocStyle === 'bold_magazine' ? '1.25rem' : '0.9rem',
+                        }}
+                      >
+                        {formatBookletNumber(idx + 1, config.numeralMode)}.
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold truncate" style={{ color: config.primaryColor }}>
+                          {entry.numberLabel ? `${entry.numberLabel}: ` : ''}
+                          {entry.title}
+                        </div>
+                        {entry.subtitle && <div className="text-xs text-slate-500 truncate">{entry.subtitle}</div>}
+                      </div>
+                    </div>
+                    {tocStyle === 'dotted_classic' && (
+                      <div className="flex-1 border-b border-dotted border-slate-400 mx-2 translate-y-[-3px]" />
+                    )}
+                    <span className="font-extrabold tabular-nums shrink-0" style={{ color: config.primaryColor }}>
+                      {formatBookletNumber(entry.pageNumber, config.numeralMode)}
+                    </span>
                   </div>
-                </div>
-                {tocStyle === 'dotted_classic' && (
-                  <div className="flex-1 border-b border-dotted border-slate-400 mx-2 translate-y-[-3px]" />
-                )}
-                <span className="font-extrabold tabular-nums shrink-0" style={{ color: config.primaryColor }}>
-                  {formatBookletNumber(entry.pageNumber, config.numeralMode)}
-                </span>
-              </div>
-            ))}
+                </React.Fragment>
+              );
+            })}
           </div>
         </div>
 
@@ -2255,10 +3295,65 @@ export function BookletPageView({
     );
   }
 
+  // Auto-Generated Book Indexes: List of Figures, Formula Index, Glossary Index
+  if (page.kind === 'list_of_figures' || page.kind === 'formula_index' || page.kind === 'glossary_index') {
+    const entries = page.indexEntries || [];
+    const headingTitle =
+      page.kind === 'list_of_figures'
+        ? (isAr ? 'فهرس الأشكال والرسوم والمخططات' : 'List of Figures & Diagrams')
+        : page.kind === 'formula_index'
+        ? (isAr ? 'فهرس القوانين والمعادلات' : 'Formula & Theorem Index')
+        : (isAr ? 'مسرد المصطلحات والمفردات' : 'Glossary Index');
+    return (
+      <div
+        data-booklet-page={!isDeckUnit ? 'true' : undefined}
+        dir={dir}
+        className="relative overflow-hidden shadow-lg border border-slate-200 mx-auto shrink-0 flex flex-col"
+        style={{ ...pageShellStyle, paddingTop: basePadPx, paddingBottom: basePadPx - 8, paddingLeft: padLeft, paddingRight: padRight }}
+      >
+        <BookletFrameOverlay frameId={config.frameId} primary={config.primaryColor} accent={config.accentColor} marginMm={config.marginMm} />
+        {renderWatermark()}
+        {renderHeader()}
+        {renderCropMarks()}
+        <div className="relative z-10 flex-1 space-y-4">
+          <div className="pb-2 border-b-2 flex items-end justify-between" style={{ borderColor: config.accentColor }}>
+            <h2 className="text-xl font-extrabold" style={{ color: config.primaryColor }}>
+              {headingTitle}
+            </h2>
+            <span className="text-xs font-mono tabular-nums text-slate-500">
+              {entries.length}
+            </span>
+          </div>
+          <div className={page.kind === 'glossary_index' ? 'grid grid-cols-2 gap-x-5 gap-y-2' : 'space-y-2'}>
+            {entries.slice(0, 28).map((ie, idx) => (
+              <div key={idx} className="flex items-baseline gap-2 text-xs py-1 border-b border-dotted border-slate-300">
+                <div className="min-w-0 flex-1">
+                  <span className="font-bold text-slate-900">{ie.label}</span>
+                  {ie.detail && (
+                    <span className="text-slate-500 ms-1.5 truncate">
+                      — {page.kind === 'formula_index' ? <BookletKatex latex={ie.detail} /> : ie.detail}
+                    </span>
+                  )}
+                </div>
+                <span className="font-extrabold tabular-nums shrink-0" style={{ color: config.primaryColor }}>
+                  {formatBookletNumber(ie.pageNumber, config.numeralMode)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {renderFooter()}
+      </div>
+    );
+  }
+
   // Regular Content Page or Slide
-  const singleFullPageImg =
-    page.blocks.length === 1 && page.blocks[0].type === 'full_page_image' ? page.blocks[0] : null;
-  const hideChrome = Boolean(singleFullPageImg?.hideHeaderFooterOnPage);
+  const singleFullSheet =
+    page.blocks.length === 1 && (page.blocks[0].type === 'full_page_image' || page.blocks[0].type === 'blank_page')
+      ? page.blocks[0]
+      : null;
+  const hideChrome = Boolean(singleFullSheet?.hideHeaderFooterOnPage);
+  const isCornellSplit = !isDeckUnit && !singleFullSheet && page.chapter?.layoutMode === 'cornell_split';
   let qCounter = 0;
   return (
     <div
@@ -2279,24 +3374,65 @@ export function BookletPageView({
       )}
       {!hideChrome && renderWatermark()}
       {!hideChrome && renderHeader()}
+      {renderCropMarks()}
 
-      <div
-        className={`relative z-10 flex-1 ${singleFullPageImg ? 'min-h-0 flex flex-col' : ''} ${
-          !isDeckUnit && !singleFullPageImg && config.contentColumns === 2 ? 'columns-2 gap-5' : ''
-        }`}
-      >
-        {page.blocks.map((blk) => {
-          if (blk.type === 'question_item') qCounter += 1;
-          return (
-            <BookletBlockView
-              key={blk.id}
-              block={blk}
-              config={config}
-              questionCounter={blk.type === 'question_item' ? qCounter : undefined}
-            />
-          );
-        })}
-      </div>
+      {isCornellSplit ? (
+        <div className="relative z-10 flex-1 grid grid-cols-[1fr_27%] gap-4 min-h-0">
+          <div className="min-w-0">
+            {page.blocks.map((blk) => {
+              if (blk.type === 'question_item') qCounter += 1;
+              return (
+                <BookletBlockView
+                  key={blk.id}
+                  block={blk}
+                  config={config}
+                  questionCounter={blk.type === 'question_item' ? qCounter : undefined}
+                />
+              );
+            })}
+          </div>
+          <aside className="border-s border-slate-300 ps-3 flex flex-col gap-3">
+            <div className="text-[10px] font-extrabold uppercase tracking-wide pb-1 border-b" style={{ color: config.accentColor, borderColor: `${config.accentColor}50` }}>
+              {isAr ? 'ملاحظات وأفكار الهامش' : 'Margin Notes & Cues'}
+            </div>
+            {page.blocks.some((b) => b.sidebarNote?.trim()) ? (
+              page.blocks
+                .filter((b) => b.sidebarNote?.trim())
+                .map((b) => (
+                  <div key={b.id} className="text-[11px] leading-snug p-2 rounded border border-slate-200 bg-slate-50/80 text-slate-700">
+                    {b.sidebarNote}
+                  </div>
+                ))
+            ) : (
+              <div
+                className="flex-1 rounded border border-dashed border-slate-200"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(to bottom, transparent 0px, transparent 21px, rgba(148,163,184,0.4) 21px, rgba(148,163,184,0.4) 22px)',
+                }}
+              />
+            )}
+          </aside>
+        </div>
+      ) : (
+        <div
+          className={`relative z-10 flex-1 ${singleFullSheet ? 'min-h-0 flex flex-col' : ''} ${
+            !isDeckUnit && !singleFullSheet && config.contentColumns === 2 ? 'columns-2 gap-5' : ''
+          }`}
+        >
+          {page.blocks.map((blk) => {
+            if (blk.type === 'question_item') qCounter += 1;
+            return (
+              <BookletBlockView
+                key={blk.id}
+                block={blk}
+                config={config}
+                questionCounter={blk.type === 'question_item' ? qCounter : undefined}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {!hideChrome && renderFooter()}
     </div>

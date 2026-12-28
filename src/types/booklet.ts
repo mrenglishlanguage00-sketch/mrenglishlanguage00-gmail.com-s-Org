@@ -33,6 +33,9 @@ export type BookletSubjectCategory =
   | 'technical'
   | 'medical'
   | 'university'
+  | 'arts_culture'
+  | 'law_philosophy'
+  | 'general_studies'
   | 'primary_kids';
 
 export type BookletStageBand =
@@ -73,7 +76,30 @@ export type BookletBlockType =
   | 'magazine_article'
   | 'solved_qa_pair'
   | 'unit_cover_card'
+  | 'blank_page'
+  | 'poetry_verses'
+  | 'dialogue_bubbles'
+  | 'timeline_flow'
+  | 'math_steps'
+  | 'handwriting_trace'
+  | 'qr_media_card'
+  | 'labeled_diagram'
   | 'page_break';
+
+export type BookletPageSurface =
+  | 'pure_blank'
+  | 'lined'
+  | 'grid_graph'
+  | 'dot_grid'
+  | 'cornell_notes'
+  | 'draft_workspace'
+  | 'custom_image';
+
+export type BookletAnswerSpaceStyle =
+  | 'lined'
+  | 'grid'
+  | 'dotted'
+  | 'blank_box';
 
 export type BookletBoxStyleId =
   | 'editorial_hairline'
@@ -107,7 +133,13 @@ export type BookletQuestionBoxStyleId =
   | 'q_spiral_margin'
   | 'q_stamp_framed'
   | 'q_dual_ring_medallion'
-  | 'q_textbook_callout';
+  | 'q_textbook_callout'
+  | 'q_master_gold_ribbon'
+  | 'q_editorial_drop_index'
+  | 'q_exam_bubble_row'
+  | 'q_split_side_marks'
+  | 'q_blueprint_spec_box'
+  | 'q_luxury_double_crest';
 
 export type BookletPageFrameId =
   | 'none'
@@ -131,7 +163,13 @@ export type BookletPageFrameId =
   | 'blueprint_coordinates'
   | 'botanical_corners'
   | 'ribbon_spine'
-  | 'diploma_engraved';
+  | 'diploma_engraved'
+  | 'grand_calligraphy_border'
+  | 'oxford_folio_frame'
+  | 'scientific_double_rule'
+  | 'editorial_magazine_edge'
+  | 'art_deco_corners'
+  | 'master_revision_rail';
 
 export type BookletPageNumberBadgeId =
   | 'classic_plain'
@@ -165,7 +203,11 @@ export type BookletRunningStyleId =
   | 'technical_spec'
   | 'framed_pill_free'
   | 'ornate_divider'
-  | 'clean_folio';
+  | 'clean_folio'
+  | 'master_gradient_band'
+  | 'crest_centered_rule'
+  | 'magazine_masthead_bar'
+  | 'dual_ribbon_folio';
 
 export type BookletTocStyleId =
   | 'dotted_classic'
@@ -201,7 +243,17 @@ export type BookletCoverPattern =
   | 'molecular_hex'
   | 'plain_minimal'
   | 'layered_waves'
-  | 'corner_ornaments';
+  | 'corner_ornaments'
+  | 'math_golden_spiral'
+  | 'physics_orbital_wave'
+  | 'chemistry_flask_lattice'
+  | 'biology_dna_helix'
+  | 'arabic_arabesque_star'
+  | 'literature_book_quill'
+  | 'geography_compass_contours'
+  | 'engineering_gears_cad'
+  | 'medical_ecg_cross'
+  | 'arts_cultural_mosaic';
 
 export interface BookletCoverTemplate {
   id: string;
@@ -223,7 +275,13 @@ export interface BookletCoverTemplate {
     | 'diagonal_slice'
     | 'minimal_border'
     | 'badge_emblem'
-    | 'arch_classic';
+    | 'arch_classic'
+    | 'magazine_masthead'
+    | 'luxury_spine_foil'
+    | 'split_diagonal_photo'
+    | 'arch_gallery_frame'
+    | 'band_editorial_stack'
+    | 'royal_medallion_seal';
   isDarkCover?: boolean;
 }
 
@@ -326,16 +384,35 @@ export interface BookletBlock {
   hideHeaderFooterOnPage?: boolean;
   linkedLibrarySlug?: string;
   linkedAssetTitle?: string;
+  // Flexible blank / draft / ruled / graph / Cornell / custom uploaded sheets anywhere in the booklet
+  pageSurface?: BookletPageSurface;
+  lineSpacingMm?: number;
+  repeatCount?: number;
+  answerSpaceStyle?: BookletAnswerSpaceStyle;
+  // Margin note for 70/30 Cornell/Split academic lesson layout
+  sidebarNote?: string;
+  // Specialized creative block payloads (Stage 3)
+  poetryLines?: Array<{ right: string; left: string; note?: string }>;
+  dialogueLines?: Array<{ speaker: string; text: string; translation?: string; side?: 'start' | 'end' }>;
+  timelineEvents?: Array<{ date: string; title: string; detail: string }>;
+  mathStepRows?: Array<{ expr: string; reason?: string }>;
+  traceItems?: Array<{ text: string; phonetic?: string; repeats?: number }>;
+  qrUrl?: string;
+  qrLabel?: string;
+  qrKind?: 'video' | 'audio' | 'worksheet' | 'link';
+  pins?: Array<{ num: number; xPct: number; yPct: number; label: string; detail?: string }>;
 }
 
 export interface BookletChapter {
   id: string;
   orderIndex: number;
+  partTitle?: string; // Multi-part book grouping (e.g. "Part 1: Mechanics" / "الباب الأول")
   numberLabel?: string;
   title: string;
   subtitle?: string;
   objectivesHtml?: string;
   showDividerPage?: boolean;
+  layoutMode?: 'full' | 'cornell_split'; // 70/30 academic sidebar layout
   accentColor?: string;
   hidden?: boolean;
   blocks: BookletBlock[];
@@ -361,6 +438,13 @@ export interface BookletCoverConfig {
   showBackCover: boolean;
   backCoverNote?: string;
   showBarcodeOrQrOnBack?: boolean;
+  // Back-cover & Spine publishing metadata (Stage 5)
+  authorBio?: string;
+  seriesIndex?: string;
+  isbnOrCode?: string;
+  backPhone?: string;
+  backWebsite?: string;
+  paperWeightGsm?: 70 | 80 | 100 | 120;
 }
 
 export interface BookletProtectionConfig {
@@ -418,6 +502,15 @@ export interface BookletDesignConfig {
   headerTextRight?: string;
   footerTextCenter?: string;
   numeralMode: 'arabic_indic' | 'western';
+  // Dual-edition authoring & Pre-Press publishing controls (Stages 2 & 5)
+  editionMode?: 'student' | 'teacher';
+  inkSaverMode?: boolean;
+  showCropMarks?: boolean;
+  bleedMm?: number;
+  showListOfFigures?: boolean;
+  showFormulaIndex?: boolean;
+  showGlossaryIndex?: boolean;
+  showSpineBadge?: boolean;
   cover: BookletCoverConfig;
   protection: BookletProtectionConfig;
 }
@@ -460,4 +553,39 @@ export interface BookletLibrarySettings {
   defaultContactLine: string;
   defaultShowToc: boolean;
   defaultShowAnswerAppendix: boolean;
+}
+
+export interface BookletBrandKit {
+  brandName: string;
+  institutionName: string;
+  authorName: string;
+  authorTitle: string;
+  contactLine: string;
+  headerTeacherPhone: string;
+  headerSocialHandle: string;
+  logoUrl?: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  fontFamily: BookletDesignConfig['fontFamily'];
+  copyrightFooter: string;
+  watermarkText: string;
+}
+
+export interface BookletCustomBlockTemplate {
+  id: string;
+  name: string;
+  blockType: BookletBlockType;
+  savedAt: string;
+  block: Omit<BookletBlock, 'id'>;
+}
+
+export interface BookletSnapshot {
+  id: string;
+  bookletId: string;
+  label: string;
+  createdAt: string;
+  pageCount: number;
+  config: BookletDesignConfig;
+  chapters: BookletChapter[];
 }

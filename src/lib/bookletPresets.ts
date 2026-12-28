@@ -1,4 +1,5 @@
 import type {
+  BookletAnswerSpaceStyle,
   BookletBindingMode,
   BookletBlock,
   BookletBlockType,
@@ -12,6 +13,7 @@ import type {
   BookletLibrarySettings,
   BookletPageFrameId,
   BookletPageNumberBadgeId,
+  BookletPageSurface,
   BookletQuestionBoxStyleId,
   BookletRecord,
   BookletRunningStyleId,
@@ -153,6 +155,9 @@ export const BOOKLET_CATEGORIES: Array<{ id: BookletSubjectCategory; labelAr: st
   { id: 'technical', labelAr: 'التعليم الفني والهندسي', labelEn: 'Technical & Vocational' },
   { id: 'medical', labelAr: 'الطب والصيدلة والتمريض', labelEn: 'Medicine & Health' },
   { id: 'university', labelAr: 'الجامعة والدراسات العليا', labelEn: 'University & Research' },
+  { id: 'arts_culture', labelAr: 'الفنون والثقافة والموسيقى', labelEn: 'Arts, Culture & Music' },
+  { id: 'law_philosophy', labelAr: 'القانون والفلسفة والمنطق', labelEn: 'Law & Philosophy' },
+  { id: 'general_studies', labelAr: 'المواد العامة والثقافية', labelEn: 'General & Interdisciplinary' },
   { id: 'primary_kids', labelAr: 'التعليم الأساسي والتأسيس', labelEn: 'Primary & Foundations' },
 ];
 
@@ -202,6 +207,12 @@ export const BOOKLET_PAGE_FRAMES: Array<{ id: BookletPageFrameId; labelAr: strin
   { id: 'botanical_corners', labelAr: 'أقواس وأوراق زوايا رقيقة', labelEn: 'Botanical Corner Flourish' },
   { id: 'ribbon_spine', labelAr: 'شريط كعب جانبي بعلامة وحدة', labelEn: 'Ribbon Spine Tab Frame' },
   { id: 'diploma_engraved', labelAr: 'إطار شهادة ودبلوم محفور', labelEn: 'Engraved Diploma Border' },
+  { id: 'grand_calligraphy_border', labelAr: 'إطار الخط العربي والمخطوطات الفاخر', labelEn: 'Grand Calligraphy Border' },
+  { id: 'oxford_folio_frame', labelAr: 'إطار الكتب المرجعية الكبرى (Oxford)', labelEn: 'Oxford Folio Reference' },
+  { id: 'scientific_double_rule', labelAr: 'شريط علمي مزدوج بمؤشر الزاوية', labelEn: 'Scientific Double Rule' },
+  { id: 'editorial_magazine_edge', labelAr: 'حافة مجلة عالمية فاخرة', labelEn: 'Global Magazine Edge' },
+  { id: 'art_deco_corners', labelAr: 'زوايا آرت ديكو هندسية مذهّبة', labelEn: 'Art Deco Gilded Corners' },
+  { id: 'master_revision_rail', labelAr: 'مسار المراجعة الشاملة لكبار المعلمين', labelEn: 'Master Revision Rail' },
 ];
 
 export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string; labelEn: string }> = [
@@ -238,6 +249,29 @@ export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId;
   { id: 'q_stamp_framed', labelAr: 'إطار طابع مثقّب احترافي', labelEn: 'Postage Stamp Frame' },
   { id: 'q_dual_ring_medallion', labelAr: 'ميدالية دائرية مزدوجة', labelEn: 'Dual-Ring Medallion' },
   { id: 'q_textbook_callout', labelAr: 'تصميم الكتاب المدرسي العالمي', labelEn: 'Global Textbook Callout' },
+  { id: 'q_master_gold_ribbon', labelAr: 'شريط الأستاذ المذهّب الفاخر', labelEn: 'Master Gold Ribbon' },
+  { id: 'q_editorial_drop_index', labelAr: 'فهرسة تحريرية برقم عملاق', labelEn: 'Giant Editorial Drop Index' },
+  { id: 'q_exam_bubble_row', labelAr: 'بطاقة سؤال بدوائر تظليل فورية', labelEn: 'Bubble-Sheet Ready Card' },
+  { id: 'q_split_side_marks', labelAr: 'مقسم جانبي للرقم والدرجة والتقييم', labelEn: 'Split Side Score Rail' },
+  { id: 'q_blueprint_spec_box', labelAr: 'صندوق مواصفات هندسي دقيق', labelEn: 'Blueprint Spec Box' },
+  { id: 'q_luxury_double_crest', labelAr: 'إطار الدرع المزدوج الملكي', labelEn: 'Luxury Double Crest' },
+];
+
+export const BOOKLET_PAGE_SURFACES: Array<{ id: BookletPageSurface; labelAr: string; labelEn: string }> = [
+  { id: 'pure_blank', labelAr: 'بيضاء صافية تماماً', labelEn: 'Pure Blank Sheet' },
+  { id: 'lined', labelAr: 'مسطّرة للكتابة والحل', labelEn: 'Ruled Writing Lines' },
+  { id: 'grid_graph', labelAr: 'شبكة مربعات / رسم بياني', labelEn: 'Graph / Math Grid' },
+  { id: 'dot_grid', labelAr: 'شبكة نقاط إبداعية', labelEn: 'Dot Grid Journal' },
+  { id: 'cornell_notes', labelAr: 'ملاحظات كورنيل الأكاديمية', labelEn: 'Cornell Notes Sheet' },
+  { id: 'draft_workspace', labelAr: 'صفحة مسودة وتلخيص مؤطرة', labelEn: 'Structured Draft Pad' },
+  { id: 'custom_image', labelAr: 'صورة صفحة كاملة مرفوعة', labelEn: 'Full Uploaded Page Image' },
+];
+
+export const BOOKLET_ANSWER_SPACE_STYLES: Array<{ id: BookletAnswerSpaceStyle; labelAr: string; labelEn: string }> = [
+  { id: 'lined', labelAr: 'أسطر مسطّرة', labelEn: 'Ruled Lines' },
+  { id: 'grid', labelAr: 'شبكة مربعات', labelEn: 'Math Grid' },
+  { id: 'dotted', labelAr: 'نقاط خفيفة', labelEn: 'Dotted Space' },
+  { id: 'blank_box', labelAr: 'مربع أبيض مفتوح', labelEn: 'Open White Box' },
 ];
 
 export const BOOKLET_PAGE_NUMBER_BADGES: Array<{ id: BookletPageNumberBadgeId; labelAr: string; labelEn: string }> = [
@@ -275,6 +309,10 @@ export const BOOKLET_RUNNING_STYLES: Array<{ id: BookletRunningStyleId; labelAr:
   { id: 'framed_pill_free', labelAr: 'مزدوج الخطوط بدون حشو', labelEn: 'Double Rule Clean' },
   { id: 'ornate_divider', labelAr: 'فاصل ماسي وسط السطر', labelEn: 'Ornate Center Divider' },
   { id: 'clean_folio', labelAr: 'رقم صفحة صافي فقط', labelEn: 'Clean Folio Number' },
+  { id: 'master_gradient_band', labelAr: 'شريط تدرج فخم للأستاذ والسلسلة', labelEn: 'Master Gradient Band' },
+  { id: 'crest_centered_rule', labelAr: 'شعار مركزي بفاصل مزدوج ملكي', labelEn: 'Centered Crest Double Rule' },
+  { id: 'magazine_masthead_bar', labelAr: 'ترويسة مجلة تعليمية عالمية', labelEn: 'Magazine Masthead Strip' },
+  { id: 'dual_ribbon_folio', labelAr: 'شريطا مادة وفصل متقابلان', labelEn: 'Dual Ribbon Running Bar' },
 ];
 
 export const BOOKLET_TOC_STYLES: Array<{ id: BookletTocStyleId; labelAr: string; labelEn: string }> = [
@@ -333,6 +371,14 @@ export const BOOKLET_BLOCK_META: Record<
   magazine_article: { labelAr: 'مقال / شرح طويل ملتف حول صورة', labelEn: 'Long Text + Image Wrap', defaultBadgeAr: 'شرح مصوّر', defaultBadgeEn: 'Feature Guide', group: 'content' },
   solved_qa_pair: { labelAr: 'بطاقة سؤال وجواب نموذجي (س & ج)', labelEn: 'Solved Q&A Pair Card', defaultBadgeAr: 'س & ج', defaultBadgeEn: 'Q & A', group: 'practice' },
   unit_cover_card: { labelAr: 'بطاقة افتتاح وحدة / فصل مصممة', labelEn: 'Unit / Lesson Opener Card', defaultBadgeAr: 'وحدة جديدة', defaultBadgeEn: 'Unit Opener', group: 'content' },
+  blank_page: { labelAr: 'صفحة فارغة / مسودة / مسطرة / رسم بياني', labelEn: 'Blank / Draft / Ruled / Grid Page', defaultBadgeAr: 'صفحة خاصة', defaultBadgeEn: 'Custom Sheet', group: 'practice' },
+  poetry_verses: { labelAr: 'أبيات شعرية (صدر وعجز + معاني)', labelEn: 'Poetry Couplets & Meaning', defaultBadgeAr: 'نص شعري', defaultBadgeEn: 'Poetry', group: 'content' },
+  dialogue_bubbles: { labelAr: 'حوار وقصة بالفقاعات (لغات/تأسيس)', labelEn: 'Dialogue Speech Bubbles', defaultBadgeAr: 'حوار تفاعلي', defaultBadgeEn: 'Dialogue', group: 'content' },
+  timeline_flow: { labelAr: 'خط زمني تاريخي / مسار علمي', labelEn: 'Chronological Timeline', defaultBadgeAr: 'خط زمني', defaultBadgeEn: 'Timeline', group: 'study' },
+  math_steps: { labelAr: 'خطوات حل الرياضيات المتراصة مع السبب', labelEn: 'Aligned Math Derivation Steps', defaultBadgeAr: 'برهان بالخطوات', defaultBadgeEn: 'Proof Steps', group: 'study' },
+  handwriting_trace: { labelAr: 'سطور خط وتتبع منقّط + نطق', labelEn: 'Handwriting Trace & Phonetics', defaultBadgeAr: 'تدرّب على الخط', defaultBadgeEn: 'Trace Sheet', group: 'practice' },
+  qr_media_card: { labelAr: 'بطاقة QR لشرح صوتي أو فيديو', labelEn: 'QR Audio / Video Lesson Card', defaultBadgeAr: 'شرح مرئي / صوتي', defaultBadgeEn: 'Scan to Learn', group: 'media' },
+  labeled_diagram: { labelAr: 'صورة بدبابيس مرقّمة وجدول شرح', labelEn: 'Labeled Diagram with Pins', defaultBadgeAr: 'مخطط مرقّم', defaultBadgeEn: 'Labeled Figure', group: 'media' },
   page_break: { labelAr: 'فاصل صفحة جديدة', labelEn: 'Page Break', defaultBadgeAr: '', defaultBadgeEn: '', group: 'content' },
 };
 
@@ -489,6 +535,40 @@ const COVER_SEEDS: CoverSeed[] = [
   ['cov_tech_hvac', 'التبريد والتكييف والطاقة الشمسية', 'Energy & Solar Blue', 'technical', 'vocational', '#0369a1', '#0284c7', '#eab308', '#f0f9ff', '#0c4a6e', 'circuit_grid', 'top_banner'],
   ['cov_med_dentistry', 'طب الأسنان والتقويم الرقمي', 'Dentistry Crisp Azure', 'medical', 'university', '#0c4a6e', '#0369a1', '#14b8a6', '#f0f9ff', '#0c4a6e', 'dot_matrix', 'minimal_border'],
   ['cov_kids_stem', 'نادي العلوم والروبوت للناشئين', 'Junior STEM Explorer', 'primary_kids', 'primary', '#1d4ed8', '#7c3aed', '#f59e0b', '#f5f3ff', '#1e1b4b', 'dot_matrix', 'badge_emblem'],
+
+  // 32 Brand-New Master-Teacher Luxury Covers with Bespoke Subject-Native Vector Art (132 Total Covers!)
+  ['cov_m_math_golden', 'المرجع الذهبي في الرياضيات والهندسة', 'Golden Ratio Math Monograph', 'math', 'secondary', '#0b1e3f', '#1d4ed8', '#d4a017', '#faf8f2', '#0b1e3f', 'math_golden_spiral', 'luxury_spine_foil'],
+  ['cov_m_math_obsidian', 'ليالي الامتحان — تفاضل وتكامل فاخر', 'Obsidian Calculus Master', 'math', 'secondary', '#0f172a', '#1e3a8a', '#38bdf8', '#0a1222', '#f8fafc', 'math_golden_spiral', 'royal_medallion_seal', true],
+  ['cov_m_math_magazine', 'مجلة الجبر والإحصاء التفاعلية', 'Algebra Magazine Masthead', 'math', 'preparatory', '#1e3a8a', '#0284c7', '#f59e0b', '#ffffff', '#0f172a', 'math_golden_spiral', 'magazine_masthead'],
+  ['cov_m_phy_orbital_dark', 'موسوعة الفيزياء الحديثة والأطياف', 'Quantum Orbital Luxury Dark', 'physics', 'secondary', '#0b1224', '#0e7490', '#f59e0b', '#080e1c', '#f8fafc', 'physics_orbital_wave', 'split_diagonal_photo', true],
+  ['cov_m_phy_mechanics', 'المرجع الشامل في الميكانيكا والكهربية', 'Master Mechanics Foil Edition', 'physics', 'secondary', '#132a4c', '#0284c7', '#e11d48', '#f8fafc', '#0f172a', 'physics_orbital_wave', 'luxury_spine_foil'],
+  ['cov_m_phy_optics', 'عالم الضوء والموجات البصرية', 'Optics Prism Gallery', 'physics', 'university', '#1e1b4b', '#4f46e5', '#14b8a6', '#f5f3ff', '#1e1b4b', 'physics_orbital_wave', 'arch_gallery_frame'],
+  ['cov_m_chem_lab_royal', 'الأكاديمية الملكية للكيمياء العضوية', 'Organic Chemistry Royal Flask', 'chemistry', 'secondary', '#064e3b', '#0f766e', '#d97706', '#f3faf7', '#064e3b', 'chemistry_flask_lattice', 'royal_medallion_seal'],
+  ['cov_m_chem_dark_spec', 'بنك أفكار الكيمياء الفيزيائية والتحليلية', 'Analytical Chem Dark Edition', 'chemistry', 'secondary', '#0b1f24', '#155e75', '#22c55e', '#09181c', '#ecfeff', 'chemistry_flask_lattice', 'band_editorial_stack', true],
+  ['cov_m_chem_elements', 'موسوعة العناصر والروابط الكيميائية', 'Molecular Elements Masthead', 'chemistry', 'preparatory', '#0e7490', '#0369a1', '#f59e0b', '#ffffff', '#0c4a6e', 'chemistry_flask_lattice', 'magazine_masthead'],
+  ['cov_m_bio_helix_emerald', 'أطلس الأحياء والبيولوجيا الجزيئية', 'DNA Helix Luxury Atlas', 'biology', 'secondary', '#064e3b', '#15803d', '#eab308', '#f2fbf5', '#052e16', 'biology_dna_helix', 'luxury_spine_foil'],
+  ['cov_m_bio_genetics_dark', 'الوراثة والتكنولوجيا الحيوية المتقدمة', 'Genetics Noir Monograph', 'biology', 'university', '#0d261c', '#0f766e', '#38bdf8', '#081a13', '#ecfdf5', 'biology_dna_helix', 'royal_medallion_seal', true],
+  ['cov_m_bio_geo_atlas', 'موسوعة الجيولوجيا وعلوم الأرض', 'Earth Strata Gallery Edition', 'biology', 'secondary', '#451a03', '#92400e', '#0d9488', '#fdf9f3', '#3b1d0a', 'geography_compass_contours', 'band_editorial_stack'],
+  ['cov_m_ar_grand_arabesque', 'إصدار القمة في اللغة العربية والبلاغة', 'Grand Arabesque Heritage', 'arabic', 'secondary', '#1c3a2b', '#065f46', '#c9a227', '#fbf8ee', '#172e22', 'arabic_arabesque_star', 'arch_gallery_frame'],
+  ['cov_m_ar_diwan_ink', 'ديوان النحو والصرف والأدب العربي', 'Master Diwan Spine Foil', 'arabic', 'secondary', '#2c1810', '#5c2d1e', '#d4a017', '#fdfaf3', '#2c1810', 'arabic_arabesque_star', 'luxury_spine_foil'],
+  ['cov_m_ar_editorial_dark', 'موسوعة ليالي الامتحان — عربي فاخر', 'Arabic Crown Dark Gold', 'arabic', 'secondary', '#14110f', '#3d2817', '#eab308', '#14110f', '#fefce8', 'arabic_arabesque_star', 'royal_medallion_seal', true],
+  ['cov_m_isl_quran_emerald', 'المرجع المذهّب في العلوم الشرعية والأزهر', 'Sacred Heritage Gold Foil', 'islamic', 'general', '#064e3b', '#047857', '#d4a017', '#faf8ef', '#064e3b', 'arabic_arabesque_star', 'royal_medallion_seal'],
+  ['cov_m_en_oxford_lit', 'موسوعة اللغة الإنجليزية والأدب العالمي', 'Oxford Quill Monograph', 'english', 'secondary', '#172554', '#1e40af', '#b91c1c', '#faf9f5', '#0f172a', 'literature_book_quill', 'luxury_spine_foil'],
+  ['cov_m_en_cambridge_mag', 'إصدار الإتقان في الإنجليزية والترجمة', 'Global English Masthead', 'english', 'secondary', '#0f172a', '#be123c', '#f59e0b', '#ffffff', '#0f172a', 'literature_book_quill', 'magazine_masthead'],
+  ['cov_m_lang_french_salon', 'الأدب والثقافة واللغة الفرنسية', 'French Cultural Salon', 'languages', 'secondary', '#1e3a5f', '#be123c', '#d4a017', '#fbfaf7', '#1e293b', 'literature_book_quill', 'arch_gallery_frame'],
+  ['cov_m_lang_german_bauhaus', 'اللغة الألمانية والدراسات الثقافية', 'German Bauhaus Edition', 'languages', 'adult_training', '#18181b', '#3f3f46', '#d97706', '#fafafa', '#09090b', 'literature_book_quill', 'band_editorial_stack'],
+  ['cov_m_lang_world_polyglot', 'دليل تعدد اللغات والترجمة المقارنة', 'Polyglot Globe Master', 'languages', 'university', '#0f4c5c', '#1f7a8c', '#e36414', '#f8fafc', '#0f172a', 'geography_compass_contours', 'split_diagonal_photo'],
+  ['cov_m_hum_history_atlas', 'أطلس التاريخ والحضارات الكبرى', 'Imperial History Atlas', 'humanities', 'secondary', '#3e2723', '#6d4c41', '#c9a227', '#fbf6ec', '#2e1c18', 'geography_compass_contours', 'arch_gallery_frame'],
+  ['cov_m_hum_geo_navy', 'أطلس الجغرافيا والخرائط والبيئة', 'Cartography Navy Edition', 'humanities', 'preparatory', '#0c2340', '#1d4e89', '#d4a017', '#f5f8fb', '#0c2340', 'geography_compass_contours', 'magazine_masthead'],
+  ['cov_m_art_fine_gallery', 'الفنون الجميلة والتذوق البصري', 'Fine Arts Gallery Press', 'arts_culture', 'general', '#2e1065', '#be123c', '#f59e0b', '#fdfaf6', '#1e1b4b', 'arts_cultural_mosaic', 'magazine_masthead'],
+  ['cov_m_art_music_cultural', 'الموسيقى والتراث الثقافي والسينما', 'Cultural Mosaic Edition', 'arts_culture', 'adult_training', '#1e293b', '#0f766e', '#e11d48', '#f8fafc', '#0f172a', 'arts_cultural_mosaic', 'arch_gallery_frame'],
+  ['cov_m_art_design_dark', 'معرض الإبداع والتصميم والفكر الثقافي', 'Curator Dark Mosaic', 'arts_culture', 'university', '#12121a', '#4c1d95', '#f59e0b', '#12121a', '#f8fafc', 'arts_cultural_mosaic', 'split_diagonal_photo', true],
+  ['cov_m_law_scales_navy', 'موسوعة القانون والدستور والفلسفة', 'Jurisprudence Navy Crest', 'law_philosophy', 'university', '#0f1c30', '#1e3a5f', '#c9a227', '#f9f8f4', '#0f1c30', 'literature_book_quill', 'royal_medallion_seal'],
+  ['cov_m_law_ethics_burgundy', 'الفلسفة والمنطق والأخلاق الإنسانية', 'Philosophy Burgundy Folio', 'law_philosophy', 'secondary', '#4a0e1f', '#7f1d1d', '#d4a017', '#fcf9f5', '#2a0812', 'literature_book_quill', 'luxury_spine_foil'],
+  ['cov_m_gen_encyclopedia', 'الموسوعة الثقافية والمعرفة العامة', 'General Knowledge Edition', 'general_studies', 'general', '#0f2942', '#0d9488', '#d97706', '#f8fafc', '#0f172a', 'geography_compass_contours', 'band_editorial_stack'],
+  ['cov_m_tech_cad_gears', 'المرجع الهندسي والتصميم الميكانيكي CAD', 'Engineering Gears Blueprint', 'technical', 'vocational', '#0f172a', '#0369a1', '#f97316', '#0b1420', '#f0f9ff', 'engineering_gears_cad', 'split_diagonal_photo', true],
+  ['cov_m_med_ecg_atlas', 'الأطلس السريري والطب التشخيصي الحديث', 'Clinical ECG Monograph', 'medical', 'university', '#0c4a6e', '#0d9488', '#e11d48', '#f7fcfc', '#083344', 'medical_ecg_cross', 'band_editorial_stack'],
+  ['cov_m_cs_cyber_dark', 'هندسة البرمجيات والذكاء والأنظمة الرقمية', 'Systems Architecture Dark', 'computer', 'university', '#090f1d', '#1e293b', '#06b6d4', '#090f1d', '#e2e8f0', 'engineering_gears_cad', 'royal_medallion_seal', true],
 ];
 
 export const BOOKLET_COVER_TEMPLATES: BookletCoverTemplate[] = COVER_SEEDS.map(
@@ -596,6 +676,16 @@ const THEME_SEEDS: ThemeSeed[] = [
   ['thm_kids_spiral_fun', 'دفتر السلك التفاعلي للناشئين', 'Interactive Spiral Kids', 'primary_kids', 'primary', '#0284c7', '#7c3aed', '#f59e0b', '#f0f9ff', 'readex', 'spiral_margin', 'floating_tab', 'q_spiral_margin', 'modern_bar', 'chapter_cards', 'clean_half_tint', 'cov_kids_stem'],
   ['thm_tech_mech_auto', 'دليل الهندسة الصناعية والسيارات', 'Industrial Tech Manual', 'technical', 'vocational', '#18181b', '#27272a', '#ef4444', '#fafafa', 'mono_tech', 'ribbon_spine', 'solid_banner', 'q_hex_badge', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_tech_automotive'],
   ['thm_com_executive_stamp', 'موسوعة المحاسبة والقانون التنفيذية', 'Executive Stamp & Ledger', 'commerce', 'university', '#172554', '#1e40af', '#059669', '#f8fafc', 'ibm_plex', 'corner_medallions', 'classic_double', 'q_stamp_framed', 'framed_pill_free', 'ruled_ledger', 'ribbon_centered', 'cov_com_banking'],
+
+  // 8 Brand-New Flagship Master-Teacher Themes (56 Total Themes)
+  ['thm_master_arabic_crown', 'إصدار القمة الذهبي — اللغة العربية', 'Master Arabic Gold Crown', 'arabic', 'secondary', '#1c3a2b', '#065f46', '#c9a227', '#fbf8ee', 'amiri', 'grand_calligraphy_border', 'ornate_corner', 'q_master_gold_ribbon', 'crest_centered_rule', 'academic_roman', 'classic_ornate_band', 'cov_m_ar_grand_arabesque'],
+  ['thm_master_math_oxford', 'موسوعة الرياضيات والهندسة الكبرى', 'Master Math Oxford Folio', 'math', 'secondary', '#0b1e3f', '#1d4ed8', '#d4a017', '#faf8f2', 'ibm_plex', 'oxford_folio_frame', 'classic_double', 'q_luxury_double_crest', 'master_gradient_band', 'chapter_cards', 'numbered_giant', 'cov_m_math_golden'],
+  ['thm_master_phy_modern', 'سلسلة العباقرة في الفيزياء الحديثة', 'Master Physics Rail Edition', 'physics', 'secondary', '#0b1224', '#0284c7', '#e11d48', '#f8fafc', 'ibm_plex', 'master_revision_rail', 'ribbon_header', 'q_blueprint_spec_box', 'dual_ribbon_folio', 'ruled_ledger', 'technical_blueprint', 'cov_m_phy_mechanics'],
+  ['thm_master_chem_sci', 'المرجع العلمي المتقدم للكيمياء', 'Scientific Chem Double Rule', 'chemistry', 'secondary', '#064e3b', '#0f766e', '#d97706', '#f3faf7', 'ibm_plex', 'scientific_double_rule', 'floating_tab', 'q_exam_bubble_row', 'dual_ribbon_folio', 'compact_syllabus', 'split_geometry', 'cov_m_chem_lab_royal'],
+  ['thm_master_en_magazine', 'مجلة الإنجليزية العالمية المتقدمة', 'Global English Magazine Edge', 'english', 'secondary', '#172554', '#1e40af', '#be123c', '#faf9f5', 'readex', 'editorial_magazine_edge', 'modern_tinted', 'q_editorial_drop_index', 'magazine_masthead_bar', 'bold_magazine', 'split_geometry', 'cov_m_en_cambridge_mag'],
+  ['thm_master_arts_deco', 'موسوعة الفنون والثقافة العالمية', 'Arts & Culture Art Deco', 'arts_culture', 'general', '#2e1065', '#be123c', '#f59e0b', '#fdfaf6', 'amiri', 'art_deco_corners', 'shadow_paper', 'q_editorial_drop_index', 'magazine_masthead_bar', 'bold_magazine', 'editorial_minimal', 'cov_m_art_fine_gallery'],
+  ['thm_master_law_crest', 'أكاديمية القانون والفلسفة والمنطق', 'Law & Philosophy Crest', 'law_philosophy', 'university', '#0f1c30', '#1e3a5f', '#c9a227', '#f9f8f4', 'amiri', 'oxford_folio_frame', 'academic_rule', 'q_split_side_marks', 'crest_centered_rule', 'academic_roman', 'classic_ornate_band', 'cov_m_law_scales_navy'],
+  ['thm_master_general_guide', 'الكتاب المرجعي للمواد العامة والتثقيف', 'General Studies Reference', 'general_studies', 'general', '#0f2942', '#0d9488', '#d97706', '#f8fafc', 'readex', 'master_revision_rail', 'editorial_hairline', 'q_split_side_marks', 'master_gradient_band', 'two_column_clean', 'clean_half_tint', 'cov_m_gen_encyclopedia'],
 ];
 
 export const BOOKLET_THEMES: BookletThemePreset[] = THEME_SEEDS.map(
@@ -903,6 +993,115 @@ export function createEmptyBlock(type: BookletBlockType, lang: 'ar' | 'en' = 'ar
         checklistItems: isAr
           ? ['استيعاب المفاهيم الأساسية', 'تطبيق القوانين والأمثلة', 'اجتياز أسئلة التقييم']
           : ['Master core concepts', 'Apply worked examples', 'Pass unit checkpoints'],
+      };
+    case 'blank_page':
+      return {
+        ...base,
+        title: isAr ? 'مسودة / صفحة كتابة مخصصة' : 'Custom / Draft / Notes Sheet',
+        bodyHtml: '',
+        pageSurface: 'lined',
+        lineSpacingMm: 8,
+        repeatCount: 1,
+        fullPageFit: 'contain',
+        hideHeaderFooterOnPage: false,
+      };
+    case 'poetry_verses':
+      return {
+        ...base,
+        title: isAr ? 'مختارات شعرية وشرح المفردات' : 'Classical Verse Analysis',
+        attribution: isAr ? 'الشاعر / القصيدة' : 'Poet / Anthology',
+        poetryLines: isAr
+          ? [
+              { right: 'قِف للمعلِّمِ وَفِّهِ التَّبجيلا', left: 'كادَ المعلِّمُ أنْ يكونَ رسولا', note: 'أمر للتعظيم والتوقير' },
+              { right: 'أعَلِمتَ أشرفَ أو أجلَّ من الذي', left: 'يبني ويُنشئُ أنفُساً وعقولا', note: 'استفهام غرضه التقرير' },
+            ]
+          : [
+              { right: 'Two roads diverged in a yellow wood,', left: 'And sorry I could not travel both', note: 'Symbol of life choices' },
+              { right: 'And be one traveler, long I stood', left: 'And looked down one as far as I could', note: 'Reflective pause & tone' },
+            ],
+      };
+    case 'dialogue_bubbles':
+      return {
+        ...base,
+        title: isAr ? 'محادثة تطبيقية في الموقف' : 'Practical Conversation',
+        dialogueLines: isAr
+          ? [
+              { speaker: 'سارة', text: 'Hello! How do you prepare for the science exam?', translation: 'مرحباً! كيف تستعدين لامتحان العلوم؟', side: 'start' },
+              { speaker: 'عمر', text: 'I review the summaries first, then solve three drills.', translation: 'أراجع الخلاصة أولاً ثم أحل ثلاثة تدريبات.', side: 'end' },
+            ]
+          : [
+              { speaker: 'Maya', text: 'Could you explain how photosynthesis stores energy?', translation: 'Optional native hint', side: 'start' },
+              { speaker: 'Adam', text: 'Sure! Sunlight converts water and CO2 into glucose.', translation: 'Key science takeaway', side: 'end' },
+            ],
+      };
+    case 'timeline_flow':
+      return {
+        ...base,
+        title: isAr ? 'التسلسل الزمني للأحداث الرئيسية' : 'Key Chronological Milestones',
+        timelineEvents: isAr
+          ? [
+              { date: 'المرحلة 1', title: 'البداية والتمهيد', detail: 'تأسيس المفهوم الأول وظهور الأسباب الرئيسية.' },
+              { date: 'المرحلة 2', title: 'نقطة التحول', detail: 'أهم حدث أو اكتشاف غيّر مسار الموضوع.' },
+              { date: 'المرحلة 3', title: 'النتيجة والاستنتاج', detail: 'تثبيت الأثر النهائي وتطبيقاته الحالية.' },
+            ]
+          : [
+              { date: 'Phase 1', title: 'Origin & Context', detail: 'Initial conditions and foundational drivers.' },
+              { date: 'Phase 2', title: 'Turning Point', detail: 'Primary breakthrough or decisive event.' },
+              { date: 'Phase 3', title: 'Modern Impact', detail: 'Lasting outcomes and exam takeaways.' },
+            ],
+      };
+    case 'math_steps':
+      return {
+        ...base,
+        title: isAr ? 'حل متدرج بالخطوات والمبررات' : 'Aligned Step-by-Step Proof',
+        mathStepRows: isAr
+          ? [
+              { expr: '2x + 6 = 14', reason: 'المعادلة المعطاة' },
+              { expr: '2x = 14 - 6 = 8', reason: 'بطرح 6 من الطرفين' },
+              { expr: 'x = 4', reason: 'بالقسمة على 2' },
+            ]
+          : [
+              { expr: '2x + 6 = 14', reason: 'Given equation' },
+              { expr: '2x = 14 - 6 = 8', reason: 'Subtract 6 from both sides' },
+              { expr: 'x = 4', reason: 'Divide both sides by 2' },
+            ],
+      };
+    case 'handwriting_trace':
+      return {
+        ...base,
+        title: isAr ? 'ورقة تأسيس وتتبع خط اليد' : 'Handwriting & Letter Tracing',
+        traceItems: isAr
+          ? [
+              { text: 'العِلمُ نورٌ', phonetic: 'Al-‘ilmu nūrun', repeats: 3 },
+              { text: 'Knowledge', phonetic: '/ˈnɒl.ɪdʒ/', repeats: 3 },
+            ]
+          : [
+              { text: 'Aa  Bb  Cc', phonetic: 'Upper & lower case', repeats: 3 },
+              { text: 'Science', phonetic: '/ˈsaɪ.əns/', repeats: 3 },
+            ],
+      };
+    case 'qr_media_card':
+      return {
+        ...base,
+        title: isAr ? 'شاهد أو استمع لشرح هذا الدرس' : 'Scan for Video / Audio Walkthrough',
+        qrKind: 'video',
+        qrLabel: isAr ? 'امسح الرمز بكاميرا الهاتف لفتح الشرح التفاعلي المرفق بالدرس' : 'Point your phone camera here to open the paired lesson resource.',
+        qrUrl: 'https://example.com/lesson',
+      };
+    case 'labeled_diagram':
+      return {
+        ...base,
+        title: isAr ? 'مخطط تشريحي / توضيحي مرقّم' : 'Annotated Diagram with Pins',
+        imageCaption: isAr ? 'ارفع صورة من خصائص العنصر ثم انقر عليها لإضافة دبابيس الشرح المرقّمة' : 'Upload an image in the inspector, then click to place numbered callout pins.',
+        pins: isAr
+          ? [
+              { num: 1, xPct: 30, yPct: 35, label: 'الجزء الأول', detail: 'وصف وظيفته أو خصائصه باختصار.' },
+              { num: 2, xPct: 68, yPct: 60, label: 'الجزء الثاني', detail: 'ملاحظة مهمة أو موضع سؤال امتحاني.' },
+            ]
+          : [
+              { num: 1, xPct: 30, yPct: 35, label: 'Component A', detail: 'Brief function or exam property.' },
+              { num: 2, xPct: 68, yPct: 60, label: 'Component B', detail: 'Key interaction note.' },
+            ],
       };
     default:
       return base;

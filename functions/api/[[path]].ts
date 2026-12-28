@@ -5,10 +5,12 @@ import {
   getCanonicalAddonLibraries,
 } from '../../src/lib/canonicalLibraries';
 import {
+  sanitizeAnswerKeyEntries,
   sanitizeBookletCategoryServer,
   sanitizeBookletChaptersServer,
   sanitizeBookletConfigServer,
   sanitizeBookletStageServer,
+  sanitizeRichHtmlServer,
 } from '../../server/sanitize';
 
 interface Env {
@@ -3362,8 +3364,8 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
 
   if (path === '/api/questions' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const stemHtml = typeof body.stemHtml === 'string' ? body.stemHtml.slice(0, 60000) : '';
-    const modelAnswerHtml = typeof body.modelAnswerHtml === 'string' ? body.modelAnswerHtml.slice(0, 30000) : '';
+    const stemHtml = sanitizeRichHtmlServer(body.stemHtml, 60000);
+    const modelAnswerHtml = sanitizeRichHtmlServer(body.modelAnswerHtml, 30000);
     if (!stemHtml.trim() || !modelAnswerHtml.trim()) {
       return jsonResponse({ error: 'Question text and Model Answer are required.' }, 400);
     }
@@ -3381,6 +3383,16 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       }
       if (exCheck.data[0].is_locked) {
         return jsonResponse({ error: 'هذا الامتحان مقفل لحماية السرية. قم بإلغاء القفل أولاً لإضافة أسئلة.' }, 423);
+      }
+    }
+    if (bankId) {
+      const bkCheck = await supaRest<Array<{ id: string }>>(
+        cfg.url,
+        cfg.serviceKey,
+        `question_banks?id=eq.${encodeURIComponent(bankId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id&limit=1`
+      );
+      if (!Array.isArray(bkCheck.data) || !bkCheck.data[0]) {
+        return jsonResponse({ error: 'Target question bank not found or unauthorized.' }, 403);
       }
     }
 
@@ -3420,7 +3432,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         learning_objective: body.learningObjective ? cleanText(body.learningObjective, 400) : null,
         payload: buildQuestionPayload(body),
         model_answer_html: modelAnswerHtml,
-        rubric_html: typeof body.rubricHtml === 'string' ? body.rubricHtml.slice(0, 20000) : null,
+        rubric_html: typeof body.rubricHtml === 'string' && body.rubricHtml.trim() ? sanitizeRichHtmlServer(body.rubricHtml, 20000) : null,
         answer_space_lines: Number.isFinite(Number(body.answerSpaceLines)) ? Number(body.answerSpaceLines) : 0,
         drawing_box_height_mm: Number.isFinite(Number(body.drawingBoxHeightMm)) ? Number(body.drawingBoxHeightMm) : 0,
         force_new_page_before: Boolean(body.forceNewPageBefore),
@@ -3446,31 +3458,61 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
     if (items.length === 0) return jsonResponse({ error: 'No questions supplied for import.' }, 400);
     const targetExamId = asUuidOrNull(body.examId);
     const targetBankId = asUuidOrNull(body.bankId);
+    if (targetExamId) {
+      const exCheck = await supaRest<Array<{ id: string; is_locked?: boolean }>>(
+        cfg.url,
+        cfg.serviceKey,
+        `exams?id=eq.${encodeURIComponent(targetExamId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id,is_locked&limit=1`
+      );
+      if (!Array.isArray(exCheck.data) || !exCheck.data[0]) {
+        return jsonResponse({ error: 'Target exam folder not found or unauthorized.' }, 403);
+      }
+      if (exCheck.data[0].is_locked) {
+        return jsonResponse({ error: 'هذا الامتحان مقفل لحماية السرية. قم بإلغاء القفل أولاً.' }, 423);
+      }
+    }
+    const ownedBanksRes = await supaRest<Array<{ id: string }>>(
+      cfg.url,
+      cfg.serviceKey,
+      `question_banks?teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id`
+    );
+    const ownedBankIds = new Set(Array.isArray(ownedBanksRes.data) ? ownedBanksRes.data.map((b) => b.id) : []);
+    if (targetBankId && !ownedBankIds.has(targetBankId)) {
+      return jsonResponse({ error: 'Target question bank not found or unauthorized.' }, 403);
+    }
 
     const rows = items
-      .filter((it) => typeof it.stemHtml === 'string' && String(it.stemHtml).trim())
-      .map((it, idx) => ({
-        teacher_id: authUser.id,
-        exam_id: targetExamId,
-        bank_id: targetBankId || asUuidOrNull(it.bankId),
-        section_id: it.sectionId ? cleanText(it.sectionId, 80) : body.sectionId ? cleanText(body.sectionId, 80) : null,
-        order_index: Number.isFinite(Number(it.orderIndex)) ? Number(it.orderIndex) : idx,
-        type: cleanText(it.type, 60) || 'mcq_single',
-        stem_html: String(it.stemHtml).slice(0, 60000),
-        image_url: it.imageUrl ? cleanText(it.imageUrl, 300) : null,
-        image_size: cleanText(it.imageSize, 20) || 'medium',
-        marks: Math.max(0.25, Number(it.marks) || 1),
-        difficulty: ['easy', 'medium', 'hard'].includes(String(it.difficulty)) ? it.difficulty : 'medium',
-        bloom_level: cleanText(it.bloomLevel, 30) || 'understand',
-        subject: cleanText(it.subject, 160),
-        grade_level: cleanText(it.gradeLevel, 160),
-        language: it.language === 'en' ? 'en' : 'ar',
-        tags: Array.isArray(it.tags) ? it.tags.slice(0, 20) : [],
-        payload: buildQuestionPayload(it),
-        model_answer_html: typeof it.modelAnswerHtml === 'string' && it.modelAnswerHtml.trim() ? it.modelAnswerHtml.slice(0, 30000) : '<p>-</p>',
-        answer_space_lines: Number.isFinite(Number(it.answerSpaceLines)) ? Number(it.answerSpaceLines) : 0,
-        drawing_box_height_mm: Number.isFinite(Number(it.drawingBoxHeightMm)) ? Number(it.drawingBoxHeightMm) : 0,
-      }));
+      .map((it, idx) => {
+        const cleanStem = sanitizeRichHtmlServer(it.stemHtml, 60000);
+        if (!cleanStem.trim()) return null;
+        const itemBankId = asUuidOrNull(it.bankId);
+        const safeBankId = targetBankId || (itemBankId && ownedBankIds.has(itemBankId) ? itemBankId : null);
+        const cleanAns = sanitizeRichHtmlServer(it.modelAnswerHtml, 30000);
+        return {
+          teacher_id: authUser.id,
+          exam_id: targetExamId,
+          bank_id: safeBankId,
+          section_id: it.sectionId ? cleanText(it.sectionId, 80) : body.sectionId ? cleanText(body.sectionId, 80) : null,
+          order_index: Number.isFinite(Number(it.orderIndex)) ? Number(it.orderIndex) : idx,
+          type: cleanText(it.type, 60) || 'mcq_single',
+          stem_html: cleanStem,
+          image_url: it.imageUrl ? cleanText(it.imageUrl, 300) : null,
+          image_size: cleanText(it.imageSize, 20) || 'medium',
+          marks: Math.max(0.25, Number(it.marks) || 1),
+          difficulty: ['easy', 'medium', 'hard'].includes(String(it.difficulty)) ? it.difficulty : 'medium',
+          bloom_level: cleanText(it.bloomLevel, 30) || 'understand',
+          subject: cleanText(it.subject, 160),
+          grade_level: cleanText(it.gradeLevel, 160),
+          language: it.language === 'en' ? 'en' : 'ar',
+          tags: Array.isArray(it.tags) ? it.tags.slice(0, 20).map((t) => cleanText(t, 40)).filter(Boolean) : [],
+          payload: buildQuestionPayload(it),
+          model_answer_html: cleanAns.trim() ? cleanAns : '<p>-</p>',
+          answer_space_lines: Number.isFinite(Number(it.answerSpaceLines)) ? Number(it.answerSpaceLines) : 0,
+          drawing_box_height_mm: Number.isFinite(Number(it.drawingBoxHeightMm)) ? Number(it.drawingBoxHeightMm) : 0,
+        };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null);
+    if (rows.length === 0) return jsonResponse({ error: 'No valid questions supplied for import.' }, 400);
     const inserted = await supaRest<Array<Record<string, unknown>>>(cfg.url, cfg.serviceKey, 'questions', {
       method: 'POST',
       body: JSON.stringify(rows),
@@ -3507,12 +3549,38 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         updated_at: new Date().toISOString(),
         payload: nextPayload,
       };
-      if (body.examId !== undefined) patchBody.exam_id = asUuidOrNull(body.examId);
-      if (body.bankId !== undefined) patchBody.bank_id = asUuidOrNull(body.bankId);
+      if (body.examId !== undefined) {
+        const nextExamId = asUuidOrNull(body.examId);
+        if (nextExamId) {
+          const exCheck = await supaRest<Array<{ id: string }>>(
+            cfg.url,
+            cfg.serviceKey,
+            `exams?id=eq.${encodeURIComponent(nextExamId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id&limit=1`
+          );
+          if (!Array.isArray(exCheck.data) || !exCheck.data[0]) {
+            return jsonResponse({ error: 'Target exam folder not found or unauthorized.' }, 403);
+          }
+        }
+        patchBody.exam_id = nextExamId;
+      }
+      if (body.bankId !== undefined) {
+        const nextBankId = asUuidOrNull(body.bankId);
+        if (nextBankId) {
+          const bkCheck = await supaRest<Array<{ id: string }>>(
+            cfg.url,
+            cfg.serviceKey,
+            `question_banks?id=eq.${encodeURIComponent(nextBankId)}&teacher_id=eq.${encodeURIComponent(authUser.id)}&select=id&limit=1`
+          );
+          if (!Array.isArray(bkCheck.data) || !bkCheck.data[0]) {
+            return jsonResponse({ error: 'Target question bank not found or unauthorized.' }, 403);
+          }
+        }
+        patchBody.bank_id = nextBankId;
+      }
       if (body.sectionId !== undefined) patchBody.section_id = body.sectionId ? cleanText(body.sectionId, 80) : null;
       if (body.orderIndex !== undefined) patchBody.order_index = Number(body.orderIndex);
       if (body.type !== undefined) patchBody.type = cleanText(body.type, 60);
-      if (body.stemHtml !== undefined) patchBody.stem_html = String(body.stemHtml).slice(0, 60000);
+      if (body.stemHtml !== undefined) patchBody.stem_html = sanitizeRichHtmlServer(body.stemHtml, 60000);
       if (body.imageUrl !== undefined) patchBody.image_url = body.imageUrl ? cleanText(body.imageUrl, 300) : null;
       if (body.imageSize !== undefined) patchBody.image_size = cleanText(body.imageSize, 20);
       if (body.geometryShapeId !== undefined) patchBody.geometry_shape_id = asUuidOrNull(body.geometryShapeId);
@@ -3534,10 +3602,10 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       if (body.subject !== undefined) patchBody.subject = cleanText(body.subject, 160);
       if (body.gradeLevel !== undefined) patchBody.grade_level = cleanText(body.gradeLevel, 160);
       if (body.language !== undefined) patchBody.language = body.language === 'en' ? 'en' : 'ar';
-      if (Array.isArray(body.tags)) patchBody.tags = body.tags.slice(0, 20);
+      if (Array.isArray(body.tags)) patchBody.tags = body.tags.slice(0, 20).map((t) => cleanText(t, 40)).filter(Boolean);
       if (body.learningObjective !== undefined) patchBody.learning_objective = body.learningObjective ? cleanText(body.learningObjective, 400) : null;
-      if (body.modelAnswerHtml !== undefined) patchBody.model_answer_html = String(body.modelAnswerHtml).slice(0, 30000);
-      if (body.rubricHtml !== undefined) patchBody.rubric_html = typeof body.rubricHtml === 'string' ? body.rubricHtml.slice(0, 20000) : null;
+      if (body.modelAnswerHtml !== undefined) patchBody.model_answer_html = sanitizeRichHtmlServer(body.modelAnswerHtml, 30000);
+      if (body.rubricHtml !== undefined) patchBody.rubric_html = typeof body.rubricHtml === 'string' && body.rubricHtml.trim() ? sanitizeRichHtmlServer(body.rubricHtml, 20000) : null;
       if (body.answerSpaceLines !== undefined) patchBody.answer_space_lines = Number(body.answerSpaceLines) || 0;
       if (body.drawingBoxHeightMm !== undefined) patchBody.drawing_box_height_mm = Number(body.drawingBoxHeightMm) || 0;
       if (typeof body.forceNewPageBefore === 'boolean') patchBody.force_new_page_before = body.forceNewPageBefore;
@@ -3599,7 +3667,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         integrity_hash: integrityHash,
         strategy: cleanText(v.strategy, 40) || 'hybrid',
         questions_snapshot: Array.isArray(v.questions) ? v.questions : [],
-        answer_key: Array.isArray(v.answerKey) ? v.answerKey : [],
+        answer_key: sanitizeAnswerKeyEntries(v.answerKey),
         total_marks: Number(v.totalMarks) || 0,
         difficulty_breakdown: v.difficultyBreakdown || { easy: 0, medium: 0, hard: 0 },
       });

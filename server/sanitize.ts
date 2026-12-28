@@ -38,6 +38,7 @@ import type {
   SubQuestion,
 } from '../src/types/exam.ts';
 import type {
+  BookletAnswerSpaceStyle,
   BookletBindingMode,
   BookletBlock,
   BookletBlockType,
@@ -51,6 +52,7 @@ import type {
   BookletImageTextLayout,
   BookletPageFrameId,
   BookletPageNumberBadgeId,
+  BookletPageSurface,
   BookletProtectionConfig,
   BookletQuestionBoxStyleId,
   BookletRunningStyleId,
@@ -1844,6 +1846,9 @@ const ALLOWED_BOOKLET_CATEGORIES = new Set<BookletSubjectCategory>([
   'technical',
   'medical',
   'university',
+  'arts_culture',
+  'law_philosophy',
+  'general_studies',
   'primary_kids',
 ]);
 const ALLOWED_BOOKLET_STAGES = new Set<BookletStageBand>([
@@ -1884,7 +1889,30 @@ const ALLOWED_BOOKLET_BLOCK_TYPES = new Set<BookletBlockType>([
   'magazine_article',
   'solved_qa_pair',
   'unit_cover_card',
+  'blank_page',
+  'poetry_verses',
+  'dialogue_bubbles',
+  'timeline_flow',
+  'math_steps',
+  'handwriting_trace',
+  'qr_media_card',
+  'labeled_diagram',
   'page_break',
+]);
+const ALLOWED_BOOKLET_PAGE_SURFACES = new Set<BookletPageSurface>([
+  'pure_blank',
+  'lined',
+  'grid_graph',
+  'dot_grid',
+  'cornell_notes',
+  'draft_workspace',
+  'custom_image',
+]);
+const ALLOWED_BOOKLET_ANSWER_STYLES = new Set<BookletAnswerSpaceStyle>([
+  'lined',
+  'grid',
+  'dotted',
+  'blank_box',
 ]);
 const ALLOWED_BOOKLET_BOX_STYLES = new Set<BookletBoxStyleId>([
   'editorial_hairline',
@@ -1919,6 +1947,12 @@ const ALLOWED_BOOKLET_Q_BOX_STYLES = new Set<BookletQuestionBoxStyleId>([
   'q_stamp_framed',
   'q_dual_ring_medallion',
   'q_textbook_callout',
+  'q_master_gold_ribbon',
+  'q_editorial_drop_index',
+  'q_exam_bubble_row',
+  'q_split_side_marks',
+  'q_blueprint_spec_box',
+  'q_luxury_double_crest',
 ]);
 const ALLOWED_BOOKLET_FRAMES = new Set<BookletPageFrameId>([
   'none',
@@ -1943,6 +1977,12 @@ const ALLOWED_BOOKLET_FRAMES = new Set<BookletPageFrameId>([
   'botanical_corners',
   'ribbon_spine',
   'diploma_engraved',
+  'grand_calligraphy_border',
+  'oxford_folio_frame',
+  'scientific_double_rule',
+  'editorial_magazine_edge',
+  'art_deco_corners',
+  'master_revision_rail',
 ]);
 const ALLOWED_BOOKLET_PAGE_NUM_BADGES = new Set<BookletPageNumberBadgeId>([
   'classic_plain',
@@ -1977,6 +2017,10 @@ const ALLOWED_BOOKLET_RUNNING_STYLES = new Set<BookletRunningStyleId>([
   'framed_pill_free',
   'ornate_divider',
   'clean_folio',
+  'master_gradient_band',
+  'crest_centered_rule',
+  'magazine_masthead_bar',
+  'dual_ribbon_folio',
 ]);
 const ALLOWED_BOOKLET_TOC_STYLES = new Set<BookletTocStyleId>([
   'dotted_classic',
@@ -2120,6 +2164,62 @@ export function sanitizeBookletBlockServer(raw: unknown, idx = 0): BookletBlock 
       }))
     : undefined;
 
+  const cleanPoetryLines = Array.isArray(b.poetryLines)
+    ? b.poetryLines.slice(0, 40).map((pl) => ({
+        right: sanitizePlainString(pl?.right, 220),
+        left: sanitizePlainString(pl?.left, 220),
+        note: pl?.note ? sanitizePlainString(pl.note, 260) : undefined,
+      }))
+    : undefined;
+
+  const cleanDialogueLines = Array.isArray(b.dialogueLines)
+    ? b.dialogueLines.slice(0, 40).map((dl) => ({
+        speaker: sanitizePlainString(dl?.speaker, 80),
+        text: sanitizePlainString(dl?.text, 500),
+        translation: dl?.translation ? sanitizePlainString(dl.translation, 400) : undefined,
+        side: (dl?.side === 'end' ? 'end' : 'start') as 'start' | 'end',
+      }))
+    : undefined;
+
+  const cleanTimelineEvents = Array.isArray(b.timelineEvents)
+    ? b.timelineEvents.slice(0, 30).map((ev) => ({
+        date: sanitizePlainString(ev?.date, 60),
+        title: sanitizePlainString(ev?.title, 180),
+        detail: sanitizePlainString(ev?.detail, 400),
+      }))
+    : undefined;
+
+  const cleanMathStepRows = Array.isArray(b.mathStepRows)
+    ? b.mathStepRows.slice(0, 30).map((ms) => ({
+        expr: sanitizePlainString(ms?.expr, 400),
+        reason: ms?.reason ? sanitizePlainString(ms.reason, 220) : undefined,
+      }))
+    : undefined;
+
+  const cleanTraceItems = Array.isArray(b.traceItems)
+    ? b.traceItems.slice(0, 20).map((tr) => ({
+        text: sanitizePlainString(tr?.text, 120),
+        phonetic: tr?.phonetic ? sanitizePlainString(tr.phonetic, 100) : undefined,
+        repeats: Math.round(clampFinite(tr?.repeats, 1, 8, 4)),
+      }))
+    : undefined;
+
+  const cleanPins = Array.isArray(b.pins)
+    ? b.pins.slice(0, 24).map((p, pIdx) => ({
+        num: Math.round(clampFinite(p?.num, 1, 99, pIdx + 1)),
+        xPct: clampFinite(p?.xPct, 2, 98, 50),
+        yPct: clampFinite(p?.yPct, 2, 98, 50),
+        label: sanitizePlainString(p?.label, 120),
+        detail: p?.detail ? sanitizePlainString(p.detail, 260) : undefined,
+      }))
+    : undefined;
+
+  let cleanQrUrl: string | undefined;
+  if (typeof b.qrUrl === 'string' && b.qrUrl.trim()) {
+    const trimmed = b.qrUrl.trim().slice(0, 500);
+    if (/^https?:\/\//i.test(trimmed)) cleanQrUrl = trimmed;
+  }
+
   return {
     id: sanitizePlainString(b.id, 80) || `blk_${idx + 1}`,
     type,
@@ -2177,6 +2277,30 @@ export function sanitizeBookletBlockServer(raw: unknown, idx = 0): BookletBlock 
     hideHeaderFooterOnPage: b.hideHeaderFooterOnPage ? true : undefined,
     linkedLibrarySlug: b.linkedLibrarySlug ? sanitizePlainString(b.linkedLibrarySlug, 60) : undefined,
     linkedAssetTitle: b.linkedAssetTitle ? sanitizePlainString(b.linkedAssetTitle, 160) : undefined,
+    pageSurface:
+      typeof b.pageSurface === 'string' && ALLOWED_BOOKLET_PAGE_SURFACES.has(b.pageSurface as BookletPageSurface)
+        ? (b.pageSurface as BookletPageSurface)
+        : undefined,
+    lineSpacingMm: b.lineSpacingMm !== undefined ? clampFinite(b.lineSpacingMm, 5, 16, 8) : undefined,
+    repeatCount: b.repeatCount !== undefined ? Math.round(clampFinite(b.repeatCount, 1, 10, 1)) : undefined,
+    answerSpaceStyle:
+      typeof b.answerSpaceStyle === 'string' &&
+      ALLOWED_BOOKLET_ANSWER_STYLES.has(b.answerSpaceStyle as BookletAnswerSpaceStyle)
+        ? (b.answerSpaceStyle as BookletAnswerSpaceStyle)
+        : undefined,
+    sidebarNote: b.sidebarNote !== undefined ? sanitizePlainString(b.sidebarNote, 500) : undefined,
+    poetryLines: cleanPoetryLines,
+    dialogueLines: cleanDialogueLines,
+    timelineEvents: cleanTimelineEvents,
+    mathStepRows: cleanMathStepRows,
+    traceItems: cleanTraceItems,
+    qrUrl: cleanQrUrl,
+    qrLabel: b.qrLabel !== undefined ? sanitizePlainString(b.qrLabel, 180) : undefined,
+    qrKind:
+      b.qrKind === 'video' || b.qrKind === 'audio' || b.qrKind === 'worksheet' || b.qrKind === 'link'
+        ? b.qrKind
+        : undefined,
+    pins: cleanPins,
   };
 }
 
@@ -2187,11 +2311,13 @@ export function sanitizeBookletChaptersServer(rawChapters: unknown): BookletChap
     return {
       id: sanitizePlainString(ch.id, 80) || `ch_${idx + 1}`,
       orderIndex: Number.isFinite(Number(ch.orderIndex)) ? Math.max(0, Math.min(500, Math.round(Number(ch.orderIndex)))) : idx,
+      partTitle: ch.partTitle !== undefined ? sanitizePlainString(ch.partTitle, 140) || undefined : undefined,
       numberLabel: ch.numberLabel !== undefined ? sanitizePlainString(ch.numberLabel, 40) : undefined,
       title: sanitizePlainString(ch.title, 220) || `الفصل ${idx + 1}`,
       subtitle: ch.subtitle !== undefined ? sanitizePlainString(ch.subtitle, 300) : undefined,
       objectivesHtml: ch.objectivesHtml !== undefined ? sanitizeRichHtmlServer(ch.objectivesHtml || '', 20000) : undefined,
       showDividerPage: Boolean(ch.showDividerPage),
+      layoutMode: ch.layoutMode === 'cornell_split' ? 'cornell_split' : 'full',
       accentColor: ch.accentColor ? sanitizeHexColor(ch.accentColor, '#1D4ED8') : undefined,
       hidden: Boolean(ch.hidden),
       blocks: Array.isArray(ch.blocks)
@@ -2228,6 +2354,18 @@ export function sanitizeBookletConfigServer(rawConfig: unknown, fallbackTitle = 
     showBackCover: Boolean(rawCover.showBackCover),
     backCoverNote: rawCover.backCoverNote ? sanitizePlainString(rawCover.backCoverNote, 500) : undefined,
     showBarcodeOrQrOnBack: rawCover.showBarcodeOrQrOnBack !== false,
+    authorBio: rawCover.authorBio ? sanitizePlainString(rawCover.authorBio, 500) : undefined,
+    seriesIndex: rawCover.seriesIndex ? sanitizePlainString(rawCover.seriesIndex, 100) : undefined,
+    isbnOrCode: rawCover.isbnOrCode ? sanitizePlainString(rawCover.isbnOrCode, 60) : undefined,
+    backPhone: rawCover.backPhone ? sanitizePlainString(rawCover.backPhone, 60) : undefined,
+    backWebsite: rawCover.backWebsite ? sanitizePlainString(rawCover.backWebsite, 120) : undefined,
+    paperWeightGsm:
+      rawCover.paperWeightGsm === 70 ||
+      rawCover.paperWeightGsm === 80 ||
+      rawCover.paperWeightGsm === 100 ||
+      rawCover.paperWeightGsm === 120
+        ? rawCover.paperWeightGsm
+        : 80,
   };
 
   const protection: BookletProtectionConfig = {
@@ -2326,6 +2464,14 @@ export function sanitizeBookletConfigServer(rawConfig: unknown, fallbackTitle = 
     headerTextRight: c.headerTextRight !== undefined ? sanitizePlainString(c.headerTextRight, 160) : undefined,
     footerTextCenter: c.footerTextCenter !== undefined ? sanitizePlainString(c.footerTextCenter, 200) : undefined,
     numeralMode: c.numeralMode === 'western' ? 'western' : 'arabic_indic',
+    editionMode: c.editionMode === 'teacher' ? 'teacher' : 'student',
+    inkSaverMode: Boolean(c.inkSaverMode),
+    showCropMarks: Boolean(c.showCropMarks),
+    bleedMm: c.bleedMm !== undefined ? clampFinite(c.bleedMm, 0, 5, 3) : 3,
+    showListOfFigures: Boolean(c.showListOfFigures),
+    showFormulaIndex: Boolean(c.showFormulaIndex),
+    showGlossaryIndex: Boolean(c.showGlossaryIndex),
+    showSpineBadge: c.showSpineBadge !== false,
     cover,
     protection,
   };

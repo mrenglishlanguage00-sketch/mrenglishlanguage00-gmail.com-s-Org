@@ -24,6 +24,7 @@ import { BOOKLET_BLOCK_META, BOOKLET_FORMAT_SPECS } from './bookletPresets';
 
 export interface BookletTocEntry {
   chapterId: string;
+  partTitle?: string;
   numberLabel: string;
   title: string;
   subtitle?: string;
@@ -40,17 +41,26 @@ export interface BookletAnswerEntry {
   marks?: number;
 }
 
+export interface BookletIndexEntry {
+  label: string;
+  detail?: string;
+  pageNumber: number;
+}
+
 export type BookletVirtualPageKind =
   | 'cover'
   | 'toc'
   | 'chapter_divider'
   | 'content'
   | 'answer_appendix'
+  | 'list_of_figures'
+  | 'formula_index'
+  | 'glossary_index'
   | 'back_cover';
 
 export interface BookletVirtualPage {
   id: string;
-  pageNumber: number; // 1-indexed printed folio (cover excluded from content count if preferred, or sequential)
+  pageNumber: number; // 1-indexed printed folio
   displayNumber: number;
   totalContentPages: number;
   kind: BookletVirtualPageKind;
@@ -59,6 +69,7 @@ export interface BookletVirtualPage {
   blocks: BookletBlock[];
   tocEntries?: BookletTocEntry[];
   answerEntries?: BookletAnswerEntry[];
+  indexEntries?: BookletIndexEntry[];
   slideSubtitle?: string;
   slideIndex?: number;
 }
@@ -230,6 +241,8 @@ function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig)
     }
     case 'full_page_image':
       return 9998; // Forces its own dedicated full sheet
+    case 'blank_page':
+      return 9997; // Dedicated arbitrary blank / draft / lined / grid / custom page
     case 'magazine_article': {
       const hasVisual = Boolean(block.imageUrl || block.diagram);
       const imgScale = (block.imageScalePct || 40) / 100;
@@ -262,6 +275,42 @@ function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig)
       h = 44 + Math.max(1, bodyLines) * lineMm + goals * 7;
       break;
     }
+    case 'poetry_verses': {
+      const verses = block.poetryLines?.length || 2;
+      h = 22 + verses * 15;
+      break;
+    }
+    case 'dialogue_bubbles': {
+      const lines = block.dialogueLines?.length || 2;
+      h = 18 + lines * 18;
+      break;
+    }
+    case 'timeline_flow': {
+      const evs = block.timelineEvents?.length || 3;
+      h = 20 + evs * 18;
+      break;
+    }
+    case 'math_steps': {
+      const rows = block.mathStepRows?.length || 3;
+      h = 18 + rows * 11;
+      break;
+    }
+    case 'handwriting_trace': {
+      const items = block.traceItems?.length || 2;
+      const totalRows = block.traceItems
+        ? block.traceItems.reduce((s, it) => s + Math.max(1, it.repeats || 2), 0)
+        : items * 2;
+      h = 18 + totalRows * 12;
+      break;
+    }
+    case 'qr_media_card':
+      h = 38;
+      break;
+    case 'labeled_diagram': {
+      const pinRows = Math.ceil((block.pins?.length || 2) / 2);
+      h = 24 + 62 + pinRows * 10;
+      break;
+    }
     default:
       h = 24;
   }
@@ -284,6 +333,13 @@ function estimateBlockHeightMm(block: BookletBlock, config: BookletDesignConfig)
       'magazine_article',
       'unit_cover_card',
       'full_page_image',
+      'blank_page',
+      'poetry_verses',
+      'dialogue_bubbles',
+      'timeline_flow',
+      'math_steps',
+      'handwriting_trace',
+      'labeled_diagram',
     ].includes(block.type)
   ) {
     h = h * 0.62;
@@ -375,6 +431,7 @@ export function paginateBooklet(booklet: BookletRecord): {
     const chStartPageNumber = pages.length + 1;
     tocEntries.push({
       chapterId: ch.id,
+      partTitle: ch.partTitle,
       numberLabel: ch.numberLabel || '',
       title: ch.title,
       subtitle: ch.subtitle,
@@ -428,6 +485,21 @@ export function paginateBooklet(booklet: BookletRecord): {
         });
         continue;
       }
+      if (blk.type === 'blank_page') {
+        flush();
+        const copies = Math.max(1, Math.min(10, Math.round(blk.repeatCount || 1)));
+        for (let r = 0; r < copies; r++) {
+          pushPage({
+            id: `pg_${ch.id}_blank_${chPageIdx++}_${r}`,
+            kind: 'content',
+            chapter: ch,
+            blocks: [{ ...blk, id: copies > 1 ? `${blk.id}_c${r + 1}` : blk.id }],
+            slideIndex: pages.length + 1,
+            slideSubtitle: blk.title || ch.title,
+          });
+        }
+        continue;
+      }
       if (blk.startNewPageBefore && currentBlocks.length > 0) {
         flush();
       }
@@ -470,8 +542,65 @@ export function paginateBooklet(booklet: BookletRecord): {
     }
   }
 
-  // 3. Answer Key Appendix
-  if (answerEntries.length > 0) {
+  // 3. Auto-Generated Book Indexes (List of Figures, Formula Index, Glossary Index)
+  if (config.showListOfFigures) {
+    const figures: BookletIndexEntry[] = [];
+    for (const p of pages) {
+      if (p.kind !== 'content') continue;
+      for (const blk of p.blocks) {
+        if (blk.type === 'image_figure' || blk.type === 'diagram_scene' || blk.type === 'labeled_diagram' || blk.type === 'full_page_image') {
+          figures.push({
+            label: blk.title || blk.imageCaption || p.chapter?.title || 'Figure',
+            detail: blk.imageCaption && blk.title ? blk.imageCaption : p.chapter?.title,
+            pageNumber: p.pageNumber,
+          });
+        }
+      }
+    }
+    if (figures.length > 0) {
+      pushPage({ id: 'pg_idx_figures', kind: 'list_of_figures', blocks: [], indexEntries: figures });
+    }
+  }
+
+  if (config.showFormulaIndex) {
+    const formulas: BookletIndexEntry[] = [];
+    for (const p of pages) {
+      if (p.kind !== 'content') continue;
+      for (const blk of p.blocks) {
+        if (blk.type === 'law_formula' && blk.formulaLatex) {
+          formulas.push({ label: blk.title || p.chapter?.title || 'Law', detail: blk.formulaLatex, pageNumber: p.pageNumber });
+        } else if (blk.type === 'formula_sheet' && blk.formulaItems) {
+          for (const fi of blk.formulaItems) {
+            formulas.push({ label: fi.label, detail: fi.latex, pageNumber: p.pageNumber });
+          }
+        }
+      }
+    }
+    if (formulas.length > 0) {
+      pushPage({ id: 'pg_idx_formulas', kind: 'formula_index', blocks: [], indexEntries: formulas });
+    }
+  }
+
+  if (config.showGlossaryIndex) {
+    const terms: BookletIndexEntry[] = [];
+    for (const p of pages) {
+      if (p.kind !== 'content') continue;
+      for (const blk of p.blocks) {
+        if ((blk.type === 'vocabulary_table' || blk.type === 'bilingual_glossary') && blk.vocabRows) {
+          for (const vr of blk.vocabRows) {
+            if (vr.term) terms.push({ label: vr.term, detail: vr.meaning, pageNumber: p.pageNumber });
+          }
+        }
+      }
+    }
+    if (terms.length > 0) {
+      terms.sort((a, b) => a.label.localeCompare(b.label));
+      pushPage({ id: 'pg_idx_glossary', kind: 'glossary_index', blocks: [], indexEntries: terms });
+    }
+  }
+
+  // 4. Answer Key Appendix (shown in Teacher Edition, or in Student Edition when toggle is on)
+  if (answerEntries.length > 0 && (config.editionMode === 'teacher' || config.showAnswerAppendix)) {
     const perPage = isDeck ? 4 : config.format === 'a5_pocket' ? 6 : 10;
     for (let i = 0; i < answerEntries.length; i += perPage) {
       pushPage({
@@ -483,7 +612,7 @@ export function paginateBooklet(booklet: BookletRecord): {
     }
   }
 
-  // 4. Back Cover
+  // 5. Back Cover
   if (config.showCover && config.cover.showBackCover) {
     pushPage({
       id: 'pg_back_cover',
@@ -515,7 +644,18 @@ export function paginateBooklet(booklet: BookletRecord): {
     }
   }
 
-  // Sync TOC page numbers to exact displayNumber so printed folio matches 100%
+  // Sync TOC and Index page numbers to exact displayNumber so printed folio matches 100%
+  const rawToDisplay = new Map<number, number>();
+  for (const p of pages) {
+    rawToDisplay.set(p.pageNumber, p.displayNumber);
+  }
+  for (const p of pages) {
+    if (p.indexEntries) {
+      for (const ie of p.indexEntries) {
+        ie.pageNumber = rawToDisplay.get(ie.pageNumber) || ie.pageNumber;
+      }
+    }
+  }
   for (const entry of tocEntries) {
     const matchPage = pages.find(
       (pg) => (pg.kind === 'chapter_divider' || pg.kind === 'content') && pg.chapter?.id === entry.chapterId
@@ -592,6 +732,10 @@ export async function exportBookletToPdf(
       }
       pdf.addImage(png, 'PNG', 0, 0, spec.widthMm, spec.heightMm, undefined, dpi === 300 ? 'SLOW' : 'FAST');
       options?.onProgress?.(i + 1, pages.length);
+      // Yield to browser paint loop so 100-300 page books never freeze the UI
+      if ((i + 1) % 2 === 0) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
     }
 
     const safeName = (filename || 'booklet').replace(/[^\w\u0600-\u06FF.-]+/g, '_');
@@ -697,6 +841,44 @@ export async function exportBookletToDocx(booklet: BookletRecord): Promise<void>
     for (const blk of ch.blocks) {
       if (blk.type === 'page_break') {
         children.push(new Paragraph({ pageBreakBefore: true, children: [] }));
+        continue;
+      }
+      if (blk.type === 'blank_page') {
+        const copies = Math.max(1, Math.min(10, Math.round(blk.repeatCount || 1)));
+        for (let r = 0; r < copies; r++) {
+          children.push(
+            new Paragraph({
+              pageBreakBefore: true,
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 200 },
+              children: [
+                ...(blk.title ? [new TextRun({ text: blk.title, bold: true, size: 24, color: booklet.config.primaryColor.replace('#', '') })] : []),
+              ],
+            })
+          );
+          if (blk.bodyHtml && stripHtmlPlain(blk.bodyHtml)) {
+            children.push(
+              new Paragraph({
+                alignment: align,
+                bidirectional: isRtl,
+                spacing: { after: 200 },
+                children: [new TextRun({ text: stripHtmlPlain(blk.bodyHtml), size: 20, color: '475569' })],
+              })
+            );
+          }
+          if (blk.pageSurface === 'lined' || blk.pageSurface === 'draft_workspace' || blk.pageSurface === 'cornell_notes') {
+            for (let li = 0; li < 20; li++) {
+              children.push(
+                new Paragraph({
+                  spacing: { after: 220 },
+                  border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' } },
+                  children: [],
+                })
+              );
+            }
+          }
+        }
         continue;
       }
       const meta = BOOKLET_BLOCK_META[blk.type];
@@ -940,6 +1122,111 @@ export async function exportBookletToDocx(booklet: BookletRecord): Promise<void>
               bidirectional: isRtl,
               spacing: { after: 40 },
               children: [new TextRun({ text: `${oi + 1}) ${stripHtmlPlain(opt.textHtml)}`, size: 21 })],
+            })
+          );
+        }
+      }
+      if (blk.type === 'poetry_verses' && blk.poetryLines) {
+        for (const pl of blk.poetryLines) {
+          children.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              bidirectional: isRtl,
+              spacing: { after: 60 },
+              children: [
+                new TextRun({ text: `${pl.right}    ✦    ${pl.left}`, bold: true, size: 22 }),
+                ...(pl.note ? [new TextRun({ text: `   (${pl.note})`, italics: true, size: 18, color: '64748B' })] : []),
+              ],
+            })
+          );
+        }
+      }
+      if (blk.type === 'dialogue_bubbles' && blk.dialogueLines) {
+        for (const dl of blk.dialogueLines) {
+          children.push(
+            new Paragraph({
+              alignment: dl.side === 'end' ? (isRtl ? AlignmentType.LEFT : AlignmentType.RIGHT) : align,
+              bidirectional: isRtl,
+              spacing: { after: 60 },
+              children: [
+                new TextRun({ text: `${dl.speaker}: `, bold: true, size: 21, color: booklet.config.primaryColor.replace('#', '') }),
+                new TextRun({ text: dl.text, size: 21 }),
+                ...(dl.translation ? [new TextRun({ text: `  [${dl.translation}]`, italics: true, size: 18, color: '64748B' })] : []),
+              ],
+            })
+          );
+        }
+      }
+      if (blk.type === 'timeline_flow' && blk.timelineEvents) {
+        for (const ev of blk.timelineEvents) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 70 },
+              children: [
+                new TextRun({ text: `[${ev.date}] `, bold: true, size: 20, color: booklet.config.accentColor.replace('#', '') }),
+                new TextRun({ text: `${ev.title}: `, bold: true, size: 21 }),
+                new TextRun({ text: ev.detail, size: 20, color: '334155' }),
+              ],
+            })
+          );
+        }
+      }
+      if (blk.type === 'math_steps' && blk.mathStepRows) {
+        for (const ms of blk.mathStepRows) {
+          children.push(
+            new Paragraph({
+              alignment: AlignmentType.LEFT,
+              spacing: { after: 55 },
+              children: [
+                new TextRun({ text: ms.expr, bold: true, font: 'Courier New', size: 21 }),
+                ...(ms.reason ? [new TextRun({ text: `    ← ${ms.reason}`, italics: true, size: 19, color: '475569' })] : []),
+              ],
+            })
+          );
+        }
+      }
+      if (blk.type === 'handwriting_trace' && blk.traceItems) {
+        for (const tr of blk.traceItems) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 80 },
+              border: { bottom: { style: BorderStyle.DOTTED, size: 4, color: '94A3B8' } },
+              children: [
+                new TextRun({ text: tr.text, bold: true, size: 28, color: '94A3B8' }),
+                ...(tr.phonetic ? [new TextRun({ text: `   ${tr.phonetic}`, size: 18, color: '64748B' })] : []),
+              ],
+            })
+          );
+        }
+      }
+      if (blk.type === 'qr_media_card' && blk.qrUrl) {
+        children.push(
+          new Paragraph({
+            alignment: align,
+            bidirectional: isRtl,
+            spacing: { after: 80 },
+            children: [
+              new TextRun({ text: `${blk.qrLabel || 'Link'}: `, bold: true, size: 20 }),
+              new TextRun({ text: blk.qrUrl, size: 19, color: '1D4ED8' }),
+            ],
+          })
+        );
+      }
+      if (blk.type === 'labeled_diagram' && blk.pins) {
+        for (const pin of blk.pins) {
+          children.push(
+            new Paragraph({
+              alignment: align,
+              bidirectional: isRtl,
+              spacing: { after: 45 },
+              children: [
+                new TextRun({ text: `(${pin.num}) ${pin.label}: `, bold: true, size: 20 }),
+                new TextRun({ text: pin.detail || '', size: 20, color: '475569' }),
+              ],
             })
           );
         }

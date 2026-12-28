@@ -62,6 +62,7 @@ import { PhysicsSvgRenderer } from '../components/PhysicsSvgRenderer';
 import { PlatformFooter } from '../components/PlatformFooter';
 import { PresetThumbnail } from '../components/PresetThumbnail';
 import { SafeRichContent } from '../components/SafeRichContent';
+import { TeacherQuestionStatsPanel } from '../components/TeacherQuestionStatsPanel';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
 import {
@@ -2313,6 +2314,29 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                       </div>
                     </button>
                   </div>
+
+                  {/* Visual Question Distribution Analytics (Difficulty · Bloom's · Types) */}
+                  <TeacherQuestionStatsPanel
+                    questions={allQuestions}
+                    exams={exams}
+                    banks={questionBanks}
+                    dialect={dialect}
+                    onInspectFilter={(flt) => {
+                      setActiveBankId(null);
+                      setBankDirectoryTab('all_questions');
+                      setBankDiffFilter(flt.difficulty ?? 'all');
+                      setBankBloomFilter(flt.bloom ?? 'all');
+                      setBankTypeFilter(flt.type ?? 'all');
+                      setView('bank');
+                    }}
+                    onCreateFirst={() => {
+                      if (exams[0]) {
+                        openExamFolder(exams[0].id);
+                      } else {
+                        setView('create_folder');
+                      }
+                    }}
+                  />
 
                   {/* Live Split Showcase: Exam Folders & Question Banks */}
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
@@ -7329,6 +7353,8 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               {view === 'booklets_studio' && (
                 <BookletStudioPage
                   questions={allQuestions}
+                  exams={exams}
+                  banks={questionBanks}
                   onBack={() => setView('overview')}
                 />
               )}
