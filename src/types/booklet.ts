@@ -169,7 +169,11 @@ export type BookletPageFrameId =
   | 'scientific_double_rule'
   | 'editorial_magazine_edge'
   | 'art_deco_corners'
-  | 'master_revision_rail';
+  | 'master_revision_rail'
+  | 'imperial_arabesque'
+  | 'laurel_academic_frame'
+  | 'mosaic_border_band'
+  | 'textbook_studio_frame';
 
 export type BookletPageNumberBadgeId =
   | 'classic_plain'
@@ -183,7 +187,27 @@ export type BookletPageNumberBadgeId =
   | 'stacked_fraction'
   | 'ornate_star'
   | 'blueprint_tag'
-  | 'side_tab';
+  | 'side_tab'
+  | 'laurel_crest'
+  | 'royal_diamond_seal'
+  | 'arabesque_rosette'
+  | 'open_book_folio'
+  | 'bookmark_dangle'
+  | 'compass_star'
+  | 'vintage_scroll'
+  | 'swiss_vertical_bar';
+
+export type BookletHeadingStyleId =
+  | 'underline_accent'
+  | 'editorial_ribbon'
+  | 'numbered_medallion'
+  | 'royal_double_rule'
+  | 'arch_crest'
+  | 'magazine_kicker'
+  | 'bookmark_flag'
+  | 'blueprint_spec'
+  | 'gradient_banner'
+  | 'shaded_bar';
 
 export type BookletImageTextLayout =
   | 'top'
@@ -510,6 +534,7 @@ export interface BookletDesignConfig {
   showPageNumbers: boolean;
   pageNumberFormat: 'plain' | 'dash' | 'of_total' | 'parens';
   pageNumberBadgeId?: BookletPageNumberBadgeId;
+  headingStyleId?: BookletHeadingStyleId;
   pageTextureUrl?: string;
   pageTextureOpacity?: number;
   headerTeacherName?: string;

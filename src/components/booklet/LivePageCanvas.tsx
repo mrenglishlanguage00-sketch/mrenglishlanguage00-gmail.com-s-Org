@@ -44,6 +44,9 @@ import type { BookletVirtualPage } from '../../lib/bookletEngine';
 import {
   BOOKLET_BLOCK_META,
   BOOKLET_BOX_STYLES,
+  BOOKLET_HEADING_STYLES,
+  BOOKLET_PAGE_FRAMES,
+  BOOKLET_PAGE_NUMBER_BADGES,
   BOOKLET_QUESTION_BOX_STYLES,
   createEmptyBlock,
 } from '../../lib/bookletPresets';
@@ -59,6 +62,10 @@ import type {
   BookletBlockType,
   BookletBoxStyleId,
   BookletChapter,
+  BookletDesignConfig,
+  BookletHeadingStyleId,
+  BookletPageFrameId,
+  BookletPageNumberBadgeId,
   BookletQuestionBoxStyleId,
   BookletRecord,
 } from '../../types/booklet';
@@ -85,6 +92,7 @@ interface LivePageCanvasProps {
   onInsertWholePageTemplate: (templateId: string, afterChapterId?: string) => void;
   onAddChapter: () => void;
   onUpdateChapter: (chapterId: string, patch: Partial<BookletChapter>) => void;
+  onUpdateConfig?: (patch: Partial<BookletDesignConfig>) => void;
   onUploadImage: (file: File) => Promise<string>;
   selectedBlockId: string;
   onSelectBlockId: (chapterId: string, blockId: string) => void;
@@ -263,16 +271,31 @@ export function LivePageCanvas({
   onInsertWholePageTemplate,
   onAddChapter,
   onUpdateChapter,
+  onUpdateConfig,
   onUploadImage,
   selectedBlockId,
   onSelectBlockId,
   notify,
 }: LivePageCanvasProps) {
   const dir = isAr ? 'rtl' : 'ltr';
+  const readSavedPageIdx = (bookletId: string): number | null => {
+    try {
+      const raw = window.localStorage.getItem(`es_booklet_page_idx_v1:${bookletId}`);
+      if (raw === null) return null;
+      const n = Number(raw);
+      return Number.isInteger(n) && n >= 0 ? n : null;
+    } catch {
+      return null;
+    }
+  };
   const [pageIdx, setPageIdx] = useState<number>(() => {
+    const saved = readSavedPageIdx(booklet.id);
+    if (saved !== null) return Math.min(saved, Math.max(0, pages.length - 1));
     const firstContent = pages.findIndex((p) => p.kind === 'content');
     return firstContent >= 0 ? firstContent : 0;
   });
+  const [styleBarOpen, setStyleBarOpen] = useState<boolean>(true);
+  const lastBookletIdRef = useRef<string>(booklet.id);
   const [spreadMode, setSpreadMode] = useState(false);
   const [zoom, setZoom] = useState<number>(() =>
     booklet.config.format === 'slides_16_9' ? 0.64 : booklet.config.format === 'a5_pocket' ? 0.92 : 0.78
@@ -287,10 +310,32 @@ export function LivePageCanvas({
   const stageRef = useRef<HTMLDivElement>(null);
   const imageUploadRef = useRef<HTMLInputElement>(null);
 
+  // Restore saved page index when switching booklets
+  useEffect(() => {
+    if (lastBookletIdRef.current === booklet.id) return;
+    lastBookletIdRef.current = booklet.id;
+    const saved = readSavedPageIdx(booklet.id);
+    if (saved !== null) {
+      setPageIdx(Math.min(saved, Math.max(0, pages.length - 1)));
+    } else {
+      const firstContent = pages.findIndex((p) => p.kind === 'content');
+      setPageIdx(firstContent >= 0 ? firstContent : 0);
+    }
+  }, [booklet.id, pages]);
+
   // Clamp page index whenever page count shrinks
   useEffect(() => {
     if (pageIdx >= pages.length) setPageIdx(Math.max(0, pages.length - 1));
   }, [pages.length, pageIdx]);
+
+  // Persist current page index so F5 keeps user on the exact same page
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(`es_booklet_page_idx_v1:${booklet.id}`, String(pageIdx));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [booklet.id, pageIdx]);
 
   // Keep page counter input synced
   useEffect(() => {
@@ -1030,6 +1075,111 @@ export function LivePageCanvas({
           )}
         </div>
       </div>
+
+      {/* ── Instant Live Style Bar (Watch Frames, Headings, Boxes & Folio Badges Change Live!) ── */}
+      {onUpdateConfig && (
+        <div className="rounded-2xl bg-gradient-to-l from-slate-50 to-white dark:from-slate-900 dark:to-slate-900/95 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setStyleBarOpen((v) => !v)}
+              className="font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400"
+            >
+              <Palette className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+              <span>{isAr ? 'مظهر الصفحة الفوري (يتغيّر أمامك مباشرة أثناء الكتابة)' : 'Live Page Styling'}</span>
+              <span className="text-[10px] font-semibold text-slate-500">
+                {styleBarOpen ? (isAr ? 'إخفاء' : 'Hide') : (isAr ? 'إظهار' : 'Show')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenDesignTab}
+              className="px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 inline-flex items-center gap-1"
+            >
+              <LayoutTemplate className="w-3 h-3" />
+              <span>{isAr ? 'معرض الأشكال المصوّر الكامل' : 'Visual Galleries'}</span>
+            </button>
+          </div>
+          {styleBarOpen && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              <label className="space-y-0.5">
+                <span className="text-[10px] font-bold text-slate-500 block">
+                  {isAr ? `إطار الصفحة (${BOOKLET_PAGE_FRAMES.length})` : `Frame (${BOOKLET_PAGE_FRAMES.length})`}
+                </span>
+                <select
+                  value={booklet.config.frameId}
+                  onChange={(e) => onUpdateConfig({ frameId: e.target.value as BookletPageFrameId })}
+                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+                >
+                  {BOOKLET_PAGE_FRAMES.map((x) => (
+                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-0.5">
+                <span className="text-[10px] font-bold text-slate-500 block">
+                  {isAr ? `عنوان الفقرة (${BOOKLET_HEADING_STYLES.length})` : `Heading (${BOOKLET_HEADING_STYLES.length})`}
+                </span>
+                <select
+                  value={booklet.config.headingStyleId || 'editorial_ribbon'}
+                  onChange={(e) => onUpdateConfig({ headingStyleId: e.target.value as BookletHeadingStyleId })}
+                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+                >
+                  {BOOKLET_HEADING_STYLES.map((x) => (
+                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-0.5">
+                <span className="text-[10px] font-bold text-slate-500 block">
+                  {isAr ? `مربع الشرح (${BOOKLET_BOX_STYLES.length})` : `Box (${BOOKLET_BOX_STYLES.length})`}
+                </span>
+                <select
+                  value={booklet.config.boxStyleId}
+                  onChange={(e) => onUpdateConfig({ boxStyleId: e.target.value as BookletBoxStyleId })}
+                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+                >
+                  {BOOKLET_BOX_STYLES.map((x) => (
+                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-0.5">
+                <span className="text-[10px] font-bold text-slate-500 block">
+                  {isAr ? `مربع السؤال (${BOOKLET_QUESTION_BOX_STYLES.length})` : `Question (${BOOKLET_QUESTION_BOX_STYLES.length})`}
+                </span>
+                <select
+                  value={booklet.config.questionBoxStyleId}
+                  onChange={(e) => onUpdateConfig({ questionBoxStyleId: e.target.value as BookletQuestionBoxStyleId })}
+                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+                >
+                  {BOOKLET_QUESTION_BOX_STYLES.map((x) => (
+                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-0.5">
+                <span className="text-[10px] font-bold text-slate-500 block">
+                  {isAr ? `شكل رقم الصفحة (${BOOKLET_PAGE_NUMBER_BADGES.length})` : `Folio Badge (${BOOKLET_PAGE_NUMBER_BADGES.length})`}
+                </span>
+                <select
+                  value={booklet.config.pageNumberBadgeId || 'classic_plain'}
+                  onChange={(e) => onUpdateConfig({ pageNumberBadgeId: e.target.value as BookletPageNumberBadgeId })}
+                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+                >
+                  {BOOKLET_PAGE_NUMBER_BADGES.map((x) => (
+                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Main Live Stage: ACTUAL Booklet Page + Collapsible Precision Inspector ── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -160,7 +160,21 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   } = useApp();
   const isAr = language === 'ar';
 
-  const [view, setView] = useState<TeacherView>('overview');
+  const navStorageKey = `examstore_teacher_nav_v1:${user?.id || 'anon'}`;
+  const readSavedNav = (): { view?: TeacherView; activeExamId?: string | null; activeBankId?: string | null } => {
+    try {
+      const raw = localStorage.getItem(navStorageKey);
+      return raw ? (JSON.parse(raw) as { view?: TeacherView; activeExamId?: string | null; activeBankId?: string | null }) : {};
+    } catch {
+      return {};
+    }
+  };
+  const initialNav = useMemo(() => readSavedNav(), []);
+  const [view, setView] = useState<TeacherView>(() => {
+    const saved = initialNav.view;
+    if (!saved || saved === 'question_editor') return initialNav.activeExamId ? 'folder_detail' : 'overview';
+    return saved;
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -181,8 +195,23 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   const [exams, setExams] = useState<ExamFolder[]>([]);
   const [questionBanks, setQuestionBanks] = useState<QuestionBank[]>([]);
   const [allQuestions, setAllQuestions] = useState<Question[]>([]);
-  const [activeExamId, setActiveExamId] = useState<string | null>(null);
-  const [activeBankId, setActiveBankId] = useState<string | null>(null);
+  const [activeExamId, setActiveExamId] = useState<string | null>(() => initialNav.activeExamId || null);
+  const [activeBankId, setActiveBankId] = useState<string | null>(() => initialNav.activeBankId || null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        navStorageKey,
+        JSON.stringify({
+          view: view === 'question_editor' ? 'folder_detail' : view,
+          activeExamId,
+          activeBankId,
+        })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [navStorageKey, view, activeExamId, activeBankId]);
   const [bankDirectoryTab, setBankDirectoryTab] = useState<'banks' | 'all_questions'>('banks');
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [initialQuestionType, setInitialQuestionType] = useState<QuestionType | undefined>(undefined);

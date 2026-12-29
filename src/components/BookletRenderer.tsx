@@ -20,6 +20,7 @@ import type {
   BookletCoverPattern,
   BookletCoverTemplate,
   BookletDesignConfig,
+  BookletHeadingStyleId,
   BookletPageFrameId,
   BookletPageNumberBadgeId,
   BookletRecord,
@@ -875,8 +876,8 @@ export function BookletCoverVisual({
   );
 }
 
-// ── 14 Crisp Vector Page Frames ──
-function BookletFrameOverlay({
+// ── 32 Crisp Vector Page Frames (Exported for Live Visual Gallery) ──
+export function BookletFrameOverlay({
   frameId,
   primary,
   accent,
@@ -1230,6 +1231,94 @@ function BookletFrameOverlay({
     );
   }
 
+  if (frameId === 'imperial_arabesque') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx - 3, border: `2.5px solid ${primary}`, borderRadius: 6 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 2, border: `1.2px solid ${accent}`, borderRadius: 3 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 6, border: `0.6px dashed ${primary}55` }} />
+        {[
+          { cls: 'top-1 left-1', rot: 0 },
+          { cls: 'top-1 right-1', rot: 90 },
+          { cls: 'bottom-1 right-1', rot: 180 },
+          { cls: 'bottom-1 left-1', rot: 270 },
+        ].map((c) => (
+          <svg key={c.cls} className={`absolute ${c.cls} w-12 h-12 pointer-events-none`} style={{ transform: `rotate(${c.rot}deg)` }} viewBox="0 0 48 48">
+            <path d="M4 4 H36 Q20 12 12 20 Q12 36 4 36 Z" fill={accent} fillOpacity="0.18" stroke={primary} strokeWidth="1.4" />
+            <path d="M4 4 Q22 6 24 24 Q6 22 4 4 Z" fill={primary} fillOpacity="0.22" />
+            <circle cx="11" cy="11" r="3" fill={accent} stroke={primary} strokeWidth="1" />
+            <path d="M30 8 Q34 12 38 8 M8 30 Q12 34 8 38" fill="none" stroke={accent} strokeWidth="1.4" />
+          </svg>
+        ))}
+        <div className="absolute start-1/2 -translate-x-1/2 bg-white px-2.5 pointer-events-none flex items-center gap-1" style={{ top: insetPx - 8 }}>
+          <svg className="w-12 h-4" viewBox="0 0 48 16">
+            <path d="M2 8 Q12 1 24 8 Q36 15 46 8" fill="none" stroke={accent} strokeWidth="1.4" />
+            <polygon points="24,2 29,8 24,14 19,8" fill={primary} stroke={accent} strokeWidth="1" />
+          </svg>
+        </div>
+        <div className="absolute start-1/2 -translate-x-1/2 bg-white px-2.5 pointer-events-none flex items-center gap-1" style={{ bottom: insetPx - 8 }}>
+          <svg className="w-12 h-4" viewBox="0 0 48 16">
+            <path d="M2 8 Q12 15 24 8 Q36 1 46 8" fill="none" stroke={accent} strokeWidth="1.4" />
+            <polygon points="24,2 29,8 24,14 19,8" fill={primary} stroke={accent} strokeWidth="1" />
+          </svg>
+        </div>
+      </>
+    );
+  }
+  if (frameId === 'laurel_academic_frame') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx - 2, border: `2px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: `1px solid ${accent}99` }} />
+        {[
+          { cls: 'top-1.5 left-1.5', rot: 0 },
+          { cls: 'top-1.5 right-1.5', rot: 90 },
+          { cls: 'bottom-1.5 right-1.5', rot: 180 },
+          { cls: 'bottom-1.5 left-1.5', rot: 270 },
+        ].map((c) => (
+          <svg key={c.cls} className={`absolute ${c.cls} w-11 h-11 pointer-events-none`} style={{ transform: `rotate(${c.rot}deg)` }} viewBox="0 0 44 44">
+            <path d="M6 34 C6 18 18 6 34 6" fill="none" stroke={primary} strokeWidth="1.6" />
+            <ellipse cx="11" cy="24" rx="4" ry="2" fill={accent} fillOpacity="0.7" transform="rotate(-55 11 24)" />
+            <ellipse cx="16" cy="16" rx="4" ry="2" fill={accent} fillOpacity="0.7" transform="rotate(-40 16 16)" />
+            <ellipse cx="24" cy="11" rx="4" ry="2" fill={accent} fillOpacity="0.7" transform="rotate(-20 24 11)" />
+            <circle cx="8" cy="8" r="2.6" fill={primary} />
+          </svg>
+        ))}
+      </>
+    );
+  }
+  if (frameId === 'mosaic_border_band') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}` }} />
+        <div
+          className="absolute inset-x-4 top-2 h-2 pointer-events-none opacity-85"
+          style={{
+            backgroundImage: `repeating-linear-gradient(45deg, ${primary} 0 6px, ${accent} 6px 12px, #ffffff 12px 15px)`,
+          }}
+        />
+        <div
+          className="absolute inset-x-4 bottom-2 h-2 pointer-events-none opacity-85"
+          style={{
+            backgroundImage: `repeating-linear-gradient(-45deg, ${primary} 0 6px, ${accent} 6px 12px, #ffffff 12px 15px)`,
+          }}
+        />
+      </>
+    );
+  }
+  if (frameId === 'textbook_studio_frame') {
+    return (
+      <>
+        <div
+          className="absolute inset-x-0 top-0 h-3 pointer-events-none"
+          style={{ background: `linear-gradient(90deg, ${primary} 0%, ${primary} 62%, ${accent} 62%, ${accent} 100%)` }}
+        />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, top: insetPx + 4, border: `1.2px solid ${primary}40`, borderRadius: 12 }} />
+        <div className="absolute inset-x-0 bottom-0 h-1.5 pointer-events-none" style={{ background: `linear-gradient(90deg, ${accent} 0%, ${primary} 100%)` }} />
+      </>
+    );
+  }
+
   // minimal_offset
   return (
     <>
@@ -1239,8 +1328,8 @@ function BookletFrameOverlay({
   );
 }
 
-// ── 12 Artistic Decorative Page Number Badges (Pure Crisp SVG/CSS) ──
-function BookletPageNumberBadge({
+// ── 20 Artistic Decorative Page Number Badges (Pure Crisp SVG/CSS) ──
+export function BookletPageNumberBadge({
   badgeId = 'classic_plain',
   displayNumber,
   totalContentPages,
@@ -1353,10 +1442,267 @@ function BookletPageNumberBadge({
       </div>
     );
   }
+  if (badgeId === 'laurel_crest') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-12 h-9 shrink-0">
+        <svg viewBox="0 0 48 36" className="absolute inset-0 w-full h-full">
+          <path d="M10 30 C4 22 4 12 14 6" fill="none" stroke={accent} strokeWidth="2" strokeLinecap="round" />
+          <path d="M38 30 C44 22 44 12 34 6" fill="none" stroke={accent} strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="7" cy="20" rx="3" ry="1.5" fill={accent} transform="rotate(-65 7 20)" />
+          <ellipse cx="41" cy="20" rx="3" ry="1.5" fill={accent} transform="rotate(65 41 20)" />
+          <circle cx="24" cy="18" r="11" fill={primary} stroke={accent} strokeWidth="1.5" />
+        </svg>
+        <span className="relative z-10 text-white font-extrabold text-[11px] tabular-nums">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'royal_diamond_seal') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-10 h-10 shrink-0">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full">
+          <polygon points="20,2 38,20 20,38 2,20" fill={primary} stroke={accent} strokeWidth="2" />
+          <polygon points="20,6 34,20 20,34 6,20" fill="none" stroke="#ffffff" strokeWidth="0.9" strokeOpacity="0.7" />
+        </svg>
+        <span className="relative z-10 text-white font-extrabold text-[11px] tabular-nums">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'arabesque_rosette') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-10 h-10 shrink-0">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full">
+          <circle cx="20" cy="20" r="14" fill="none" stroke={accent} strokeWidth="1.6" strokeDasharray="3 2" />
+          <rect x="9" y="9" width="22" height="22" rx="4" fill={primary} stroke={accent} strokeWidth="1.3" />
+          <rect x="9" y="9" width="22" height="22" rx="4" fill={primary} stroke={accent} strokeWidth="1.3" transform="rotate(45 20 20)" />
+        </svg>
+        <span className="relative z-10 text-white font-extrabold text-[11px] tabular-nums">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'open_book_folio') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-12 h-9 shrink-0">
+        <svg viewBox="0 0 48 34" className="absolute inset-0 w-full h-full">
+          <path d="M24 8 C18 4 8 4 4 8 V29 C10 25 18 25 24 29 C30 25 38 25 44 29 V8 C40 4 30 4 24 8 Z" fill="#ffffff" stroke={primary} strokeWidth="2" />
+          <line x1="24" y1="8" x2="24" y2="29" stroke={accent} strokeWidth="1.8" />
+        </svg>
+        <span className="relative z-10 font-extrabold text-[10px] tabular-nums -mt-1 px-1 bg-white/90 rounded" style={{ color: primary }}>
+          {numOnly}
+        </span>
+      </div>
+    );
+  }
+  if (badgeId === 'bookmark_dangle') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-8 h-10 shrink-0">
+        <svg viewBox="0 0 32 42" className="absolute inset-0 w-full h-full">
+          <path d="M4 2 H28 V39 L16 31 L4 39 Z" fill={primary} stroke={accent} strokeWidth="1.8" />
+          <line x1="8" y1="6" x2="24" y2="6" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.2" />
+        </svg>
+        <span className="relative z-10 text-white font-extrabold text-[11px] tabular-nums -mt-2">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'compass_star') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-10 h-10 shrink-0">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full">
+          <polygon points="20,1 24,14 39,20 24,26 20,39 16,26 1,20 16,14" fill={accent} />
+          <circle cx="20" cy="20" r="10.5" fill={primary} stroke="#ffffff" strokeWidth="1.2" />
+        </svg>
+        <span className="relative z-10 text-white font-extrabold text-[11px] tabular-nums">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'vintage_scroll') {
+    return (
+      <div className="relative inline-flex items-center justify-center px-4 py-1 shrink-0">
+        <svg viewBox="0 0 68 26" className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
+          <path d="M6 4 H62 V22 H6 Z" fill="#fffdf7" stroke={primary} strokeWidth="1.6" />
+          <rect x="1" y="2" width="6" height="22" rx="3" fill={accent} stroke={primary} strokeWidth="1.2" />
+          <rect x="61" y="2" width="6" height="22" rx="3" fill={accent} stroke={primary} strokeWidth="1.2" />
+        </svg>
+        <span className="relative z-10 font-extrabold text-[11px] tabular-nums" style={{ color: primary }}>{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'swiss_vertical_bar') {
+    return (
+      <div className="inline-flex items-stretch overflow-hidden rounded border shrink-0 tabular-nums" style={{ borderColor: primary }}>
+        <span className="px-2 py-0.5 text-white font-extrabold text-xs flex items-center" style={{ backgroundColor: primary }}>
+          {numOnly}
+        </span>
+        <span className="px-1.5 py-0.5 text-[10px] font-bold flex items-center bg-white" style={{ color: accent }}>
+          {totOnly}
+        </span>
+      </div>
+    );
+  }
   return (
     <span className="font-bold tabular-nums shrink-0" style={{ color: primary }}>
       {pageLabel}
     </span>
+  );
+}
+
+// ── 10 Designer Paragraph & Section Heading Styles (Exported for Visual Gallery) ──
+export function BookletHeadingVisual({
+  styleId = 'editorial_ribbon',
+  title,
+  primary,
+  accent,
+  fontSizePt = 11,
+  dir = 'rtl',
+  indexLabel,
+}: {
+  styleId?: BookletHeadingStyleId;
+  title: string;
+  primary: string;
+  accent: string;
+  fontSizePt?: number;
+  dir?: 'rtl' | 'ltr';
+  indexLabel?: string;
+}) {
+  const fs = `${Math.round(fontSizePt * 1.24)}pt`;
+  if (styleId === 'gradient_banner') {
+    return (
+      <div
+        dir={dir}
+        className="mb-2.5 px-4 py-2 rounded-lg text-white font-extrabold flex items-center gap-2.5 shadow-xs"
+        style={{ background: `linear-gradient(135deg, ${primary} 0%, ${accent} 140%)`, fontSize: fs }}
+      >
+        <span className="w-2 h-2 rotate-45 bg-white/85 shrink-0" />
+        <span className="leading-snug">{title}</span>
+      </div>
+    );
+  }
+  if (styleId === 'royal_double_rule') {
+    return (
+      <div dir={dir} className="mb-3 pt-1 pb-2 text-center relative">
+        <div className="flex items-center justify-center gap-2.5 mb-1">
+          <span className="h-[1.5px] flex-1" style={{ background: `linear-gradient(to left, ${accent}, transparent)` }} />
+          <span className="w-2 h-2 rotate-45 shrink-0" style={{ backgroundColor: accent }} />
+          <span className="font-extrabold leading-snug px-1" style={{ color: primary, fontSize: fs }}>
+            {title}
+          </span>
+          <span className="w-2 h-2 rotate-45 shrink-0" style={{ backgroundColor: accent }} />
+          <span className="h-[1.5px] flex-1" style={{ background: `linear-gradient(to right, ${accent}, transparent)` }} />
+        </div>
+        <div className="h-[3px] border-b border-t mx-auto w-2/3" style={{ borderColor: `${primary}55` }} />
+      </div>
+    );
+  }
+  if (styleId === 'numbered_medallion') {
+    return (
+      <div dir={dir} className="mb-2.5 flex items-center gap-2.5 pb-1.5 border-b" style={{ borderColor: `${primary}30` }}>
+        <div className="relative w-7 h-7 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full">
+            <polygon points="14,1 27,14 14,27 1,14" fill={primary} stroke={accent} strokeWidth="1.5" />
+          </svg>
+          <span className="relative z-10 text-white font-extrabold text-[10px] tabular-nums">{indexLabel || '◆'}</span>
+        </div>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>
+          {title}
+        </h3>
+      </div>
+    );
+  }
+  if (styleId === 'arch_crest') {
+    return (
+      <div dir={dir} className="mb-2.5 pt-2">
+        <div className="flex items-center gap-1.5 mb-0.5">
+          <span className="w-8 h-[2px] rounded-full" style={{ backgroundColor: accent }} />
+          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primary }} />
+        </div>
+        <h3
+          className="font-extrabold leading-snug pb-1 border-b-2 inline-block pe-4"
+          style={{ color: primary, borderColor: accent, fontSize: fs }}
+        >
+          {title}
+        </h3>
+      </div>
+    );
+  }
+  if (styleId === 'magazine_kicker') {
+    return (
+      <div dir={dir} className="mb-2.5 pt-1 border-t-[3px] flex items-center justify-between gap-2" style={{ borderColor: primary }}>
+        <h3 className="font-black leading-snug pt-1" style={{ color: primary, fontSize: `${Math.round(fontSizePt * 1.32)}pt` }}>
+          {title}
+        </h3>
+        <span className="w-6 h-1.5 rounded-full shrink-0 mt-1" style={{ backgroundColor: accent }} />
+      </div>
+    );
+  }
+  if (styleId === 'bookmark_flag') {
+    return (
+      <div dir={dir} className="mb-2.5 flex items-center border-b-2" style={{ borderColor: `${primary}35` }}>
+        <span
+          className="px-3.5 py-1 text-white font-extrabold leading-snug inline-block"
+          style={{
+            backgroundColor: primary,
+            fontSize: fs,
+            clipPath: dir === 'rtl' ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%)' : 'polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)',
+          }}
+        >
+          <span className="pe-1">{title}</span>
+        </span>
+      </div>
+    );
+  }
+  if (styleId === 'blueprint_spec') {
+    return (
+      <div
+        dir={dir}
+        className="mb-2.5 px-3 py-1.5 border flex items-center justify-between gap-2"
+        style={{
+          borderColor: primary,
+          borderInlineStartWidth: 4,
+          borderInlineStartColor: accent,
+          backgroundColor: `${primary}08`,
+          fontSize: fs,
+        }}
+      >
+        <h3 className="font-extrabold leading-snug" style={{ color: primary }}>
+          {title}
+        </h3>
+        <span className="w-2 h-2 border rotate-45 shrink-0" style={{ borderColor: accent }} />
+      </div>
+    );
+  }
+  if (styleId === 'shaded_bar') {
+    return (
+      <div
+        dir={dir}
+        className="mb-2.5 px-3.5 py-1.5 rounded-md font-extrabold leading-snug"
+        style={{
+          backgroundColor: `${accent}18`,
+          borderInlineStart: `4px solid ${primary}`,
+          color: primary,
+          fontSize: fs,
+        }}
+      >
+        {title}
+      </div>
+    );
+  }
+  if (styleId === 'underline_accent') {
+    return (
+      <div className="pt-2 pb-1 mb-2 border-b-2" style={{ borderColor: accent }} dir={dir}>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>
+          {title}
+        </h3>
+      </div>
+    );
+  }
+  // editorial_ribbon (default)
+  return (
+    <div dir={dir} className="mb-2.5 flex items-center gap-2 pb-1.5 border-b" style={{ borderColor: `${primary}28` }}>
+      <span className="w-1.5 h-6 rounded-full shrink-0" style={{ background: `linear-gradient(180deg, ${primary}, ${accent})` }} />
+      <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>
+        {title}
+      </h3>
+      <span className="h-[1px] flex-1 opacity-30" style={{ backgroundColor: accent }} />
+    </div>
   );
 }
 
@@ -1634,12 +1980,16 @@ export function BookletBlockView({
   }
 
   if (block.type === 'heading') {
-    return (
-      <div className="pt-2 pb-1 mb-2 border-b-2" style={{ borderColor: accent }} dir={dir}>
-        <h3 className="font-extrabold leading-snug" style={{ color, fontSize: `${Math.round(config.fontSizePt * 1.25)}pt` }}>
-          {block.title}
-        </h3>
-      </div>
+    return wrapCustom(
+      <BookletHeadingVisual
+        styleId={config.headingStyleId || 'editorial_ribbon'}
+        title={block.title || ''}
+        primary={color}
+        accent={accent}
+        fontSizePt={effFontPt}
+        dir={dir}
+        indexLabel={block.badgeText}
+      />
     );
   }
 

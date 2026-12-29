@@ -89,7 +89,10 @@ function SecurityBlockedScreen() {
 
 function AppRouter() {
   const { user, authLoading, adminNeedsSetup, deviceBlocked } = useApp();
-  const [route, setRoute] = useState<AppRoute>(() => {
+  const ROUTE_STORAGE_KEY = 'examstore_last_route_v1';
+  const VALID_PERSIST_ROUTES = new Set<AppRoute>(['landing', 'login', 'register', 'guide', 'dashboard', 'admin']);
+
+  const [route, setRouteState] = useState<AppRoute>(() => {
     if (typeof window === 'undefined') return 'landing';
     const hash = window.location.hash || '';
     if (hash.includes('type=recovery') && hash.includes('access_token=')) {
@@ -99,8 +102,34 @@ function AppRouter() {
     if (params.get('portal') === 'admin-init' || hash === '#admin-setup') {
       return 'admin-setup';
     }
+    const cleanHash = hash.replace(/^#/, '').split('?')[0] as AppRoute;
+    if (VALID_PERSIST_ROUTES.has(cleanHash)) return cleanHash;
+    try {
+      const saved = window.localStorage.getItem(ROUTE_STORAGE_KEY) as AppRoute | null;
+      if (saved && VALID_PERSIST_ROUTES.has(saved)) return saved;
+    } catch {
+      // ignore storage errors
+    }
     return 'landing';
   });
+
+  const setRoute = (next: AppRoute) => {
+    setRouteState(next);
+    if (typeof window === 'undefined') return;
+    if (VALID_PERSIST_ROUTES.has(next)) {
+      try {
+        window.localStorage.setItem(ROUTE_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      const nextHash = next === 'landing' ? '' : `#${next}`;
+      const targetUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
+      if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== targetUrl) {
+        window.history.replaceState({}, document.title, targetUrl);
+      }
+    }
+  };
+
   const [recoveryAccessToken, setRecoveryAccessToken] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     const hash = window.location.hash || '';

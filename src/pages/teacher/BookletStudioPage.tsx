@@ -41,6 +41,9 @@ import {
 import {
   BookletCoverVisual,
   BookletDocumentRenderer,
+  BookletFrameOverlay,
+  BookletHeadingVisual,
+  BookletPageNumberBadge,
   BookletPageView,
 } from '../../components/BookletRenderer';
 import { RichTextEditor } from '../../components/RichTextEditor';
@@ -62,6 +65,7 @@ import {
   BOOKLET_DIVIDER_STYLES,
   BOOKLET_FONT_OPTIONS,
   BOOKLET_FORMAT_SPECS,
+  BOOKLET_HEADING_STYLES,
   BOOKLET_IMAGE_TEXT_LAYOUTS,
   BOOKLET_PAGE_FRAMES,
   BOOKLET_PAGE_NUMBER_BADGES,
@@ -123,7 +127,9 @@ import type {
   BookletDesignConfig,
   BookletExportRecord,
   BookletFormat,
+  BookletHeadingStyleId,
   BookletImageTextLayout,
+  BookletPageFrameId,
   BookletPageNumberBadgeId,
   BookletPageSurface,
   BookletRecord,
@@ -204,19 +210,48 @@ export function BookletStudioPage({
     includeDivider: true,
   });
 
-  // Full-Page Workspace Navigation & Editor State
+  // Full-Page Workspace Navigation & Editor State (persisted across F5 refresh!)
+  const navStorageKey = `examstore_booklet_nav_v1:${user?.id || 'anon'}`;
+  const initialBookletNav = useMemo(() => {
+    try {
+      const raw = window.localStorage.getItem(navStorageKey);
+      if (!raw) return null;
+      return JSON.parse(raw) as {
+        activeBookletId?: string | null;
+        workspaceTab?: WorkspaceTab;
+        contentEditorMode?: 'live_page' | 'list';
+        designSubTab?: 'themes' | 'covers' | 'boxes' | 'cover_info';
+      };
+    } catch {
+      return null;
+    }
+  }, [navStorageKey]);
+  const didAutoRestoreRef = useRef(false);
+
   const [hubSection, setHubSection] = useState<'mine' | 'templates'>('mine');
-  const [contentEditorMode, setContentEditorMode] = useState<'live_page' | 'list'>('live_page');
+  const [contentEditorMode, setContentEditorMode] = useState<'live_page' | 'list'>(
+    initialBookletNav?.contentEditorMode === 'list' ? 'list' : 'live_page'
+  );
   const [algorithmsOpen, setAlgorithmsOpen] = useState(false);
   const [autoSaveState, setAutoSaveState] = useState<'idle' | 'pending' | 'saving' | 'saved'>('idle');
   const [history, setHistory] = useState<BookletHistoryState>({ past: [], future: [] });
-  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('content');
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>(
+    initialBookletNav?.workspaceTab &&
+      ['content', 'design', 'settings', 'protection', 'preview'].includes(initialBookletNav.workspaceTab)
+      ? initialBookletNav.workspaceTab
+      : 'content'
+  );
   const [quickInsertGroup, setQuickInsertGroup] = useState<'content' | 'study' | 'practice' | 'media'>('content');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
   const [selectedBlockId, setSelectedBlockId] = useState<string>('');
   const [previewScope, setPreviewScope] = useState<'chapter' | 'full'>('full');
   const [previewZoom, setPreviewZoom] = useState<number>(0.68);
-  const [designSubTab, setDesignSubTab] = useState<'themes' | 'covers' | 'boxes' | 'cover_info'>('themes');
+  const [designSubTab, setDesignSubTab] = useState<'themes' | 'covers' | 'boxes' | 'cover_info'>(
+    initialBookletNav?.designSubTab &&
+      ['themes', 'covers', 'boxes', 'cover_info'].includes(initialBookletNav.designSubTab)
+      ? initialBookletNav.designSubTab
+      : 'themes'
+  );
   const [coverCatFilter, setCoverCatFilter] = useState<BookletSubjectCategory>('all');
   const [themeCatFilter, setThemeCatFilter] = useState<BookletSubjectCategory>('all');
 
@@ -278,12 +313,53 @@ export function BookletStudioPage({
     setSnapshots(loadBookletSnapshots(user.id, activeBooklet.id));
   }, [user?.id, activeBooklet?.id]);
 
+  const persistBookletNav = (next: {
+    activeBookletId?: string | null;
+    workspaceTab?: WorkspaceTab;
+    contentEditorMode?: 'live_page' | 'list';
+    designSubTab?: 'themes' | 'covers' | 'boxes' | 'cover_info';
+  }) => {
+    try {
+      window.localStorage.setItem(navStorageKey, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (!didAutoRestoreRef.current) return;
+    persistBookletNav({
+      activeBookletId: activeBooklet?.id || null,
+      workspaceTab,
+      contentEditorMode,
+      designSubTab,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBooklet?.id, workspaceTab, contentEditorMode, designSubTab, navStorageKey]);
+
   const loadBooklets = async () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ booklets: BookletRecord[] }>('/api/booklets');
-      setBooklets(res.booklets || []);
+      const list = res.booklets || [];
+      setBooklets(list);
+      if (!didAutoRestoreRef.current) {
+        didAutoRestoreRef.current = true;
+        const savedId = initialBookletNav?.activeBookletId;
+        if (savedId) {
+          const found = list.find((item) => item.id === savedId);
+          if (found) {
+            openBooklet(found, {
+              preserveTab: true,
+              workspaceTab: initialBookletNav?.workspaceTab || 'content',
+              contentEditorMode: initialBookletNav?.contentEditorMode || 'live_page',
+              designSubTab: initialBookletNav?.designSubTab || 'themes',
+            });
+          }
+        }
+      }
     } catch (err) {
+      didAutoRestoreRef.current = true;
       notify(err instanceof Error ? err.message : pickDialect(dialect, 'تعذر تحميل المذكرات', 'مشكلة في تحميل الملازم', 'Failed to load booklets'), 'error');
     } finally {
       setLoading(false);
@@ -313,7 +389,15 @@ export function BookletStudioPage({
     }
   }, [diagramPickerOpen, user?.installedLibraries, apiFetch, geoBank.length, phyBank.length, chemBank.length, algBank.length]);
 
-  const openBooklet = (b: BookletRecord) => {
+  const openBooklet = (
+    b: BookletRecord,
+    opts?: {
+      preserveTab?: boolean;
+      workspaceTab?: WorkspaceTab;
+      contentEditorMode?: 'live_page' | 'list';
+      designSubTab?: 'themes' | 'covers' | 'boxes' | 'cover_info';
+    }
+  ) => {
     let resolved = b;
     let recovered = false;
     if (user?.id) {
@@ -333,8 +417,20 @@ export function BookletStudioPage({
     const firstCh = resolved.chapters[0];
     setSelectedChapterId(firstCh?.id || '');
     setSelectedBlockId(firstCh?.blocks[0]?.id || '');
-    setWorkspaceTab('content');
-    setContentEditorMode('live_page');
+    if (opts?.preserveTab) {
+      if (opts.workspaceTab) setWorkspaceTab(opts.workspaceTab);
+      if (opts.contentEditorMode) setContentEditorMode(opts.contentEditorMode);
+      if (opts.designSubTab) setDesignSubTab(opts.designSubTab);
+    } else {
+      setWorkspaceTab('content');
+      setContentEditorMode('live_page');
+    }
+    persistBookletNav({
+      activeBookletId: resolved.id,
+      workspaceTab: opts?.preserveTab ? opts.workspaceTab || workspaceTab : 'content',
+      contentEditorMode: opts?.preserveTab ? opts.contentEditorMode || contentEditorMode : 'live_page',
+      designSubTab: opts?.preserveTab ? opts.designSubTab || designSubTab : designSubTab,
+    });
     setPreviewZoom(resolved.config.format === 'slides_16_9' ? 0.62 : resolved.config.format === 'a5_pocket' ? 0.86 : 0.72);
     if (recovered) {
       notify(isAr ? 'تم استرجاع آخر تعديلاتك غير المحفوظة تلقائياً' : 'Recovered your latest unsaved edits automatically', 'info');
@@ -469,7 +565,10 @@ export function BookletStudioPage({
     try {
       await apiFetch(`/api/booklets/${id}`, { method: 'DELETE' });
       setBooklets((prev) => prev.filter((b) => b.id !== id));
-      if (activeBooklet?.id === id) setActiveBooklet(null);
+      if (activeBooklet?.id === id) {
+        setActiveBooklet(null);
+        persistBookletNav({ activeBookletId: null, workspaceTab, contentEditorMode, designSubTab });
+      }
       setConfirmDeleteId(null);
       notify(pickDialect(dialect, 'تم حذف المذكرة', 'اتمسحت الملزمة', 'Booklet deleted'), 'info');
     } catch (err) {
@@ -1801,6 +1900,7 @@ export function BookletStudioPage({
             type="button"
             onClick={() => {
               setActiveBooklet(null);
+              persistBookletNav({ activeBookletId: null, workspaceTab, contentEditorMode, designSubTab });
               void loadBooklets();
             }}
             className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 inline-flex items-center gap-1"
@@ -2085,7 +2185,11 @@ export function BookletStudioPage({
               undoCount={history.past.length}
               onUndo={handleUndo}
               onRedo={handleRedo}
-              onOpenDesignTab={() => setWorkspaceTab('design')}
+              onOpenDesignTab={() => {
+                setWorkspaceTab('design');
+                setDesignSubTab('boxes');
+              }}
+              onUpdateConfig={updateConfig}
               onOpenQuestionBank={(chId) => {
                 if (chId) setSelectedChapterId(chId);
                 setBankPickerOpen(true);
@@ -3863,92 +3967,211 @@ export function BookletStudioPage({
                 )}
 
                 {designSubTab === 'boxes' && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="grid grid-cols-3 gap-2">
-                      <label className="space-y-1">
-                        <span>{isAr ? 'الرئيسي' : 'Primary'}</span>
-                        <input type="color" value={activeBooklet.config.primaryColor} onChange={(e) => updateConfig({ primaryColor: e.target.value })} className="w-full h-8 rounded cursor-pointer" />
-                      </label>
-                      <label className="space-y-1">
-                        <span>{isAr ? 'الثانوي' : 'Secondary'}</span>
-                        <input type="color" value={activeBooklet.config.secondaryColor} onChange={(e) => updateConfig({ secondaryColor: e.target.value })} className="w-full h-8 rounded cursor-pointer" />
-                      </label>
-                      <label className="space-y-1">
-                        <span>{isAr ? 'المميّز' : 'Accent'}</span>
-                        <input type="color" value={activeBooklet.config.accentColor} onChange={(e) => updateConfig({ accentColor: e.target.value })} className="w-full h-8 rounded cursor-pointer" />
-                      </label>
-                    </div>
+                  <div className="space-y-6 text-xs">
+                    {/* Colors, Font & Layout Basics */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                      <div className="grid grid-cols-3 gap-2">
+                        <label className="space-y-1">
+                          <span className="font-bold">{isAr ? 'الرئيسي' : 'Primary'}</span>
+                          <input type="color" value={activeBooklet.config.primaryColor} onChange={(e) => updateConfig({ primaryColor: e.target.value })} className="w-full h-9 rounded-lg cursor-pointer border border-slate-300" />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold">{isAr ? 'الثانوي' : 'Secondary'}</span>
+                          <input type="color" value={activeBooklet.config.secondaryColor} onChange={(e) => updateConfig({ secondaryColor: e.target.value })} className="w-full h-9 rounded-lg cursor-pointer border border-slate-300" />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold">{isAr ? 'المميّز' : 'Accent'}</span>
+                          <input type="color" value={activeBooklet.config.accentColor} onChange={(e) => updateConfig({ accentColor: e.target.value })} className="w-full h-9 rounded-lg cursor-pointer border border-slate-300" />
+                        </label>
+                      </div>
 
-                    <label className="block space-y-1">
-                      <span className="font-bold">{isAr ? 'خط المذكرة' : 'Typography'}</span>
-                      <select
-                        value={activeBooklet.config.fontFamily}
-                        onChange={(e) => updateConfig({ fontFamily: e.target.value as BookletDesignConfig['fontFamily'] })}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                      >
-                        {BOOKLET_FONT_OPTIONS.map((f) => (
-                          <option key={f.id} value={f.id}>{isAr ? f.labelAr : f.labelEn}</option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="space-y-1">
-                        <span>{isAr ? 'حجم الخط (pt)' : 'Font (pt)'}</span>
-                        <input type="number" min={8.5} max={15} step={0.5} value={activeBooklet.config.fontSizePt} onChange={(e) => updateConfig({ fontSizePt: Number(e.target.value) || 11 })} className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
-                      </label>
-                      <label className="space-y-1">
-                        <span>{isAr ? 'أعمدة الشرح' : 'Columns'}</span>
-                        <select value={activeBooklet.config.contentColumns} onChange={(e) => updateConfig({ contentColumns: Number(e.target.value) as 1 | 2 })} className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
-                          <option value={1}>{isAr ? 'عمود واحد' : '1 Column'}</option>
-                          <option value={2}>{isAr ? 'عمودان' : '2 Columns'}</option>
+                      <label className="block space-y-1">
+                        <span className="font-bold">{isAr ? 'خط المذكرة' : 'Typography'}</span>
+                        <select
+                          value={activeBooklet.config.fontFamily}
+                          onChange={(e) => updateConfig({ fontFamily: e.target.value as BookletDesignConfig['fontFamily'] })}
+                          className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        >
+                          {BOOKLET_FONT_OPTIONS.map((f) => (
+                            <option key={f.id} value={f.id}>{isAr ? f.labelAr : f.labelEn}</option>
+                          ))}
                         </select>
                       </label>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="space-y-1">
+                          <span className="font-bold">{isAr ? 'حجم الخط (pt)' : 'Font (pt)'}</span>
+                          <input type="number" min={8.5} max={15} step={0.5} value={activeBooklet.config.fontSizePt} onChange={(e) => updateConfig({ fontSizePt: Number(e.target.value) || 11 })} className="w-full px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950" />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold">{isAr ? 'أعمدة الشرح' : 'Columns'}</span>
+                          <select value={activeBooklet.config.contentColumns} onChange={(e) => updateConfig({ contentColumns: Number(e.target.value) as 1 | 2 })} className="w-full px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                            <option value={1}>{isAr ? 'عمود واحد' : '1 Column'}</option>
+                            <option value={2}>{isAr ? 'عمودان' : '2 Columns'}</option>
+                          </select>
+                        </label>
+                      </div>
                     </div>
 
-                    <label className="block space-y-1">
-                      <span className="font-bold">
-                        {isAr ? `إطار الصفحة (${BOOKLET_PAGE_FRAMES.length} نمطاً)` : `Page Frame (${BOOKLET_PAGE_FRAMES.length})`}
-                      </span>
-                      <select value={activeBooklet.config.frameId} onChange={(e) => updateConfig({ frameId: e.target.value as BookletDesignConfig['frameId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
-                        {BOOKLET_PAGE_FRAMES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
-                      </select>
-                    </label>
+                    {/* ── VISUAL GALLERY 1: 32 Ornate Page Frames ── */}
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                          {isAr ? `معرض إطارات الصفحات المصوّر (${BOOKLET_PAGE_FRAMES.length} إطاراً هندسياً وزخرفياً)` : `Page Frames Visual Gallery (${BOOKLET_PAGE_FRAMES.length})`}
+                        </h4>
+                        <span className="text-[11px] text-slate-500">
+                          {isAr ? 'اضغط على أي إطار لتطبيقه فوراً على كامل صفحات المذكرة' : 'Click any frame to apply live'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
+                        {BOOKLET_PAGE_FRAMES.map((fr) => {
+                          const active = activeBooklet.config.frameId === fr.id;
+                          return (
+                            <button
+                              key={fr.id}
+                              type="button"
+                              onClick={() => updateConfig({ frameId: fr.id as BookletPageFrameId })}
+                              className={`group rounded-xl border p-2 text-center transition-all flex flex-col items-center gap-1.5 ${
+                                active
+                                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 ring-2 ring-blue-500/40 shadow-sm'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'
+                              }`}
+                            >
+                              <div className="relative w-14 h-20 rounded bg-white shadow-inner border border-slate-200 overflow-hidden">
+                                <div className="absolute inset-0 origin-top-left" style={{ width: '400%', height: '400%', transform: 'scale(0.25)' }}>
+                                  <BookletFrameOverlay
+                                    frameId={fr.id as BookletPageFrameId}
+                                    primary={activeBooklet.config.primaryColor}
+                                    accent={activeBooklet.config.accentColor}
+                                    marginMm={10}
+                                  />
+                                  <div className="absolute inset-x-10 top-14 space-y-2.5 opacity-20">
+                                    <div className="h-3 rounded bg-slate-700 w-3/4 mx-auto" />
+                                    <div className="h-2 rounded bg-slate-500 w-full" />
+                                    <div className="h-2 rounded bg-slate-500 w-5/6" />
+                                    <div className="h-2 rounded bg-slate-500 w-full" />
+                                  </div>
+                                </div>
+                              </div>
+                              <span className={`text-[10px] font-bold leading-tight line-clamp-2 ${active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                {isAr ? fr.labelAr : fr.labelEn}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                    <label className="block space-y-1">
-                      <span className="font-bold">
-                        {isAr ? `تصميم صناديق الشرح (${BOOKLET_BOX_STYLES.length} نمطاً)` : `Explanation Boxes (${BOOKLET_BOX_STYLES.length})`}
-                      </span>
-                      <select value={activeBooklet.config.boxStyleId} onChange={(e) => updateConfig({ boxStyleId: e.target.value as BookletDesignConfig['boxStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
-                        {BOOKLET_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
-                      </select>
-                    </label>
+                    {/* ── VISUAL GALLERY 2: 10 Designer Heading Styles ── */}
+                    <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                          {isAr ? `معرض أنماط عناوين الفقرات والدروس (${BOOKLET_HEADING_STYLES.length} أشكال فاخرة)` : `Designer Heading Styles (${BOOKLET_HEADING_STYLES.length})`}
+                        </h4>
+                        <span className="text-[11px] text-slate-500">
+                          {isAr ? 'يتطبّق تلقائياً على جميع عناوين الدروس والفقرات داخل الصفحات' : 'Applies to every section heading'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {BOOKLET_HEADING_STYLES.map((hs) => {
+                          const active = (activeBooklet.config.headingStyleId || 'editorial_ribbon') === hs.id;
+                          return (
+                            <button
+                              key={hs.id}
+                              type="button"
+                              onClick={() => updateConfig({ headingStyleId: hs.id as BookletHeadingStyleId })}
+                              className={`p-3 rounded-xl border text-start transition-all space-y-1.5 ${
+                                active
+                                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-500/35 shadow-sm'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'
+                              }`}
+                            >
+                              <div className="bg-white rounded-lg p-2 border border-slate-100 overflow-hidden pointer-events-none">
+                                <BookletHeadingVisual
+                                  styleId={hs.id as BookletHeadingStyleId}
+                                  title={isAr ? 'المفهوم الأساسي للدرس' : 'Key Lesson Concept'}
+                                  primary={activeBooklet.config.primaryColor}
+                                  accent={activeBooklet.config.accentColor}
+                                  fontSizePt={9.5}
+                                  dir={isAr ? 'rtl' : 'ltr'}
+                                  indexLabel={isAr ? '٠١' : '01'}
+                                />
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] font-bold">
+                                <span className={active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-700 dark:text-slate-200'}>
+                                  {isAr ? hs.labelAr : hs.labelEn}
+                                </span>
+                                {active && <span className="text-[10px] text-blue-700 dark:text-blue-400">{isAr ? 'مُفعّل' : 'Active'}</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                    <label className="block space-y-1">
-                      <span className="font-bold">
-                        {isAr ? `تصميم مربعات الأسئلة (${BOOKLET_QUESTION_BOX_STYLES.length} شكلاً مبتكراً)` : `Question Boxes (${BOOKLET_QUESTION_BOX_STYLES.length})`}
-                      </span>
-                      <select value={activeBooklet.config.questionBoxStyleId} onChange={(e) => updateConfig({ questionBoxStyleId: e.target.value as BookletDesignConfig['questionBoxStyleId'] })} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
-                        {BOOKLET_QUESTION_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
-                      </select>
-                    </label>
+                    {/* ── VISUAL GALLERY 3: 20 Artistic Page Number Emblems ── */}
+                    <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                          {isAr ? `معرض شارات أرقام الصفحات الإبداعية (${BOOKLET_PAGE_NUMBER_BADGES.length} شارة زخرفية)` : `Artistic Page Number Badges (${BOOKLET_PAGE_NUMBER_BADGES.length})`}
+                        </h4>
+                        <span className="text-[11px] text-slate-500">
+                          {isAr ? 'بدلاً من الدائرة التقليدية — تيجان وأوراق غار ومفتوح كتاب وورود أرابيسك' : 'Ornate non-generic folio emblems'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-5 gap-2.5">
+                        {BOOKLET_PAGE_NUMBER_BADGES.map((bd) => {
+                          const active = (activeBooklet.config.pageNumberBadgeId || 'classic_plain') === bd.id;
+                          return (
+                            <button
+                              key={bd.id}
+                              type="button"
+                              onClick={() => updateConfig({ pageNumberBadgeId: bd.id as BookletPageNumberBadgeId })}
+                              className={`p-2.5 rounded-xl border flex flex-col items-center justify-between gap-2 min-h-[96px] transition-all ${
+                                active
+                                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 ring-2 ring-blue-500/40 shadow-sm'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'
+                              }`}
+                            >
+                              <div className="flex-1 w-full rounded-lg bg-white border border-slate-100 flex items-center justify-center p-2 pointer-events-none">
+                                <BookletPageNumberBadge
+                                  badgeId={bd.id as BookletPageNumberBadgeId}
+                                  displayNumber={7}
+                                  totalContentPages={24}
+                                  pageLabel={isAr ? '٧ / ٢٤' : '7 / 24'}
+                                  primary={activeBooklet.config.primaryColor}
+                                  accent={activeBooklet.config.accentColor}
+                                  numeralMode={activeBooklet.config.numeralMode}
+                                />
+                              </div>
+                              <span className={`text-[10px] font-bold text-center leading-tight ${active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                {isAr ? bd.labelAr : bd.labelEn}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                    <label className="block space-y-1">
-                      <span className="font-bold">
-                        {isAr ? `شارة رقم الصفحة الإبداعية (${BOOKLET_PAGE_NUMBER_BADGES.length})` : `Artistic Page Number Badge (${BOOKLET_PAGE_NUMBER_BADGES.length})`}
-                      </span>
-                      <select
-                        value={activeBooklet.config.pageNumberBadgeId || 'classic_plain'}
-                        onChange={(e) => updateConfig({ pageNumberBadgeId: e.target.value as BookletPageNumberBadgeId })}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                      >
-                        {BOOKLET_PAGE_NUMBER_BADGES.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {isAr ? x.labelAr : x.labelEn}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    {/* Boxes, Question Boxes, Running Styles & Dividers */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <label className="block space-y-1">
+                        <span className="font-bold">
+                          {isAr ? `تصميم صناديق الشرح (${BOOKLET_BOX_STYLES.length} نمطاً)` : `Explanation Boxes (${BOOKLET_BOX_STYLES.length})`}
+                        </span>
+                        <select value={activeBooklet.config.boxStyleId} onChange={(e) => updateConfig({ boxStyleId: e.target.value as BookletDesignConfig['boxStyleId'] })} className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                          {BOOKLET_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                        </select>
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="font-bold">
+                          {isAr ? `تصميم مربعات الأسئلة (${BOOKLET_QUESTION_BOX_STYLES.length} شكلاً مبتكراً)` : `Question Boxes (${BOOKLET_QUESTION_BOX_STYLES.length})`}
+                        </span>
+                        <select value={activeBooklet.config.questionBoxStyleId} onChange={(e) => updateConfig({ questionBoxStyleId: e.target.value as BookletDesignConfig['questionBoxStyleId'] })} className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
+                          {BOOKLET_QUESTION_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
+                        </select>
+                      </label>
 
                     <label className="block space-y-1">
                       <span className="font-bold">
@@ -4103,6 +4326,7 @@ export function BookletStudioPage({
                           <option value="western">0123456789</option>
                         </select>
                       </label>
+                    </div>
                     </div>
                   </div>
                 )}

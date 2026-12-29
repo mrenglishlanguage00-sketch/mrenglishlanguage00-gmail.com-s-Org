@@ -1983,6 +1983,10 @@ const ALLOWED_BOOKLET_FRAMES = new Set<BookletPageFrameId>([
   'editorial_magazine_edge',
   'art_deco_corners',
   'master_revision_rail',
+  'imperial_arabesque',
+  'laurel_academic_frame',
+  'mosaic_border_band',
+  'textbook_studio_frame',
 ]);
 const ALLOWED_BOOKLET_PAGE_NUM_BADGES = new Set<BookletPageNumberBadgeId>([
   'classic_plain',
@@ -1997,6 +2001,26 @@ const ALLOWED_BOOKLET_PAGE_NUM_BADGES = new Set<BookletPageNumberBadgeId>([
   'ornate_star',
   'blueprint_tag',
   'side_tab',
+  'laurel_crest',
+  'royal_diamond_seal',
+  'arabesque_rosette',
+  'open_book_folio',
+  'bookmark_dangle',
+  'compass_star',
+  'vintage_scroll',
+  'swiss_vertical_bar',
+]);
+const ALLOWED_BOOKLET_HEADING_STYLES = new Set<string>([
+  'underline_accent',
+  'editorial_ribbon',
+  'numbered_medallion',
+  'royal_double_rule',
+  'arch_crest',
+  'magazine_kicker',
+  'bookmark_flag',
+  'blueprint_spec',
+  'gradient_banner',
+  'shaded_bar',
 ]);
 const ALLOWED_BOOKLET_IMG_TEXT_LAYOUTS = new Set<BookletImageTextLayout>([
   'top',
@@ -2497,6 +2521,10 @@ export function sanitizeBookletConfigServer(rawConfig: unknown, fallbackTitle = 
       ALLOWED_BOOKLET_PAGE_NUM_BADGES.has(c.pageNumberBadgeId as BookletPageNumberBadgeId)
         ? (c.pageNumberBadgeId as BookletPageNumberBadgeId)
         : 'classic_plain',
+    headingStyleId:
+      typeof c.headingStyleId === 'string' && ALLOWED_BOOKLET_HEADING_STYLES.has(c.headingStyleId)
+        ? (c.headingStyleId as BookletDesignConfig['headingStyleId'])
+        : 'editorial_ribbon',
     pageTextureUrl: c.pageTextureUrl ? sanitizeMediaUrl(c.pageTextureUrl) || undefined : undefined,
     pageTextureOpacity:
       c.pageTextureOpacity !== undefined ? clampFinite(c.pageTextureOpacity, 0.02, 0.35, 0.08) : undefined,

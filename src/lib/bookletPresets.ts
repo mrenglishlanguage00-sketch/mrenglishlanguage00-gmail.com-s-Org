@@ -213,6 +213,10 @@ export const BOOKLET_PAGE_FRAMES: Array<{ id: BookletPageFrameId; labelAr: strin
   { id: 'editorial_magazine_edge', labelAr: 'حافة مجلة عالمية فاخرة', labelEn: 'Global Magazine Edge' },
   { id: 'art_deco_corners', labelAr: 'زوايا آرت ديكو هندسية مذهّبة', labelEn: 'Art Deco Gilded Corners' },
   { id: 'master_revision_rail', labelAr: 'مسار المراجعة الشاملة لكبار المعلمين', labelEn: 'Master Revision Rail' },
+  { id: 'imperial_arabesque', labelAr: 'أرابيسك ملكي بأركان مذهّبة', labelEn: 'Imperial Arabesque Filigree' },
+  { id: 'laurel_academic_frame', labelAr: 'إطار أكاديمي بإكليل غار محفور', labelEn: 'Academic Laurel Frame' },
+  { id: 'mosaic_border_band', labelAr: 'شريط فسيفساء هندسي فاخر', labelEn: 'Geometric Mosaic Border' },
+  { id: 'textbook_studio_frame', labelAr: 'إطار كتاب مدرسي عالمي حديث', labelEn: 'Modern Textbook Frame' },
 ];
 
 export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string; labelEn: string }> = [
@@ -287,6 +291,27 @@ export const BOOKLET_PAGE_NUMBER_BADGES: Array<{ id: BookletPageNumberBadgeId; l
   { id: 'ornate_star', labelAr: 'نجمة زخرفية مثمّنة', labelEn: 'Ornate Octagram' },
   { id: 'blueprint_tag', labelAr: 'وسم هندسي دقيق', labelEn: 'Blueprint Tag' },
   { id: 'side_tab', labelAr: 'لسان فهرس جانبي', labelEn: 'Book Edge Tab' },
+  { id: 'laurel_crest', labelAr: 'إكليل غار أكاديمي محفور', labelEn: 'Engraved Laurel Crest' },
+  { id: 'royal_diamond_seal', labelAr: 'ختم ماسي ملكي مزدوج', labelEn: 'Royal Diamond Seal' },
+  { id: 'arabesque_rosette', labelAr: 'وردة عربية بثماني بتلات', labelEn: 'Arabesque Rosette' },
+  { id: 'open_book_folio', labelAr: 'رمز كتاب مفتوح فاخر', labelEn: 'Open Book Folio' },
+  { id: 'bookmark_dangle', labelAr: 'علامة كتاب متدلية', labelEn: 'Hanging Bookmark Tag' },
+  { id: 'compass_star', labelAr: 'نجمة بوصلة علمية', labelEn: 'Compass Star Seal' },
+  { id: 'vintage_scroll', labelAr: 'لافتة مخطوطة كلاسيكية', labelEn: 'Vintage Scroll Banner' },
+  { id: 'swiss_vertical_bar', labelAr: 'شريط مجلة سويسرية رأسي', labelEn: 'Swiss Magazine Bar' },
+];
+
+export const BOOKLET_HEADING_STYLES: Array<{ id: NonNullable<import('../types/booklet').BookletHeadingStyleId>; labelAr: string; labelEn: string }> = [
+  { id: 'editorial_ribbon', labelAr: 'شريط عنوان بلسان ملون', labelEn: 'Editorial Ribbon' },
+  { id: 'numbered_medallion', labelAr: 'ميدالية هندسية متدرجة', labelEn: 'Diamond Medallion' },
+  { id: 'royal_double_rule', labelAr: 'ملكي بخطين مزدوجين ومعيّن', labelEn: 'Royal Double Rule' },
+  { id: 'arch_crest', labelAr: 'قوس تراثي فاخر', labelEn: 'Heritage Arch Crest' },
+  { id: 'magazine_kicker', labelAr: 'أسلوب المجلات العالمية', labelEn: 'Magazine Kicker' },
+  { id: 'bookmark_flag', labelAr: 'شارة إشارة مرجعية بارزة', labelEn: 'Bookmark Flag Bar' },
+  { id: 'blueprint_spec', labelAr: 'شريط هندسي بإحداثيات', labelEn: 'Blueprint Spec Header' },
+  { id: 'gradient_banner', labelAr: 'بانر متدرج فاخر', labelEn: 'Gradient Hero Banner' },
+  { id: 'shaded_bar', labelAr: 'خلفية هادئة بشريط مزدوج', labelEn: 'Shaded Dual-Rail Bar' },
+  { id: 'underline_accent', labelAr: 'تحريري بخط سفلي مزدوج', labelEn: 'Classic Underline Rule' },
 ];
 
 export const BOOKLET_IMAGE_TEXT_LAYOUTS: Array<{ id: BookletImageTextLayout; labelAr: string; labelEn: string }> = [
