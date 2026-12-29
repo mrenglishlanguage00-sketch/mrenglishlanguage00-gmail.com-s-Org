@@ -2301,6 +2301,51 @@ export function sanitizeBookletBlockServer(raw: unknown, idx = 0): BookletBlock 
         ? b.qrKind
         : undefined,
     pins: cleanPins,
+    frameless: b.frameless ? true : undefined,
+    roleTag:
+      b.roleTag === 'intro' ||
+      b.roleTag === 'conclusion' ||
+      b.roleTag === 'explanation' ||
+      b.roleTag === 'question' ||
+      b.roleTag === 'activity' ||
+      b.roleTag === 'custom'
+        ? b.roleTag
+        : undefined,
+    customBgColor: b.customBgColor ? sanitizeHexColor(b.customBgColor, '#FFFFFF') : undefined,
+    customBorderColor: b.customBorderColor ? sanitizeHexColor(b.customBorderColor, '#CBD5E1') : undefined,
+    customBorderStyle:
+      b.customBorderStyle === 'solid' ||
+      b.customBorderStyle === 'dashed' ||
+      b.customBorderStyle === 'dotted' ||
+      b.customBorderStyle === 'double' ||
+      b.customBorderStyle === 'none'
+        ? b.customBorderStyle
+        : undefined,
+    customBorderWidthPx:
+      b.customBorderWidthPx !== undefined ? Math.round(clampFinite(b.customBorderWidthPx, 0, 6, 1)) : undefined,
+    customRadiusPx: b.customRadiusPx !== undefined ? Math.round(clampFinite(b.customRadiusPx, 0, 28, 8)) : undefined,
+    customPaddingPx: b.customPaddingPx !== undefined ? Math.round(clampFinite(b.customPaddingPx, 0, 36, 12)) : undefined,
+    customMarginTopMm:
+      b.customMarginTopMm !== undefined ? clampFinite(b.customMarginTopMm, 0, 24, 0) : undefined,
+    customMarginBottomMm:
+      b.customMarginBottomMm !== undefined ? clampFinite(b.customMarginBottomMm, 0, 24, 3) : undefined,
+    customFontSizePt: b.customFontSizePt !== undefined ? clampFinite(b.customFontSizePt, 8, 28, 11) : undefined,
+    customLineHeight: b.customLineHeight !== undefined ? clampFinite(b.customLineHeight, 1.1, 2.4, 1.55) : undefined,
+    customTextAlign:
+      b.customTextAlign === 'right' ||
+      b.customTextAlign === 'center' ||
+      b.customTextAlign === 'left' ||
+      b.customTextAlign === 'justify'
+        ? b.customTextAlign
+        : undefined,
+    customTextColor: b.customTextColor ? sanitizeHexColor(b.customTextColor, '#0F172A') : undefined,
+    customShadow:
+      b.customShadow === 'none' || b.customShadow === 'soft' || b.customShadow === 'crisp'
+        ? b.customShadow
+        : undefined,
+    teacherOnly: b.teacherOnly ? true : undefined,
+    keepWithNext: b.keepWithNext ? true : undefined,
+    pageBreakAfter: b.pageBreakAfter ? true : undefined,
   };
 }
 

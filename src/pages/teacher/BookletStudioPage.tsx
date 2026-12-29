@@ -7,6 +7,7 @@ import {
   Bookmark,
   CheckCircle2,
   Copy,
+  Cpu,
   Crop,
   Database,
   Download,
@@ -96,6 +97,22 @@ import {
   saveTeacherBrandKit,
   type BookletQualityIssue,
 } from '../../lib/bookletSmartTools';
+import { LivePageCanvas } from '../../components/booklet/LivePageCanvas';
+import { PublishingAlgorithmsPanel } from '../../components/booklet/PublishingAlgorithmsPanel';
+import {
+  WHOLE_PAGE_TEMPLATES,
+  analyzeBookletMetrics,
+  clearLocalRecoveryMirror,
+  getLastOpenedBooklet,
+  loadLocalRecoveryMirror,
+  makeConclusionBlock,
+  makeIntroBlock,
+  pushBookletHistory,
+  rememberLastOpenedBooklet,
+  saveLocalRecoveryMirror,
+  type BookletHistoryState,
+  type SmartPreflightIssue,
+} from '../../lib/bookletEngineAlgorithms';
 import type {
   BookletAnswerSpaceStyle,
   BookletBlock,
@@ -188,6 +205,11 @@ export function BookletStudioPage({
   });
 
   // Full-Page Workspace Navigation & Editor State
+  const [hubSection, setHubSection] = useState<'mine' | 'templates'>('mine');
+  const [contentEditorMode, setContentEditorMode] = useState<'live_page' | 'list'>('live_page');
+  const [algorithmsOpen, setAlgorithmsOpen] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'pending' | 'saving' | 'saved'>('idle');
+  const [history, setHistory] = useState<BookletHistoryState>({ past: [], future: [] });
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('content');
   const [quickInsertGroup, setQuickInsertGroup] = useState<'content' | 'study' | 'practice' | 'media'>('content');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
@@ -292,14 +314,31 @@ export function BookletStudioPage({
   }, [diagramPickerOpen, user?.installedLibraries, apiFetch, geoBank.length, phyBank.length, chemBank.length, algBank.length]);
 
   const openBooklet = (b: BookletRecord) => {
-    setActiveBooklet(b);
+    let resolved = b;
+    let recovered = false;
+    if (user?.id) {
+      rememberLastOpenedBooklet(user.id, b.id);
+      const mirror = loadLocalRecoveryMirror(user.id, b.id);
+      const serverTs = Date.parse(b.updatedAt || '') || 0;
+      if (mirror && mirror.savedAt > serverTs + 1500) {
+        resolved = mirror.booklet;
+        recovered = true;
+      }
+    }
+    setActiveBooklet(resolved);
     setNewBookletOpen(false);
-    setDirty(false);
-    const firstCh = b.chapters[0];
+    setHistory({ past: [], future: [] });
+    setDirty(recovered);
+    setAutoSaveState(recovered ? 'pending' : 'saved');
+    const firstCh = resolved.chapters[0];
     setSelectedChapterId(firstCh?.id || '');
     setSelectedBlockId(firstCh?.blocks[0]?.id || '');
     setWorkspaceTab('content');
-    setPreviewZoom(b.config.format === 'slides_16_9' ? 0.62 : b.config.format === 'a5_pocket' ? 0.86 : 0.72);
+    setContentEditorMode('live_page');
+    setPreviewZoom(resolved.config.format === 'slides_16_9' ? 0.62 : resolved.config.format === 'a5_pocket' ? 0.86 : 0.72);
+    if (recovered) {
+      notify(isAr ? 'تم استرجاع آخر تعديلاتك غير المحفوظة تلقائياً' : 'Recovered your latest unsaved edits automatically', 'info');
+    }
     apiFetch<{ exports: BookletExportRecord[] }>(`/api/booklets/${b.id}/exports`)
       .then((r) => setExportLogs(r.exports || []))
       .catch(() => setExportLogs([]));
@@ -441,10 +480,49 @@ export function BookletStudioPage({
   const updateBooklet = (updater: (prev: BookletRecord) => BookletRecord) => {
     setActiveBooklet((prev) => {
       if (!prev) return prev;
+      setHistory((h) => pushBookletHistory(h, prev));
       const next = updater(prev);
+      if (user?.id) saveLocalRecoveryMirror(user.id, next);
       setDirty(true);
+      setAutoSaveState('pending');
       return next;
     });
+  };
+
+  const handleUndo = () => {
+    if (!activeBooklet || history.past.length === 0) return;
+    const prevSnap = history.past[history.past.length - 1];
+    const currentSnap = {
+      chapters: JSON.parse(JSON.stringify(activeBooklet.chapters)) as BookletChapter[],
+      config: JSON.parse(JSON.stringify(activeBooklet.config)) as BookletDesignConfig,
+    };
+    setHistory((h) => ({
+      past: h.past.slice(0, -1),
+      future: [currentSnap, ...h.future.slice(0, 34)],
+    }));
+    const restored = { ...activeBooklet, chapters: prevSnap.chapters, config: prevSnap.config };
+    setActiveBooklet(restored);
+    if (user?.id) saveLocalRecoveryMirror(user.id, restored);
+    setDirty(true);
+    setAutoSaveState('pending');
+  };
+
+  const handleRedo = () => {
+    if (!activeBooklet || history.future.length === 0) return;
+    const nextSnap = history.future[0];
+    const currentSnap = {
+      chapters: JSON.parse(JSON.stringify(activeBooklet.chapters)) as BookletChapter[],
+      config: JSON.parse(JSON.stringify(activeBooklet.config)) as BookletDesignConfig,
+    };
+    setHistory((h) => ({
+      past: [...h.past.slice(-34), currentSnap],
+      future: h.future.slice(1),
+    }));
+    const restored = { ...activeBooklet, chapters: nextSnap.chapters, config: nextSnap.config };
+    setActiveBooklet(restored);
+    if (user?.id) saveLocalRecoveryMirror(user.id, restored);
+    setDirty(true);
+    setAutoSaveState('pending');
   };
 
   const updateConfig = (patch: Partial<BookletDesignConfig>) => {
@@ -454,35 +532,59 @@ export function BookletStudioPage({
     }));
   };
 
-  const handleSave = async () => {
-    if (!activeBooklet) return;
+  const persistBookletNow = async (target: BookletRecord, silent = false) => {
     setSaving(true);
+    setAutoSaveState('saving');
     try {
-      const res = await apiFetch<{ booklet: BookletRecord }>(`/api/booklets/${activeBooklet.id}`, {
+      const estPages = paginateBooklet(target).pages.length;
+      const res = await apiFetch<{ booklet: BookletRecord }>(`/api/booklets/${target.id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          title: activeBooklet.title,
-          subject: activeBooklet.subject,
-          category: activeBooklet.category,
-          stage: activeBooklet.stage,
-          gradeLevel: activeBooklet.gradeLevel,
-          language: activeBooklet.language,
-          description: activeBooklet.description,
-          config: activeBooklet.config,
-          chapters: activeBooklet.chapters,
-          pageCountEstimate: paginatedFull.pages.length,
+          title: target.title,
+          subject: target.subject,
+          category: target.category,
+          stage: target.stage,
+          gradeLevel: target.gradeLevel,
+          language: target.language,
+          description: target.description,
+          config: target.config,
+          chapters: target.chapters,
+          pageCountEstimate: estPages,
         }),
       });
-      setActiveBooklet(res.booklet);
-      setBooklets((prev) => prev.map((b) => (b.id === res.booklet.id ? res.booklet : b)));
+      if (user?.id) clearLocalRecoveryMirror(user.id, target.id);
+      setBooklets((prev) => {
+        const exists = prev.some((b) => b.id === res.booklet.id);
+        return exists ? prev.map((b) => (b.id === res.booklet.id ? res.booklet : b)) : [res.booklet, ...prev];
+      });
       setDirty(false);
-      notify(pickDialect(dialect, 'تم حفظ المذكرة والتعديلات بأمان', 'تم حفظ كل التعديلات', 'Booklet saved'), 'success');
+      setAutoSaveState('saved');
+      if (!silent) {
+        setActiveBooklet(res.booklet);
+        notify(pickDialect(dialect, 'تم حفظ المذكرة والتعديلات بأمان', 'تم حفظ كل التعديلات', 'Booklet saved'), 'success');
+      }
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Save failed', 'error');
+      setAutoSaveState('pending');
+      if (!silent) notify(err instanceof Error ? err.message : 'Save failed', 'error');
     } finally {
       setSaving(false);
     }
   };
+
+  const handleSave = async () => {
+    if (!activeBooklet) return;
+    await persistBookletNow(activeBooklet, false);
+  };
+
+  // Automatic debounced save so zero edits are ever lost
+  useEffect(() => {
+    if (!activeBooklet || !dirty) return;
+    const timer = window.setTimeout(() => {
+      void persistBookletNow(activeBooklet, true);
+    }, 1600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBooklet, dirty]);
 
   const selectedChapter: BookletChapter | undefined = useMemo(
     () => activeBooklet?.chapters.find((c) => c.id === selectedChapterId) || activeBooklet?.chapters[0],
@@ -1417,154 +1519,229 @@ export function BookletStudioPage({
           </div>
         </div>
 
-        {/* One-Click Starter Blueprints */}
-        <section className="space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-            <span>{pickDialect(dialect, 'ابدأ فوراً بنموذج جاهز كامل قابل للتعديل', 'ابدأ بقالب جاهز وعدّل عليه براحتك', 'Start from a Ready Subject Blueprint')}</span>
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-            {BOOKLET_STARTER_BLUEPRINTS.map((bp) => {
-              const theme = BOOKLET_THEMES.find((t) => t.id === bp.themeId) || BOOKLET_THEMES[0];
-              const cov = BOOKLET_COVER_TEMPLATES.find((c) => c.id === theme.defaultCoverId) || BOOKLET_COVER_TEMPLATES[0];
-              return (
-                <button
-                  key={bp.id}
-                  type="button"
-                  onClick={() => handleCreateFromBlueprint(bp.id)}
-                  className="text-start rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-600 dark:hover:border-blue-500 overflow-hidden transition-colors flex flex-col"
-                >
-                  <div className="h-32 w-full border-b border-slate-200 dark:border-slate-800">
-                    <BookletCoverVisual
-                      template={cov}
-                      cover={{
-                        templateId: cov.id,
-                        title: isAr ? bp.titleAr : bp.titleEn,
-                        subjectLabel: isAr ? bp.subjectAr : bp.subjectEn,
-                        showBackCover: false,
-                      }}
-                      dir={isAr ? 'rtl' : 'ltr'}
-                      thumbnail
-                    />
-                  </div>
-                  <div className="p-3 space-y-1">
-                    <div className="text-xs font-bold text-slate-950 dark:text-white line-clamp-1">
-                      {isAr ? bp.titleAr : bp.titleEn}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {isAr ? bp.subjectAr : bp.subjectEn} · {isAr ? bp.gradeAr : bp.gradeEn}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+        {/* Hub Navigation: MY SAVED BOOKLETS FIRST (Samples tucked cleanly in their own tab!) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1 text-xs font-extrabold">
+            <button
+              type="button"
+              onClick={() => setHubSection('mine')}
+              className={`px-4 py-2 rounded-lg transition-colors tabular-nums ${
+                hubSection === 'mine'
+                  ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {pickDialect(dialect, `مذكراتي المحفوظة (${booklets.length})`, `ملازمي المحفوظة (${booklets.length})`, `My Booklets (${booklets.length})`)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubSection('templates')}
+              className={`px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5 ${
+                hubSection === 'templates'
+                  ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{pickDialect(dialect, 'معرض القوالب الجاهزة', 'عينات وقوالب جاهزة', 'Starter Templates')}</span>
+            </button>
           </div>
-        </section>
 
-        {/* Search & Filter */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
-            <input
-              type="text"
-              value={hubSearch}
-              onChange={(e) => setHubSearch(e.target.value)}
-              placeholder={pickDialect(dialect, 'ابحث في مذكراتك وملازمك...', 'دوّر في ملازمك...', 'Search your booklets...')}
-              className="w-full ps-9 pe-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-            />
-          </div>
-          <select
-            value={hubCatFilter}
-            onChange={(e) => setHubCatFilter(e.target.value as BookletSubjectCategory)}
-            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
-          >
-            {BOOKLET_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {isAr ? c.labelAr : c.labelEn}
-              </option>
-            ))}
-          </select>
+          {hubSection === 'mine' && (
+            <div className="flex flex-wrap items-center gap-2 flex-1 justify-end max-w-lg">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+                <input
+                  type="text"
+                  value={hubSearch}
+                  onChange={(e) => setHubSearch(e.target.value)}
+                  placeholder={pickDialect(dialect, 'ابحث في مذكراتك وملازمك...', 'دوّر في ملازمك...', 'Search your booklets...')}
+                  className="w-full ps-9 pe-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                />
+              </div>
+              <select
+                value={hubCatFilter}
+                onChange={(e) => setHubCatFilter(e.target.value as BookletSubjectCategory)}
+                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+              >
+                {BOOKLET_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {isAr ? c.labelAr : c.labelEn}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        {/* Saved Booklets Shelf */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-64 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse" />
-            ))}
-          </div>
-        ) : filteredBooklets.length === 0 ? (
-          <div className="p-12 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3 bg-white dark:bg-slate-900/50">
-            <BookOpen className="w-10 h-10 mx-auto text-slate-400" />
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-              {pickDialect(dialect, 'لا توجد مذكرات محفوظة بعد — اختر أحد النماذج الجاهزة بالأعلى أو أنشئ مذكرة جديدة.', 'لسه مفيش ملازم محفوظة — اختار قالب من فوق أو اعمل ملزمة جديدة.', 'No booklets yet — pick a starter blueprint above or create a blank booklet.')}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredBooklets.map((b) => {
-              const cov = BOOKLET_COVER_TEMPLATES.find((c) => c.id === b.config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0];
-              const spec = BOOKLET_FORMAT_SPECS[b.config.format];
-              return (
-                <div
-                  key={b.id}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
+        {/* Quick-Resume Card for Last Edited Booklet */}
+        {hubSection === 'mine' && !loading && booklets.length > 0 && (() => {
+          const lastId = user?.id ? getLastOpenedBooklet(user.id) : null;
+          const recent = (lastId ? booklets.find((x) => x.id === lastId) : null) || booklets[0];
+          if (!recent) return null;
+          return (
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-l from-blue-50 to-white dark:from-blue-950/40 dark:to-slate-900 border border-blue-200 dark:border-blue-800/70 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1 min-w-0">
+                <div className="text-[11px] font-extrabold text-blue-700 dark:text-blue-400">
+                  {pickDialect(dialect, 'متابعة آخر مذكرة عملت عليها', 'كمّل شغلك على آخر ملزمة', 'Continue your last booklet')}
+                </div>
+                <div className="text-base font-extrabold text-slate-950 dark:text-white truncate">
+                  {recent.title}
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                  {recent.subject} · {recent.chapters.length} {isAr ? 'فصل' : 'ch'} · ~{recent.pageCountEstimate} {isAr ? 'صفحة' : 'pages'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openBooklet(recent)}
+                className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shrink-0"
+              >
+                {pickDialect(dialect, 'فتح واستكمال الكتابة', 'افتح وكمّل كتابة', 'Open & Keep Writing')}
+              </button>
+            </div>
+          );
+        })()}
+
+        {hubSection === 'mine' ? (
+          loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="h-64 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse" />
+              ))}
+            </div>
+          ) : filteredBooklets.length === 0 ? (
+            <div className="p-12 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4 bg-white dark:bg-slate-900/50">
+              <BookOpen className="w-10 h-10 mx-auto text-slate-400" />
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                {pickDialect(dialect, 'لا توجد مذكرات محفوظة لديك بعد — أنشئ مذكرتك الأولى لتظهر هنا دائماً.', 'لسه مفيش ملازم محفوظة عندك — اعمل أول ملزمة وهتظهر هنا علطول.', 'You have no saved booklets yet — create your first booklet and it will appear right here.')}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={openNewBookletPage}
+                  className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-2"
                 >
-                  <button type="button" onClick={() => openBooklet(b)} className="text-start w-full group">
-                    <div className="h-44 w-full border-b border-slate-200 dark:border-slate-800 overflow-hidden">
+                  <Plus className="w-4 h-4" />
+                  <span>{pickDialect(dialect, 'إنشاء مذكرة جديدة الآن', 'اعمل ملزمة جديدة الآن', 'Create New Booklet')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHubSection('templates')}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  {pickDialect(dialect, 'تصفح القوالب الجاهزة', 'شوف القوالب الجاهزة', 'Browse Starter Templates')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filteredBooklets.map((b) => {
+                const cov = BOOKLET_COVER_TEMPLATES.find((c) => c.id === b.config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0];
+                const spec = BOOKLET_FORMAT_SPECS[b.config.format];
+                return (
+                  <div
+                    key={b.id}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between shadow-xs hover:border-blue-500 transition-colors"
+                  >
+                    <button type="button" onClick={() => openBooklet(b)} className="text-start w-full group">
+                      <div className="h-44 w-full border-b border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <BookletCoverVisual
+                          template={cov}
+                          cover={b.config.cover}
+                          primaryOverride={b.config.primaryColor}
+                          accentOverride={b.config.accentColor}
+                          secondaryOverride={b.config.secondaryColor}
+                          dir={b.language === 'ar' ? 'rtl' : 'ltr'}
+                          thumbnail
+                        />
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="font-bold text-sm text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 line-clamp-1">
+                          {b.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          {b.subject} · {b.chapters.length} {isAr ? 'فصل' : 'ch'} · ~{b.pageCountEstimate} {isAr ? 'ص' : 'pg'}
+                        </p>
+                        <p className="text-xs text-slate-400 font-mono tabular-nums">
+                          {isAr ? spec.labelAr : spec.labelEn} · {b.config.protection.serialCode}
+                        </p>
+                      </div>
+                    </button>
+                    <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openBooklet(b)}
+                        className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
+                      >
+                        {pickDialect(dialect, 'فتح وتعديل مباشر', 'افتح وكمّل كتابة', 'Open Studio')}
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicate(b.id)}
+                          title={isAr ? 'نسخ' : 'Duplicate'}
+                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(b.id)}
+                          title={isAr ? 'حذف' : 'Delete'}
+                          className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          <section className="space-y-3">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {pickDialect(dialect, 'هذه قوالب عينة اختيارية — عند اختيار أي قالب تُنسخ نسخة خاصة بك وتُحفظ داخل «مذكراتي المحفوظة».', 'دي عينات اختيارية — لما تختار أي واحد بيتحفظ كنسخة خاصة بيك جوه ملازمك.', 'Optional starter templates — selecting one copies it into your own saved booklets.')}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+              {BOOKLET_STARTER_BLUEPRINTS.map((bp) => {
+                const theme = BOOKLET_THEMES.find((t) => t.id === bp.themeId) || BOOKLET_THEMES[0];
+                const cov = BOOKLET_COVER_TEMPLATES.find((c) => c.id === theme.defaultCoverId) || BOOKLET_COVER_TEMPLATES[0];
+                return (
+                  <button
+                    key={bp.id}
+                    type="button"
+                    onClick={() => handleCreateFromBlueprint(bp.id)}
+                    className="text-start rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-600 dark:hover:border-blue-500 overflow-hidden transition-colors flex flex-col"
+                  >
+                    <div className="h-32 w-full border-b border-slate-200 dark:border-slate-800">
                       <BookletCoverVisual
                         template={cov}
-                        cover={b.config.cover}
-                        primaryOverride={b.config.primaryColor}
-                        accentOverride={b.config.accentColor}
-                        secondaryOverride={b.config.secondaryColor}
-                        dir={b.language === 'ar' ? 'rtl' : 'ltr'}
+                        cover={{
+                          templateId: cov.id,
+                          title: isAr ? bp.titleAr : bp.titleEn,
+                          subjectLabel: isAr ? bp.subjectAr : bp.subjectEn,
+                          showBackCover: false,
+                        }}
+                        dir={isAr ? 'rtl' : 'ltr'}
                         thumbnail
                       />
                     </div>
-                    <div className="p-4 space-y-1.5">
-                      <h3 className="font-bold text-sm text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 line-clamp-1">
-                        {b.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        {b.subject} · {b.chapters.length} {isAr ? 'فصل' : 'ch'} · ~{b.pageCountEstimate} {isAr ? 'ص' : 'pg'}
-                      </p>
-                      <p className="text-xs text-slate-400 font-mono tabular-nums">
-                        {isAr ? spec.labelAr : spec.labelEn} · {b.config.protection.serialCode}
-                      </p>
+                    <div className="p-3 space-y-1">
+                      <div className="text-xs font-bold text-slate-950 dark:text-white line-clamp-1">
+                        {isAr ? bp.titleAr : bp.titleEn}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        {isAr ? bp.subjectAr : bp.subjectEn} · {isAr ? bp.gradeAr : bp.gradeEn}
+                      </div>
                     </div>
                   </button>
-                  <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openBooklet(b)}
-                      className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
-                    >
-                      {pickDialect(dialect, 'فتح وتصميم', 'فتح وتعديل', 'Open Studio')}
-                    </button>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(b.id)}
-                        title={isAr ? 'نسخ' : 'Duplicate'}
-                        className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(b.id)}
-                        title={isAr ? 'حذف' : 'Delete'}
-                        className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         {confirmDeleteId && (
@@ -1671,11 +1848,17 @@ export function BookletStudioPage({
             disabled={saving}
             onClick={handleSave}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 ${
-              dirty ? 'bg-blue-700 hover:bg-blue-800 text-white' : 'border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+              dirty ? 'bg-blue-700 hover:bg-blue-800 text-white' : 'border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
             }`}
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{saving ? (isAr ? 'جاري الحفظ...' : 'Saving...') : dirty ? (isAr ? 'حفظ*' : 'Save*') : (isAr ? 'محفوظ' : 'Saved')}</span>
+            <span>
+              {saving || autoSaveState === 'saving'
+                ? isAr ? 'جاري الحفظ...' : 'Saving...'
+                : dirty
+                ? isAr ? 'حفظ تلقائي قريباً...' : 'Saving soon...'
+                : isAr ? 'محفوظ تلقائياً' : 'Auto-saved'}
+            </span>
           </button>
 
           <button
@@ -1765,6 +1948,14 @@ export function BookletStudioPage({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
+              onClick={() => setAlgorithmsOpen(true)}
+              className="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold inline-flex items-center gap-1"
+            >
+              <Cpu className="w-3.5 h-3.5" />
+              <span>{isAr ? 'خوارزميات النشر' : 'Algorithms'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setStyleSwitcherOpen(true)}
               className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 font-bold inline-flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
@@ -1847,9 +2038,181 @@ export function BookletStudioPage({
       </div>
 
       {/* ════════════════════════════════════════════════════════════════════ */}
-      {/* FULL-PAGE TAB 1: WORD-LIKE CONTENT EDITOR                            */}
+      {/* FULL-PAGE TAB 1: LIVE ON-PAGE BOOKLET EDITOR + OPTIONAL LIST MODE     */}
       {/* ════════════════════════════════════════════════════════════════════ */}
       {workspaceTab === 'content' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold gap-1">
+              <button
+                type="button"
+                onClick={() => setContentEditorMode('live_page')}
+                className={`px-3.5 py-1.5 rounded-lg ${
+                  contentEditorMode === 'live_page'
+                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {isAr ? 'الكتابة المباشرة داخل الصفحة' : 'Live Page Editor'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setContentEditorMode('list')}
+                className={`px-3.5 py-1.5 rounded-lg ${
+                  contentEditorMode === 'list'
+                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {isAr ? 'وضع القائمة التفصيلية للفصل' : 'Detailed Chapter List'}
+              </button>
+            </div>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {isAr
+                ? 'كل تعديل يُحفظ تلقائياً في حسابك مع نسخة احتياطية فورية.'
+                : 'Every edit auto-saves safely to your account.'}
+            </span>
+          </div>
+
+          {contentEditorMode === 'live_page' ? (
+            <LivePageCanvas
+              booklet={activeBooklet}
+              pages={paginatedFull.pages}
+              analytics={analyzeBookletMetrics(activeBooklet, paginatedFull.pages)}
+              isAr={isAr}
+              canUndo={history.past.length > 0}
+              canRedo={history.future.length > 0}
+              undoCount={history.past.length}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onOpenDesignTab={() => setWorkspaceTab('design')}
+              onOpenQuestionBank={(chId) => {
+                if (chId) setSelectedChapterId(chId);
+                setBankPickerOpen(true);
+              }}
+              onOpenDiagramPicker={(chId) => {
+                if (chId) setSelectedChapterId(chId);
+                setDiagramPickerOpen(true);
+              }}
+              onOpenAlgorithms={() => setAlgorithmsOpen(true)}
+              onInsertBlock={(chId, afterBlockId, blk) => {
+                updateBooklet((prev) => ({
+                  ...prev,
+                  chapters: prev.chapters.map((ch) => {
+                    if (ch.id !== chId) return ch;
+                    const arr = [...ch.blocks];
+                    if (afterBlockId === null) {
+                      arr.unshift(blk);
+                    } else {
+                      const pos = arr.findIndex((b) => b.id === afterBlockId);
+                      if (pos >= 0) arr.splice(pos + 1, 0, blk);
+                      else arr.push(blk);
+                    }
+                    return { ...ch, blocks: arr };
+                  }),
+                }));
+                setSelectedChapterId(chId);
+                setSelectedBlockId(blk.id);
+              }}
+              onUpdateBlock={(chId, blkId, patch) => {
+                updateBooklet((prev) => ({
+                  ...prev,
+                  chapters: prev.chapters.map((ch) =>
+                    ch.id !== chId
+                      ? ch
+                      : { ...ch, blocks: ch.blocks.map((b) => (b.id === blkId ? { ...b, ...patch } : b)) }
+                  ),
+                }));
+              }}
+              onDeleteBlock={(chId, blkId) => {
+                updateBooklet((prev) => ({
+                  ...prev,
+                  chapters: prev.chapters.map((ch) =>
+                    ch.id !== chId ? ch : { ...ch, blocks: ch.blocks.filter((b) => b.id !== blkId) }
+                  ),
+                }));
+                if (selectedBlockId === blkId) setSelectedBlockId('');
+              }}
+              onDuplicateBlock={(chId, blkId) => {
+                updateBooklet((prev) => ({
+                  ...prev,
+                  chapters: prev.chapters.map((ch) => {
+                    if (ch.id !== chId) return ch;
+                    const idx = ch.blocks.findIndex((b) => b.id === blkId);
+                    if (idx < 0) return ch;
+                    const copy: BookletBlock = {
+                      ...JSON.parse(JSON.stringify(ch.blocks[idx])),
+                      id: `blk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+                    };
+                    const arr = [...ch.blocks];
+                    arr.splice(idx + 1, 0, copy);
+                    setSelectedBlockId(copy.id);
+                    return { ...ch, blocks: arr };
+                  }),
+                }));
+              }}
+              onMoveBlock={(chId, blkId, delta) => {
+                updateBooklet((prev) => ({
+                  ...prev,
+                  chapters: prev.chapters.map((ch) => {
+                    if (ch.id !== chId) return ch;
+                    const idx = ch.blocks.findIndex((b) => b.id === blkId);
+                    const target = idx + delta;
+                    if (idx < 0 || target < 0 || target >= ch.blocks.length) return ch;
+                    const arr = [...ch.blocks];
+                    [arr[idx], arr[target]] = [arr[target], arr[idx]];
+                    return { ...ch, blocks: arr };
+                  }),
+                }));
+              }}
+              onInsertWholePageTemplate={(tplId, afterChapterId) => {
+                const tpl = WHOLE_PAGE_TEMPLATES.find((t) => t.id === tplId);
+                if (!tpl) return;
+                const blocks = tpl.makeChapterBlocks(activeBooklet.language);
+                if (tpl.newChapter || activeBooklet.chapters.length === 0) {
+                  const newCh: BookletChapter = {
+                    id: `ch_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                    orderIndex: activeBooklet.chapters.length,
+                    numberLabel: tpl.chapterNumberAr || (activeBooklet.language === 'ar' ? `صفحة ${activeBooklet.chapters.length + 1}` : `Section ${activeBooklet.chapters.length + 1}`),
+                    title: activeBooklet.language === 'ar' ? (tpl.chapterTitleAr || tpl.labelAr) : (tpl.chapterTitleEn || tpl.labelEn),
+                    showDividerPage: false,
+                    blocks,
+                  };
+                  updateBooklet((prev) => {
+                    const arr = [...prev.chapters];
+                    const idx = afterChapterId ? arr.findIndex((c) => c.id === afterChapterId) : -1;
+                    if (tpl.id === 'intro_page') arr.unshift(newCh);
+                    else if (tpl.id === 'conclusion_page' || idx < 0) arr.push(newCh);
+                    else arr.splice(idx + 1, 0, newCh);
+                    return { ...prev, chapters: arr.map((c, i) => ({ ...c, orderIndex: i })) };
+                  });
+                  setSelectedChapterId(newCh.id);
+                  setSelectedBlockId(blocks[0]?.id || '');
+                } else {
+                  const targetCh = afterChapterId || activeBooklet.chapters[activeBooklet.chapters.length - 1].id;
+                  const breakBlk: BookletBlock = { id: `brk_${Date.now().toString(36)}`, type: 'page_break', bodyHtml: '' };
+                  updateBooklet((prev) => ({
+                    ...prev,
+                    chapters: prev.chapters.map((ch) =>
+                      ch.id === targetCh ? { ...ch, blocks: [...ch.blocks, breakBlk, ...blocks] } : ch
+                    ),
+                  }));
+                  setSelectedChapterId(targetCh);
+                  setSelectedBlockId(blocks[0]?.id || '');
+                }
+                notify(isAr ? `تم إضافة: ${tpl.labelAr}` : `Added: ${tpl.labelEn}`, 'success');
+              }}
+              onAddChapter={addChapter}
+              onUpdateChapter={updateChapter}
+              onUploadImage={(f) => uploadImage(f, 'question')}
+              selectedBlockId={selectedBlockId}
+              onSelectBlockId={(chId, blkId) => {
+                setSelectedChapterId(chId);
+                setSelectedBlockId(blkId);
+              }}
+              notify={notify}
+            />
+          ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Clean Chapter Outline Rail (Chapters ONLY — zero cramming!) */}
           <aside className="lg:col-span-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 lg:sticky lg:top-4">
@@ -3352,6 +3715,8 @@ export function BookletStudioPage({
             ) : null}
           </section>
         </div>
+          )}
+        </div>
       )}
 
       {/* ════════════════════════════════════════════════════════════════════ */}
@@ -4649,6 +5014,64 @@ export function BookletStudioPage({
           onDeleteCustomBlock={handleDeleteCustomBlock}
           onCreateSnapshot={handleCreateSnapshot}
           onRestoreSnapshot={handleRestoreSnapshot}
+        />
+      )}
+      {algorithmsOpen && (
+        <PublishingAlgorithmsPanel
+          booklet={activeBooklet}
+          pages={paginatedFull.pages}
+          isAr={isAr}
+          onClose={() => setAlgorithmsOpen(false)}
+          onApplyOptimizedConfig={(nextConfig, summary) => {
+            updateBooklet((prev) => ({ ...prev, config: nextConfig }));
+            notify(summary, 'success');
+          }}
+          onRunAutoFix={(fixKind: NonNullable<SmartPreflightIssue['fixKind']>) => {
+            if (fixKind === 'add_intro') {
+              const introBlk = makeIntroBlock(activeBooklet.language, false);
+              updateBooklet((prev) => ({
+                ...prev,
+                chapters: prev.chapters.map((ch, i) =>
+                  i === 0 ? { ...ch, blocks: [introBlk, ...ch.blocks] } : ch
+                ),
+              }));
+              notify(isAr ? 'تمت إضافة مقدمة احترافية في بداية الملزمة' : 'Introduction added', 'success');
+            } else if (fixKind === 'add_conclusion') {
+              const conclBlk = makeConclusionBlock(activeBooklet.language, false);
+              updateBooklet((prev) => ({
+                ...prev,
+                chapters: prev.chapters.map((ch, i) =>
+                  i === prev.chapters.length - 1 ? { ...ch, blocks: [...ch.blocks, conclBlk] } : ch
+                ),
+              }));
+              notify(isAr ? 'تمت إضافة خاتمة احترافية في نهاية الملزمة' : 'Conclusion added', 'success');
+            } else if (fixKind === 'remove_empty_blocks') {
+              updateBooklet((prev) => ({
+                ...prev,
+                chapters: prev.chapters.map((ch) => ({
+                  ...ch,
+                  blocks: ch.blocks.filter((b) => {
+                    if (b.type === 'text' || b.type === 'definition' || b.type === 'tip_note' || b.type === 'warning') {
+                      const plain = (b.bodyHtml || '').replace(/<[^>]+>/g, '').trim();
+                      return Boolean(plain || b.title?.trim() || b.imageUrl || b.diagram);
+                    }
+                    return true;
+                  }),
+                })),
+              }));
+              notify(isAr ? 'تم حذف العناصر الفارغة بنجاح' : 'Removed empty blocks', 'success');
+            } else if (fixKind === 'fix_contrast') {
+              updateConfig({ primaryColor: '#0f172a' });
+              notify(isAr ? 'تم تعديل اللون الأساسي لضمان وضوح ممتاز في الطباعة' : 'Primary color darkened for print contrast', 'success');
+            } else if (fixKind === 'pack_4') {
+              updateConfig({ lineHeight: Math.max(1.32, Number((activeBooklet.config.lineHeight - 0.08).toFixed(2))), marginMm: Math.max(11, activeBooklet.config.marginMm - 2) });
+              notify(isAr ? 'تم تحسين الهوامش وتباعد الأسطر' : 'Spacing tightened', 'success');
+            }
+          }}
+          onJumpToPage={(idx) => {
+            setWorkspaceTab('preview');
+            handleJumpToPage(idx);
+          }}
         />
       )}
     </div>

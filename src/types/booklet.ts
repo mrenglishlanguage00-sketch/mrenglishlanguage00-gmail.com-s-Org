@@ -401,6 +401,25 @@ export interface BookletBlock {
   qrLabel?: string;
   qrKind?: 'video' | 'audio' | 'worksheet' | 'link';
   pins?: Array<{ num: number; xPct: number; yPct: number; label: string; detail?: string }>;
+  // Per-block live visual editor overrides (plain-on-page vs boxed, custom styling, role & flow)
+  frameless?: boolean; // Write directly on page with no box/border/fill
+  roleTag?: 'intro' | 'conclusion' | 'explanation' | 'question' | 'activity' | 'custom';
+  customBgColor?: string;
+  customBorderColor?: string;
+  customBorderStyle?: 'solid' | 'dashed' | 'dotted' | 'double' | 'none';
+  customBorderWidthPx?: number; // 0..6
+  customRadiusPx?: number; // 0..28
+  customPaddingPx?: number; // 0..36
+  customMarginTopMm?: number; // 0..24
+  customMarginBottomMm?: number; // 0..24
+  customFontSizePt?: number; // 8..28
+  customLineHeight?: number; // 1.1..2.4
+  customTextAlign?: 'right' | 'center' | 'left' | 'justify';
+  customTextColor?: string;
+  customShadow?: 'none' | 'soft' | 'crisp';
+  teacherOnly?: boolean;
+  keepWithNext?: boolean;
+  pageBreakAfter?: boolean;
 }
 
 export interface BookletChapter {

@@ -1473,14 +1473,27 @@ function renderWritingLines(
   );
 }
 
+export interface BookletPageInteractiveProps {
+  selectedBlockId?: string;
+  editingBlockId?: string;
+  onSelectBlock?: (chapterId: string, blockId: string) => void;
+  onStartEditBlock?: (chapterId: string, blockId: string) => void;
+  renderBlockToolbar?: (block: BookletBlock, chapterId: string, idx: number, total: number) => React.ReactNode;
+  renderInlineEditor?: (block: BookletBlock, chapterId: string) => React.ReactNode;
+  renderInsertSlot?: (chapterId: string, afterBlockId: string | null) => React.ReactNode;
+  renderEmptyPage?: (chapterId: string) => React.ReactNode;
+}
+
 export function BookletBlockView({
   block,
   config,
   questionCounter,
+  forceShowTeacherOnly = false,
 }: {
   block: BookletBlock;
   config: BookletDesignConfig;
   questionCounter?: number;
+  forceShowTeacherOnly?: boolean;
 }) {
   const isAr = config.language === 'ar';
   const dir = isAr ? 'rtl' : 'ltr';
@@ -1490,8 +1503,135 @@ export function BookletBlockView({
   const skin = block.boxStyleOverride || config.boxStyleId;
   const qSkin = block.questionBoxOverride || config.questionBoxStyleId;
   const badge = block.badgeText || (isAr ? meta.defaultBadgeAr : meta.defaultBadgeEn);
+  const effFontPt = block.customFontSizePt || config.fontSizePt;
+  const effLineHeight = block.customLineHeight || config.lineHeight;
+  const effTextAlign = block.customTextAlign;
 
   if (block.type === 'page_break') return null;
+  if (block.teacherOnly && config.editionMode !== 'teacher' && !forceShowTeacherOnly) return null;
+
+  // Custom wrapper styling applied whenever per-block overrides are customized
+  const hasCustomShell =
+    block.customBgColor !== undefined ||
+    block.customBorderColor !== undefined ||
+    block.customBorderStyle !== undefined ||
+    block.customBorderWidthPx !== undefined ||
+    block.customRadiusPx !== undefined ||
+    block.customPaddingPx !== undefined ||
+    block.customMarginTopMm !== undefined ||
+    block.customMarginBottomMm !== undefined ||
+    block.customTextColor !== undefined ||
+    block.customShadow !== undefined ||
+    block.customTextAlign !== undefined ||
+    block.customFontSizePt !== undefined ||
+    block.customLineHeight !== undefined;
+
+  const wrapCustom = (node: React.ReactNode): React.ReactNode => {
+    if (!hasCustomShell) return node;
+    const shadowVal =
+      block.customShadow === 'soft'
+        ? '0 4px 14px rgba(15,23,42,0.08)'
+        : block.customShadow === 'crisp'
+        ? '3px 3px 0px rgba(15,23,42,0.14)'
+        : 'none';
+    const bStyle = block.customBorderStyle || (block.customBorderWidthPx ? 'solid' : undefined);
+    return (
+      <div
+        style={{
+          marginTop: block.customMarginTopMm !== undefined ? `${block.customMarginTopMm}mm` : undefined,
+          marginBottom: block.customMarginBottomMm !== undefined ? `${block.customMarginBottomMm}mm` : undefined,
+          padding: block.customPaddingPx !== undefined ? `${block.customPaddingPx}px` : undefined,
+          backgroundColor: block.customBgColor || undefined,
+          borderStyle: bStyle,
+          borderWidth: bStyle && bStyle !== 'none' ? `${block.customBorderWidthPx ?? 1}px` : bStyle === 'none' ? 0 : undefined,
+          borderColor: block.customBorderColor || undefined,
+          borderRadius: block.customRadiusPx !== undefined ? `${block.customRadiusPx}px` : undefined,
+          color: block.customTextColor || undefined,
+          boxShadow: block.customShadow !== undefined ? shadowVal : undefined,
+          textAlign: effTextAlign,
+          fontSize: block.customFontSizePt !== undefined ? `${block.customFontSizePt}pt` : undefined,
+          lineHeight: block.customLineHeight !== undefined ? block.customLineHeight : undefined,
+        }}
+      >
+        {node}
+      </div>
+    );
+  };
+
+  // Frameless "write directly on page" rendering mode for ANY explanation/intro/conclusion/question!
+  const framelessEligible =
+    block.frameless &&
+    (block.type === 'text' ||
+      block.type === 'definition' ||
+      block.type === 'tip_note' ||
+      block.type === 'warning' ||
+      block.type === 'summary' ||
+      block.type === 'quote_verse' ||
+      block.type === 'worked_example' ||
+      block.type === 'quick_exercise' ||
+      block.type === 'grammar_rule' ||
+      block.type === 'solved_qa_pair' ||
+      block.type === 'question_item');
+
+  if (framelessEligible) {
+    const letters = isAr ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+    return wrapCustom(
+      <div
+        className="mb-3"
+        dir={dir}
+        style={{
+          fontSize: `${effFontPt}pt`,
+          lineHeight: effLineHeight,
+          textAlign: effTextAlign,
+          color: block.customTextColor || undefined,
+        }}
+      >
+        {(block.title || block.type === 'question_item') && (
+          <div className="font-extrabold mb-1 flex items-center justify-between gap-2" style={{ color }}>
+            <span>
+              {block.type === 'question_item' && questionCounter ? `${isAr ? 'س' : 'Q'}${questionCounter}. ` : ''}
+              {block.title || (block.roleTag === 'intro' ? (isAr ? 'مقدمة' : 'Introduction') : block.roleTag === 'conclusion' ? (isAr ? 'خاتمة' : 'Conclusion') : '')}
+            </span>
+            {block.type === 'question_item' && block.questionMarks ? (
+              <span className="text-[10px] font-bold text-slate-500 tabular-nums">
+                ({block.questionMarks} {isAr ? 'درجة' : 'marks'})
+              </span>
+            ) : null}
+          </div>
+        )}
+        <SafeRichContent html={block.qaQuestionHtml || block.bodyHtml} dir={dir} />
+        {block.type === 'question_item' && block.questionOptions && block.questionOptions.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2">
+            {block.questionOptions.map((opt, idx) => (
+              <div key={opt.id || idx} className="flex items-start gap-2 text-[0.95em]">
+                <span className="font-bold shrink-0" style={{ color: accent }}>
+                  ({letters[idx] || idx + 1})
+                </span>
+                <span className="flex-1 min-w-0">
+                  <SafeRichContent html={opt.textHtml} dir={dir} />
+                </span>
+                {config.editionMode === 'teacher' && opt.isCorrect && (
+                  <span className="text-[10px] font-extrabold text-emerald-700 shrink-0">✓</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {block.writingLines && block.writingLines > 0
+          ? renderWritingLines(block.writingLines, block.drawingBoxHeightMm || 0, block.answerSpaceStyle || 'lined')
+          : null}
+        {(block.qaAnswerHtml || block.solutionHtml) &&
+          (config.editionMode === 'teacher' || block.type === 'worked_example' || block.type === 'solved_qa_pair') && (
+            <div className="mt-2 pt-1.5 border-t border-dashed border-slate-300 text-[0.92em]">
+              <span className="font-bold me-1.5" style={{ color: '#0f766e' }}>
+                {isAr ? 'الإجابة:' : 'Answer:'}
+              </span>
+              <SafeRichContent html={block.qaAnswerHtml || block.solutionHtml || ''} dir={dir} />
+            </div>
+          )}
+      </div>
+    );
+  }
 
   if (block.type === 'heading') {
     return (
@@ -2715,10 +2855,12 @@ export function BookletPageView({
   booklet,
   page,
   isDeckUnit = false,
+  interactive,
 }: {
   booklet: BookletRecord;
   page: BookletVirtualPage;
   isDeckUnit?: boolean;
+  interactive?: BookletPageInteractiveProps;
 }) {
   const { config } = booklet;
   const isAr = config.language === 'ar';
@@ -3376,10 +3518,11 @@ export function BookletPageView({
       {!hideChrome && renderHeader()}
       {renderCropMarks()}
 
-      {isCornellSplit ? (
-        <div className="relative z-10 flex-1 grid grid-cols-[1fr_27%] gap-4 min-h-0">
-          <div className="min-w-0">
-            {page.blocks.map((blk) => {
+      {(() => {
+        const chId = page.chapter?.id || booklet.chapters[0]?.id || '';
+        const renderBlockList = (blocksToRender: BookletBlock[]) => {
+          if (!interactive) {
+            return blocksToRender.map((blk) => {
               if (blk.type === 'question_item') qCounter += 1;
               return (
                 <BookletBlockView
@@ -3389,50 +3532,108 @@ export function BookletPageView({
                   questionCounter={blk.type === 'question_item' ? qCounter : undefined}
                 />
               );
-            })}
+            });
+          }
+          if (blocksToRender.length === 0 && interactive.renderEmptyPage) {
+            return interactive.renderEmptyPage(chId);
+          }
+          return (
+            <>
+              {interactive.renderInsertSlot?.(chId, null)}
+              {blocksToRender.map((blk, bIdx) => {
+                if (blk.type === 'question_item') qCounter += 1;
+                const isSelected = interactive.selectedBlockId === blk.id;
+                const isEditing = interactive.editingBlockId === blk.id;
+                return (
+                  <React.Fragment key={blk.id}>
+                    <div
+                      data-booklet-block-id={blk.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        interactive.onSelectBlock?.(chId, blk.id);
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        interactive.onStartEditBlock?.(chId, blk.id);
+                      }}
+                      className={`group/blk relative rounded-lg transition-all cursor-text ${
+                        isEditing
+                          ? 'ring-2 ring-blue-600 ring-offset-2 bg-white/95 z-30'
+                          : isSelected
+                          ? 'ring-2 ring-blue-500/90 ring-offset-1 z-20'
+                          : 'hover:ring-1 hover:ring-blue-400/70'
+                      } ${blk.teacherOnly ? 'border border-dashed border-amber-500/70' : ''}`}
+                    >
+                      {isSelected && !isEditing && interactive.renderBlockToolbar && (
+                        <div
+                          className="absolute -top-9 end-0 z-40"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {interactive.renderBlockToolbar(blk, chId, bIdx, blocksToRender.length)}
+                        </div>
+                      )}
+                      {blk.teacherOnly && (
+                        <span className="absolute -top-2.5 start-2 z-30 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-bold">
+                          {isAr ? 'للمعلم فقط' : 'Teacher Only'}
+                        </span>
+                      )}
+                      {isEditing && interactive.renderInlineEditor ? (
+                        <div onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+                          {interactive.renderInlineEditor(blk, chId)}
+                        </div>
+                      ) : (
+                        <BookletBlockView
+                          block={blk}
+                          config={config}
+                          questionCounter={blk.type === 'question_item' ? qCounter : undefined}
+                          forceShowTeacherOnly
+                        />
+                      )}
+                    </div>
+                    {interactive.renderInsertSlot?.(chId, blk.id)}
+                  </React.Fragment>
+                );
+              })}
+            </>
+          );
+        };
+
+        return isCornellSplit ? (
+          <div className="relative z-10 flex-1 grid grid-cols-[1fr_27%] gap-4 min-h-0">
+            <div className="min-w-0">{renderBlockList(page.blocks)}</div>
+            <aside className="border-s border-slate-300 ps-3 flex flex-col gap-3">
+              <div className="text-[10px] font-extrabold uppercase tracking-wide pb-1 border-b" style={{ color: config.accentColor, borderColor: `${config.accentColor}50` }}>
+                {isAr ? 'ملاحظات وأفكار الهامش' : 'Margin Notes & Cues'}
+              </div>
+              {page.blocks.some((b) => b.sidebarNote?.trim()) ? (
+                page.blocks
+                  .filter((b) => b.sidebarNote?.trim())
+                  .map((b) => (
+                    <div key={b.id} className="text-[11px] leading-snug p-2 rounded border border-slate-200 bg-slate-50/80 text-slate-700">
+                      {b.sidebarNote}
+                    </div>
+                  ))
+              ) : (
+                <div
+                  className="flex-1 rounded border border-dashed border-slate-200"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(to bottom, transparent 0px, transparent 21px, rgba(148,163,184,0.4) 21px, rgba(148,163,184,0.4) 22px)',
+                  }}
+                />
+              )}
+            </aside>
           </div>
-          <aside className="border-s border-slate-300 ps-3 flex flex-col gap-3">
-            <div className="text-[10px] font-extrabold uppercase tracking-wide pb-1 border-b" style={{ color: config.accentColor, borderColor: `${config.accentColor}50` }}>
-              {isAr ? 'ملاحظات وأفكار الهامش' : 'Margin Notes & Cues'}
-            </div>
-            {page.blocks.some((b) => b.sidebarNote?.trim()) ? (
-              page.blocks
-                .filter((b) => b.sidebarNote?.trim())
-                .map((b) => (
-                  <div key={b.id} className="text-[11px] leading-snug p-2 rounded border border-slate-200 bg-slate-50/80 text-slate-700">
-                    {b.sidebarNote}
-                  </div>
-                ))
-            ) : (
-              <div
-                className="flex-1 rounded border border-dashed border-slate-200"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(to bottom, transparent 0px, transparent 21px, rgba(148,163,184,0.4) 21px, rgba(148,163,184,0.4) 22px)',
-                }}
-              />
-            )}
-          </aside>
-        </div>
-      ) : (
-        <div
-          className={`relative z-10 flex-1 ${singleFullSheet ? 'min-h-0 flex flex-col' : ''} ${
-            !isDeckUnit && !singleFullSheet && config.contentColumns === 2 ? 'columns-2 gap-5' : ''
-          }`}
-        >
-          {page.blocks.map((blk) => {
-            if (blk.type === 'question_item') qCounter += 1;
-            return (
-              <BookletBlockView
-                key={blk.id}
-                block={blk}
-                config={config}
-                questionCounter={blk.type === 'question_item' ? qCounter : undefined}
-              />
-            );
-          })}
-        </div>
-      )}
+        ) : (
+          <div
+            className={`relative z-10 flex-1 ${singleFullSheet ? 'min-h-0 flex flex-col' : ''} ${
+              !isDeckUnit && !singleFullSheet && config.contentColumns === 2 ? 'columns-2 gap-5' : ''
+            }`}
+          >
+            {renderBlockList(page.blocks)}
+          </div>
+        );
+      })()}
 
       {!hideChrome && renderFooter()}
     </div>
