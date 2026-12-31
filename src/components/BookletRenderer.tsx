@@ -1318,6 +1318,103 @@ export function BookletFrameOverlay({
       </>
     );
   }
+  if (frameId === 'celestial_compass_frame') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}`, borderRadius: 4 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 5, border: `0.75px dashed ${accent}99`, borderRadius: 2 }} />
+        {[
+          { top: insetPx - 7, left: insetPx - 7 },
+          { top: insetPx - 7, right: insetPx - 7 },
+          { bottom: insetPx - 7, left: insetPx - 7 },
+          { bottom: insetPx - 7, right: insetPx - 7 },
+        ].map((pos, idx) => (
+          <svg key={idx} viewBox="0 0 24 24" className="absolute w-4 h-4 pointer-events-none" style={pos}>
+            <polygon points="12,1 14.5,9.5 23,12 14.5,14.5 12,23 9.5,14.5 1,12 9.5,9.5" fill={accent} stroke={primary} strokeWidth="0.9" />
+          </svg>
+        ))}
+      </>
+    );
+  }
+  if (frameId === 'manuscript_filigree') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx - 2, border: `2px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 3, border: `1.2px solid ${accent}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 7, border: `0.6px dotted ${primary}80` }} />
+        <div className="absolute pointer-events-none flex justify-center inset-x-0" style={{ top: insetPx - 4 }}>
+          <span className="px-2 bg-white text-[10px] leading-none" style={{ color: accent }}>✦ ❖ ✦</span>
+        </div>
+        <div className="absolute pointer-events-none flex justify-center inset-x-0" style={{ bottom: insetPx - 4 }}>
+          <span className="px-2 bg-white text-[10px] leading-none" style={{ color: accent }}>✦ ❖ ✦</span>
+        </div>
+      </>
+    );
+  }
+  if (frameId === 'swiss_editorial_grid') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, borderTop: `3px solid ${primary}`, borderBottom: `1.5px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ top: insetPx + 6, bottom: insetPx + 6, left: insetPx, width: 1, backgroundColor: `${accent}55` }} />
+        <div className="absolute pointer-events-none" style={{ top: insetPx + 6, bottom: insetPx + 6, right: insetPx, width: 1, backgroundColor: `${accent}55` }} />
+        <div className="absolute pointer-events-none" style={{ top: insetPx - 1, right: insetPx, width: 38, height: 5, backgroundColor: accent }} />
+      </>
+    );
+  }
+  if (frameId === 'emerald_botanical_vine') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.4px solid ${primary}90`, borderRadius: 14 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: `0.8px solid ${accent}80`, borderRadius: 11 }} />
+        {[
+          { top: insetPx - 5, left: insetPx + 14 },
+          { bottom: insetPx - 5, right: insetPx + 14 },
+        ].map((pos, idx) => (
+          <svg key={idx} viewBox="0 0 34 12" className="absolute w-9 h-3 pointer-events-none bg-white" style={pos}>
+            <path d="M2 6 C9 1 17 11 24 6 C27 4 30 5 32 6" fill="none" stroke={accent} strokeWidth="1.5" />
+            <circle cx="17" cy="6" r="2" fill={primary} />
+          </svg>
+        ))}
+      </>
+    );
+  }
+  if (frameId === 'gilded_arch_corners') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}`, borderRadius: 20 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 5, border: `1px solid ${accent}bb`, borderRadius: 16 }} />
+        <div className="absolute pointer-events-none h-2 w-24 rounded-full" style={{ top: insetPx - 4, left: '50%', transform: 'translateX(-50%)', backgroundColor: accent }} />
+        <div className="absolute pointer-events-none h-2 w-24 rounded-full" style={{ bottom: insetPx - 4, left: '50%', transform: 'translateX(-50%)', backgroundColor: accent }} />
+      </>
+    );
+  }
+  if (frameId === 'quantum_wave_border') {
+    return (
+      <>
+        <div className="absolute pointer-events-none inset-x-0 top-0 h-2.5" style={{ background: `linear-gradient(90deg, ${primary}, ${accent}, ${primary})` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, top: insetPx + 4, borderInlineStart: `2px solid ${primary}65`, borderInlineEnd: `2px solid ${accent}65`, borderBottom: `1px solid ${primary}35` }} />
+        <div className="absolute pointer-events-none inset-x-0 bottom-0 h-2" style={{ background: `repeating-linear-gradient(90deg, ${primary} 0px, ${primary} 12px, ${accent} 12px, ${accent} 24px)`, opacity: 0.75 }} />
+      </>
+    );
+  }
+  if (frameId === 'library_classic_folio') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx - 3, border: `2.5px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 2, border: `0.9px solid ${accent}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 5, border: `0.9px solid ${primary}60` }} />
+      </>
+    );
+  }
+  if (frameId === 'prism_diagonal_frame') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}45`, borderRadius: 10 }} />
+        <div className="absolute pointer-events-none top-0 start-0 w-24 h-2.5" style={{ background: `linear-gradient(90deg, ${primary}, ${accent})`, borderEndEndRadius: 10 }} />
+        <div className="absolute pointer-events-none bottom-0 end-0 w-24 h-2.5" style={{ background: `linear-gradient(90deg, ${accent}, ${primary})`, borderStartStartRadius: 10 }} />
+      </>
+    );
+  }
 
   // minimal_offset
   return (
@@ -1538,6 +1635,60 @@ export function BookletPageNumberBadge({
       </div>
     );
   }
+  if (badgeId === 'emerald_leaf_seal') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-10 h-9 shrink-0">
+        <svg viewBox="0 0 40 36" className="absolute inset-0 w-full h-full">
+          <path d="M20 3 C31 3 37 11 37 18 C37 26 29 33 20 33 C11 33 3 26 3 18 C3 11 9 3 20 3 Z" fill={primary} stroke={accent} strokeWidth="1.8" />
+          <path d="M12 24 C15 16 25 16 28 24" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.2" />
+        </svg>
+        <span className="relative z-10 text-white font-extrabold text-[11px] tabular-nums">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'crescent_arch_folio') {
+    return (
+      <div className="inline-flex items-center justify-center px-3 py-1 rounded-t-2xl border-2 border-b-4 font-extrabold text-[11px] tabular-nums bg-white shrink-0" style={{ borderColor: accent, borderBottomColor: primary, color: primary }}>
+        {numOnly} / {totOnly}
+      </div>
+    );
+  }
+  if (badgeId === 'ribbon_swallowtail') {
+    return (
+      <div className="inline-flex items-center justify-center px-4 py-1 text-white font-extrabold text-[11px] tabular-nums shrink-0" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})`, clipPath: 'polygon(0 0, 100% 0, 90% 50%, 100% 100%, 0 100%, 10% 50%)' }}>
+        {numOnly}
+      </div>
+    );
+  }
+  if (badgeId === 'double_hex_stamp') {
+    return (
+      <div className="relative inline-flex items-center justify-center w-10 h-9 shrink-0">
+        <svg viewBox="0 0 40 36" className="absolute inset-0 w-full h-full">
+          <polygon points="10,2 30,2 38,18 30,34 10,34 2,18" fill="#ffffff" stroke={primary} strokeWidth="2" />
+          <polygon points="12,5 28,5 34,18 28,31 12,31 6,18" fill={primary} stroke={accent} strokeWidth="1.2" />
+        </svg>
+        <span className="relative z-10 text-white font-mono font-extrabold text-[10px] tabular-nums">{numOnly}</span>
+      </div>
+    );
+  }
+  if (badgeId === 'classic_book_spine_num') {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 border-y-2 font-extrabold text-[11px] tabular-nums shrink-0" style={{ borderColor: primary, color: primary }}>
+        <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: accent }} />
+        <span>{pageLabel}</span>
+        <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: accent }} />
+      </div>
+    );
+  }
+  if (badgeId === 'minimal_dot_rule') {
+    return (
+      <div className="inline-flex items-center gap-2 font-bold text-[11px] tabular-nums shrink-0" style={{ color: primary }}>
+        <span className="h-[1px] w-4" style={{ backgroundColor: accent }} />
+        <span>{numOnly}</span>
+        <span className="h-[1px] w-4" style={{ backgroundColor: accent }} />
+      </div>
+    );
+  }
   return (
     <span className="font-bold tabular-nums shrink-0" style={{ color: primary }}>
       {pageLabel}
@@ -1694,6 +1845,66 @@ export function BookletHeadingVisual({
       </div>
     );
   }
+  if (styleId === 'laurel_title_band') {
+    return (
+      <div dir={dir} className="mb-3 py-1.5 px-4 border-y flex items-center justify-center gap-3 text-center" style={{ borderColor: `${accent}90`, backgroundColor: `${primary}08` }}>
+        <span className="text-xs font-bold" style={{ color: accent }}>✦</span>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <span className="text-xs font-bold" style={{ color: accent }}>✦</span>
+      </div>
+    );
+  }
+  if (styleId === 'split_number_slab') {
+    return (
+      <div dir={dir} className="mb-2.5 flex items-stretch overflow-hidden rounded-lg border" style={{ borderColor: `${primary}45` }}>
+        <span className="px-3 py-1.5 text-white font-black text-xs flex items-center tabular-nums shrink-0" style={{ backgroundColor: primary }}>
+          {indexLabel || '◆'}
+        </span>
+        <h3 className="flex-1 px-3 py-1.5 font-extrabold leading-snug" style={{ color: primary, backgroundColor: `${accent}12`, fontSize: fs }}>
+          {title}
+        </h3>
+      </div>
+    );
+  }
+  if (styleId === 'corner_tab_heading') {
+    return (
+      <div dir={dir} className="mb-2.5 flex items-end gap-2 border-b-2 pb-1" style={{ borderColor: primary }}>
+        <span className="px-3 py-0.5 rounded-t-md text-white font-extrabold text-xs shrink-0" style={{ backgroundColor: accent }}>
+          {indexLabel || '●'}
+        </span>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'double_diamond_center') {
+    return (
+      <div dir={dir} className="mb-3 flex items-center gap-2.5">
+        <span className="h-[1.5px] flex-1" style={{ backgroundColor: `${primary}40` }} />
+        <span className="w-2 h-2 rotate-45 shrink-0" style={{ backgroundColor: primary }} />
+        <h3 className="font-extrabold leading-snug px-2 text-center" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <span className="w-2 h-2 rotate-45 shrink-0" style={{ backgroundColor: accent }} />
+        <span className="h-[1.5px] flex-1" style={{ backgroundColor: `${primary}40` }} />
+      </div>
+    );
+  }
+  if (styleId === 'pill_kicker_modern') {
+    return (
+      <div dir={dir} className="mb-2.5 space-y-1">
+        <div className="flex items-center gap-1.5">
+          <span className="h-1.5 w-8 rounded-full" style={{ background: `linear-gradient(90deg, ${primary}, ${accent})` }} />
+          <span className="h-1.5 w-2 rounded-full" style={{ backgroundColor: accent }} />
+        </div>
+        <h3 className="font-black leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'vintage_book_banner') {
+    return (
+      <div dir={dir} className="mb-3 py-1.5 px-4 border-2 text-center bg-[#fffdf7]" style={{ borderColor: primary, outline: `1px solid ${accent}`, outlineOffset: 2 }}>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
   // editorial_ribbon (default)
   return (
     <div dir={dir} className="mb-2.5 flex items-center gap-2 pb-1.5 border-b" style={{ borderColor: `${primary}28` }}>
@@ -1737,6 +1948,22 @@ function getBoxSkinClasses(styleId: BookletBoxStyleId, primary: string, accent: 
       return { border: `1.5px solid ${primary}`, outline: `1px solid ${accent}88`, outlineOffset: 3, backgroundColor: '#fffdf9', borderRadius: 2 };
     case 'solid_banner':
       return { border: `1.5px solid ${primary}`, backgroundColor: '#ffffff', borderRadius: 8, overflow: 'hidden' };
+    case 'gradient_pill_tab':
+      return { border: `1.5px solid ${primary}40`, backgroundColor: '#ffffff', borderRadius: 12, overflow: 'hidden' };
+    case 'notecard_pinned':
+      return { border: `1px solid ${accent}66`, borderTop: `3px dashed ${accent}`, backgroundColor: '#fffef8', borderRadius: 8, boxShadow: '0 3px 10px rgba(15,23,42,0.05)' };
+    case 'double_side_accent':
+      return { borderInlineStart: `4px solid ${primary}`, borderInlineEnd: `2px solid ${accent}`, backgroundColor: tintBg, borderRadius: 4 };
+    case 'arched_header_box':
+      return { border: `1.5px solid ${primary}60`, borderRadius: '18px 18px 8px 8px', backgroundColor: '#ffffff', overflow: 'hidden' };
+    case 'corner_ribbon_box':
+      return { border: `1.5px solid ${accent}80`, backgroundColor: '#ffffff', borderRadius: 10, boxShadow: '0 2px 8px rgba(15,23,42,0.04)' };
+    case 'dotted_notebook_box':
+      return { border: `1px solid ${primary}35`, backgroundColor: '#fcfdff', backgroundImage: `radial-gradient(${primary}26 1px, transparent 1px)`, backgroundSize: '12px 12px', borderRadius: 10 };
+    case 'frosted_tint_card':
+      return { border: `1px solid ${primary}28`, background: `linear-gradient(135deg, ${tintBg}, #ffffff)`, borderRadius: 12 };
+    case 'editorial_quote_frame':
+      return { borderTop: `1px solid ${primary}30`, borderBottom: `1px solid ${primary}30`, borderInlineStart: `3px double ${accent}`, backgroundColor: '#fffdf9', borderRadius: 4 };
     default: // editorial_hairline
       return { border: `1px solid ${primary}35`, backgroundColor: '#ffffff', borderRadius: 8 };
   }
@@ -2718,6 +2945,18 @@ export function BookletBlockView({
         ? { border: `1.5px solid ${color}`, outline: `1px dashed ${accent}80`, outlineOffset: 2, borderRadius: 2, padding: 12, backgroundColor: '#f8fbff' }
         : qSkin === 'q_luxury_double_crest'
         ? { border: `3px double ${color}`, borderRadius: 10, padding: 14, backgroundColor: config.tintBg }
+        : qSkin === 'q_emerald_check_strip'
+        ? { border: `1px solid #cbd5e1`, borderInlineStart: `5px solid ${accent}`, borderRadius: 8, padding: 12, backgroundColor: '#f9fffc' }
+        : qSkin === 'q_royal_badge_header'
+        ? { border: `1.5px solid ${color}55`, borderRadius: 10, overflow: 'hidden', backgroundColor: '#ffffff' }
+        : qSkin === 'q_english_worksheet_bar'
+        ? { border: `1.5px solid ${color}40`, borderTop: `4px solid ${color}`, borderRadius: 8, padding: 12, backgroundColor: '#fbfdff' }
+        : qSkin === 'q_arabic_calligraphy_idx'
+        ? { border: `1.5px solid ${accent}80`, outline: `1px solid ${color}35`, outlineOffset: 2, borderRadius: 6, padding: 12, backgroundColor: '#fffdf8' }
+        : qSkin === 'q_shaded_number_col'
+        ? { border: `1px solid ${color}35`, borderRadius: 8, overflow: 'hidden', backgroundColor: '#ffffff' }
+        : qSkin === 'q_compact_pill_free'
+        ? { borderBottom: `1.5px dashed ${color}45`, paddingBottom: 10, backgroundColor: 'transparent' }
         : { border: `1px solid ${config.primaryColor}35`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' };
 
     const innerBody = (
@@ -2942,7 +3181,7 @@ export function BookletBlockView({
   }
 
   // Standard Study / Content / Media Boxes
-  const hasRibbon = skin === 'ribbon_header' || skin === 'solid_banner';
+  const hasRibbon = skin === 'ribbon_header' || skin === 'solid_banner' || skin === 'gradient_pill_tab' || skin === 'arched_header_box';
   const boxStyle = getBoxSkinClasses(skin, color, accent, config.tintBg);
 
   return (
@@ -2967,9 +3206,11 @@ export function BookletBlockView({
               : 'mb-1.5 pb-1 border-b border-slate-200/80 font-bold'
           }`}
           style={
-            skin === 'solid_banner'
-              ? { backgroundColor: color }
-              : skin === 'ribbon_header'
+            skin === 'gradient_pill_tab'
+              ? { background: `linear-gradient(135deg, ${color}, ${accent})` }
+              : skin === 'arched_header_box'
+              ? { backgroundColor: color, borderRadius: '16px 16px 0 0' }
+              : skin === 'solid_banner' || skin === 'ribbon_header'
               ? { backgroundColor: color }
               : { color }
           }
@@ -3738,7 +3979,7 @@ export function BookletPageView({
               style={{ fontSize: `${config.fontSizePt}pt` }}
             >
               <div className="font-bold text-xs mb-1.5" style={{ color: isHero ? '#fde68a' : cColor }}>
-                {isAr ? 'أهداف التعلم في هذه الوحدة:' : 'Learning Objectives:'}
+                {isAr ? 'مقدمة الفصل وأهداف التعلم:' : 'Chapter Introduction & Objectives:'}
               </div>
               <SafeRichContent html={ch.objectivesHtml} dir={dir} />
             </div>
@@ -3916,7 +4157,7 @@ export function BookletPageView({
                     >
                       {isSelected && !isEditing && interactive.renderBlockToolbar && (
                         <div
-                          className="absolute -top-9 end-0 z-40"
+                          className={`absolute end-0 z-40 ${bIdx === 0 ? 'top-1' : '-top-8'}`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {interactive.renderBlockToolbar(blk, chId, bIdx, blocksToRender.length)}

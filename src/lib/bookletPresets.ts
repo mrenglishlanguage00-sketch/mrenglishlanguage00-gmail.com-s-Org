@@ -217,6 +217,14 @@ export const BOOKLET_PAGE_FRAMES: Array<{ id: BookletPageFrameId; labelAr: strin
   { id: 'laurel_academic_frame', labelAr: 'إطار أكاديمي بإكليل غار محفور', labelEn: 'Academic Laurel Frame' },
   { id: 'mosaic_border_band', labelAr: 'شريط فسيفساء هندسي فاخر', labelEn: 'Geometric Mosaic Border' },
   { id: 'textbook_studio_frame', labelAr: 'إطار كتاب مدرسي عالمي حديث', labelEn: 'Modern Textbook Frame' },
+  { id: 'celestial_compass_frame', labelAr: 'إطار البوصلة الفلكية والعلمية', labelEn: 'Celestial Compass Frame' },
+  { id: 'manuscript_filigree', labelAr: 'زخرفة مخطوطات وتذهيب تراثي', labelEn: 'Gilded Manuscript Filigree' },
+  { id: 'swiss_editorial_grid', labelAr: 'إطار النشر السويسري الشبكي', labelEn: 'Swiss Editorial Grid' },
+  { id: 'emerald_botanical_vine', labelAr: 'إطار أوراق وأغصان ناعمة', labelEn: 'Botanical Vine Border' },
+  { id: 'gilded_arch_corners', labelAr: 'أقواس وزوايا معمارية مذهّبة', labelEn: 'Gilded Arch Corners' },
+  { id: 'quantum_wave_border', labelAr: 'شريط أمواج علمية حديثة', labelEn: 'Quantum Wave Border' },
+  { id: 'library_classic_folio', labelAr: 'إطار الموسوعات والمكتبات الكبرى', labelEn: 'Classic Library Folio' },
+  { id: 'prism_diagonal_frame', labelAr: 'حواف منشور هندسي متدرج', labelEn: 'Prism Diagonal Frame' },
 ];
 
 export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string; labelEn: string }> = [
@@ -232,6 +240,14 @@ export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string;
   { id: 'shadow_paper', labelAr: 'ورقة بارزة بظل طباعي', labelEn: 'Elevated Paper Card' },
   { id: 'ornate_corner', labelAr: 'زوايا ماسية للكتب', labelEn: 'Ornate Diamond Corners' },
   { id: 'solid_banner', labelAr: 'عنوان كامل بلون قوي', labelEn: 'Solid Color Header Banner' },
+  { id: 'gradient_pill_tab', labelAr: 'تبويب متدرج بارز أعلى المربع', labelEn: 'Gradient Header Tab' },
+  { id: 'notecard_pinned', labelAr: 'بطاقة ملاحظة مثبّتة', labelEn: 'Pinned Notecard' },
+  { id: 'double_side_accent', labelAr: 'شريط جانبي مزدوج أنيق', labelEn: 'Dual Side Accent Rule' },
+  { id: 'arched_header_box', labelAr: 'مربع بقمة مقوّسة تراثية', labelEn: 'Arched Header Callout' },
+  { id: 'corner_ribbon_box', labelAr: 'شريط زاوية بارز للملخصات', labelEn: 'Corner Ribbon Box' },
+  { id: 'dotted_notebook_box', labelAr: 'مربع دفتر منقّط للتدريب', labelEn: 'Dotted Notebook Card' },
+  { id: 'frosted_tint_card', labelAr: 'بطاقة شفافة ناعمة وحديثة', labelEn: 'Soft Frosted Tint Card' },
+  { id: 'editorial_quote_frame', labelAr: 'إطار اقتباس وتعريف أدبي', labelEn: 'Editorial Quote Frame' },
 ];
 
 export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId; labelAr: string; labelEn: string }> = [
@@ -259,6 +275,12 @@ export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId;
   { id: 'q_split_side_marks', labelAr: 'مقسم جانبي للرقم والدرجة والتقييم', labelEn: 'Split Side Score Rail' },
   { id: 'q_blueprint_spec_box', labelAr: 'صندوق مواصفات هندسي دقيق', labelEn: 'Blueprint Spec Box' },
   { id: 'q_luxury_double_crest', labelAr: 'إطار الدرع المزدوج الملكي', labelEn: 'Luxury Double Crest' },
+  { id: 'q_emerald_check_strip', labelAr: 'شريط تحقّق وتميّز جانبي', labelEn: 'Emerald Check Strip' },
+  { id: 'q_royal_badge_header', labelAr: 'رأس شارة ملكي فاخر', labelEn: 'Royal Badge Header' },
+  { id: 'q_english_worksheet_bar', labelAr: 'شريط أوراق عمل اللغات (EN)', labelEn: 'Language Worksheet Bar' },
+  { id: 'q_arabic_calligraphy_idx', labelAr: 'فهرسة عربية مزخرفة', labelEn: 'Arabic Calligraphy Index' },
+  { id: 'q_shaded_number_col', labelAr: 'عمود رقم مظلّل نظيف', labelEn: 'Shaded Number Column' },
+  { id: 'q_compact_pill_free', labelAr: 'سؤال مراجعة مدمج بدون إطار ثقيل', labelEn: 'Clean Compact Drill' },
 ];
 
 export const BOOKLET_PAGE_SURFACES: Array<{ id: BookletPageSurface; labelAr: string; labelEn: string }> = [
@@ -299,6 +321,12 @@ export const BOOKLET_PAGE_NUMBER_BADGES: Array<{ id: BookletPageNumberBadgeId; l
   { id: 'compass_star', labelAr: 'نجمة بوصلة علمية', labelEn: 'Compass Star Seal' },
   { id: 'vintage_scroll', labelAr: 'لافتة مخطوطة كلاسيكية', labelEn: 'Vintage Scroll Banner' },
   { id: 'swiss_vertical_bar', labelAr: 'شريط مجلة سويسرية رأسي', labelEn: 'Swiss Magazine Bar' },
+  { id: 'emerald_leaf_seal', labelAr: 'ختم ورق الغار الناعم', labelEn: 'Botanical Leaf Seal' },
+  { id: 'crescent_arch_folio', labelAr: 'هلال وقوس الصفحات التراثي', labelEn: 'Crescent Arch Folio' },
+  { id: 'ribbon_swallowtail', labelAr: 'شريط ذيل السنونو الرسمي', labelEn: 'Swallowtail Ribbon' },
+  { id: 'double_hex_stamp', labelAr: 'ختم سداسي مزدوج تقني', labelEn: 'Double Hexagon Stamp' },
+  { id: 'classic_book_spine_num', labelAr: 'شارة كعب الكتاب المرجعي', labelEn: 'Classic Spine Number' },
+  { id: 'minimal_dot_rule', labelAr: 'فاصل نقاط تحريري نظيف', labelEn: 'Minimal Dot Rule' },
 ];
 
 export const BOOKLET_HEADING_STYLES: Array<{ id: NonNullable<import('../types/booklet').BookletHeadingStyleId>; labelAr: string; labelEn: string }> = [
@@ -312,6 +340,12 @@ export const BOOKLET_HEADING_STYLES: Array<{ id: NonNullable<import('../types/bo
   { id: 'gradient_banner', labelAr: 'بانر متدرج فاخر', labelEn: 'Gradient Hero Banner' },
   { id: 'shaded_bar', labelAr: 'خلفية هادئة بشريط مزدوج', labelEn: 'Shaded Dual-Rail Bar' },
   { id: 'underline_accent', labelAr: 'تحريري بخط سفلي مزدوج', labelEn: 'Classic Underline Rule' },
+  { id: 'laurel_title_band', labelAr: 'بانر إكليل أكاديمي متوسّط', labelEn: 'Laurel Title Band' },
+  { id: 'split_number_slab', labelAr: 'عنوان مقسّم بكتلة رقمية بارزة', labelEn: 'Split Number Slab' },
+  { id: 'corner_tab_heading', labelAr: 'لسان زاوية معاصر للعناوين', labelEn: 'Modern Corner Tab' },
+  { id: 'double_diamond_center', labelAr: 'معيّنان ملكيان بمنتصف السطر', labelEn: 'Centered Dual Diamonds' },
+  { id: 'pill_kicker_modern', labelAr: 'مؤشر علوي حديث مع خط نظيف', labelEn: 'Modern Kicker Header' },
+  { id: 'vintage_book_banner', labelAr: 'لافتة الكتب والمخطوطات الكلاسيكية', labelEn: 'Vintage Book Banner' },
 ];
 
 export const BOOKLET_IMAGE_TEXT_LAYOUTS: Array<{ id: BookletImageTextLayout; labelAr: string; labelEn: string }> = [
@@ -594,6 +628,14 @@ const COVER_SEEDS: CoverSeed[] = [
   ['cov_m_tech_cad_gears', 'المرجع الهندسي والتصميم الميكانيكي CAD', 'Engineering Gears Blueprint', 'technical', 'vocational', '#0f172a', '#0369a1', '#f97316', '#0b1420', '#f0f9ff', 'engineering_gears_cad', 'split_diagonal_photo', true],
   ['cov_m_med_ecg_atlas', 'الأطلس السريري والطب التشخيصي الحديث', 'Clinical ECG Monograph', 'medical', 'university', '#0c4a6e', '#0d9488', '#e11d48', '#f7fcfc', '#083344', 'medical_ecg_cross', 'band_editorial_stack'],
   ['cov_m_cs_cyber_dark', 'هندسة البرمجيات والذكاء والأنظمة الرقمية', 'Systems Architecture Dark', 'computer', 'university', '#090f1d', '#1e293b', '#06b6d4', '#090f1d', '#e2e8f0', 'engineering_gears_cad', 'royal_medallion_seal', true],
+  ['cov_l_arabesque_ivory', 'التفسير والبيان العربي — الأرابيسك الإمبراطوري', 'Imperial Arabesque Ivory', 'islamic', 'general', '#134e4a', '#0f766e', '#ca8a04', '#fdfcf6', '#042f2e', 'arabic_arabesque_star', 'royal_medallion_seal'],
+  ['cov_l_laurel_academy', 'دليل المتفوقين — إكليل الغار الأكاديمي', 'Laurel Crest Honor Press', 'university', 'university', '#1e293b', '#334155', '#b45309', '#faf9f5', '#0f172a', 'literature_book_quill', 'luxury_spine_foil'],
+  ['cov_l_mosaic_heritage', 'سجل الفسيفساء والحضارات الإسلامية', 'Mosaic Heritage Gallery', 'humanities', 'secondary', '#1e3a5f', '#0f766e', '#d97706', '#f8fafc', '#0f172a', 'arts_cultural_mosaic', 'arch_gallery_frame'],
+  ['cov_l_textbook_studio', 'الكتاب المدرسي التفاعلي — طبعة الاستوديو', 'Modern Textbook Studio', 'general_studies', 'preparatory', '#1d4ed8', '#0284c7', '#14b8a6', '#f8fbff', '#0f172a', 'editorial_grid', 'band_editorial_stack'],
+  ['cov_l_quantum_indigo', 'موسوعة الفيزياء الكمية والفلك الحديث', 'Quantum Obsidian Glass', 'physics', 'university', '#0b1021', '#312e81', '#38bdf8', '#090e1d', '#f1f5f9', 'physics_orbital_wave', 'split_diagonal_photo', true],
+  ['cov_l_bio_atlas_teal', 'أطلس علم الأجنة والأحياء الحديثة', 'Cellular Atlas Teal', 'biology', 'university', '#0f3d3e', '#0d9488', '#eab308', '#f2fbfa', '#042f2e', 'biology_dna_helix', 'magazine_masthead'],
+  ['cov_l_en_ivory_press', 'مرجع القراءة والكتابة الإنجليزية المتقدمة', 'Cambridge Ivory Press', 'english', 'secondary', '#172554', '#1e40af', '#ca8a04', '#fdfcf8', '#0f172a', 'literature_book_quill', 'arch_gallery_frame'],
+  ['cov_l_kids_pastel_star', 'كراسة الإبداع والأنشطة المصوّرة للأطفال', 'Kids Creative Mosaic', 'primary_kids', 'primary', '#0369a1', '#0d9488', '#f59e0b', '#f0f9ff', '#0c4a6e', 'arts_cultural_mosaic', 'magazine_masthead'],
 ];
 
 export const BOOKLET_COVER_TEMPLATES: BookletCoverTemplate[] = COVER_SEEDS.map(
@@ -711,6 +753,20 @@ const THEME_SEEDS: ThemeSeed[] = [
   ['thm_master_arts_deco', 'موسوعة الفنون والثقافة العالمية', 'Arts & Culture Art Deco', 'arts_culture', 'general', '#2e1065', '#be123c', '#f59e0b', '#fdfaf6', 'amiri', 'art_deco_corners', 'shadow_paper', 'q_editorial_drop_index', 'magazine_masthead_bar', 'bold_magazine', 'editorial_minimal', 'cov_m_art_fine_gallery'],
   ['thm_master_law_crest', 'أكاديمية القانون والفلسفة والمنطق', 'Law & Philosophy Crest', 'law_philosophy', 'university', '#0f1c30', '#1e3a5f', '#c9a227', '#f9f8f4', 'amiri', 'oxford_folio_frame', 'academic_rule', 'q_split_side_marks', 'crest_centered_rule', 'academic_roman', 'classic_ornate_band', 'cov_m_law_scales_navy'],
   ['thm_master_general_guide', 'الكتاب المرجعي للمواد العامة والتثقيف', 'General Studies Reference', 'general_studies', 'general', '#0f2942', '#0d9488', '#d97706', '#f8fafc', 'readex', 'master_revision_rail', 'editorial_hairline', 'q_split_side_marks', 'master_gradient_band', 'two_column_clean', 'clean_half_tint', 'cov_m_gen_encyclopedia'],
+
+  // 12 Brand-New Bespoke Themes Showcasing Ornate SVG Frames (68 Total Themes!)
+  ['thm_imp_arabesque_emerald', 'الأرابيسك الإمبراطوري — زمردي ومذهّب', 'Imperial Arabesque Emerald', 'islamic', 'general', '#134e4a', '#0f766e', '#ca8a04', '#fdfcf6', 'amiri', 'imperial_arabesque', 'ornate_corner', 'q_master_gold_ribbon', 'crest_centered_rule', 'dotted_classic', 'classic_ornate_band', 'cov_l_arabesque_ivory'],
+  ['thm_imp_arabesque_royal', 'ديوان الأدب — الأرابيسك الملكي الكحلي', 'Imperial Arabesque Navy', 'arabic', 'secondary', '#0f2942', '#1d4e89', '#c9a227', '#fbfaf5', 'amiri', 'imperial_arabesque', 'classic_double', 'q_luxury_double_crest', 'crest_centered_rule', 'academic_roman', 'classic_ornate_band', 'cov_m_ar_grand_arabesque'],
+  ['thm_laurel_honors_navy', 'إكليل الغار الأكاديمي — طبعة الشرف', 'Laurel Crest Honors', 'university', 'university', '#1e293b', '#334155', '#b45309', '#faf9f5', 'amiri', 'laurel_academic_frame', 'academic_rule', 'q_stamp_framed', 'academic_serif', 'editorial_numbered', 'editorial_minimal', 'cov_l_laurel_academy'],
+  ['thm_laurel_law_burgundy', 'موسوعة الحقوق والفلسفة — غار عنابي', 'Laurel Burgundy Folio', 'law_philosophy', 'university', '#4a0e1f', '#7f1d1d', '#d4a017', '#fcf9f5', 'amiri', 'laurel_academic_frame', 'classic_double', 'q_folded_corner_tag', 'crest_centered_rule', 'academic_roman', 'classic_ornate_band', 'cov_m_law_ethics_burgundy'],
+  ['thm_mosaic_civilizations', 'أطلس الحضارات — إطار الفسيفساء', 'Mosaic Civilizations Atlas', 'humanities', 'secondary', '#1e3a5f', '#0f766e', '#d97706', '#f8fafc', 'readex', 'mosaic_border_band', 'floating_tab', 'q_editorial_drop_index', 'dual_ribbon_folio', 'timeline_vertical', 'split_geometry', 'cov_l_mosaic_heritage'],
+  ['thm_mosaic_arts_gallery', 'غاليري الفنون والثقافة — فسيفساء فاخرة', 'Mosaic Fine Arts Press', 'arts_culture', 'general', '#312e81', '#be123c', '#f59e0b', '#fdfaf6', 'readex', 'mosaic_border_band', 'shadow_paper', 'q_floating_ribbon_num', 'magazine_masthead_bar', 'bold_magazine', 'full_accent_hero', 'cov_m_art_fine_gallery'],
+  ['thm_studio_math_blue', 'استوديو الكتاب الحديث — رياضيات', 'Textbook Studio Math', 'math', 'secondary', '#1d4ed8', '#0284c7', '#14b8a6', '#f8fbff', 'readex', 'textbook_studio_frame', 'ribbon_header', 'q_blueprint_spec_box', 'master_gradient_band', 'chapter_cards', 'numbered_giant', 'cov_l_textbook_studio'],
+  ['thm_studio_phy_quantum', 'استوديو الفيزياء الكمية والحديثة', 'Textbook Studio Quantum', 'physics', 'university', '#1e1b4b', '#312e81', '#0284c7', '#f5f7ff', 'mono_tech', 'textbook_studio_frame', 'blueprint_grid', 'q_hex_badge', 'technical_spec', 'ruled_ledger', 'technical_blueprint', 'cov_l_quantum_indigo'],
+  ['thm_studio_bio_teal', 'أطلس الأحياء الخلوية — استوديو تركوازي', 'Cellular Biology Studio', 'biology', 'secondary', '#0f3d3e', '#0d9488', '#ca8a04', '#f2fbfa', 'ibm_plex', 'textbook_studio_frame', 'modern_tinted', 'q_textbook_callout', 'dual_ribbon_folio', 'two_column_clean', 'clean_half_tint', 'cov_l_bio_atlas_teal'],
+  ['thm_studio_en_ivory', 'كامبريدج العاجي — لغة إنجليزية', 'Cambridge Ivory Laurel', 'english', 'secondary', '#172554', '#1e40af', '#ca8a04', '#fdfcf8', 'ibm_plex', 'laurel_academic_frame', 'editorial_hairline', 'q_editorial_drop_index', 'magazine_masthead_bar', 'bold_magazine', 'split_geometry', 'cov_l_en_ivory_press'],
+  ['thm_mosaic_kids_play', 'عالم الأنشطة والإبداع — ناشئين', 'Creative Mosaic Kids', 'primary_kids', 'primary', '#0369a1', '#0d9488', '#f59e0b', '#f0f9ff', 'readex', 'mosaic_border_band', 'floating_tab', 'q_floating_ribbon_num', 'modern_bar', 'chapter_cards', 'clean_half_tint', 'cov_l_kids_pastel_star'],
+  ['thm_arabesque_chem_gold', 'أسرار الكيمياء — زخرفة أرابيسك معاصرة', 'Modern Arabesque Chem', 'chemistry', 'secondary', '#064e3b', '#047857', '#d97706', '#f4fbf7', 'ibm_plex', 'imperial_arabesque', 'floating_tab', 'q_dual_ring_medallion', 'dual_ribbon_folio', 'compact_syllabus', 'split_geometry', 'cov_m_chem_lab_royal'],
 ];
 
 export const BOOKLET_THEMES: BookletThemePreset[] = THEME_SEEDS.map(
@@ -1170,8 +1226,28 @@ export function buildConfigFromTheme(
     showRunningFooter: true,
     showPageNumbers: true,
     pageNumberFormat: 'of_total',
+    headingStyleId:
+      theme.frameId === 'imperial_arabesque'
+        ? 'arch_crest'
+        : theme.frameId === 'laurel_academic_frame' || theme.frameId === 'oxford_folio_frame'
+        ? 'royal_double_rule'
+        : theme.frameId === 'mosaic_border_band'
+        ? 'bookmark_flag'
+        : theme.frameId === 'textbook_studio_frame'
+        ? 'gradient_banner'
+        : theme.frameId === 'blueprint_coordinates' || theme.frameId === 'blueprint_ticks'
+        ? 'blueprint_spec'
+        : 'editorial_ribbon',
     pageNumberBadgeId:
-      theme.frameId === 'islamic_geometric' || theme.frameId === 'islamic_arch'
+      theme.frameId === 'imperial_arabesque'
+        ? 'arabesque_rosette'
+        : theme.frameId === 'laurel_academic_frame'
+        ? 'laurel_crest'
+        : theme.frameId === 'mosaic_border_band'
+        ? 'royal_diamond_seal'
+        : theme.frameId === 'textbook_studio_frame'
+        ? 'open_book_folio'
+        : theme.frameId === 'islamic_geometric' || theme.frameId === 'islamic_arch'
         ? 'ornate_star'
         : theme.frameId === 'blueprint_coordinates' || theme.frameId === 'blueprint_ticks' || theme.frameId === 'technical_grid'
         ? 'hex_tech'

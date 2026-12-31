@@ -62,6 +62,7 @@ import { PhysicsSvgRenderer } from '../components/PhysicsSvgRenderer';
 import { PlatformFooter } from '../components/PlatformFooter';
 import { PresetThumbnail } from '../components/PresetThumbnail';
 import { SafeRichContent } from '../components/SafeRichContent';
+import { GlassIconTile } from '../components/ScrollReveal';
 import { TeacherQuestionStatsPanel } from '../components/TeacherQuestionStatsPanel';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
@@ -1976,12 +1977,12 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
   const ExpandRailIcon = isAr ? PanelRightOpen : PanelLeftOpen;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 flex">
+    <div className="min-h-screen bg-[#F5F9FF] dark:bg-[#060C18] text-slate-900 dark:text-slate-100 flex">
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-2xs lg:hidden"
+          className="fixed inset-0 z-30 bg-[#0A2558]/40 backdrop-blur-2xs lg:hidden"
         />
       )}
 
@@ -1991,16 +1992,16 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           type="button"
           onClick={() => setDesktopSidebarCollapsed(false)}
           title={isAr ? 'فرد القائمة الجانبية' : 'Expand Sidebar'}
-          className="no-print hidden lg:flex fixed top-20 start-0 z-30 items-center gap-1.5 px-2.5 py-2.5 rounded-e-xl bg-white dark:bg-[#0B1120] text-slate-800 dark:text-white border border-s-0 border-slate-200 dark:border-slate-700 shadow-md hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+          className="no-print hidden lg:flex fixed top-20 start-0 z-30 items-center gap-1.5 px-2.5 py-2.5 rounded-e-xl bg-white/95 dark:bg-[#0B1528]/95 backdrop-blur-xl text-[#0A2558] dark:text-white border border-s-0 border-blue-100/90 dark:border-blue-900/50 shadow-[0_10px_28px_-10px_rgba(11,76,230,0.3)] hover:border-[#0B4CE6] hover:text-[#0B4CE6] dark:hover:text-sky-300 transition-colors"
         >
-          <ExpandRailIcon className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+          <ExpandRailIcon className="w-4 h-4 text-[#0B4CE6] dark:text-sky-400" />
           <span className="text-xs font-bold">{isAr ? 'القائمة' : 'Menu'}</span>
         </button>
       )}
 
-      {/* Clean Light/Dark Adaptive Institutional Navigation Rail */}
+      {/* Unified Sky-Blue / Cobalt Glassmorphic Navigation Rail */}
       <aside
-        className={`no-print fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 start-0 z-40 bg-white dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 border-e border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-200 shrink-0 ${
+        className={`no-print fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 start-0 z-40 bg-white/95 dark:bg-[#0B1528]/95 backdrop-blur-xl text-[#0A2558] dark:text-slate-100 border-e border-blue-100/90 dark:border-blue-900/40 shadow-[8px_0_32px_-20px_rgba(11,76,230,0.12)] flex flex-col justify-between transition-all duration-200 shrink-0 ${
           sidebarOpen ? 'translate-x-0 w-72' : 'max-lg:-translate-x-full rtl:max-lg:translate-x-full w-72'
         } ${
           desktopSidebarCollapsed
@@ -2009,20 +2010,20 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
         }`}
       >
         <div className="min-w-72 flex-1 overflow-y-auto">
-          <div className="px-4 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div className="px-4 py-4 border-b border-blue-100/80 dark:border-blue-900/40 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => onNavigate('landing')}
-              className="flex items-center gap-2.5 font-bold text-slate-950 dark:text-white min-w-0"
+              className="flex items-center gap-2.5 font-bold text-[#0A2558] dark:text-white min-w-0"
             >
               <img
                 src="/assets/aistudio/image_23b4a220.png"
                 alt="Exam Store"
-                className="w-8 h-8 object-contain bg-white p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0"
+                className="w-9 h-9 object-contain bg-white p-1 rounded-xl border border-blue-100 dark:border-blue-800/60 shadow-sm shrink-0"
               />
               <div className="text-start leading-tight min-w-0">
-                <span className="font-display block text-base truncate">Exam Store</span>
-                <span className="text-xs font-medium text-blue-700 dark:text-blue-400 block truncate">
+                <span className="font-display block text-base font-extrabold truncate">Exam Store</span>
+                <span className="text-xs font-semibold text-[#0B4CE6] dark:text-sky-400 block truncate">
                   {pickDialect(dialect, 'مساحة المعلم', 'حساب المعلم', 'Educator Workspace')}
                 </span>
               </div>
@@ -2032,12 +2033,12 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                 type="button"
                 onClick={() => setDesktopSidebarCollapsed(true)}
                 title={isAr ? 'طي القائمة الجانبية لتوسيع مساحة العمل' : 'Collapse Sidebar'}
-                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-blue-500/60 text-slate-600 dark:text-slate-300 text-xs font-semibold transition-colors"
+                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-100 dark:border-blue-800/60 bg-[#F5F9FF] dark:bg-[#0F1C36] hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-[#0B4CE6]/50 text-[#0A2558] dark:text-sky-200 text-xs font-semibold transition-colors"
               >
-                <CollapseRailIcon className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                <CollapseRailIcon className="w-3.5 h-3.5 text-[#0B4CE6] dark:text-sky-400" />
                 <span>{isAr ? 'طي' : 'Hide'}</span>
               </button>
-              <button type="button" onClick={() => setSidebarOpen(false)} className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+              <button type="button" onClick={() => setSidebarOpen(false)} className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-[#0A2558] dark:text-slate-400 dark:hover:text-white hover:bg-blue-50 dark:hover:bg-blue-950/60">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -2072,11 +2073,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   }}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-blue-700 text-white font-semibold shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-950 dark:hover:text-white'
+                      ? 'bg-[#0B4CE6] hover:bg-[#083AB3] text-white font-semibold shadow-[0_8px_20px_-8px_rgba(11,76,230,0.45)]'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-[#F5F9FF] dark:hover:bg-[#0F1C36] hover:text-[#0A2558] dark:hover:text-white'
                   }`}
                 >
-                  <span className={isActive ? 'text-white' : 'text-slate-400 dark:text-slate-500'}>{item.icon}</span>
+                  <span className={isActive ? 'text-white' : 'text-blue-400 dark:text-blue-500'}>{item.icon}</span>
                   <span className="truncate">{pickDialect(dialect, item.labelAr, item.labelEg, item.labelEn)}</span>
                 </button>
               );
@@ -2084,31 +2085,31 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
           </nav>
         </div>
 
-        <div className="min-w-72 p-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3 text-sm">
+        <div className="min-w-72 p-4 border-t border-blue-100/80 dark:border-blue-900/40 space-y-3 text-sm">
           {/* Embedded Quota & Identity Card */}
-          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-[#F8FBFF] dark:bg-[#0F1C36] border border-blue-100/90 dark:border-blue-900/50 space-y-2.5">
             <div className="space-y-0.5">
-              <div className="font-bold text-slate-950 dark:text-white truncate">{user?.fullName}</div>
+              <div className="font-bold text-[#0A2558] dark:text-white truncate">{user?.fullName}</div>
               <div className="text-slate-500 dark:text-slate-400 truncate text-xs">{user?.institution}</div>
-              <div className="text-blue-700 dark:text-blue-400 font-semibold text-xs pt-0.5">
+              <div className="text-[#0B4CE6] dark:text-sky-400 font-semibold text-xs pt-0.5">
                 {currentPlan ? (isAr ? currentPlan.nameAr : currentPlan.nameEn) : ''}
               </div>
             </div>
             {currentPlan && (
-              <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              <div className="space-y-1.5 pt-2 border-t border-blue-100 dark:border-blue-900/50 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 <div className="flex items-center justify-between">
                   <span>{isAr ? 'المجلدات' : 'Folders'}</span>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{exams.length}/{currentPlan.maxExams}</span>
+                  <span className="font-mono font-semibold text-[#0A2558] dark:text-slate-200">{exams.length}/{currentPlan.maxExams}</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-blue-100 dark:bg-blue-950 overflow-hidden">
                   <div
-                    className="h-full bg-blue-600 rounded-full"
+                    className="h-full bg-[#0B4CE6] rounded-full"
                     style={{ width: `${Math.min(100, Math.round((exams.length / Math.max(1, currentPlan.maxExams)) * 100))}%` }}
                   />
                 </div>
                 <div className="flex items-center justify-between pt-0.5">
                   <span>{isAr ? 'الأسئلة' : 'Questions'}</span>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{allQuestions.length}/{currentPlan.maxQuestions}</span>
+                  <span className="font-mono font-semibold text-[#0A2558] dark:text-slate-200">{allQuestions.length}/{currentPlan.maxQuestions}</span>
                 </div>
               </div>
             )}
@@ -2119,7 +2120,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               await logout();
               onNavigate('landing');
             }}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/60 hover:border-red-300 dark:hover:border-red-800 text-slate-700 dark:text-slate-200 hover:text-red-700 dark:hover:text-red-300 font-semibold transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-blue-100 dark:border-blue-900/50 bg-white dark:bg-[#0F1C36] hover:bg-red-50 dark:hover:bg-red-950/60 hover:border-red-300 dark:hover:border-red-800 text-[#0A2558] dark:text-slate-200 hover:text-red-700 dark:hover:text-red-300 font-semibold transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>
@@ -2128,11 +2129,11 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Institutional Command Top Bar */}
-        <header className="no-print sticky top-0 z-20 bg-white/92 dark:bg-[#070B14]/92 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-5 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <div className="flex-1 flex flex-col min-w-0 bg-[radial-gradient(ellipse_at_top,rgba(11,76,230,0.06),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.07),transparent_55%)]">
+        {/* Unified Sky-Blue / Cobalt Glass Top Bar */}
+        <header className="no-print sticky top-0 z-20 bg-white/90 dark:bg-[#060C18]/90 backdrop-blur-xl border-b border-blue-100/90 dark:border-blue-900/40 px-5 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <button type="button" onClick={() => setSidebarOpen(true)} className="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+            <button type="button" onClick={() => setSidebarOpen(true)} className="lg:hidden p-1.5 rounded-lg border border-blue-100 dark:border-blue-800 text-[#0A2558] dark:text-white">
               <Menu className="w-4 h-4" />
             </button>
             <button
@@ -2143,28 +2144,28 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                   ? isAr ? 'إظهار القائمة الجانبية' : 'Show Sidebar'
                   : isAr ? 'إخفاء القائمة الجانبية' : 'Hide Sidebar'
               }
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-100 dark:border-blue-800/60 bg-[#F8FBFF] dark:bg-[#0F1C36] hover:bg-blue-50 dark:hover:bg-blue-950/60 text-xs font-semibold text-[#0A2558] dark:text-sky-100 transition-colors shrink-0"
             >
               {desktopSidebarCollapsed ? (
                 <>
-                  <ExpandRailIcon className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                  <ExpandRailIcon className="w-4 h-4 text-[#0B4CE6] dark:text-sky-400" />
                   <span>{isAr ? 'إظهار القائمة' : 'Show Menu'}</span>
                 </>
               ) : (
                 <>
-                  <CollapseRailIcon className="w-4 h-4 text-slate-500" />
+                  <CollapseRailIcon className="w-4 h-4 text-blue-500" />
                   <span>{isAr ? 'إخفاء القائمة' : 'Hide Menu'}</span>
                 </>
               )}
             </button>
             <div className="text-xs sm:text-sm text-slate-500 flex items-center gap-2 truncate">
-              <span className="font-display font-bold text-slate-950 dark:text-white">
+              <span className="font-display font-extrabold text-[#0A2558] dark:text-white">
                 {pickDialect(dialect, 'لوحة المعلم', 'مساحة شغلك', 'Educator Workspace')}
               </span>
               {activeExam && view !== 'folders' && view !== 'overview' && view !== 'bank' && view !== 'billing' && view !== 'guide' && (
                 <>
                   <span>/</span>
-                  <span className="truncate font-medium text-blue-700 dark:text-blue-400">{activeExam.title}</span>
+                  <span className="truncate font-semibold text-[#0B4CE6] dark:text-sky-400">{activeExam.title}</span>
                 </>
               )}
             </div>
@@ -2174,7 +2175,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
             <button
               type="button"
               onClick={() => setView('create_folder')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white transition-colors whitespace-nowrap shadow-2xs"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold rounded-full bg-[#0B4CE6] hover:bg-[#083AB3] text-white transition-all whitespace-nowrap shadow-[0_8px_20px_-8px_rgba(11,76,230,0.45)]"
             >
               <Plus className="w-4 h-4" />
               <span>{pickDialect(dialect, 'امتحان جديد', 'اعمل امتحان جديد', 'New Exam')}</span>
@@ -2200,7 +2201,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
               </div>
             </div>
           ) : (
-            <>
+            <div key={view} className="view-enter-slide">
               {/* HOME COMMAND CENTER */}
               {view === 'overview' && (
                 <div className="space-y-8">
@@ -2277,11 +2278,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     <button
                       type="button"
                       onClick={() => setView('folders')}
-                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/50 hover:shadow-md transition-all space-y-2"
+                      className="group text-start p-5 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-blue-500/50 hover:shadow-md hover:-translate-y-0.5 transition-all space-y-2.5"
                     >
-                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'مجلدات الامتحانات', 'فولدرات الامتحانات', 'Exam Folders')}</span>
-                        <FolderOpen className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                        <GlassIconTile tone="blue" size="sm">
+                          <FolderOpen className="w-4 h-4" />
+                        </GlassIconTile>
                       </div>
                       <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{exams.length}</div>
                       <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
@@ -2296,11 +2299,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setActiveBankId(null);
                         setView('bank');
                       }}
-                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-sky-500/50 hover:shadow-md transition-all space-y-2"
+                      className="group text-start p-5 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-sky-500/50 hover:shadow-md hover:-translate-y-0.5 transition-all space-y-2.5"
                     >
-                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'بنوك الأسئلة المتخصصة', 'بنوك الأسئلة المتخصصة', 'Dedicated Banks')}</span>
-                        <Layers className="w-4 h-4 text-sky-700 dark:text-sky-400" />
+                        <GlassIconTile tone="indigo" size="sm">
+                          <Layers className="w-4 h-4" />
+                        </GlassIconTile>
                       </div>
                       <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{questionBanks.length}</div>
                       <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
@@ -2315,11 +2320,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                         setBankDirectoryTab('all_questions');
                         setView('bank');
                       }}
-                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-teal-500/50 hover:shadow-md transition-all space-y-2"
+                      className="group text-start p-5 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-teal-500/50 hover:shadow-md hover:-translate-y-0.5 transition-all space-y-2.5"
                     >
-                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'إجمالي الأسئلة المحفوظة', 'كل الأسئلة اللي حفظتها', 'Saved Questions')}</span>
-                        <Database className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                        <GlassIconTile tone="teal" size="sm">
+                          <Database className="w-4 h-4" />
+                        </GlassIconTile>
                       </div>
                       <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{allQuestions.length}</div>
                       <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">
@@ -2331,11 +2338,13 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
                     <button
                       type="button"
                       onClick={() => setView('libraries_store')}
-                      className="text-start p-6 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 hover:shadow-md transition-all space-y-2"
+                      className="group text-start p-5 rounded-2xl bg-white dark:bg-[#0D1526] border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/50 hover:shadow-md hover:-translate-y-0.5 transition-all space-y-2.5"
                     >
-                      <div className="flex items-center justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                         <span>{pickDialect(dialect, 'المكتبات المثبتة', 'المكتبات المفعّلة', 'Active Labs')}</span>
-                        <Store className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                        <GlassIconTile tone="emerald" size="sm">
+                          <Store className="w-4 h-4" />
+                        </GlassIconTile>
                       </div>
                       <div className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-slate-950 dark:text-white">{installedSlugs.length}</div>
                       <div className="text-xs sm:text-sm text-blue-700 dark:text-blue-400 font-semibold">
@@ -7393,7 +7402,7 @@ export function TeacherDashboard({ onNavigate }: { onNavigate: (r: AppRoute) => 
 
               {/* USER GUIDE */}
               {view === 'guide' && <PlatformGuidePage embedded />}
-            </>
+            </div>
           )}
         </main>
         <PlatformFooter variant="compact" />

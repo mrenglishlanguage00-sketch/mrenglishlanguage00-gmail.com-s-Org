@@ -113,7 +113,15 @@ export type BookletBoxStyleId =
   | 'academic_rule'
   | 'shadow_paper'
   | 'ornate_corner'
-  | 'solid_banner';
+  | 'solid_banner'
+  | 'gradient_pill_tab'
+  | 'notecard_pinned'
+  | 'double_side_accent'
+  | 'arched_header_box'
+  | 'corner_ribbon_box'
+  | 'dotted_notebook_box'
+  | 'frosted_tint_card'
+  | 'editorial_quote_frame';
 
 export type BookletQuestionBoxStyleId =
   | 'q_classic_numbered'
@@ -139,7 +147,13 @@ export type BookletQuestionBoxStyleId =
   | 'q_exam_bubble_row'
   | 'q_split_side_marks'
   | 'q_blueprint_spec_box'
-  | 'q_luxury_double_crest';
+  | 'q_luxury_double_crest'
+  | 'q_emerald_check_strip'
+  | 'q_royal_badge_header'
+  | 'q_english_worksheet_bar'
+  | 'q_arabic_calligraphy_idx'
+  | 'q_shaded_number_col'
+  | 'q_compact_pill_free';
 
 export type BookletPageFrameId =
   | 'none'
@@ -173,7 +187,15 @@ export type BookletPageFrameId =
   | 'imperial_arabesque'
   | 'laurel_academic_frame'
   | 'mosaic_border_band'
-  | 'textbook_studio_frame';
+  | 'textbook_studio_frame'
+  | 'celestial_compass_frame'
+  | 'manuscript_filigree'
+  | 'swiss_editorial_grid'
+  | 'emerald_botanical_vine'
+  | 'gilded_arch_corners'
+  | 'quantum_wave_border'
+  | 'library_classic_folio'
+  | 'prism_diagonal_frame';
 
 export type BookletPageNumberBadgeId =
   | 'classic_plain'
@@ -195,7 +217,13 @@ export type BookletPageNumberBadgeId =
   | 'bookmark_dangle'
   | 'compass_star'
   | 'vintage_scroll'
-  | 'swiss_vertical_bar';
+  | 'swiss_vertical_bar'
+  | 'emerald_leaf_seal'
+  | 'crescent_arch_folio'
+  | 'ribbon_swallowtail'
+  | 'double_hex_stamp'
+  | 'classic_book_spine_num'
+  | 'minimal_dot_rule';
 
 export type BookletHeadingStyleId =
   | 'underline_accent'
@@ -207,7 +235,13 @@ export type BookletHeadingStyleId =
   | 'bookmark_flag'
   | 'blueprint_spec'
   | 'gradient_banner'
-  | 'shaded_bar';
+  | 'shaded_bar'
+  | 'laurel_title_band'
+  | 'split_number_slab'
+  | 'corner_tab_heading'
+  | 'double_diamond_center'
+  | 'pill_kicker_modern'
+  | 'vintage_book_banner';
 
 export type BookletImageTextLayout =
   | 'top'

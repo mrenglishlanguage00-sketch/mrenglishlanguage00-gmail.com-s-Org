@@ -639,10 +639,10 @@ export function getBloomLabel(level: BloomLevel, langOrDialect: AppLanguage | Ui
 export const UI_COPY = {
   ar: {
     brand: 'Exam Store',
-    navFeatures: 'منظومة التقييم',
+    navFeatures: 'المميزات',
     navWorkflow: 'آلية العمل',
     navPricing: 'الخطط والباقات',
-    navGuide: 'دليل الاستخدام',
+    navGuide: 'الدليل',
     login: 'تسجيل الدخول',
     register: 'إنشاء حساب معلم',
     dashboard: 'مساحة العمل',
@@ -650,7 +650,7 @@ export const UI_COPY = {
     lightMode: 'الوضع الفاتح',
     darkMode: 'الوضع الداكن',
     switchLang: 'English',
-    heroTitle: 'صناعة الامتحانات الورقية الرسمية وتوليد النماذج المتكافئة بدقة A4',
+    heroTitle: 'صمّم ملازمك وكتبك التعليمية وامتحاناتك الرسمية بدقة طباعة A4',
     heroSubtitle:
       'بيئة مؤسسية متكاملة للمعلمين وأعضاء هيئة التدريس: صمّم ترويسة امتحانك، ابنِ بنك أسئلتك بالمعادلات والرسوم العلمية، وولّد نماذج متعددة (أ، ب، ج، د) متكافئة الدرجة والصعوبة مع مفاتيح الإجابة وأوراق التظليل.',
     heroCtaPrimary: 'أنشئ حساب معلم',
@@ -658,7 +658,7 @@ export const UI_COPY = {
   },
   ar_egyptian: {
     brand: 'Exam Store',
-    navFeatures: 'منظومة الامتحانات',
+    navFeatures: 'المميزات',
     navWorkflow: 'خطوات الشغل',
     navPricing: 'الخطط والباقات',
     navGuide: 'شرح المنصة',
@@ -669,7 +669,7 @@ export const UI_COPY = {
     lightMode: 'الوضع الفاتح',
     darkMode: 'الوضع الداكن',
     switchLang: 'English',
-    heroTitle: 'اعمل امتحاناتك الرسمية والنماذج المختلفة بدقة وطباعة A4 مظبوطة',
+    heroTitle: 'اعمل ملازمك الفخمة وامتحاناتك الرسمية بجودة طباعة A4',
     heroSubtitle:
       'كل أدوات إعداد الامتحان في مكان واحد: صمّم ترويسة الورقة، اكتب أسئلتك أو ارسم أشكال الهندسة والفيزياء والكيمياء والجبر، وطلّع نماذج (أ، ب، ج، د) متوازنة بنفس الدرجات ومعاها نموذج الإجابة وورقة البابل شيت.',
     heroCtaPrimary: 'افتح حساب معلم',
@@ -677,7 +677,7 @@ export const UI_COPY = {
   },
   en: {
     brand: 'Exam Store',
-    navFeatures: 'Assessment Suite',
+    navFeatures: 'Features',
     navWorkflow: 'Workflow',
     navPricing: 'Plans & Tiers',
     navGuide: 'User Guide',
@@ -688,7 +688,7 @@ export const UI_COPY = {
     lightMode: 'Light Mode',
     darkMode: 'Dark Mode',
     switchLang: 'العربية',
-    heroTitle: 'Official A4 Paper Exam Authoring & Balanced Multi-Version Generation',
+    heroTitle: 'Design Luxury Booklets & Official A4 Exams in One Studio',
     heroSubtitle:
       'Institutional workspace for educators and academic faculty: configure official paper headers, author rich questions with STEM vector visuals, and produce balanced parallel forms (A, B, C, D) with synchronized answer keys and OMR bubble sheets.',
     heroCtaPrimary: 'Create Teacher Account',

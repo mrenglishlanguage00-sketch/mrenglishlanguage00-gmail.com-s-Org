@@ -23,6 +23,8 @@ import {
   Info,
   Layers,
   LayoutTemplate,
+  Maximize2,
+  Minimize2,
   Palette,
   Plus,
   Redo2,
@@ -249,6 +251,52 @@ const QUICK_INSERT_ITEMS: Array<{
   },
 ];
 
+type SubjectAuthorProfile = 'all' | 'language' | 'stem' | 'humanities';
+
+function detectSubjectProfile(cat?: string): SubjectAuthorProfile {
+  if (!cat) return 'all';
+  if (['math', 'physics', 'chemistry', 'biology', 'computer', 'technical', 'medical', 'commerce'].includes(cat)) {
+    return 'stem';
+  }
+  if (['arabic', 'english', 'languages'].includes(cat)) {
+    return 'language';
+  }
+  if (['humanities', 'islamic', 'arts_culture', 'law_philosophy'].includes(cat)) {
+    return 'humanities';
+  }
+  return 'all';
+}
+
+const PROFILE_EXTRA_ITEMS: Record<
+  Exclude<SubjectAuthorProfile, 'all'>,
+  Array<{
+    id: string;
+    labelAr: string;
+    labelEn: string;
+    makeBlock: (lang: 'ar' | 'en') => BookletBlock;
+  }>
+> = {
+  language: [
+    { id: 'vocab', labelAr: 'جدول مفردات', labelEn: 'Vocabulary', makeBlock: (l) => createEmptyBlock('vocabulary_table', l) },
+    { id: 'grammar', labelAr: 'قاعدة نحوية', labelEn: 'Grammar Rule', makeBlock: (l) => createEmptyBlock('grammar_rule', l) },
+    { id: 'poetry', labelAr: 'أبيات / نص أدبي', labelEn: 'Poetry / Verse', makeBlock: (l) => createEmptyBlock('poetry_verses', l) },
+    { id: 'dialogue', labelAr: 'حوار ومحادثة', labelEn: 'Dialogue', makeBlock: (l) => createEmptyBlock('dialogue_bubbles', l) },
+    { id: 'quote_l', labelAr: 'اقتباس / شاهد', labelEn: 'Quote', makeBlock: (l) => createEmptyBlock('quote_verse', l) },
+  ],
+  stem: [
+    { id: 'worked_ex', labelAr: 'مثال محلول', labelEn: 'Worked Ex.', makeBlock: (l) => createEmptyBlock('worked_example', l) },
+    { id: 'math_steps', labelAr: 'خطوات الحل', labelEn: 'Step-by-Step', makeBlock: (l) => createEmptyBlock('math_steps', l) },
+    { id: 'formula_sheet', labelAr: 'ورقة قوانين', labelEn: 'Formula Sheet', makeBlock: (l) => createEmptyBlock('formula_sheet', l) },
+    { id: 'labeled_diag', labelAr: 'مخطط ببيانات', labelEn: 'Labeled Fig.', makeBlock: (l) => createEmptyBlock('labeled_diagram', l) },
+  ],
+  humanities: [
+    { id: 'timeline', labelAr: 'خط زمني', labelEn: 'Timeline', makeBlock: (l) => createEmptyBlock('timeline_flow', l) },
+    { id: 'quote_h', labelAr: 'نص / مقولة', labelEn: 'Source Quote', makeBlock: (l) => createEmptyBlock('quote_verse', l) },
+    { id: 'summary_h', labelAr: 'ملخص فصل', labelEn: 'Summary', makeBlock: (l) => createEmptyBlock('summary', l) },
+    { id: 'mind_steps', labelAr: 'خريطة أفكار', labelEn: 'Mind Steps', makeBlock: (l) => createEmptyBlock('mind_steps', l) },
+  ],
+};
+
 export function LivePageCanvas({
   booklet,
   pages,
@@ -294,14 +342,19 @@ export function LivePageCanvas({
     const firstContent = pages.findIndex((p) => p.kind === 'content');
     return firstContent >= 0 ? firstContent : 0;
   });
-  const [styleBarOpen, setStyleBarOpen] = useState<boolean>(true);
+  const [styleBarOpen, setStyleBarOpen] = useState<boolean>(false);
+  const [insertRibbonOpen, setInsertRibbonOpen] = useState<boolean>(false);
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+  const [authorProfile, setAuthorProfile] = useState<SubjectAuthorProfile>(() =>
+    detectSubjectProfile(booklet.category)
+  );
   const lastBookletIdRef = useRef<string>(booklet.id);
   const [spreadMode, setSpreadMode] = useState(false);
   const [zoom, setZoom] = useState<number>(() =>
-    booklet.config.format === 'slides_16_9' ? 0.64 : booklet.config.format === 'a5_pocket' ? 0.92 : 0.78
+    booklet.config.format === 'slides_16_9' ? 0.68 : booklet.config.format === 'a5_pocket' ? 0.96 : 0.88
   );
   const [editingBlockId, setEditingBlockId] = useState<string>('');
-  const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
   const [showAllTypesMenu, setShowAllTypesMenu] = useState(false);
   const [showPageTemplateMenu, setShowPageTemplateMenu] = useState(false);
   const [insertPopoverSlot, setInsertPopoverSlot] = useState<string | null>(null);
@@ -314,6 +367,7 @@ export function LivePageCanvas({
   useEffect(() => {
     if (lastBookletIdRef.current === booklet.id) return;
     lastBookletIdRef.current = booklet.id;
+    setAuthorProfile(detectSubjectProfile(booklet.category));
     const saved = readSavedPageIdx(booklet.id);
     if (saved !== null) {
       setPageIdx(Math.min(saved, Math.max(0, pages.length - 1)));
@@ -924,8 +978,44 @@ export function LivePageCanvas({
           </div>
         </div>
 
-        {/* Zoom + Algorithms + Inspector */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Compact Toggles: Insert Ribbon · Live Style · Focus Mode · Zoom · Inspector */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setInsertRibbonOpen((v) => !v);
+              if (focusMode) setFocusMode(false);
+            }}
+            className={`px-2.5 py-1.5 rounded-xl border font-bold inline-flex items-center gap-1.5 transition-colors ${
+              insertRibbonOpen && !focusMode
+                ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+            title={isAr ? 'إظهار أو إخفاء شريط الإضافات السريعة' : 'Toggle Quick Insert Ribbon'}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>{isAr ? 'أدوات الإضافة' : 'Insert'}</span>
+          </button>
+
+          {onUpdateConfig && (
+            <button
+              type="button"
+              onClick={() => {
+                setStyleBarOpen((v) => !v);
+                if (focusMode) setFocusMode(false);
+              }}
+              className={`px-2.5 py-1.5 rounded-xl border font-bold inline-flex items-center gap-1.5 transition-colors ${
+                styleBarOpen && !focusMode
+                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+              title={isAr ? 'إظهار أو إخفاء شريط المظهر السريع' : 'Toggle Live Styling Bar'}
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span>{isAr ? 'المظهر' : 'Style'}</span>
+            </button>
+          )}
+
           <div className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 py-1 tabular-nums">
             <button
               type="button"
@@ -953,11 +1043,35 @@ export function LivePageCanvas({
 
           <button
             type="button"
+            onClick={() => {
+              setFocusMode((v) => {
+                const next = !v;
+                if (next) {
+                  setInsertRibbonOpen(false);
+                  setStyleBarOpen(false);
+                  setInspectorOpen(false);
+                }
+                return next;
+              });
+            }}
+            className={`px-2.5 py-1.5 rounded-xl border font-bold inline-flex items-center gap-1.5 transition-colors ${
+              focusMode
+                ? 'border-indigo-600 bg-indigo-700 text-white shadow-sm'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+            title={isAr ? 'وضع التركيز لعرض الورقة بوضوح كامل' : 'Focus Mode'}
+          >
+            {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{isAr ? (focusMode ? 'إظهار الأشرطة' : 'تركيز') : (focusMode ? 'Exit Focus' : 'Focus')}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenAlgorithms}
             className="px-2.5 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold inline-flex items-center gap-1.5"
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span>{isAr ? 'خوارزميات النشر' : 'Algorithms'}</span>
+            <span className="hidden sm:inline">{isAr ? 'الخوارزميات' : 'Algorithms'}</span>
           </button>
 
           <button
@@ -970,17 +1084,70 @@ export function LivePageCanvas({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{isAr ? 'خصائص العنصر' : 'Inspector'}</span>
+            <span>{isAr ? 'خصائص' : 'Inspector'}</span>
           </button>
         </div>
       </div>
 
-      {/* ── One-Click Direct Insert Ribbon (adds right onto the currently viewed page!) ── */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+      {/* ── Collapsible Subject-Aware Direct Insert Ribbon (Hidden by default for unobstructed writing!) ── */}
+      {insertRibbonOpen && !focusMode && (
+      <div className="rounded-2xl bg-white/95 dark:bg-[#0B1528]/95 border border-blue-100/90 dark:border-blue-900/40 px-3 py-2.5 space-y-2 text-[11px] view-enter-slide shadow-[0_10px_28px_-16px_rgba(11,76,230,0.2)]">
+        {/* Subject-Aware Smart Mode Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-blue-100/70 dark:border-blue-900/40">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-extrabold text-[#0A2558] dark:text-sky-200 px-1 shrink-0">
+              {isAr ? 'وضع المادة الذكي:' : 'Subject Mode:'}
+            </span>
+            {(
+              [
+                ['language', isAr ? 'لغات (عربي/EN)' : 'Languages'],
+                ['stem', isAr ? 'علمي ورياضيات' : 'STEM & Math'],
+                ['humanities', isAr ? 'أدبي وثقافي' : 'Humanities'],
+                ['all', isAr ? 'الكل' : 'All Tools'],
+              ] as Array<[SubjectAuthorProfile, string]>
+            ).map(([pid, label]) => (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => setAuthorProfile(pid)}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-colors whitespace-nowrap ${
+                  authorProfile === pid
+                    ? 'bg-[#0B4CE6] text-white shadow-xs'
+                    : 'bg-[#F5F9FF] dark:bg-[#0F1C36] text-slate-600 dark:text-slate-300 border border-blue-100 dark:border-blue-900/50 hover:text-[#0B4CE6]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+            {authorProfile === 'stem'
+              ? isAr
+                ? 'أدوات القوانين والمخططات مفعّلة (تدعم الشرح بالعربي أو الإنجليزي)'
+                : 'Formula & diagram tools active (AR or EN)'
+              : authorProfile === 'language'
+              ? isAr
+                ? 'أدوات اللغات والمفردات والأدب فقط بدون تشويش علمي'
+                : 'Clean language, vocab & literature tools'
+              : authorProfile === 'humanities'
+              ? isAr
+                ? 'أدوات الخط الزمني والمقارنات والاقتباسات مفعّلة'
+                : 'Timeline, quote & comparison tools active'
+              : isAr
+              ? 'جميع الأدوات ظاهرة'
+              : 'Showing all tools'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
         <span className="font-extrabold text-slate-500 px-1.5 shrink-0">
           {isAr ? 'أضف في الصفحة:' : 'Add to page:'}
         </span>
-        {QUICK_INSERT_ITEMS.map((it) => {
+        {QUICK_INSERT_ITEMS.filter((it) => {
+          if (authorProfile === 'language' && it.id === 'law_formula') return false;
+          if (authorProfile === 'humanities' && it.id === 'law_formula') return false;
+          return true;
+        }).map((it) => {
           const Icon = it.icon;
           return (
             <button
@@ -993,7 +1160,7 @@ export function LivePageCanvas({
                   ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100'
                   : it.id === 'boxed_expl'
                   ? 'border-blue-300 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 hover:bg-blue-100'
-                  : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 hover:border-blue-500'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 hover:border-[#0B4CE6]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -1001,6 +1168,33 @@ export function LivePageCanvas({
             </button>
           );
         })}
+
+        {authorProfile !== 'all' &&
+          PROFILE_EXTRA_ITEMS[authorProfile].map((extra) => (
+            <button
+              key={extra.id}
+              type="button"
+              onClick={() => {
+                const chId = targetChapterId || booklet.chapters[0]?.id;
+                if (!chId) {
+                  onAddChapter();
+                  return;
+                }
+                const blk = extra.makeBlock(booklet.language);
+                const afterId =
+                  activePage?.kind === 'content' && activePage.blocks.length > 0
+                    ? activePage.blocks[activePage.blocks.length - 1].id
+                    : null;
+                onInsertBlock(chId, afterId, blk);
+                onSelectBlockId(chId, blk.id);
+                setEditingBlockId(blk.id);
+              }}
+              className="px-2.5 py-1.5 rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 text-[#0A2558] dark:text-sky-200 hover:border-[#0B4CE6] font-bold inline-flex items-center gap-1 transition-colors"
+            >
+              <Plus className="w-3 h-3 text-[#0B4CE6] dark:text-sky-400" />
+              <span>{isAr ? extra.labelAr : extra.labelEn}</span>
+            </button>
+          ))}
 
         <button
           type="button"
@@ -1011,14 +1205,16 @@ export function LivePageCanvas({
           <span>{isAr ? 'بنك الأسئلة' : 'Bank'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onOpenDiagramPicker(targetChapterId, null)}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 font-bold inline-flex items-center gap-1"
-        >
-          <LayoutTemplate className="w-3.5 h-3.5" />
-          <span>{isAr ? 'رسم علمي' : 'Diagram'}</span>
-        </button>
+        {(authorProfile === 'stem' || authorProfile === 'all') && (
+          <button
+            type="button"
+            onClick={() => onOpenDiagramPicker(targetChapterId, null)}
+            className="px-2.5 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/80 dark:bg-blue-950/40 text-[#0B4CE6] dark:text-sky-300 font-bold inline-flex items-center gap-1"
+          >
+            <LayoutTemplate className="w-3.5 h-3.5" />
+            <span>{isAr ? 'رسم علمي' : 'Diagram'}</span>
+          </button>
+        )}
 
         <div className="relative">
           <button
@@ -1074,15 +1270,17 @@ export function LivePageCanvas({
             </div>
           )}
         </div>
+        </div>
       </div>
+      )}
 
-      {/* ── Instant Live Style Bar (Watch Frames, Headings, Boxes & Folio Badges Change Live!) ── */}
-      {onUpdateConfig && (
-        <div className="rounded-2xl bg-gradient-to-l from-slate-50 to-white dark:from-slate-900 dark:to-slate-900/95 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] space-y-2">
+      {/* ── Collapsible Instant Live Style Bar (only shown when toggled!) ── */}
+      {onUpdateConfig && styleBarOpen && !focusMode && (
+        <div className="rounded-2xl bg-gradient-to-l from-slate-50 to-white dark:from-slate-900 dark:to-slate-900/95 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] space-y-2 view-enter-slide">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setStyleBarOpen((v) => !v)}
+              onClick={() => setStyleBarOpen(false)}
               className="font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400"
             >
               <Palette className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
@@ -1187,7 +1385,9 @@ export function LivePageCanvas({
           ref={stageRef}
           className={`${
             inspectorOpen ? 'xl:col-span-8 2xl:col-span-9' : 'xl:col-span-12'
-          } rounded-2xl bg-slate-200/80 dark:bg-slate-950 border border-slate-300/80 dark:border-slate-800 overflow-auto max-h-[76vh] min-h-[620px] p-5 flex flex-col items-center gap-4`}
+          } rounded-2xl bg-slate-200/80 dark:bg-slate-950 border border-slate-300/80 dark:border-slate-800 overflow-auto ${
+            focusMode ? 'max-h-[86vh] min-h-[76vh]' : 'max-h-[80vh] min-h-[660px]'
+          } p-5 sm:p-7 flex flex-col items-center gap-4 transition-all`}
           onClick={() => setInsertPopoverSlot(null)}
         >
           {/* Context helper bar for non-content pages (cover / TOC / divider / back cover) */}
@@ -1813,7 +2013,8 @@ export function LivePageCanvas({
         )}
       </div>
 
-      {/* ── Bottom Page Thumbnail Navigator (Flip Between Every Real Page!) ── */}
+      {/* ── Bottom Page Thumbnail Navigator (Hidden in Focus Mode for maximal clarity) ── */}
+      {!focusMode && (
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2.5 flex items-center gap-2 overflow-x-auto">
         {pages.map((pg, idx) => {
           const isCur = idx === pageIdx || (spreadMode && idx === pageIdx + 1);
@@ -1857,6 +2058,7 @@ export function LivePageCanvas({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

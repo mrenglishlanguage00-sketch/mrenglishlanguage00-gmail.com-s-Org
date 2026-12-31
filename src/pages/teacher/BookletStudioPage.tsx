@@ -39,6 +39,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import {
+  BookletBlockView,
   BookletCoverVisual,
   BookletDocumentRenderer,
   BookletFrameOverlay,
@@ -121,6 +122,7 @@ import type {
   BookletAnswerSpaceStyle,
   BookletBlock,
   BookletBlockType,
+  BookletBoxStyleId,
   BookletBrandKit,
   BookletChapter,
   BookletCustomBlockTemplate,
@@ -132,6 +134,7 @@ import type {
   BookletPageFrameId,
   BookletPageNumberBadgeId,
   BookletPageSurface,
+  BookletQuestionBoxStyleId,
   BookletRecord,
   BookletSnapshot,
   BookletStageBand,
@@ -255,8 +258,10 @@ export function BookletStudioPage({
   const [coverCatFilter, setCoverCatFilter] = useState<BookletSubjectCategory>('all');
   const [themeCatFilter, setThemeCatFilter] = useState<BookletSubjectCategory>('all');
 
-  // Import from Question Bank modal
+  // Import from Question Bank / Exam Folders modal
   const [bankPickerOpen, setBankPickerOpen] = useState(false);
+  const [bankPickerSource, setBankPickerSource] = useState<'all' | 'banks' | 'exams'>('all');
+  const [bankPickerScopeId, setBankPickerScopeId] = useState<string>('');
   const [bankPickerSearch, setBankPickerSearch] = useState('');
   const [bankDiffFilter, setBankDiffFilter] = useState<string>('all');
   const [bankTypeFilter, setBankTypeFilter] = useState<string>('all');
@@ -887,10 +892,8 @@ export function BookletStudioPage({
     notify(pickDialect(dialect, 'تم إدراج السؤال داخل الملزمة بنجاح', 'السؤال اتضاف جوه الملزمة', 'Question embedded'), 'success');
   };
 
-  const insertSelectedQuestionsBulk = () => {
-    if (!selectedChapter || selectedBankIds.length === 0) return;
-    const chosen = questions.filter((q) => selectedBankIds.includes(q.id));
-    if (chosen.length === 0) return;
+  const insertQuestionsList = (chosen: Question[], sourceLabel?: string) => {
+    if (!selectedChapter || chosen.length === 0) return;
     const newBlks = chosen.map((q, i) => buildQuestionBlockFromBank(q, i));
     updateChapter(selectedChapter.id, { blocks: [...selectedChapter.blocks, ...newBlks] });
     setSelectedBlockId(newBlks[0].id);
@@ -899,12 +902,18 @@ export function BookletStudioPage({
     notify(
       pickDialect(
         dialect,
-        `تم إدراج ${newBlks.length} سؤالاً في الفصل الحالي بنجاح`,
-        `تم إضافة ${newBlks.length} سؤال جوه الملزمة`,
-        `Embedded ${newBlks.length} questions`
+        `تم استيراد ${newBlks.length} سؤالاً${sourceLabel ? ` من «${sourceLabel}»` : ''} داخل المذكرة بنجاح`,
+        `تم إضافة ${newBlks.length} سؤال${sourceLabel ? ` من «${sourceLabel}»` : ''} جوه الملزمة`,
+        `Imported ${newBlks.length} questions${sourceLabel ? ` from ${sourceLabel}` : ''}`
       ),
       'success'
     );
+  };
+
+  const insertSelectedQuestionsBulk = () => {
+    if (!selectedChapter || selectedBankIds.length === 0) return;
+    const chosen = questions.filter((q) => selectedBankIds.includes(q.id));
+    insertQuestionsList(chosen);
   };
 
   const insertDiagramFromLibrary = (
@@ -1882,6 +1891,8 @@ export function BookletStudioPage({
   const filteredCovers = BOOKLET_COVER_TEMPLATES.filter((c) => coverCatFilter === 'all' || c.category === coverCatFilter);
   const filteredThemes = BOOKLET_THEMES.filter((t) => themeCatFilter === 'all' || t.category === themeCatFilter);
   const filteredBankQs = questions.filter((q) => {
+    if (bankPickerSource === 'banks' && bankPickerScopeId && q.bankId !== bankPickerScopeId) return false;
+    if (bankPickerSource === 'exams' && bankPickerScopeId && q.examId !== bankPickerScopeId) return false;
     if (bankDiffFilter !== 'all' && q.difficulty !== bankDiffFilter) return false;
     if (bankTypeFilter !== 'all' && q.type !== bankTypeFilter) return false;
     if (!bankPickerSearch.trim()) return true;
@@ -2106,11 +2117,36 @@ export function BookletStudioPage({
       <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 text-xs font-extrabold">
         {(
           [
-            { id: 'content', labelAr: 'كتابة المحتوى', labelEn: 'Content Editor', descAr: 'محرر كامل مثل Word', Icon: FileEdit },
-            { id: 'design', labelAr: 'الأغلفة والمظهر', labelEn: 'Covers & Themes', descAr: `${BOOKLET_COVER_TEMPLATES.length} غلاف · ${BOOKLET_THEMES.length} هوية`, Icon: Palette },
-            { id: 'settings', labelAr: 'الضبط والإعدادات', labelEn: 'Page Setup', descAr: 'المقاس والهوامش والفهارس', Icon: Settings2 },
-            { id: 'protection', labelAr: 'الحماية والتصدير', labelEn: 'Protect & Export', descAr: 'العلامة المائية وPDF وWord', Icon: ShieldCheck },
-            { id: 'preview', labelAr: 'المعاينة والطباعة', labelEn: 'Live Preview', descAr: `${paginatedFull.pages.length} صفحة كاملة`, Icon: Eye },
+            {
+              id: 'content',
+              label: pickDialect(dialect, 'كتابة المحتوى', 'الكتابة على الورقة', 'Content Editor'),
+              desc: pickDialect(dialect, 'ورقة حية مثل Word', 'اكتب وشوف الصفحة قدامك', 'Live WYSIWYG page'),
+              Icon: FileEdit,
+            },
+            {
+              id: 'design',
+              label: pickDialect(dialect, 'الأغلفة والمظهر', 'الأغلفة والتصاميم', 'Covers & Themes'),
+              desc: `${BOOKLET_COVER_TEMPLATES.length} ${pickDialect(dialect, 'غلافاً', 'غلاف', 'covers')} · ${BOOKLET_THEMES.length} ${pickDialect(dialect, 'هوية', 'ثيم', 'themes')}`,
+              Icon: Palette,
+            },
+            {
+              id: 'settings',
+              label: pickDialect(dialect, 'الضبط والإعدادات', 'إعدادات الورق والطباعة', 'Page Setup'),
+              desc: pickDialect(dialect, 'المقاس والهوامش والفهارس', 'مقاس الورق والهوامش', 'Format, margins & TOC'),
+              Icon: Settings2,
+            },
+            {
+              id: 'protection',
+              label: pickDialect(dialect, 'الحماية والتصدير', 'الحماية والتصدير', 'Protect & Export'),
+              desc: pickDialect(dialect, 'العلامة المائية وPDF وWord', 'علامة مائية وPDF وWord', 'Watermark, PDF & DOCX'),
+              Icon: ShieldCheck,
+            },
+            {
+              id: 'preview',
+              label: pickDialect(dialect, 'المعاينة والطباعة', 'معاينة وطباعة', 'Live Preview'),
+              desc: `${paginatedFull.pages.length} ${pickDialect(dialect, 'صفحة كاملة', 'صفحة جاهزة', 'pages ready')}`,
+              Icon: Eye,
+            },
           ] as const
         ).map((tab) => {
           const active = workspaceTab === tab.id;
@@ -2127,9 +2163,9 @@ export function BookletStudioPage({
             >
               <tab.Icon className="w-4 h-4 shrink-0" />
               <div className="text-start leading-tight">
-                <div>{isAr ? tab.labelAr : tab.labelEn}</div>
+                <div>{tab.label}</div>
                 <div className={`text-[10px] font-medium hidden xl:block ${active ? 'text-blue-100' : 'text-slate-400'}`}>
-                  {isAr ? tab.descAr : ''}
+                  {tab.desc}
                 </div>
               </div>
             </button>
@@ -2459,6 +2495,36 @@ export function BookletStudioPage({
                       <option value="cornell_split">{isAr ? 'تقسيم 70/30 + هامش' : 'Cornell 70/30 Split'}</option>
                     </select>
                   </div>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      {pickDialect(
+                        dialect,
+                        'مقدمة الفصل وأهداف التعلم (تظهر أسفل عنوان الفصل)',
+                        'مقدمة الفصل وأهدافه (بتظهر تحت اسم الفصل مباشرة)',
+                        'Chapter Introduction & Learning Objectives'
+                      )}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={(selectedChapter.objectivesHtml || '').replace(/<\/?p>/g, '').replace(/<br\s*\/?>/g, '\n')}
+                      onChange={(e) => {
+                        const escaped = e.target.value
+                          .split('\n')
+                          .map((ln) => ln.trim())
+                          .filter(Boolean)
+                          .map((ln) => `<p>${ln.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`)
+                          .join('');
+                        updateChapter(selectedChapter.id, { objectivesHtml: escaped || undefined });
+                      }}
+                      placeholder={pickDialect(
+                        dialect,
+                        'اكتب هنا تمهيداً موجزاً للفصل أو ما سيتعلمه الطالب...',
+                        'اكتب مقدمة بسيطة للفصل أو النقاط اللي الطالب هيتعلمها...',
+                        'Write a brief chapter intro or learning objectives...'
+                      )}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 text-xs leading-relaxed"
+                    />
+                  </label>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                       <input
@@ -2467,7 +2533,14 @@ export function BookletStudioPage({
                         onChange={(e) => updateChapter(selectedChapter.id, { showDividerPage: e.target.checked })}
                         className="w-4 h-4 accent-blue-700"
                       />
-                      <span>{isAr ? 'إدراج صفحة فاصل وحدة مزخرفة قبل هذا الفصل' : 'Show Chapter Divider Page'}</span>
+                      <span>
+                        {pickDialect(
+                          dialect,
+                          'إدراج صفحة فاصل وحدة مزخرفة قبل هذا الفصل',
+                          'إضافة صفحة فاصل مزخرفة باسم الفصل ومقدمته',
+                          'Show Chapter Divider Page'
+                        )}
+                      </span>
                     </label>
                     <button
                       type="button"
@@ -2475,7 +2548,7 @@ export function BookletStudioPage({
                       className="px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/30"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span>{isAr ? 'معاينة شكل الصفحة الآن' : 'Preview Full Page'}</span>
+                      <span>{pickDialect(dialect, 'معاينة شكل الصفحة الآن', 'شوف شكل الصفحة دلوقتي', 'Preview Full Page')}</span>
                     </button>
                   </div>
                 </div>
@@ -3828,34 +3901,136 @@ export function BookletStudioPage({
       {/* ════════════════════════════════════════════════════════════════════ */}
       {workspaceTab === 'design' && (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+          {/* Persistent Live Sample Preview Strip — See Cover, Frame, Heading, Box, Question & Folio Live Without Leaving Design! */}
+          <div className="rounded-2xl bg-gradient-to-l from-blue-50/80 via-slate-50 to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 border border-blue-200/70 dark:border-blue-900/50 p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="md:col-span-3 flex items-center gap-3">
+              <div className="h-36 w-28 shrink-0 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm bg-white">
+                <BookletCoverVisual
+                  template={BOOKLET_COVER_TEMPLATES.find((c) => c.id === activeBooklet.config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0]}
+                  cover={activeBooklet.config.cover}
+                  primaryOverride={activeBooklet.config.primaryColor}
+                  secondaryOverride={activeBooklet.config.secondaryColor}
+                  accentOverride={activeBooklet.config.accentColor}
+                  dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                  thumbnail
+                />
+              </div>
+              <div className="min-w-0 space-y-1 text-xs">
+                <div className="font-extrabold text-blue-700 dark:text-blue-400">
+                  {pickDialect(dialect, 'معاينة حية فورية', 'عينة حية قدامك', 'Live Sample Preview')}
+                </div>
+                <div className="font-bold text-slate-900 dark:text-white truncate">{activeBooklet.title}</div>
+                <div className="text-[11px] text-slate-500">
+                  {pickDialect(
+                    dialect,
+                    'أي اختيار تضغطه بالأسفل يتحدّث أمامك هنا مباشرة.',
+                    'أي شكل تختاره تحت بيتغير قدامك فوراً هنا.',
+                    'Updates instantly as you pick any style below.'
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceTab('content')}
+                  className="mt-1 px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold"
+                >
+                  {pickDialect(dialect, 'العودة للكتابة', 'ارجع اكتب', 'Back to Writing')}
+                </button>
+              </div>
+            </div>
+
+            <div className="md:col-span-9 rounded-xl bg-white border border-slate-200 shadow-xs p-3 relative overflow-hidden">
+              <div className="pointer-events-none opacity-85">
+                <BookletFrameOverlay
+                  frameId={activeBooklet.config.frameId}
+                  primary={activeBooklet.config.primaryColor}
+                  accent={activeBooklet.config.accentColor}
+                  marginMm={6}
+                />
+              </div>
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center px-2 py-1">
+                <div className="lg:col-span-5 space-y-2 pointer-events-none">
+                  <BookletHeadingVisual
+                    styleId={activeBooklet.config.headingStyleId || 'editorial_ribbon'}
+                    title={activeBooklet.language === 'ar' ? 'الدرس الأول: عنوان توضيحي' : 'Lesson 1: Sample Heading'}
+                    primary={activeBooklet.config.primaryColor}
+                    accent={activeBooklet.config.accentColor}
+                    fontSizePt={8.5}
+                    dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                    indexLabel={activeBooklet.language === 'ar' ? '٠١' : '01'}
+                  />
+                  <div className="max-h-20 overflow-hidden">
+                    <BookletBlockView
+                      block={{
+                        id: 'live_design_box_preview',
+                        type: 'definition',
+                        title: activeBooklet.language === 'ar' ? 'عنوان فقرة الشرح' : 'Paragraph Title',
+                        badgeText: activeBooklet.language === 'ar' ? 'شرح' : 'Note',
+                        bodyHtml: activeBooklet.language === 'ar' ? '<p>نموذج معاينة فورية لشكل صندوق الشرح داخل الملزمة.</p>' : '<p>Instant preview of your selected explanation box style.</p>',
+                      }}
+                      config={{ ...activeBooklet.config, fontSizePt: 7.5 }}
+                    />
+                  </div>
+                </div>
+                <div className="lg:col-span-5 max-h-28 overflow-hidden pointer-events-none">
+                  <BookletBlockView
+                    block={{
+                      id: 'live_design_q_preview',
+                      type: 'question_item',
+                      title: activeBooklet.language === 'ar' ? 'سؤال تطبيقي' : 'Practice Question',
+                      questionTypeLabel: activeBooklet.language === 'ar' ? 'اختر' : 'MCQ',
+                      questionMarks: 2,
+                      bodyHtml: activeBooklet.language === 'ar' ? '<p>عينة شكل السؤال والترقيم على الورقة:</p>' : '<p>Sample question card & numbering style:</p>',
+                    }}
+                    config={{ ...activeBooklet.config, fontSizePt: 7.5 }}
+                    questionCounter={1}
+                  />
+                </div>
+                <div className="lg:col-span-2 flex flex-col items-center justify-center gap-1 pointer-events-none">
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {pickDialect(dialect, 'رقم الصفحة', 'رقم الصفحة', 'Folio')}
+                  </span>
+                  <BookletPageNumberBadge
+                    badgeId={activeBooklet.config.pageNumberBadgeId || 'classic_plain'}
+                    displayNumber={3}
+                    totalContentPages={24}
+                    pageLabel="3 / 24"
+                    primary={activeBooklet.config.primaryColor}
+                    accent={activeBooklet.config.accentColor}
+                    numeralMode={activeBooklet.config.numeralMode}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
             <button
               type="button"
               onClick={() => setDesignSubTab('themes')}
               className={`py-2.5 rounded-lg ${designSubTab === 'themes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
             >
-              {isAr ? `الهويات الكاملة (${BOOKLET_THEMES.length})` : `Themes (${BOOKLET_THEMES.length})`}
+              {pickDialect(dialect, `الهويات الكاملة (${BOOKLET_THEMES.length})`, `الثيمات الكاملة (${BOOKLET_THEMES.length})`, `Themes (${BOOKLET_THEMES.length})`)}
             </button>
             <button
               type="button"
               onClick={() => setDesignSubTab('covers')}
               className={`py-2.5 rounded-lg ${designSubTab === 'covers' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
             >
-              {isAr ? `معرض الأغلفة (${BOOKLET_COVER_TEMPLATES.length})` : `Covers (${BOOKLET_COVER_TEMPLATES.length})`}
+              {pickDialect(dialect, `معرض الأغلفة (${BOOKLET_COVER_TEMPLATES.length})`, `الأغلفة (${BOOKLET_COVER_TEMPLATES.length})`, `Covers (${BOOKLET_COVER_TEMPLATES.length})`)}
             </button>
             <button
               type="button"
               onClick={() => setDesignSubTab('boxes')}
               className={`py-2.5 rounded-lg ${designSubTab === 'boxes' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
             >
-              {isAr ? 'الإطارات والصناديق والألوان' : 'Frames, Boxes & Colors'}
+              {pickDialect(dialect, 'الإطارات والصناديق والألوان', 'الإطارات والمربعات والألوان', 'Frames, Boxes & Colors')}
             </button>
             <button
               type="button"
               onClick={() => setDesignSubTab('cover_info')}
               className={`py-2.5 rounded-lg ${designSubTab === 'cover_info' ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
             >
-              {isAr ? 'بيانات الغلاف الأمامي والخلفي' : 'Cover Info & Uploads'}
+              {pickDialect(dialect, 'بيانات الغلاف الأمامي والخلفي', 'بيانات الغلاف وصورته', 'Cover Info & Uploads')}
             </button>
           </div>
 
@@ -4153,25 +4328,114 @@ export function BookletStudioPage({
                       </div>
                     </div>
 
-                    {/* Boxes, Question Boxes, Running Styles & Dividers */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-                      <label className="block space-y-1">
-                        <span className="font-bold">
-                          {isAr ? `تصميم صناديق الشرح (${BOOKLET_BOX_STYLES.length} نمطاً)` : `Explanation Boxes (${BOOKLET_BOX_STYLES.length})`}
+                    {/* ── VISUAL GALLERY 4: 12 Explanation Box Styles (Live BookletBlockView!) ── */}
+                    <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                          {isAr ? `معرض صناديق الشرح والمفاهيم (${BOOKLET_BOX_STYLES.length} نمطاً)` : `Explanation Box Gallery (${BOOKLET_BOX_STYLES.length})`}
+                        </h4>
+                        <span className="text-[11px] text-slate-500">
+                          {isAr ? 'معاينة حقيقية مطابقة لما يظهر داخل الصفحة والطباعة' : 'Live print-accurate box previews'}
                         </span>
-                        <select value={activeBooklet.config.boxStyleId} onChange={(e) => updateConfig({ boxStyleId: e.target.value as BookletDesignConfig['boxStyleId'] })} className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
-                          {BOOKLET_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
-                        </select>
-                      </label>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {BOOKLET_BOX_STYLES.map((bs) => {
+                          const active = activeBooklet.config.boxStyleId === bs.id;
+                          return (
+                            <button
+                              key={bs.id}
+                              type="button"
+                              onClick={() => updateConfig({ boxStyleId: bs.id as BookletBoxStyleId })}
+                              className={`p-2.5 rounded-xl border text-start transition-all space-y-2 ${
+                                active
+                                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-500/35 shadow-sm'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'
+                              }`}
+                            >
+                              <div className="rounded-lg bg-white p-2 border border-slate-100 overflow-hidden pointer-events-none max-h-[118px]">
+                                <BookletBlockView
+                                  block={{
+                                    id: `preview_box_${bs.id}`,
+                                    type: 'definition',
+                                    title: isAr ? 'قاعدة مهمة' : 'Key Principle',
+                                    badgeText: isAr ? 'شرح' : 'Note',
+                                    bodyHtml: isAr
+                                      ? '<p>نص توضيحي مختصر يبيّن شكل المربع وألوانه.</p>'
+                                      : '<p>Short sample preview showing box framing.</p>',
+                                    boxStyleOverride: bs.id as BookletBoxStyleId,
+                                  }}
+                                  config={{ ...activeBooklet.config, fontSizePt: 8.5, boxStyleId: bs.id as BookletBoxStyleId }}
+                                />
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] font-bold">
+                                <span className={active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-700 dark:text-slate-200'}>
+                                  {isAr ? bs.labelAr : bs.labelEn}
+                                </span>
+                                {active && <span className="text-[10px] text-blue-700 dark:text-blue-400">{isAr ? 'مُفعّل' : 'Active'}</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                      <label className="block space-y-1">
-                        <span className="font-bold">
-                          {isAr ? `تصميم مربعات الأسئلة (${BOOKLET_QUESTION_BOX_STYLES.length} شكلاً مبتكراً)` : `Question Boxes (${BOOKLET_QUESTION_BOX_STYLES.length})`}
+                    {/* ── VISUAL GALLERY 5: 24 Question Box Styles (Live BookletBlockView!) ── */}
+                    <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                          {isAr ? `معرض مربعات الأسئلة وأرقامها المبتكرة (${BOOKLET_QUESTION_BOX_STYLES.length} شكلاً)` : `Question Box Styles Gallery (${BOOKLET_QUESTION_BOX_STYLES.length})`}
+                        </h4>
+                        <span className="text-[11px] text-slate-500">
+                          {isAr ? 'أشكال جذابة ومميزة لترقيم الأسئلة بدلاً من الشكل التقليدي' : 'Distinctive question cards & badges'}
                         </span>
-                        <select value={activeBooklet.config.questionBoxStyleId} onChange={(e) => updateConfig({ questionBoxStyleId: e.target.value as BookletDesignConfig['questionBoxStyleId'] })} className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">
-                          {BOOKLET_QUESTION_BOX_STYLES.map((x) => <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>)}
-                        </select>
-                      </label>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {BOOKLET_QUESTION_BOX_STYLES.map((qs) => {
+                          const active = activeBooklet.config.questionBoxStyleId === qs.id;
+                          return (
+                            <button
+                              key={qs.id}
+                              type="button"
+                              onClick={() => updateConfig({ questionBoxStyleId: qs.id as BookletQuestionBoxStyleId })}
+                              className={`p-2.5 rounded-xl border text-start transition-all space-y-2 ${
+                                active
+                                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-500/35 shadow-sm'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'
+                              }`}
+                            >
+                              <div className="rounded-lg bg-white p-2 border border-slate-100 overflow-hidden pointer-events-none max-h-[126px]">
+                                <BookletBlockView
+                                  block={{
+                                    id: `preview_q_${qs.id}`,
+                                    type: 'question_item',
+                                    title: isAr ? 'تدريب سريع' : 'Quick Drill',
+                                    questionMarks: 2,
+                                    questionTypeLabel: isAr ? 'اختر' : 'MCQ',
+                                    bodyHtml: isAr ? '<p>ما قيمة شدة التيار المار في الدائرة؟</p>' : '<p>Find the current flowing in the circuit.</p>',
+                                    questionOptions: [
+                                      { id: 'po1', textHtml: '2 A', isCorrect: true },
+                                      { id: 'po2', textHtml: '4 A', isCorrect: false },
+                                    ],
+                                    questionBoxOverride: qs.id as BookletQuestionBoxStyleId,
+                                  }}
+                                  questionCounter={3}
+                                  config={{ ...activeBooklet.config, fontSizePt: 8.5, questionBoxStyleId: qs.id as BookletQuestionBoxStyleId }}
+                                />
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] font-bold">
+                                <span className={active ? 'text-blue-800 dark:text-blue-300' : 'text-slate-700 dark:text-slate-200'}>
+                                  {isAr ? qs.labelAr : qs.labelEn}
+                                </span>
+                                {active && <span className="text-[10px] text-blue-700 dark:text-blue-400">{isAr ? 'مُفعّل' : 'Active'}</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Running Styles, TOC, Dividers & Details */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
 
                     <label className="block space-y-1">
                       <span className="font-bold">
@@ -4469,11 +4733,65 @@ export function BookletStudioPage({
       {/* FULL-PAGE TAB 3: PUBLISHING & PAGE SETTINGS                          */}
       {/* ════════════════════════════════════════════════════════════════════ */}
       {workspaceTab === 'settings' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+        <div className="space-y-5 text-xs">
+          {/* Live Cover & Page Spec Sample Strip inside Settings */}
+          <div className="rounded-2xl bg-gradient-to-l from-blue-50/75 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 border border-blue-200/70 dark:border-blue-900/50 p-4 flex flex-col md:flex-row items-center gap-4">
+            <div className="h-32 w-24 shrink-0 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm bg-white">
+              <BookletCoverVisual
+                template={BOOKLET_COVER_TEMPLATES.find((c) => c.id === activeBooklet.config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0]}
+                cover={activeBooklet.config.cover}
+                primaryOverride={activeBooklet.config.primaryColor}
+                secondaryOverride={activeBooklet.config.secondaryColor}
+                accentOverride={activeBooklet.config.accentColor}
+                dir={activeBooklet.language === 'ar' ? 'rtl' : 'ltr'}
+                thumbnail
+              />
+            </div>
+            <div className="flex-1 min-w-0 space-y-1.5 text-center md:text-start">
+              <div className="font-extrabold text-sm text-slate-950 dark:text-white">
+                {pickDialect(dialect, 'عينة سريعة لإعداداتك الحالية', 'شكل ملزمتك الحالي بإعداداتك', 'Live Sample of Current Setup')}
+              </div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                {activeBooklet.config.format.toUpperCase()} ·{' '}
+                {pickDialect(dialect, `هامش ${activeBooklet.config.marginMm} مم`, `هامش ${activeBooklet.config.marginMm} مم`, `Margin ${activeBooklet.config.marginMm}mm`)} ·{' '}
+                {pickDialect(dialect, `كعب ${currentSpineMm} مم`, `سمك الكعب ${currentSpineMm} مم`, `Spine ${currentSpineMm}mm`)} ·{' '}
+                {paginatedFull.pages.length} {pickDialect(dialect, 'صفحة', 'صفحة', 'pages')}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {pickDialect(
+                  dialect,
+                  'يمكنك معاينة وتغيير كل الأغلفة والإطارات والعناوين مباشرة من تبويب «الأغلفة والمظهر».',
+                  'تقدر تشوف وتغير كل الأغلفة والإطارات والعناوين من تبويب «الأغلفة والتصاميم».',
+                  'Preview and switch covers, frames, and boxes live in Covers & Themes.'
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setDesignSubTab('covers');
+                  setWorkspaceTab('design');
+                }}
+                className="px-3.5 py-2 rounded-xl border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 font-bold"
+              >
+                {pickDialect(dialect, 'تصفح الأغلفة', 'عرض الأغلفة', 'Browse Covers')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkspaceTab('preview')}
+                className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold"
+              >
+                {pickDialect(dialect, 'معاينة كاملة', 'شوف الكتاب كامل', 'Full Preview')}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
           {/* Card 1: Format, Binding, Paper GSM & Live Spine Width */}
           <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
             <h2 className="text-sm font-extrabold text-slate-950 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2.5">
-              {isAr ? 'مقاس الورق والتجليد والكعب' : 'Paper Format, Binding & Spine'}
+              {pickDialect(dialect, 'مقاس الورق والتجليد والكعب', 'مقاس الورق والتجليد والكعب', 'Paper Format, Binding & Spine')}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1">
@@ -4685,6 +5003,7 @@ export function BookletStudioPage({
                 <span>{isAr ? 'الهوية الموحدة ونقاط الحفظ' : 'Brand Kit & Snapshots'}</span>
               </button>
             </div>
+          </div>
           </div>
         </div>
       )}
@@ -5005,112 +5324,256 @@ export function BookletStudioPage({
         )}
       </div>
 
-      {/* Import Question from Exam Question Bank Modal (with Filters & Multi-Select Bulk Import!) */}
+      {/* Import Question from Exam Folders & Question Banks Modal (One-Click Folder/Bank Export + Multi-Select!) */}
       {bankPickerOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4" onClick={() => setBankPickerOpen(false)}>
-          <div className="w-full max-w-3xl max-h-[84vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="font-bold text-sm">{isAr ? 'استيراد أسئلة من بنك الأسئلة (مفرد أو جماعي)' : 'Embed Questions from Bank (Single or Bulk)'}</h3>
-              <button type="button" onClick={() => setBankPickerOpen(false)} className="p-1"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setBankPickerOpen(false)}>
+          <div className="w-full max-w-4xl max-h-[86vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-sm text-slate-950 dark:text-white">
+                  {isAr ? 'استيراد سريع من بنوك الأسئلة ومجلدات الامتحانات' : 'Fast Import from Question Banks & Exam Folders'}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {isAr ? 'استورد سؤالاً واحداً أو كامل المجلد/البنك بضغطة واحدة داخل الفصل الحالي.' : 'Import one question or an entire bank/folder in one click.'}
+                </p>
+              </div>
+              <button type="button" onClick={() => setBankPickerOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-4 h-4" /></button>
             </div>
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2">
-              <input
-                type="text"
-                value={bankPickerSearch}
-                onChange={(e) => setBankPickerSearch(e.target.value)}
-                placeholder={isAr ? 'ابحث في نص السؤال أو الوسوم...' : 'Search text, subject, tags...'}
-                className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
-              />
-              <select
-                value={bankDiffFilter}
-                onChange={(e) => setBankDiffFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
-              >
-                <option value="all">{isAr ? 'كل المستويات' : 'All Difficulty'}</option>
-                <option value="easy">{isAr ? 'سهل' : 'Easy'}</option>
-                <option value="medium">{isAr ? 'متوسط' : 'Medium'}</option>
-                <option value="hard">{isAr ? 'صعب' : 'Hard'}</option>
-              </select>
-              <select
-                value={bankTypeFilter}
-                onChange={(e) => setBankTypeFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
-              >
-                <option value="all">{isAr ? 'كل الأنواع' : 'All Types'}</option>
-                {Array.from(new Set(questions.map((q) => q.type))).map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="p-4 overflow-y-auto space-y-2 flex-1">
-              {filteredBankQs.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-8">{isAr ? 'لا توجد أسئلة مطابقة.' : 'No matching questions.'}</p>
-              ) : (
-                filteredBankQs.slice(0, 60).map((q) => {
-                  const checked = selectedBankIds.includes(q.id);
-                  return (
-                    <div
-                      key={q.id}
-                      className={`p-3 rounded-xl border flex items-start gap-3 transition ${
-                        checked ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-800 hover:border-blue-400'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setSelectedBankIds((prev) =>
-                            prev.includes(q.id) ? prev.filter((id) => id !== q.id) : [...prev, q.id]
-                          )
-                        }
-                        className="mt-1 w-4 h-4 accent-blue-700 shrink-0 cursor-pointer"
-                      />
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
-                          {q.stemHtml.replace(/<[^>]+>/g, ' ')}
-                        </div>
-                        <div className="text-xs text-slate-500 tabular-nums">
-                          {q.subject} · {q.marks} {isAr ? 'درجة' : 'pts'} · {q.type} · {q.difficulty}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => insertQuestionFromBank(q)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-700 hover:text-white text-xs font-bold shrink-0"
-                      >
-                        {isAr ? 'إدراج' : 'Insert'}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                {isAr ? `المحدد: ${selectedBankIds.length} سؤال` : `Selected: ${selectedBankIds.length}`}
-              </span>
-              <div className="flex items-center gap-2">
-                {selectedBankIds.length > 0 && (
+
+            {/* Source Switcher Tabs */}
+            <div className="px-4 pt-3 pb-2 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-950/40">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-bold">
+                {(
+                  [
+                    ['all', isAr ? `كل الأسئلة (${questions.length})` : `All (${questions.length})`],
+                    ['banks', isAr ? `بنوك الأسئلة (${banks.length})` : `Banks (${banks.length})`],
+                    ['exams', isAr ? `مجلدات الامتحانات (${exams.length})` : `Exams (${exams.length})`],
+                  ] as const
+                ).map(([src, lbl]) => (
                   <button
+                    key={src}
                     type="button"
-                    onClick={() => setSelectedBankIds([])}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-bold"
+                    onClick={() => {
+                      setBankPickerSource(src);
+                      setBankPickerScopeId('');
+                    }}
+                    className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
+                      bankPickerSource === src
+                        ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
                   >
-                    {isAr ? 'مسح التحديد' : 'Clear'}
+                    {lbl}
                   </button>
-                )}
+                ))}
+              </div>
+              {bankPickerScopeId && (
                 <button
                   type="button"
-                  disabled={selectedBankIds.length === 0}
-                  onClick={insertSelectedQuestionsBulk}
-                  className="px-4 py-1.5 rounded-lg bg-blue-700 text-white font-bold disabled:opacity-40"
+                  onClick={() => setBankPickerScopeId('')}
+                  className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline"
                 >
-                  {isAr ? `إدراج المحدد (${selectedBankIds.length})` : `Embed Selected (${selectedBankIds.length})`}
+                  {isAr ? 'العودة لكل المجلدات' : 'Back to folders'}
                 </button>
-              </div>
+              )}
             </div>
+
+            {/* Bank / Exam Folder Quick Directory */}
+            {bankPickerSource === 'banks' && !bankPickerScopeId ? (
+              <div className="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1">
+                {banks.length === 0 ? (
+                  <p className="col-span-full text-xs text-slate-500 text-center py-10">
+                    {isAr ? 'لا توجد بنوك أسئلة مخصصة بعد — يمكنك استيراد أسئلتك من تبويب «كل الأسئلة».' : 'No custom question banks yet.'}
+                  </p>
+                ) : (
+                  banks.map((bk) => {
+                    const bQs = questions.filter((q) => q.bankId === bk.id);
+                    return (
+                      <div key={bk.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="font-bold text-sm text-slate-950 dark:text-white line-clamp-1">{bk.title}</div>
+                          <div className="text-[11px] text-slate-500 tabular-nums">
+                            {bk.subject || (isAr ? 'عام' : 'General')} · {bQs.length} {isAr ? 'سؤال' : 'questions'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={bQs.length === 0}
+                            onClick={() => setBankPickerScopeId(bk.id)}
+                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                          >
+                            {isAr ? 'استعراض' : 'Browse'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={bQs.length === 0}
+                            onClick={() => insertQuestionsList(bQs, bk.title)}
+                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold disabled:opacity-40"
+                          >
+                            {isAr ? 'استيراد الكل' : 'Import All'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : bankPickerSource === 'exams' && !bankPickerScopeId ? (
+              <div className="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1">
+                {exams.length === 0 ? (
+                  <p className="col-span-full text-xs text-slate-500 text-center py-10">
+                    {isAr ? 'لا توجد مجلدات امتحانات بعد.' : 'No exam folders yet.'}
+                  </p>
+                ) : (
+                  exams.map((ex) => {
+                    const eQs = questions.filter((q) => q.examId === ex.id);
+                    return (
+                      <div key={ex.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="font-bold text-sm text-slate-950 dark:text-white line-clamp-1">{ex.title}</div>
+                          <div className="text-[11px] text-slate-500 tabular-nums">
+                            {ex.subject || (isAr ? 'عام' : 'General')} · {eQs.length} {isAr ? 'سؤال' : 'questions'} · {ex.totalMarks} {isAr ? 'درجة' : 'pts'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={eQs.length === 0}
+                            onClick={() => setBankPickerScopeId(ex.id)}
+                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                          >
+                            {isAr ? 'استعراض' : 'Browse'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={eQs.length === 0}
+                            onClick={() => insertQuestionsList(eQs, ex.title)}
+                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold disabled:opacity-40"
+                          >
+                            {isAr ? 'استيراد الكل' : 'Import All'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="p-4 border-b border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input
+                    type="text"
+                    value={bankPickerSearch}
+                    onChange={(e) => setBankPickerSearch(e.target.value)}
+                    placeholder={isAr ? 'ابحث في نص السؤال أو الوسوم...' : 'Search text, subject, tags...'}
+                    className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                  />
+                  <select
+                    value={bankDiffFilter}
+                    onChange={(e) => setBankDiffFilter(e.target.value)}
+                    className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                  >
+                    <option value="all">{isAr ? 'كل المستويات' : 'All Difficulty'}</option>
+                    <option value="easy">{isAr ? 'سهل' : 'Easy'}</option>
+                    <option value="medium">{isAr ? 'متوسط' : 'Medium'}</option>
+                    <option value="hard">{isAr ? 'صعب' : 'Hard'}</option>
+                  </select>
+                  <select
+                    value={bankTypeFilter}
+                    onChange={(e) => setBankTypeFilter(e.target.value)}
+                    className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                  >
+                    <option value="all">{isAr ? 'كل الأنواع' : 'All Types'}</option>
+                    {Array.from(new Set(questions.map((q) => q.type))).map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="p-4 overflow-y-auto space-y-2 flex-1">
+                  {filteredBankQs.length === 0 ? (
+                    <p className="text-xs text-slate-500 text-center py-8">{isAr ? 'لا توجد أسئلة مطابقة.' : 'No matching questions.'}</p>
+                  ) : (
+                    filteredBankQs.slice(0, 80).map((q) => {
+                      const checked = selectedBankIds.includes(q.id);
+                      return (
+                        <div
+                          key={q.id}
+                          className={`p-3 rounded-xl border flex items-start gap-3 transition ${
+                            checked ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedBankIds((prev) =>
+                                prev.includes(q.id) ? prev.filter((id) => id !== q.id) : [...prev, q.id]
+                              )
+                            }
+                            className="mt-1 w-4 h-4 accent-blue-700 shrink-0 cursor-pointer"
+                          />
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                              {q.stemHtml.replace(/<[^>]+>/g, ' ')}
+                            </div>
+                            <div className="text-xs text-slate-500 tabular-nums">
+                              {q.subject} · {q.marks} {isAr ? 'درجة' : 'pts'} · {q.type} · {q.difficulty}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => insertQuestionFromBank(q)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-700 hover:text-white text-xs font-bold shrink-0"
+                          >
+                            {isAr ? 'إدراج' : 'Insert'}
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                      {isAr ? `المحدد: ${selectedBankIds.length} سؤال` : `Selected: ${selectedBankIds.length}`}
+                    </span>
+                    {filteredBankQs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedBankIds(filteredBankQs.slice(0, 80).map((q) => q.id))
+                        }
+                        className="font-bold text-blue-700 dark:text-blue-400 hover:underline"
+                      >
+                        {isAr ? `تحديد الكل (${Math.min(80, filteredBankQs.length)})` : `Select All (${Math.min(80, filteredBankQs.length)})`}
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {selectedBankIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBankIds([])}
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-bold"
+                      >
+                        {isAr ? 'مسح التحديد' : 'Clear'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={selectedBankIds.length === 0}
+                      onClick={insertSelectedQuestionsBulk}
+                      className="px-4 py-1.5 rounded-lg bg-blue-700 text-white font-bold disabled:opacity-40"
+                    >
+                      {isAr ? `إدراج المحدد (${selectedBankIds.length})` : `Embed Selected (${selectedBankIds.length})`}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
