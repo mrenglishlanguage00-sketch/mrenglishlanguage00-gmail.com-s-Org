@@ -40,7 +40,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { BookletPageView, type BookletPageInteractiveProps } from '../BookletRenderer';
+import { BookletBlockView, BookletPageView, type BookletPageInteractiveProps } from '../BookletRenderer';
 import { RichTextEditor } from '../RichTextEditor';
 import type { BookletVirtualPage } from '../../lib/bookletEngine';
 import {
@@ -345,13 +345,16 @@ export function LivePageCanvas({
   const [styleBarOpen, setStyleBarOpen] = useState<boolean>(false);
   const [insertRibbonOpen, setInsertRibbonOpen] = useState<boolean>(false);
   const [focusMode, setFocusMode] = useState<boolean>(false);
+  const [showInlineMeta, setShowInlineMeta] = useState<boolean>(false);
+  const [headerEditOpen, setHeaderEditOpen] = useState<boolean>(false);
+  const [styleGalleryTab, setStyleGalleryTab] = useState<'boxes' | 'questions' | 'frames' | 'headings' | 'badges'>('boxes');
   const [authorProfile, setAuthorProfile] = useState<SubjectAuthorProfile>(() =>
     detectSubjectProfile(booklet.category)
   );
   const lastBookletIdRef = useRef<string>(booklet.id);
   const [spreadMode, setSpreadMode] = useState(false);
   const [zoom, setZoom] = useState<number>(() =>
-    booklet.config.format === 'slides_16_9' ? 0.68 : booklet.config.format === 'a5_pocket' ? 0.96 : 0.88
+    booklet.config.format === 'slides_16_9' ? 0.76 : booklet.config.format === 'a5_pocket' ? 1.05 : 0.96
   );
   const [editingBlockId, setEditingBlockId] = useState<string>('');
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
@@ -604,65 +607,243 @@ export function LivePageCanvas({
         </button>
       </div>
     ),
+    onEditChapterHeader: () => {
+      setHeaderEditOpen(true);
+    },
+    renderPageFooterAction: (chId) => (
+      <div
+        dir={dir}
+        onClick={(e) => e.stopPropagation()}
+        className="mt-4 pt-3 border-t border-dashed border-slate-300/80 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-85 hover:opacity-100 transition-opacity"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const targetId = chId || booklet.chapters[0]?.id;
+            if (!targetId) {
+              onAddChapter();
+              return;
+            }
+            const blk: BookletBlock = {
+              ...createEmptyBlock('text', booklet.language),
+              frameless: true,
+              hideDefaultBadge: true,
+              roleTag: 'explanation',
+              title: '',
+              badgeText: '',
+              bodyHtml: '',
+            };
+            const afterId =
+              activePage?.kind === 'content' && activePage.blocks.length > 0
+                ? activePage.blocks[activePage.blocks.length - 1].id
+                : null;
+            onInsertBlock(targetId, afterId, blk);
+            onSelectBlockId(targetId, blk.id);
+            setEditingBlockId(blk.id);
+            setShowInlineMeta(false);
+          }}
+          className="flex-1 min-w-[200px] text-start px-3 py-2 rounded-lg text-slate-500 hover:text-[#0A2558] hover:bg-blue-50/70 transition-colors cursor-text font-medium"
+        >
+          {isAr
+            ? 'اضغط هنا للكتابة الحرة مباشرة على الصفحة بالكيبورد...'
+            : 'Click here to type freely directly on the page...'}
+        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              const targetId = chId || booklet.chapters[0]?.id;
+              if (!targetId) {
+                onAddChapter();
+                return;
+              }
+              const blk: BookletBlock = {
+                ...createEmptyBlock('definition', booklet.language),
+                frameless: false,
+                hideDefaultBadge: true,
+                roleTag: 'explanation',
+                title: '',
+                badgeText: '',
+                bodyHtml: '',
+              };
+              const afterId =
+                activePage?.kind === 'content' && activePage.blocks.length > 0
+                  ? activePage.blocks[activePage.blocks.length - 1].id
+                  : null;
+              onInsertBlock(targetId, afterId, blk);
+              onSelectBlockId(targetId, blk.id);
+              setEditingBlockId(blk.id);
+              setShowInlineMeta(false);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50/80 text-[#0B4CE6] hover:bg-blue-100 font-bold"
+          >
+            {isAr ? '+ مربع بدون عنوان' : '+ Clean Box'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const targetId = chId || booklet.chapters[0]?.id;
+              if (!targetId) {
+                onAddChapter();
+                return;
+              }
+              const blk: BookletBlock = {
+                ...createEmptyBlock('question_item', booklet.language),
+                roleTag: 'question',
+                title: '',
+                badgeText: '',
+                hideDefaultBadge: true,
+                questionMarks: 2,
+                writingLines: 3,
+                bodyHtml: '',
+                solutionHtml: '',
+              };
+              const afterId =
+                activePage?.kind === 'content' && activePage.blocks.length > 0
+                  ? activePage.blocks[activePage.blocks.length - 1].id
+                  : null;
+              onInsertBlock(targetId, afterId, blk);
+              onSelectBlockId(targetId, blk.id);
+              setEditingBlockId(blk.id);
+              setShowInlineMeta(false);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100 font-bold"
+          >
+            {isAr ? '+ سؤال' : '+ Question'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onAddChapter()}
+            className="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100 font-bold"
+            title={isAr ? 'إنشاء درس جديد برأس صفحة مستقل عن الدروس السابقة' : 'Create a new lesson with its own independent header'}
+          >
+            {isAr ? '+ درس جديد' : '+ New Lesson'}
+          </button>
+        </div>
+      </div>
+    ),
     renderInlineEditor: (blk, chId) => (
       <div
         dir={dir}
-        className="p-3 rounded-xl bg-white border-2 border-blue-600 shadow-lg space-y-2.5 text-slate-900"
+        className={`rounded-xl transition-all space-y-2 text-slate-900 ${
+          blk.frameless
+            ? 'p-2 bg-white/95 ring-2 ring-[#0B4CE6]/45'
+            : 'p-3 bg-white border-2 border-[#0B4CE6] shadow-lg'
+        }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200 text-xs">
-          <div className="flex items-center gap-2 font-bold text-blue-700">
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>
-              {isAr ? BOOKLET_BLOCK_META[blk.type].labelAr : BOOKLET_BLOCK_META[blk.type].labelEn}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
+        {/* Slim 1-Line Distraction-Free Controls (NO forced Title/Badge clutter!) */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-blue-100 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => onUpdateBlock(chId, blk.id, { frameless: !blk.frameless })}
-              className={`px-2 py-1 rounded-lg border text-[11px] font-bold ${
+              className={`px-2 py-1 rounded-lg border font-bold transition-colors ${
                 blk.frameless
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                  : 'border-slate-300 bg-slate-50 text-slate-700'
+                  : 'border-blue-200 bg-blue-50 text-[#0B4CE6]'
               }`}
             >
               {blk.frameless
                 ? isAr
-                  ? 'مباشرة على الصفحة'
-                  : 'Plain on page'
+                  ? 'حر على الصفحة'
+                  : 'Direct on Page'
                 : isAr
                 ? 'داخل مربع'
-                : 'Framed box'}
+                : 'Boxed'}
+            </button>
+            {!blk.frameless && blk.type !== 'heading' && (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateBlock(chId, blk.id, {
+                    hideDefaultBadge: !blk.hideDefaultBadge,
+                    badgeText: !blk.hideDefaultBadge ? '' : blk.badgeText,
+                  })
+                }
+                className={`px-2 py-1 rounded-lg border font-bold ${
+                  blk.hideDefaultBadge
+                    ? 'border-amber-300 bg-amber-50 text-amber-800'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                }`}
+                title={isAr ? 'إزالة الوسم التلقائي (تعريف/شرح) والكتابة بحرية' : 'Toggle automatic label'}
+              >
+                {blk.hideDefaultBadge
+                  ? isAr
+                    ? 'بدون وسم تلقائي'
+                    : 'No Auto Label'
+                  : isAr
+                  ? 'إخفاء «تعريف/شرح»'
+                  : 'Hide Label'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowInlineMeta((v) => !v)}
+              className={`px-2 py-1 rounded-lg border font-bold ${
+                showInlineMeta
+                  ? 'border-[#0B4CE6] bg-blue-50 text-[#0B4CE6]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'
+              }`}
+            >
+              {showInlineMeta
+                ? isAr
+                  ? 'إخفاء العنوان الاختياري'
+                  : 'Hide Title'
+                : isAr
+                ? '+ عنوان / وسم (اختياري)'
+                : '+ Optional Title'}
             </button>
             <button
               type="button"
-              onClick={() => setEditingBlockId('')}
-              className="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold inline-flex items-center gap-1 text-[11px]"
+              onClick={() => {
+                setStyleBarOpen(true);
+                setStyleGalleryTab(blk.type === 'question_item' ? 'questions' : 'boxes');
+              }}
+              className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-[#0A2558] hover:border-[#0B4CE6] font-bold inline-flex items-center gap-1"
             >
-              <Check className="w-3 h-3" />
-              <span>{isAr ? 'تم' : 'Done'}</span>
+              <Palette className="w-3 h-3 text-[#0B4CE6]" />
+              <span>{isAr ? 'شكل المربع' : 'Box Style'}</span>
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingBlockId('');
+              setShowInlineMeta(false);
+            }}
+            className="px-3 py-1 rounded-lg bg-[#0B4CE6] hover:bg-[#083AB3] text-white font-bold inline-flex items-center gap-1 shadow-xs"
+          >
+            <Check className="w-3 h-3" />
+            <span>{isAr ? 'تم' : 'Done'}</span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input
-            type="text"
-            value={blk.title || ''}
-            onChange={(e) => onUpdateBlock(chId, blk.id, { title: e.target.value })}
-            placeholder={isAr ? 'عنوان العنصر (اختياري)...' : 'Title (optional)...'}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white text-slate-900"
-          />
-          {!blk.frameless && blk.type !== 'heading' && (
+        {/* Optional Title & Badge — ONLY displayed when teacher asks for them */}
+        {(showInlineMeta || blk.type === 'heading') && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
             <input
               type="text"
-              value={blk.badgeText || ''}
-              onChange={(e) => onUpdateBlock(chId, blk.id, { badgeText: e.target.value })}
-              placeholder={isAr ? 'وسم المربع (مثال: شرح / مقدمة)...' : 'Badge label...'}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-900"
+              value={blk.title || ''}
+              onChange={(e) => onUpdateBlock(chId, blk.id, { title: e.target.value })}
+              placeholder={isAr ? 'عنوان اختياري (اتركه فارغاً لو مش محتاجه)...' : 'Optional title...'}
+              className="px-2.5 py-1.5 rounded-lg border border-blue-200 text-xs font-bold bg-[#F8FBFF] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B4CE6]/30"
             />
-          )}
-        </div>
+            {!blk.frameless && blk.type !== 'heading' && (
+              <input
+                type="text"
+                value={blk.badgeText || ''}
+                onChange={(e) =>
+                  onUpdateBlock(chId, blk.id, {
+                    badgeText: e.target.value,
+                    hideDefaultBadge: e.target.value.trim() === '',
+                  })
+                }
+                placeholder={isAr ? 'وسم اختياري (مثال: ملاحظة / فكرة)...' : 'Optional badge...'}
+                className="px-2.5 py-1.5 rounded-lg border border-blue-200 text-xs bg-[#F8FBFF] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B4CE6]/30"
+              />
+            )}
+          </div>
+        )}
 
         {blk.type !== 'heading' && blk.type !== 'blank_page' && (
           <RichTextEditor
@@ -676,11 +857,11 @@ export function LivePageCanvas({
             }
             dir={dir}
             compact
-            minHeightClass="min-h-[110px]"
+            minHeightClass="min-h-[155px]"
             placeholder={
               isAr
-                ? 'اكتب هنا مباشرة على الصفحة...'
-                : 'Write directly on the page...'
+                ? 'اكتب محتواك هنا بكل راحة بالكيبورد... يمكنك الضغط على Enter لفقرة جديدة أو استخدام أدوات التنسيق بالأعلى.'
+                : 'Type comfortably with your keyboard... Press Enter for a new paragraph.'
             }
           />
         )}
@@ -1274,106 +1455,215 @@ export function LivePageCanvas({
       </div>
       )}
 
-      {/* ── Collapsible Instant Live Style Bar (only shown when toggled!) ── */}
+      {/* ── Live Visual Miniature Style Sample Gallery (NOT plain text dropdowns!) ── */}
       {onUpdateConfig && styleBarOpen && !focusMode && (
-        <div className="rounded-2xl bg-gradient-to-l from-slate-50 to-white dark:from-slate-900 dark:to-slate-900/95 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] space-y-2 view-enter-slide">
+        <div className="rounded-2xl bg-white/95 dark:bg-[#0B1528]/95 border border-blue-100/90 dark:border-blue-900/40 px-3.5 py-3 text-[11px] space-y-2.5 view-enter-slide shadow-[0_12px_30px_-18px_rgba(11,76,230,0.22)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setStyleBarOpen(false)}
-              className="font-extrabold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400"
-            >
-              <Palette className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
-              <span>{isAr ? 'مظهر الصفحة الفوري (يتغيّر أمامك مباشرة أثناء الكتابة)' : 'Live Page Styling'}</span>
-              <span className="text-[10px] font-semibold text-slate-500">
-                {styleBarOpen ? (isAr ? 'إخفاء' : 'Hide') : (isAr ? 'إظهار' : 'Show')}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenDesignTab}
-              className="px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 inline-flex items-center gap-1"
-            >
-              <LayoutTemplate className="w-3 h-3" />
-              <span>{isAr ? 'معرض الأشكال المصوّر الكامل' : 'Visual Galleries'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ['boxes', isAr ? `مربعات الشرح (${BOOKLET_BOX_STYLES.length})` : `Boxes (${BOOKLET_BOX_STYLES.length})`],
+                  ['questions', isAr ? `مربعات الأسئلة (${BOOKLET_QUESTION_BOX_STYLES.length})` : `Questions (${BOOKLET_QUESTION_BOX_STYLES.length})`],
+                  ['frames', isAr ? `إطارات الصفحات (${BOOKLET_PAGE_FRAMES.length})` : `Frames (${BOOKLET_PAGE_FRAMES.length})`],
+                  ['headings', isAr ? `العناوين (${BOOKLET_HEADING_STYLES.length})` : `Headings (${BOOKLET_HEADING_STYLES.length})`],
+                  ['badges', isAr ? `أرقام الصفحات (${BOOKLET_PAGE_NUMBER_BADGES.length})` : `Badges (${BOOKLET_PAGE_NUMBER_BADGES.length})`],
+                ] as const
+              ).map(([tabId, label]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => setStyleGalleryTab(tabId)}
+                  className={`px-2.5 py-1.5 rounded-lg font-bold transition-colors whitespace-nowrap ${
+                    styleGalleryTab === tabId
+                      ? 'bg-[#0B4CE6] text-white shadow-xs'
+                      : 'bg-[#F5F9FF] dark:bg-[#0F1C36] text-[#0A2558] dark:text-slate-200 border border-blue-100 dark:border-blue-900/50 hover:border-[#0B4CE6]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onOpenDesignTab}
+                className="px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-[#0B4CE6] dark:text-sky-300 font-bold hover:bg-blue-100 inline-flex items-center gap-1"
+              >
+                <LayoutTemplate className="w-3 h-3" />
+                <span>{isAr ? 'معرض الأغلفة والقوالب الكامل' : 'Full Gallery'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStyleBarOpen(false)}
+                className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
-          {styleBarOpen && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-              <label className="space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-500 block">
-                  {isAr ? `إطار الصفحة (${BOOKLET_PAGE_FRAMES.length})` : `Frame (${BOOKLET_PAGE_FRAMES.length})`}
-                </span>
-                <select
-                  value={booklet.config.frameId}
-                  onChange={(e) => onUpdateConfig({ frameId: e.target.value as BookletPageFrameId })}
-                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
-                >
-                  {BOOKLET_PAGE_FRAMES.map((x) => (
-                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
-                  ))}
-                </select>
-              </label>
 
-              <label className="space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-500 block">
-                  {isAr ? `عنوان الفقرة (${BOOKLET_HEADING_STYLES.length})` : `Heading (${BOOKLET_HEADING_STYLES.length})`}
-                </span>
-                <select
-                  value={booklet.config.headingStyleId || 'editorial_ribbon'}
-                  onChange={(e) => onUpdateConfig({ headingStyleId: e.target.value as BookletHeadingStyleId })}
-                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
-                >
-                  {BOOKLET_HEADING_STYLES.map((x) => (
-                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
-                  ))}
-                </select>
-              </label>
+          <div className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-0.5">
+            {styleGalleryTab === 'boxes' &&
+              BOOKLET_BOX_STYLES.map((x) => {
+                const isSelectedGlobal = booklet.config.boxStyleId === x.id;
+                const isSelectedBlk = selectedRef?.block.boxStyleOverride === x.id;
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    onClick={() => {
+                      if (selectedRef && selectedRef.block.type !== 'question_item') {
+                        onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                          boxStyleOverride: x.id,
+                          frameless: false,
+                        });
+                      } else {
+                        onUpdateConfig({ boxStyleId: x.id });
+                      }
+                    }}
+                    className={`shrink-0 w-36 rounded-xl border p-2 text-start transition-all bg-white dark:bg-slate-950 ${
+                      isSelectedBlk || isSelectedGlobal
+                        ? 'border-[#0B4CE6] ring-2 ring-[#0B4CE6]/25 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-[#0B4CE6]/70'
+                    }`}
+                    title={isAr ? 'اضغط لتطبيقه فوراً على المربع المحدد (أو كل الملزمة)' : 'Apply immediately'}
+                  >
+                    <div className="pointer-events-none scale-[0.82] origin-top-start -mb-3">
+                      <BookletBlockView
+                        block={{
+                          id: `pv_${x.id}`,
+                          type: 'definition',
+                          title: '',
+                          badgeText: '',
+                          hideDefaultBadge: true,
+                          bodyHtml: `<p>${isAr ? 'عينة نص شرح' : 'Sample note'}</p>`,
+                          boxStyleOverride: x.id,
+                        }}
+                        config={{ ...booklet.config, fontSizePt: 9, lineHeight: 1.25 }}
+                      />
+                    </div>
+                    <div className="mt-1 text-[10px] font-bold text-[#0A2558] dark:text-slate-200 truncate">
+                      {isAr ? x.labelAr : x.labelEn}
+                    </div>
+                  </button>
+                );
+              })}
 
-              <label className="space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-500 block">
-                  {isAr ? `مربع الشرح (${BOOKLET_BOX_STYLES.length})` : `Box (${BOOKLET_BOX_STYLES.length})`}
-                </span>
-                <select
-                  value={booklet.config.boxStyleId}
-                  onChange={(e) => onUpdateConfig({ boxStyleId: e.target.value as BookletBoxStyleId })}
-                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
-                >
-                  {BOOKLET_BOX_STYLES.map((x) => (
-                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
-                  ))}
-                </select>
-              </label>
+            {styleGalleryTab === 'questions' &&
+              BOOKLET_QUESTION_BOX_STYLES.map((x) => {
+                const isSelectedGlobal = booklet.config.questionBoxStyleId === x.id;
+                const isSelectedBlk = selectedRef?.block.questionBoxOverride === x.id;
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    onClick={() => {
+                      if (selectedRef && selectedRef.block.type === 'question_item') {
+                        onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                          questionBoxOverride: x.id,
+                          frameless: false,
+                        });
+                      } else {
+                        onUpdateConfig({ questionBoxStyleId: x.id });
+                      }
+                    }}
+                    className={`shrink-0 w-40 rounded-xl border p-2 text-start transition-all bg-white dark:bg-slate-950 ${
+                      isSelectedBlk || isSelectedGlobal
+                        ? 'border-[#0B4CE6] ring-2 ring-[#0B4CE6]/25 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-[#0B4CE6]/70'
+                    }`}
+                  >
+                    <div className="pointer-events-none scale-[0.76] origin-top-start -mb-4">
+                      <BookletBlockView
+                        block={{
+                          id: `pvq_${x.id}`,
+                          type: 'question_item',
+                          title: '',
+                          bodyHtml: `<p>${isAr ? 'اختر الإجابة:' : 'Sample Q:'}</p>`,
+                          questionMarks: 2,
+                          questionBoxOverride: x.id,
+                        }}
+                        questionCounter={1}
+                        config={{ ...booklet.config, fontSizePt: 9, lineHeight: 1.2 }}
+                      />
+                    </div>
+                    <div className="mt-1 text-[10px] font-bold text-[#0A2558] dark:text-slate-200 truncate">
+                      {isAr ? x.labelAr : x.labelEn}
+                    </div>
+                  </button>
+                );
+              })}
 
-              <label className="space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-500 block">
-                  {isAr ? `مربع السؤال (${BOOKLET_QUESTION_BOX_STYLES.length})` : `Question (${BOOKLET_QUESTION_BOX_STYLES.length})`}
-                </span>
-                <select
-                  value={booklet.config.questionBoxStyleId}
-                  onChange={(e) => onUpdateConfig({ questionBoxStyleId: e.target.value as BookletQuestionBoxStyleId })}
-                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+            {styleGalleryTab === 'frames' &&
+              BOOKLET_PAGE_FRAMES.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => onUpdateConfig({ frameId: x.id })}
+                  className={`shrink-0 px-3 py-2 rounded-xl border font-bold text-[11px] whitespace-nowrap transition-all ${
+                    booklet.config.frameId === x.id
+                      ? 'border-[#0B4CE6] bg-[#0B4CE6] text-white shadow-xs'
+                      : 'border-blue-100 dark:border-slate-700 bg-[#F8FBFF] dark:bg-slate-950 text-[#0A2558] dark:text-slate-200 hover:border-[#0B4CE6]'
+                  }`}
                 >
-                  {BOOKLET_QUESTION_BOX_STYLES.map((x) => (
-                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
-                  ))}
-                </select>
-              </label>
+                  {isAr ? x.labelAr : x.labelEn}
+                </button>
+              ))}
 
-              <label className="space-y-0.5">
-                <span className="text-[10px] font-bold text-slate-500 block">
-                  {isAr ? `شكل رقم الصفحة (${BOOKLET_PAGE_NUMBER_BADGES.length})` : `Folio Badge (${BOOKLET_PAGE_NUMBER_BADGES.length})`}
-                </span>
-                <select
-                  value={booklet.config.pageNumberBadgeId || 'classic_plain'}
-                  onChange={(e) => onUpdateConfig({ pageNumberBadgeId: e.target.value as BookletPageNumberBadgeId })}
-                  className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold text-[11px]"
+            {styleGalleryTab === 'headings' &&
+              BOOKLET_HEADING_STYLES.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => onUpdateConfig({ headingStyleId: x.id })}
+                  className={`shrink-0 px-3 py-2 rounded-xl border font-bold text-[11px] whitespace-nowrap transition-all ${
+                    booklet.config.headingStyleId === x.id
+                      ? 'border-[#0B4CE6] bg-[#0B4CE6] text-white shadow-xs'
+                      : 'border-blue-100 dark:border-slate-700 bg-[#F8FBFF] dark:bg-slate-950 text-[#0A2558] dark:text-slate-200 hover:border-[#0B4CE6]'
+                  }`}
                 >
-                  {BOOKLET_PAGE_NUMBER_BADGES.map((x) => (
-                    <option key={x.id} value={x.id}>{isAr ? x.labelAr : x.labelEn}</option>
-                  ))}
-                </select>
-              </label>
+                  {isAr ? x.labelAr : x.labelEn}
+                </button>
+              ))}
+
+            {styleGalleryTab === 'badges' &&
+              BOOKLET_PAGE_NUMBER_BADGES.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => onUpdateConfig({ pageNumberBadgeId: x.id })}
+                  className={`shrink-0 px-3 py-2 rounded-xl border font-bold text-[11px] whitespace-nowrap transition-all ${
+                    booklet.config.pageNumberBadgeId === x.id
+                      ? 'border-[#0B4CE6] bg-[#0B4CE6] text-white shadow-xs'
+                      : 'border-blue-100 dark:border-slate-700 bg-[#F8FBFF] dark:bg-slate-950 text-[#0A2558] dark:text-slate-200 hover:border-[#0B4CE6]'
+                  }`}
+                >
+                  {isAr ? x.labelAr : x.labelEn}
+                </button>
+              ))}
+          </div>
+          {selectedRef && (styleGalleryTab === 'boxes' || styleGalleryTab === 'questions') && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-blue-100/70 dark:border-blue-900/40 text-[10px] text-slate-500">
+              <span>
+                {isAr
+                  ? 'أي اختيار هنا يُطبّق فوراً على العنصر المحدد فقط — أو اضغط لتطبيقه على الملزمة كاملة:'
+                  : 'Click applies to selected block only — or apply to the entire booklet:'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (styleGalleryTab === 'boxes' && selectedRef.block.boxStyleOverride) {
+                    onUpdateConfig({ boxStyleId: selectedRef.block.boxStyleOverride });
+                    notify(isAr ? 'تم تطبيق شكل المربع على الملزمة كاملة' : 'Applied to whole booklet', 'success');
+                  } else if (styleGalleryTab === 'questions' && selectedRef.block.questionBoxOverride) {
+                    onUpdateConfig({ questionBoxStyleId: selectedRef.block.questionBoxOverride });
+                    notify(isAr ? 'تم تطبيق شكل السؤال على الملزمة كاملة' : 'Applied to whole booklet', 'success');
+                  }
+                }}
+                className="font-bold text-[#0B4CE6] hover:underline"
+              >
+                {isAr ? 'تعميم على الملزمة بالكامل' : 'Apply to Entire Booklet'}
+              </button>
             </div>
           )}
         </div>
@@ -1448,12 +1738,65 @@ export function LivePageCanvas({
             </div>
           )}
 
-          {/* Small subtle hint on content pages */}
-          {activePage && activePage.kind === 'content' && (
-            <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-              {isAr
-                ? 'اضغط على أي فقرة أو سؤال للتحديد والتحويل بين (كتابة مباشرة / داخل مربع)، واضغط مرتين للكتابة فوراً داخل الصفحة.'
-                : 'Click any block to select & toggle plain/boxed, or double-click to edit directly on the page.'}
+          {/* Independent Per-Lesson Running Header Strip (Word-Beating Control!) */}
+          {activePage && activePage.kind === 'content' && activePage.chapter && (
+            <div className="w-full max-w-[820px] rounded-xl bg-white/95 dark:bg-[#0B1528]/95 border border-blue-100/90 dark:border-blue-900/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] shadow-xs">
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                <span className="font-extrabold text-[#0B4CE6] dark:text-sky-400 whitespace-nowrap">
+                  {isAr ? 'رأس هذا الدرس فقط:' : 'This Lesson Header:'}
+                </span>
+                <input
+                  type="text"
+                  value={activePage.chapter.runningHeaderText ?? activePage.chapter.title}
+                  onChange={(e) =>
+                    onUpdateChapter(activePage.chapter!.id, {
+                      runningHeaderText: e.target.value,
+                    })
+                  }
+                  onFocus={() => setHeaderEditOpen(true)}
+                  placeholder={isAr ? 'اسم الدرس الذي يتكرر أعلى صفحاته فقط...' : 'Header repeated only on this lesson...'}
+                  className="flex-1 min-w-[160px] px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-[#F8FBFF] dark:bg-[#0F1C36] font-bold text-[#0A2558] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0B4CE6]/30"
+                />
+                {headerEditOpen && (
+                  <input
+                    type="text"
+                    value={activePage.chapter.runningHeaderSubtext || ''}
+                    onChange={(e) =>
+                      onUpdateChapter(activePage.chapter!.id, {
+                        runningHeaderSubtext: e.target.value,
+                      })
+                    }
+                    placeholder={isAr ? 'نص جانبي لهذا الدرس (اختياري)...' : 'Side subtext (optional)...'}
+                    className="min-w-[140px] px-2.5 py-1 rounded-lg border border-blue-100 dark:border-blue-900 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B4CE6]/30"
+                  />
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateChapter(activePage.chapter!.id, {
+                      hideRunningHeader: !activePage.chapter!.hideRunningHeader,
+                    })
+                  }
+                  className={`px-2 py-1 rounded-lg border font-bold whitespace-nowrap ${
+                    activePage.chapter.hideRunningHeader
+                      ? 'border-amber-300 bg-amber-50 text-amber-800'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0B4CE6]'
+                  }`}
+                >
+                  {activePage.chapter.hideRunningHeader
+                    ? isAr
+                      ? 'إظهار الترويسة'
+                      : 'Show Header'
+                    : isAr
+                    ? 'إخفاء لهذا الدرس'
+                    : 'Hide Here'}
+                </button>
+                <span className="hidden sm:inline text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                  {isAr ? 'مستقل عن الدروس الأخرى' : 'Isolated per lesson'}
+                </span>
+              </div>
             </div>
           )}
 
@@ -1593,21 +1936,38 @@ export function LivePageCanvas({
                     />
                   </label>
                   {!selectedRef.block.frameless && (
-                    <label className="space-y-1">
-                      <span className="font-bold text-slate-600 dark:text-slate-300">
-                        {isAr ? 'وسم المربع' : 'Badge'}
-                      </span>
-                      <input
-                        type="text"
-                        value={selectedRef.block.badgeText || ''}
-                        onChange={(e) =>
-                          onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
-                            badgeText: e.target.value,
-                          })
-                        }
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
-                      />
-                    </label>
+                    <div className="space-y-1.5">
+                      <label className="space-y-1 block">
+                        <span className="font-bold text-slate-600 dark:text-slate-300">
+                          {isAr ? 'وسم المربع (اختياري)' : 'Badge (Optional)'}
+                        </span>
+                        <input
+                          type="text"
+                          value={selectedRef.block.badgeText || ''}
+                          placeholder={isAr ? 'اتركه فارغاً بدون وسم' : 'Leave empty for none'}
+                          onChange={(e) =>
+                            onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                              badgeText: e.target.value,
+                              hideDefaultBadge: e.target.value.trim() === '',
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={!!selectedRef.block.hideDefaultBadge}
+                          onChange={(e) =>
+                            onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                              hideDefaultBadge: e.target.checked,
+                              badgeText: e.target.checked ? '' : selectedRef.block.badgeText,
+                            })
+                          }
+                        />
+                        {isAr ? 'إخفاء الوسم التلقائي (تعريف/شرح)' : 'Hide default badge'}
+                      </label>
+                    </div>
                   )}
                 </div>
 

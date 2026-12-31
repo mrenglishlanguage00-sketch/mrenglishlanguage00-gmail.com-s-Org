@@ -121,7 +121,17 @@ export type BookletBoxStyleId =
   | 'corner_ribbon_box'
   | 'dotted_notebook_box'
   | 'frosted_tint_card'
-  | 'editorial_quote_frame';
+  | 'editorial_quote_frame'
+  | 'side_num_badge'
+  | 'soft_gradient_top'
+  | 'folded_tape_note'
+  | 'editorial_callout_bar'
+  | 'clean_serif_plaque'
+  | 'dual_corner_marks'
+  | 'magazine_highlight_box'
+  | 'lined_study_card'
+  | 'header_notch_card'
+  | 'minimal_left_dot';
 
 export type BookletQuestionBoxStyleId =
   | 'q_classic_numbered'
@@ -153,7 +163,17 @@ export type BookletQuestionBoxStyleId =
   | 'q_english_worksheet_bar'
   | 'q_arabic_calligraphy_idx'
   | 'q_shaded_number_col'
-  | 'q_compact_pill_free';
+  | 'q_compact_pill_free'
+  | 'q_modern_pill_index'
+  | 'q_clean_accent_top'
+  | 'q_dotted_answer_box'
+  | 'q_side_star_difficulty'
+  | 'q_notebook_ruled_card'
+  | 'q_royal_ribbon_crest'
+  | 'q_exam_grid_header'
+  | 'q_minimal_arabic_paren'
+  | 'q_split_marks_badge'
+  | 'q_soft_card_elevated';
 
 export type BookletPageFrameId =
   | 'none'
@@ -476,6 +496,7 @@ export interface BookletBlock {
   customTextColor?: string;
   customShadow?: 'none' | 'soft' | 'crisp';
   teacherOnly?: boolean;
+  hideDefaultBadge?: boolean; // Leave box cleanly without auto "Definition/Explanation" label
   keepWithNext?: boolean;
   pageBreakAfter?: boolean;
 }
@@ -492,6 +513,10 @@ export interface BookletChapter {
   layoutMode?: 'full' | 'cornell_split'; // 70/30 academic sidebar layout
   accentColor?: string;
   hidden?: boolean;
+  // Independent per-lesson running header (never leaks across lessons like Word!)
+  runningHeaderText?: string;
+  runningHeaderSubtext?: string;
+  hideRunningHeader?: boolean;
   blocks: BookletBlock[];
 }
 

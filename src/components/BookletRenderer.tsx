@@ -1964,6 +1964,26 @@ function getBoxSkinClasses(styleId: BookletBoxStyleId, primary: string, accent: 
       return { border: `1px solid ${primary}28`, background: `linear-gradient(135deg, ${tintBg}, #ffffff)`, borderRadius: 12 };
     case 'editorial_quote_frame':
       return { borderTop: `1px solid ${primary}30`, borderBottom: `1px solid ${primary}30`, borderInlineStart: `3px double ${accent}`, backgroundColor: '#fffdf9', borderRadius: 4 };
+    case 'side_num_badge':
+      return { border: `1px solid ${primary}28`, borderInlineStart: `6px solid ${primary}`, backgroundColor: '#ffffff', borderRadius: '4px 10px 10px 4px', boxShadow: '0 2px 10px rgba(15,23,42,0.04)' };
+    case 'soft_gradient_top':
+      return { border: `1px solid ${primary}30`, backgroundColor: '#ffffff', borderRadius: 12, overflow: 'hidden', boxShadow: '0 4px 14px rgba(11,76,230,0.06)' };
+    case 'folded_tape_note':
+      return { border: `1px solid ${accent}70`, backgroundColor: '#fffdf5', borderRadius: 6, boxShadow: '0 3px 10px rgba(180,83,9,0.08)' };
+    case 'editorial_callout_bar':
+      return { borderInlineStart: `3px solid ${accent}`, backgroundColor: `${tintBg}`, borderRadius: 6 };
+    case 'clean_serif_plaque':
+      return { border: `1.5px solid ${primary}`, outline: `1px solid ${primary}35`, outlineOffset: 3, backgroundColor: '#fffefc', borderRadius: 2 };
+    case 'dual_corner_marks':
+      return { borderTop: `2.5px solid ${primary}`, borderBottom: `2.5px solid ${accent}`, backgroundColor: '#fbfdff', borderRadius: 0 };
+    case 'magazine_highlight_box':
+      return { border: `1px solid ${primary}20`, background: `linear-gradient(180deg, ${tintBg} 0%, #ffffff 60%)`, borderRadius: 14, boxShadow: '0 6px 18px rgba(10,37,88,0.06)' };
+    case 'lined_study_card':
+      return { border: `1px solid ${primary}40`, backgroundColor: '#ffffff', backgroundImage: `repeating-linear-gradient(to bottom, transparent 0px, transparent 22px, ${primary}14 22px, ${primary}14 23px)`, borderRadius: 8 };
+    case 'header_notch_card':
+      return { border: `1.5px solid ${primary}55`, backgroundColor: '#ffffff', borderRadius: 10, overflow: 'hidden' };
+    case 'minimal_left_dot':
+      return { borderBottom: `1px solid ${primary}25`, borderInlineStart: `3px solid ${primary}50`, backgroundColor: 'transparent', borderRadius: 0 };
     default: // editorial_hairline
       return { border: `1px solid ${primary}35`, backgroundColor: '#ffffff', borderRadius: 8 };
   }
@@ -2055,6 +2075,8 @@ export interface BookletPageInteractiveProps {
   renderInlineEditor?: (block: BookletBlock, chapterId: string) => React.ReactNode;
   renderInsertSlot?: (chapterId: string, afterBlockId: string | null) => React.ReactNode;
   renderEmptyPage?: (chapterId: string) => React.ReactNode;
+  renderPageFooterAction?: (chapterId: string) => React.ReactNode;
+  onEditChapterHeader?: (chapterId: string) => void;
 }
 
 export function BookletBlockView({
@@ -2075,7 +2097,10 @@ export function BookletBlockView({
   const accent = block.accentColor || config.accentColor;
   const skin = block.boxStyleOverride || config.boxStyleId;
   const qSkin = block.questionBoxOverride || config.questionBoxStyleId;
-  const badge = block.badgeText || (isAr ? meta.defaultBadgeAr : meta.defaultBadgeEn);
+  // Never force a default badge ("تعريف" / "شرح") when user explicitly hides it or clears it!
+  const badge = block.hideDefaultBadge
+    ? (block.badgeText || '').trim()
+    : (block.badgeText !== undefined ? block.badgeText.trim() : isAr ? meta.defaultBadgeAr : meta.defaultBadgeEn);
   const effFontPt = block.customFontSizePt || config.fontSizePt;
   const effLineHeight = block.customLineHeight || config.lineHeight;
   const effTextAlign = block.customTextAlign;
@@ -2957,6 +2982,26 @@ export function BookletBlockView({
         ? { border: `1px solid ${color}35`, borderRadius: 8, overflow: 'hidden', backgroundColor: '#ffffff' }
         : qSkin === 'q_compact_pill_free'
         ? { borderBottom: `1.5px dashed ${color}45`, paddingBottom: 10, backgroundColor: 'transparent' }
+        : qSkin === 'q_modern_pill_index'
+        ? { border: `1.5px solid ${color}35`, borderRadius: 14, padding: 13, backgroundColor: '#ffffff', boxShadow: '0 3px 12px rgba(10,37,88,0.05)' }
+        : qSkin === 'q_clean_accent_top'
+        ? { borderTop: `3.5px solid ${color}`, borderBottom: `1px solid ${color}20`, padding: '12px 6px', backgroundColor: '#ffffff' }
+        : qSkin === 'q_dotted_answer_box'
+        ? { border: `1.8px dotted ${color}80`, borderRadius: 10, padding: 12, backgroundColor: '#fafcff' }
+        : qSkin === 'q_side_star_difficulty'
+        ? { border: `1.5px solid ${accent}90`, borderInlineStart: `6px solid ${accent}`, borderRadius: 8, padding: 12, backgroundColor: '#fffdf7' }
+        : qSkin === 'q_notebook_ruled_card'
+        ? { border: `1px solid ${color}40`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff', backgroundImage: `repeating-linear-gradient(to bottom, transparent 0px, transparent 22px, ${color}12 22px, ${color}12 23px)` }
+        : qSkin === 'q_royal_ribbon_crest'
+        ? { border: `2px solid ${color}`, outline: `1px solid ${accent}`, outlineOffset: 2, borderRadius: 8, padding: 13, backgroundColor: config.tintBg }
+        : qSkin === 'q_exam_grid_header'
+        ? { border: `1.5px solid ${color}`, borderRadius: 4, overflow: 'hidden', backgroundColor: '#ffffff' }
+        : qSkin === 'q_minimal_arabic_paren'
+        ? { borderBottom: `1px solid #cbd5e1`, padding: '8px 4px', backgroundColor: 'transparent' }
+        : qSkin === 'q_split_marks_badge'
+        ? { border: `1px solid ${color}40`, borderInlineEnd: `5px solid ${color}`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' }
+        : qSkin === 'q_soft_card_elevated'
+        ? { border: `1px solid #e2e8f0`, borderRadius: 12, padding: 13, backgroundColor: '#ffffff', boxShadow: '0 6px 18px rgba(15,23,42,0.06)' }
         : { border: `1px solid ${config.primaryColor}35`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' };
 
     const innerBody = (
@@ -3181,7 +3226,13 @@ export function BookletBlockView({
   }
 
   // Standard Study / Content / Media Boxes
-  const hasRibbon = skin === 'ribbon_header' || skin === 'solid_banner' || skin === 'gradient_pill_tab' || skin === 'arched_header_box';
+  const hasRibbon =
+    skin === 'ribbon_header' ||
+    skin === 'solid_banner' ||
+    skin === 'gradient_pill_tab' ||
+    skin === 'arched_header_box' ||
+    skin === 'soft_gradient_top' ||
+    skin === 'header_notch_card';
   const boxStyle = getBoxSkinClasses(skin, color, accent, config.tintBg);
 
   return (
@@ -3195,7 +3246,7 @@ export function BookletBlockView({
         lineHeight: config.lineHeight,
       }}
     >
-      {/* Box Header */}
+      {/* Box Header — Completely hidden if user left both badge & title empty! */}
       {(badge || block.title) && (
         <div
           className={`flex items-center justify-between gap-2 ${
@@ -3206,10 +3257,12 @@ export function BookletBlockView({
               : 'mb-1.5 pb-1 border-b border-slate-200/80 font-bold'
           }`}
           style={
-            skin === 'gradient_pill_tab'
+            skin === 'gradient_pill_tab' || skin === 'soft_gradient_top'
               ? { background: `linear-gradient(135deg, ${color}, ${accent})` }
               : skin === 'arched_header_box'
               ? { backgroundColor: color, borderRadius: '16px 16px 0 0' }
+              : skin === 'header_notch_card'
+              ? { backgroundColor: color, borderEndEndRadius: 14, display: 'inline-flex', width: 'auto' }
               : skin === 'solid_banner' || skin === 'ribbon_header'
               ? { backgroundColor: color }
               : { color }
@@ -3659,14 +3712,21 @@ export function BookletPageView({
     );
   };
 
-  // Running Header & Footer helper (14 visually distinct museum & master-teacher styles!)
+  // Running Header & Footer helper (14 visually distinct styles + INDEPENDENT PER-LESSON headers!)
   const renderHeader = () => {
-    if (!config.showRunningHeader) return null;
+    if (!config.showRunningHeader || page.chapter?.hideRunningHeader) return null;
     const rs = config.runningStyleId;
-    const teacherMeta = [config.headerTeacherName || config.cover.authorName, config.headerTeacherPhone, config.headerSocialHandle]
-      .filter(Boolean)
-      .join('  ·  ');
-    const chapterTitle = page.chapter?.title || config.headerTextRight || booklet.title;
+    const teacherMeta =
+      page.chapter?.runningHeaderSubtext?.trim() ||
+      [config.headerTeacherName || config.cover.authorName, config.headerTeacherPhone, config.headerSocialHandle]
+        .filter(Boolean)
+        .join('  ·  ');
+    // Strictly scoped to THIS lesson/chapter only — never leaks to other lessons like Word!
+    const chapterTitle =
+      page.chapter?.runningHeaderText?.trim() ||
+      page.chapter?.title ||
+      config.headerTextRight ||
+      booklet.title;
     const subjectText = config.cover.subjectLabel || booklet.subject;
 
     if (rs === 'master_gradient_band') {
@@ -4106,7 +4166,21 @@ export function BookletPageView({
         <BookletFrameOverlay frameId={config.frameId} primary={config.primaryColor} accent={config.accentColor} marginMm={config.marginMm} />
       )}
       {!hideChrome && renderWatermark()}
-      {!hideChrome && renderHeader()}
+      {!hideChrome &&
+        (interactive?.onEditChapterHeader && page.chapter ? (
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              interactive.onEditChapterHeader?.(page.chapter!.id);
+            }}
+            title={isAr ? 'اضغط لتعديل ترويسة هذا الدرس فقط (دون تغيير باقي الدروس)' : 'Click to edit this lesson header only'}
+            className="relative z-20 cursor-pointer rounded-md hover:ring-1 hover:ring-[#0B4CE6]/70 transition-all"
+          >
+            {renderHeader()}
+          </div>
+        ) : (
+          renderHeader()
+        ))}
       {renderCropMarks()}
 
       {(() => {
@@ -4185,6 +4259,7 @@ export function BookletPageView({
                   </React.Fragment>
                 );
               })}
+              {interactive.renderPageFooterAction?.(chId)}
             </>
           );
         };

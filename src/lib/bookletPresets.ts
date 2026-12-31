@@ -248,6 +248,16 @@ export const BOOKLET_BOX_STYLES: Array<{ id: BookletBoxStyleId; labelAr: string;
   { id: 'dotted_notebook_box', labelAr: 'مربع دفتر منقّط للتدريب', labelEn: 'Dotted Notebook Card' },
   { id: 'frosted_tint_card', labelAr: 'بطاقة شفافة ناعمة وحديثة', labelEn: 'Soft Frosted Tint Card' },
   { id: 'editorial_quote_frame', labelAr: 'إطار اقتباس وتعريف أدبي', labelEn: 'Editorial Quote Frame' },
+  { id: 'side_num_badge', labelAr: 'شريط جانبي عريض للكتب', labelEn: 'Bold Side Accent Card' },
+  { id: 'soft_gradient_top', labelAr: 'بطاقة متدرجة ناعمة من الأعلى', labelEn: 'Soft Gradient Header' },
+  { id: 'folded_tape_note', labelAr: 'ورقة ملاحظة بشريط لاصق علوي', labelEn: 'Taped Study Note' },
+  { id: 'editorial_callout_bar', labelAr: 'فقرة بارزة بخط رأسي رفيع', labelEn: 'Clean Editorial Callout' },
+  { id: 'clean_serif_plaque', labelAr: 'لوحة كلاسيكية مزدوجة الحواف', labelEn: 'Classic Serif Plaque' },
+  { id: 'dual_corner_marks', labelAr: 'علامات زاوية هندسية حرة', labelEn: 'Corner Tick Frame' },
+  { id: 'magazine_highlight_box', labelAr: 'مربع إبراز بأسلوب المجلات', labelEn: 'Magazine Feature Box' },
+  { id: 'lined_study_card', labelAr: 'بطاقة دفتر مسطّرة خفيفة', labelEn: 'Ruled Study Card' },
+  { id: 'header_notch_card', labelAr: 'مربع بلسان عنوان مقطوع', labelEn: 'Notched Header Card' },
+  { id: 'minimal_left_dot', labelAr: 'نظيف ومفتوح بنقطة لونية', labelEn: 'Minimal Accent Rule' },
 ];
 
 export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId; labelAr: string; labelEn: string }> = [
@@ -281,6 +291,16 @@ export const BOOKLET_QUESTION_BOX_STYLES: Array<{ id: BookletQuestionBoxStyleId;
   { id: 'q_arabic_calligraphy_idx', labelAr: 'فهرسة عربية مزخرفة', labelEn: 'Arabic Calligraphy Index' },
   { id: 'q_shaded_number_col', labelAr: 'عمود رقم مظلّل نظيف', labelEn: 'Shaded Number Column' },
   { id: 'q_compact_pill_free', labelAr: 'سؤال مراجعة مدمج بدون إطار ثقيل', labelEn: 'Clean Compact Drill' },
+  { id: 'q_modern_pill_index', labelAr: 'مربع عصري بزاوية رقم دائرية', labelEn: 'Modern Round Index' },
+  { id: 'q_clean_accent_top', labelAr: 'خط علوي ملون مفتوح الجوانب', labelEn: 'Top-Ruled Open Question' },
+  { id: 'q_dotted_answer_box', labelAr: 'إطار منقط للواجبات المنزلية', labelEn: 'Dotted Homework Card' },
+  { id: 'q_side_star_difficulty', labelAr: 'بطاقة تحدّي وتميّز مذهّبة', labelEn: 'Challenge Highlight Box' },
+  { id: 'q_notebook_ruled_card', labelAr: 'بطاقة كراسة مسطّرة منظمة', labelEn: 'Ruled Notebook Question' },
+  { id: 'q_royal_ribbon_crest', labelAr: 'تاج علوي مزدوج للنماذج الرسمية', labelEn: 'Royal Crest Question' },
+  { id: 'q_exam_grid_header', labelAr: 'شريط رأسي جدولي للامتحانات', labelEn: 'Tabular Exam Box' },
+  { id: 'q_minimal_arabic_paren', labelAr: 'تنسيق كتب الوزارة النظيف', labelEn: 'Textbook Minimal' },
+  { id: 'q_split_marks_badge', labelAr: 'بطاقة مقسّمة بخانة درجة واضحة', labelEn: 'Split Marks Card' },
+  { id: 'q_soft_card_elevated', labelAr: 'ورقة سؤال بيضاء بظل ناعم', labelEn: 'Elevated Soft Card' },
 ];
 
 export const BOOKLET_PAGE_SURFACES: Array<{ id: BookletPageSurface; labelAr: string; labelEn: string }> = [
@@ -636,6 +656,32 @@ const COVER_SEEDS: CoverSeed[] = [
   ['cov_l_bio_atlas_teal', 'أطلس علم الأجنة والأحياء الحديثة', 'Cellular Atlas Teal', 'biology', 'university', '#0f3d3e', '#0d9488', '#eab308', '#f2fbfa', '#042f2e', 'biology_dna_helix', 'magazine_masthead'],
   ['cov_l_en_ivory_press', 'مرجع القراءة والكتابة الإنجليزية المتقدمة', 'Cambridge Ivory Press', 'english', 'secondary', '#172554', '#1e40af', '#ca8a04', '#fdfcf8', '#0f172a', 'literature_book_quill', 'arch_gallery_frame'],
   ['cov_l_kids_pastel_star', 'كراسة الإبداع والأنشطة المصوّرة للأطفال', 'Kids Creative Mosaic', 'primary_kids', 'primary', '#0369a1', '#0d9488', '#f59e0b', '#f0f9ff', '#0c4a6e', 'arts_cultural_mosaic', 'magazine_masthead'],
+
+  // 24 Brand-New Flagship Publishing Covers (Diverse Aesthetics Across All Disciplines — 164 Total!)
+  ['cov_p_nordic_math', 'الرياضيات المعاصرة — التصميم الإسكندنافي', 'Nordic Minimalist Math', 'math', 'secondary', '#0f172a', '#0b4ce6', '#38bdf8', '#f5f9ff', '#0a2558', 'editorial_grid', 'minimal_border'],
+  ['cov_p_cobalt_final', 'المراجعة النهائية — الأزرق الملكي الزجاجي', 'Royal Cobalt Revision', 'general_studies', 'secondary', '#0a2558', '#0b4ce6', '#f59e0b', '#f5f9ff', '#0a2558', 'layered_waves', 'split_diagonal_photo'],
+  ['cov_p_ar_naskh_emerald', 'فنون النحو والإعراب — الطبعة الزمردية', 'Emerald Syntax Master', 'arabic', 'secondary', '#064e3b', '#059669', '#d4a017', '#f4fbf7', '#052e16', 'arabic_arabesque_star', 'luxury_spine_foil'],
+  ['cov_p_ar_story_warm', 'النصوص والقراءة المتحررة — العاج الدافئ', 'Warm Ivory Reading', 'arabic', 'preparatory', '#78350f', '#b45309', '#0d9488', '#fffdf6', '#451a03', 'corner_ornaments', 'magazine_masthead'],
+  ['cov_p_en_grammar_navy', 'قواعد اللغة الإنجليزية — الأزرق الأكاديمي', 'Academic Grammar Pro', 'english', 'preparatory', '#1e3a8a', '#2563eb', '#f97316', '#f8fbff', '#0f172a', 'diagonal_hatch', 'top_banner'],
+  ['cov_p_en_essays_crimson', 'المقال والترجمة المتقدمة — القرمزي الكلاسيكي', 'Crimson Essay Press', 'english', 'secondary', '#7f1d1d', '#be123c', '#ca8a04', '#fff9f9', '#450a0a', 'literature_book_quill', 'royal_medallion_seal'],
+  ['cov_p_phy_vectors_slate', 'الفيزياء والكهربية — الرمادي الهندسي', 'Slate Electromagnetics', 'physics', 'secondary', '#0f172a', '#0284c7', '#10b981', '#0b1220', '#f8fafc', 'physics_orbital_wave', 'luxury_spine_foil', true],
+  ['cov_p_phy_waves_sky', 'الصوت والضوء والحركة الموجية', 'Acoustic Waves Sky', 'physics', 'preparatory', '#0369a1', '#0ea5e9', '#f59e0b', '#f0f9ff', '#0c4a6e', 'wave_contours', 'band_editorial_stack'],
+  ['cov_p_chem_titration', 'المعايرة والتحليل الكيميائي — الفيروزي', 'Analytical Titration Teal', 'chemistry', 'secondary', '#134e4a', '#0d9488', '#f43f5e', '#f0fdfa', '#042f2e', 'chemistry_flask_lattice', 'arch_gallery_frame'],
+  ['cov_p_chem_noir_gold', 'بنك أفكار الكيمياء — الأسود المذهّب', 'Chemistry Noir Gold', 'chemistry', 'secondary', '#111827', '#1f2937', '#eab308', '#0b0f19', '#fefce8', 'molecular_hex', 'royal_medallion_seal', true],
+  ['cov_p_bio_botany_leaf', 'علم النبات والوراثة الحديثة', 'Botanical Green Atlas', 'biology', 'preparatory', '#14532d', '#16a34a', '#f59e0b', '#f7fee7', '#14532d', 'biology_dna_helix', 'magazine_masthead'],
+  ['cov_p_bio_neuro_plum', 'الأحياء الطبية والجهاز العصبي', 'Neuroscience Plum Dark', 'biology', 'university', '#3b0764', '#6d28d9', '#38bdf8', '#170a28', '#f5f3ff', 'radial_rings', 'split_diagonal_photo', true],
+  ['cov_p_math_pocket_qbank', 'كتيب الجيب — بنك مسائل الرياضيات', 'Pocket Math Q-Bank', 'math', 'secondary', '#172554', '#0b4ce6', '#14b8a6', '#ffffff', '#0f172a', 'dot_matrix', 'badge_emblem'],
+  ['cov_p_math_trigonometry', 'حساب المثلثات والهندسة التحليلية', 'Analytic Trig Edition', 'math', 'preparatory', '#1e1b4b', '#4338ca', '#f59e0b', '#f5f3ff', '#1e1b4b', 'math_golden_spiral', 'top_banner'],
+  ['cov_p_isl_azhar_cream', 'المذكرة الشرعية — التراث المذهّب', 'Heritage Cream Gold', 'islamic', 'secondary', '#065f46', '#047857', '#ca8a04', '#fffef5', '#064e3b', 'arch_islamic', 'arch_classic'],
+  ['cov_p_hum_egypt_sand', 'الحضارات والتاريخ القديم — الرمال الذهبية', 'Ancient Sand Chronicle', 'humanities', 'preparatory', '#78350f', '#92400e', '#0b4ce6', '#fefaf0', '#451a03', 'geography_compass_contours', 'luxury_spine_foil'],
+  ['cov_p_hum_modern_world', 'الجغرافيا الحديثة والاقتصاد العالمي', 'Modern Globe Cobalt', 'humanities', 'secondary', '#0c4a6e', '#0b4ce6', '#10b981', '#f5f9ff', '#0a2558', 'geography_compass_contours', 'band_editorial_stack'],
+  ['cov_p_lang_french_rose', 'اللغة الفرنسية — الطبعة الباريسية', 'Parisian French Folio', 'languages', 'secondary', '#1e293b', '#9f1239', '#d4a017', '#fff8f9', '#1e293b', 'literature_book_quill', 'arch_gallery_frame'],
+  ['cov_p_lang_spanish_sun', 'اللغة الإسبانية والمحادثة اليومية', 'Spanish Sun Editorial', 'languages', 'adult_training', '#9a3412', '#ea580c', '#0284c7', '#fff7ed', '#431407', 'wave_contours', 'diagonal_slice'],
+  ['cov_p_cs_python_dark', 'أساسيات البرمجة والخوارزميات', 'Code Monograph Dark', 'computer', 'secondary', '#020617', '#1e293b', '#38bdf8', '#020617', '#e2e8f0', 'circuit_grid', 'band_editorial_stack', true],
+  ['cov_p_com_accounting', 'المحاسبة المالية والإدارة الحديثة', 'Financial Ledger Navy', 'commerce', 'university', '#0a2558', '#1e40af', '#059669', '#f8fbff', '#0f172a', 'editorial_grid', 'split_vertical'],
+  ['cov_p_med_pharma_clean', 'علم الأدوية والعلاج الإكلينيكي', 'Clinical Pharma White', 'medical', 'university', '#0f766e', '#0d9488', '#0b4ce6', '#ffffff', '#042f2e', 'medical_ecg_cross', 'minimal_border'],
+  ['cov_p_art_design_pastel', 'الفنون والتصميم الجرافيكي الحديث', 'Modern Studio Palette', 'arts_culture', 'general', '#4c1d95', '#db2777', '#f59e0b', '#fdf4ff', '#3b0764', 'arts_cultural_mosaic', 'split_diagonal_photo'],
+  ['cov_p_gen_workbook_pro', 'كراسة التدريبات الشاملة والامتحانات', 'Master Workbook Edition', 'general_studies', 'general', '#0b4ce6', '#1e3a8a', '#f59e0b', '#f5f9ff', '#0a2558', 'geometric_lines', 'centered_frame'],
 ];
 
 export const BOOKLET_COVER_TEMPLATES: BookletCoverTemplate[] = COVER_SEEDS.map(
