@@ -2077,6 +2077,13 @@ export interface BookletPageInteractiveProps {
   renderEmptyPage?: (chapterId: string) => React.ReactNode;
   renderPageFooterAction?: (chapterId: string) => React.ReactNode;
   onEditChapterHeader?: (chapterId: string) => void;
+  draggingBlockId?: string;
+  dragOverBlockId?: string;
+  onDragStartBlock?: (chapterId: string, blockId: string) => void;
+  onDragOverBlock?: (chapterId: string, blockId: string) => void;
+  onDragEndBlock?: () => void;
+  onDropOnBlock?: (targetChapterId: string, targetBlockId: string) => void;
+  onDropImageFile?: (chapterId: string, file: File) => void;
 }
 
 export function BookletBlockView({
@@ -2084,14 +2091,20 @@ export function BookletBlockView({
   config,
   questionCounter,
   forceShowTeacherOnly = false,
+  chapterDir,
 }: {
   block: BookletBlock;
   config: BookletDesignConfig;
   questionCounter?: number;
   forceShowTeacherOnly?: boolean;
+  chapterDir?: 'rtl' | 'ltr';
 }) {
-  const isAr = config.language === 'ar';
-  const dir = isAr ? 'rtl' : 'ltr';
+  const docDir: 'rtl' | 'ltr' = config.contentDir || (config.language === 'ar' ? 'rtl' : 'ltr');
+  const dir: 'rtl' | 'ltr' =
+    block.dir && block.dir !== 'auto'
+      ? block.dir
+      : chapterDir || docDir;
+  const isAr = dir === 'rtl';
   const meta = BOOKLET_BLOCK_META[block.type];
   const color = block.accentColor || (block.type === 'warning' ? '#b91c1c' : block.type === 'tip_note' ? '#0f766e' : block.type === 'summary' ? '#b45309' : config.primaryColor);
   const accent = block.accentColor || config.accentColor;
@@ -2122,7 +2135,9 @@ export function BookletBlockView({
     block.customShadow !== undefined ||
     block.customTextAlign !== undefined ||
     block.customFontSizePt !== undefined ||
-    block.customLineHeight !== undefined;
+    block.customLineHeight !== undefined ||
+    (block.widthPct !== undefined && block.widthPct !== 100) ||
+    block.alignSelf !== undefined;
 
   const wrapCustom = (node: React.ReactNode): React.ReactNode => {
     if (!hasCustomShell) return node;
@@ -2133,9 +2148,26 @@ export function BookletBlockView({
         ? '3px 3px 0px rgba(15,23,42,0.14)'
         : 'none';
     const bStyle = block.customBorderStyle || (block.customBorderWidthPx ? 'solid' : undefined);
+    const widthStyle = block.widthPct && block.widthPct < 100 ? `${block.widthPct}%` : undefined;
+    const marginInlineStart =
+      block.widthPct && block.widthPct < 100
+        ? block.alignSelf === 'center' || block.alignSelf === 'end'
+          ? 'auto'
+          : undefined
+        : undefined;
+    const marginInlineEnd =
+      block.widthPct && block.widthPct < 100
+        ? block.alignSelf === 'center' || block.alignSelf === 'start'
+          ? 'auto'
+          : undefined
+        : undefined;
     return (
       <div
+        dir={dir}
         style={{
+          width: widthStyle,
+          marginInlineStart,
+          marginInlineEnd,
           marginTop: block.customMarginTopMm !== undefined ? `${block.customMarginTopMm}mm` : undefined,
           marginBottom: block.customMarginBottomMm !== undefined ? `${block.customMarginBottomMm}mm` : undefined,
           padding: block.customPaddingPx !== undefined ? `${block.customPaddingPx}px` : undefined,
@@ -3507,8 +3539,9 @@ export function BookletPageView({
   interactive?: BookletPageInteractiveProps;
 }) {
   const { config } = booklet;
-  const isAr = config.language === 'ar';
-  const dir = isAr ? 'rtl' : 'ltr';
+  const docDir: 'rtl' | 'ltr' = config.contentDir || (config.language === 'ar' ? 'rtl' : 'ltr');
+  const dir: 'rtl' | 'ltr' = page.chapter?.dir || docDir;
+  const isAr = dir === 'rtl';
   const spec = BOOKLET_FORMAT_SPECS[isDeckUnit ? 'slides_16_9' : config.format];
   const coverTemplate =
     BOOKLET_COVER_TEMPLATES.find((c) => c.id === config.cover.templateId) || BOOKLET_COVER_TEMPLATES[0];
@@ -4185,6 +4218,7 @@ export function BookletPageView({
 
       {(() => {
         const chId = page.chapter?.id || booklet.chapters[0]?.id || '';
+        const chDir = page.chapter?.dir || docDir;
         const renderBlockList = (blocksToRender: BookletBlock[]) => {
           if (!interactive) {
             return blocksToRender.map((blk) => {
@@ -4194,6 +4228,7 @@ export function BookletPageView({
                   key={blk.id}
                   block={blk}
                   config={config}
+                  chapterDir={chDir}
                   questionCounter={blk.type === 'question_item' ? qCounter : undefined}
                 />
               );
@@ -4203,16 +4238,63 @@ export function BookletPageView({
             return interactive.renderEmptyPage(chId);
           }
           return (
-            <>
+            <div
+              onDragOver={(e) => {
+                if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+                  e.preventDefault();
+                }
+              }}
+              onDrop={(e) => {
+                const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
+                if (files.length > 0 && interactive.onDropImageFile) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  interactive.onDropImageFile(chId, files[0]);
+                }
+              }}
+            >
               {interactive.renderInsertSlot?.(chId, null)}
               {blocksToRender.map((blk, bIdx) => {
                 if (blk.type === 'question_item') qCounter += 1;
                 const isSelected = interactive.selectedBlockId === blk.id;
                 const isEditing = interactive.editingBlockId === blk.id;
+                const isDragging = interactive.draggingBlockId === blk.id;
+                const isDragOver = interactive.dragOverBlockId === blk.id && !isDragging;
                 return (
                   <React.Fragment key={blk.id}>
                     <div
                       data-booklet-block-id={blk.id}
+                      draggable={!isEditing && !!interactive.onDragStartBlock}
+                      onDragStart={(e) => {
+                        if (isEditing) return;
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', blk.id);
+                        interactive.onDragStartBlock?.(chId, blk.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+                          e.preventDefault();
+                          return;
+                        }
+                        if (!interactive.draggingBlockId) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        interactive.onDragOverBlock?.(chId, blk.id);
+                      }}
+                      onDrop={(e) => {
+                        const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
+                        if (files.length > 0 && interactive.onDropImageFile) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          interactive.onDropImageFile(chId, files[0]);
+                          return;
+                        }
+                        if (!interactive.draggingBlockId) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        interactive.onDropOnBlock?.(chId, blk.id);
+                      }}
+                      onDragEnd={() => interactive.onDragEndBlock?.()}
                       onClick={(e) => {
                         e.stopPropagation();
                         interactive.onSelectBlock?.(chId, blk.id);
@@ -4222,7 +4304,11 @@ export function BookletPageView({
                         interactive.onStartEditBlock?.(chId, blk.id);
                       }}
                       className={`group/blk relative rounded-lg transition-all cursor-text ${
-                        isEditing
+                        isDragging
+                          ? 'opacity-40 scale-[0.99]'
+                          : isDragOver
+                          ? 'ring-2 ring-emerald-500 border-t-4 border-emerald-500 bg-emerald-50/40'
+                          : isEditing
                           ? 'ring-2 ring-blue-600 ring-offset-2 bg-white/95 z-30'
                           : isSelected
                           ? 'ring-2 ring-blue-500/90 ring-offset-1 z-20'
@@ -4250,6 +4336,7 @@ export function BookletPageView({
                         <BookletBlockView
                           block={blk}
                           config={config}
+                          chapterDir={chDir}
                           questionCounter={blk.type === 'question_item' ? qCounter : undefined}
                           forceShowTeacherOnly
                         />
@@ -4260,7 +4347,7 @@ export function BookletPageView({
                 );
               })}
               {interactive.renderPageFooterAction?.(chId)}
-            </>
+            </div>
           );
         };
 

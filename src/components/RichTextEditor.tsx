@@ -839,20 +839,25 @@ export function RichTextEditor({
     setShowTableDrawer(false);
   };
 
-  const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadAndInsertImageFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) return;
     setUploading(true);
     try {
       const url = await uploadImage(file, 'question');
-      insertHtmlAtCursor(`<img src="${url}" alt="Question illustration" />`);
+      insertHtmlAtCursor(`<img src="${url}" alt="Illustration" />`);
       notify(isAr ? 'تم إدراج الصورة بنجاح' : 'Image inserted', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Upload failed', 'error');
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
+  };
+
+  const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadAndInsertImageFile(file);
+    e.target.value = '';
   };
 
   const btnCls =
@@ -1793,7 +1798,31 @@ export function RichTextEditor({
         contentEditable
         suppressContentEditableWarning
         onInput={emitChange}
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+            e.preventDefault();
+          }
+        }}
+        onDrop={(e) => {
+          const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
+          if (files.length === 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          saveSelection();
+          void uploadAndInsertImageFile(files[0]);
+        }}
         onPaste={(e) => {
+          const items = Array.from(e.clipboardData?.items || []);
+          const imageItem = items.find((it) => it.kind === 'file' && it.type.startsWith('image/'));
+          if (imageItem) {
+            const imgFile = imageItem.getAsFile();
+            if (imgFile) {
+              e.preventDefault();
+              saveSelection();
+              void uploadAndInsertImageFile(imgFile);
+              return;
+            }
+          }
           const html = e.clipboardData?.getData('text/html');
           const plain = e.clipboardData?.getData('text/plain') || '';
           if (!html && !plain) return;

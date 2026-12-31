@@ -62,6 +62,7 @@ import {
   BOOKLET_BLOCK_META,
   BOOKLET_BOX_STYLES,
   BOOKLET_CATEGORIES,
+  BOOKLET_CONTENT_LANGUAGE_PRESETS,
   BOOKLET_COVER_TEMPLATES,
   BOOKLET_DIVIDER_STYLES,
   BOOKLET_FONT_OPTIONS,
@@ -77,9 +78,12 @@ import {
   BOOKLET_STARTER_BLUEPRINTS,
   BOOKLET_THEMES,
   BOOKLET_TOC_STYLES,
+  BOOKLET_UNIT_NUMBER_STYLES,
+  BOOKLET_UNIT_TERM_PRESETS,
   buildConfigFromTheme,
   createEmptyBlock,
   createNewBookletFromBlueprint,
+  formatChapterNumberLabel,
   generateBookletSerial,
 } from '../../lib/bookletPresets';
 import {
@@ -737,13 +741,25 @@ export function BookletStudioPage({
   const addChapter = () => {
     if (!activeBooklet) return;
     const idx = activeBooklet.chapters.length + 1;
+    const docDir = activeBooklet.config.contentDir || (activeBooklet.language === 'ar' ? 'rtl' : 'ltr');
+    const lbl = formatChapterNumberLabel(idx, activeBooklet.config);
     const newCh: BookletChapter = {
       id: `ch_${Date.now().toString(36)}`,
       orderIndex: activeBooklet.chapters.length,
-      numberLabel: isAr ? `الفصل ${idx}` : `Chapter ${idx}`,
-      title: isAr ? `عنوان الفصل ${idx}` : `Chapter ${idx} Title`,
+      numberLabel: lbl,
+      title: docDir === 'ltr' ? `${lbl} Title` : `عنوان ${lbl}`,
+      dir: docDir,
       showDividerPage: true,
-      blocks: [createEmptyBlock('text', activeBooklet.language)],
+      blocks: [
+        {
+          ...createEmptyBlock('text', docDir === 'ltr' ? 'en' : 'ar'),
+          frameless: true,
+          hideDefaultBadge: true,
+          title: '',
+          badgeText: '',
+          bodyHtml: '',
+        },
+      ],
     };
     updateBooklet((prev) => ({ ...prev, chapters: [...prev.chapters, newCh] }));
     setSelectedChapterId(newCh.id);
@@ -2120,7 +2136,7 @@ export function BookletStudioPage({
             {
               id: 'content',
               label: pickDialect(dialect, 'كتابة المحتوى', 'الكتابة على الورقة', 'Content Editor'),
-              desc: pickDialect(dialect, 'ورقة حية مثل Word', 'اكتب وشوف الصفحة قدامك', 'Live WYSIWYG page'),
+              desc: pickDialect(dialect, 'اكتب مباشرة داخل الصفحة', 'اكتب وشوف الصفحة قدامك', 'Direct live page editor'),
               Icon: FileEdit,
             },
             {
@@ -2304,6 +2320,40 @@ export function BookletStudioPage({
                     return { ...ch, blocks: arr };
                   }),
                 }));
+              }}
+              onMoveBlockToChapter={(fromChId, blkId, toChId, beforeBlkId) => {
+                updateBooklet((prev) => {
+                  const srcCh = prev.chapters.find((c) => c.id === fromChId);
+                  if (!srcCh) return prev;
+                  const moving = srcCh.blocks.find((b) => b.id === blkId);
+                  if (!moving) return prev;
+                  if (fromChId === toChId) {
+                    const arr = srcCh.blocks.filter((b) => b.id !== blkId);
+                    const targetIdx = beforeBlkId ? arr.findIndex((b) => b.id === beforeBlkId) : arr.length;
+                    if (targetIdx >= 0) arr.splice(targetIdx, 0, moving);
+                    else arr.push(moving);
+                    return {
+                      ...prev,
+                      chapters: prev.chapters.map((c) => (c.id === fromChId ? { ...c, blocks: arr } : c)),
+                    };
+                  }
+                  return {
+                    ...prev,
+                    chapters: prev.chapters.map((c) => {
+                      if (c.id === fromChId) return { ...c, blocks: c.blocks.filter((b) => b.id !== blkId) };
+                      if (c.id === toChId) {
+                        const arr = [...c.blocks];
+                        const targetIdx = beforeBlkId ? arr.findIndex((b) => b.id === beforeBlkId) : arr.length;
+                        if (targetIdx >= 0) arr.splice(targetIdx, 0, moving);
+                        else arr.push(moving);
+                        return { ...c, blocks: arr };
+                      }
+                      return c;
+                    }),
+                  };
+                });
+                setSelectedChapterId(toChId);
+                setSelectedBlockId(blkId);
               }}
               onInsertWholePageTemplate={(tplId, afterChapterId) => {
                 const tpl = WHOLE_PAGE_TEMPLATES.find((t) => t.id === tplId);
@@ -4784,6 +4834,123 @@ export function BookletStudioPage({
               >
                 {pickDialect(dialect, 'معاينة كاملة', 'شوف الكتاب كامل', 'Full Preview')}
               </button>
+            </div>
+          </div>
+
+          {/* Book Language, Direction (RTL / LTR) & Structural Unit Terminology */}
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-sky-900/50 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-extrabold text-sm text-[#0A2558] dark:text-white">
+                  {isAr ? 'لغة الكتاب واتجاهه ومسميات الوحدات' : 'Book Language, Direction & Unit Terminology'}
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {isAr
+                    ? 'اكتب بالعربية أو الإنجليزية أو الإيطالية أو الفرنسية أو أي لغة أخرى، وحدد مسمى الفصول أو الوحدات بحرية كاملة.'
+                    : 'Author in any language and direction (RTL / LTR) with completely custom unit/chapter labels.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  updateBooklet((prev) => ({
+                    ...prev,
+                    chapters: prev.chapters.map((ch, idx) => ({
+                      ...ch,
+                      numberLabel: formatChapterNumberLabel(idx + 1, prev.config, ch.unitTermOverride),
+                    })),
+                  }));
+                  notify(isAr ? 'تم تطبيق التسمية والترقيم على كل الوحدات' : 'Applied labels to all units', 'success');
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#0B4CE6] hover:bg-[#083AB3] text-white font-bold"
+              >
+                {isAr ? 'تطبيق التسمية على جميع الوحدات' : 'Apply Labels to All Units'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              <label className="space-y-1">
+                <span className="font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? 'لغة محتوى المذكرة' : 'Content Language'}
+                </span>
+                <select
+                  value={
+                    BOOKLET_CONTENT_LANGUAGE_PRESETS.find(
+                      (p) => p.nativeLabel === activeBooklet.config.contentLanguageLabel
+                    )?.id || ''
+                  }
+                  onChange={(e) => {
+                    const preset = BOOKLET_CONTENT_LANGUAGE_PRESETS.find((p) => p.id === e.target.value);
+                    if (!preset) return;
+                    updateConfig({
+                      contentLanguageLabel: preset.nativeLabel,
+                      contentDir: preset.dir,
+                      unitTermLabel: preset.defaultUnitTerm,
+                      unitNumberStyle: preset.defaultNumberStyle,
+                      numeralMode: preset.numeralMode,
+                      fontFamily: preset.recommendedFont,
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+                >
+                  <option value="">{activeBooklet.config.contentLanguageLabel || (isAr ? 'اختر لغة جاهزة...' : 'Choose preset...')}</option>
+                  {BOOKLET_CONTENT_LANGUAGE_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>{p.label}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? 'اتجاه الكتابة الأساسي' : 'Primary Writing Direction'}
+                </span>
+                <select
+                  value={activeBooklet.config.contentDir || (activeBooklet.language === 'ar' ? 'rtl' : 'ltr')}
+                  onChange={(e) => updateConfig({ contentDir: e.target.value as 'rtl' | 'ltr' })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+                >
+                  <option value="rtl">{isAr ? 'من اليمين لليسار (RTL)' : 'Right-to-Left (RTL)'}</option>
+                  <option value="ltr">{isAr ? 'من اليسار لليمين (LTR)' : 'Left-to-Right (LTR)'}</option>
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? 'مسمى الأقسام (اكتب أي مسمى)' : 'Unit / Section Term'}
+                </span>
+                <input
+                  type="text"
+                  list="settings-unit-term-list"
+                  value={activeBooklet.config.unitTermLabel ?? (activeBooklet.config.contentDir === 'ltr' ? 'Unit' : 'الفصل')}
+                  onChange={(e) => updateConfig({ unitTermLabel: e.target.value })}
+                  placeholder={isAr ? 'الفصل / Unit / الباب / Unità...' : 'Unit / Chapter / Lesson...'}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
+                />
+                <datalist id="settings-unit-term-list">
+                  {BOOKLET_UNIT_TERM_PRESETS.map((t) => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </datalist>
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-bold text-slate-700 dark:text-slate-300">
+                  {isAr ? 'نمط ترقيم الوحدات' : 'Unit Numbering Style'}
+                </span>
+                <select
+                  value={activeBooklet.config.unitNumberStyle || 'western'}
+                  onChange={(e) =>
+                    updateConfig({
+                      unitNumberStyle: e.target.value as BookletDesignConfig['unitNumberStyle'],
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-semibold"
+                >
+                  {BOOKLET_UNIT_NUMBER_STYLES.map((ns) => (
+                    <option key={ns.id} value={ns.id}>{isAr ? ns.labelAr : ns.labelEn}</option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
 

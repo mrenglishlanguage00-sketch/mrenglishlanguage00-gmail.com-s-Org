@@ -1744,3 +1744,149 @@ export function createNewBookletFromBlueprint(
     chapters,
   };
 }
+
+export interface BookletContentLanguagePreset {
+  id: string;
+  label: string;
+  nativeLabel: string;
+  dir: 'rtl' | 'ltr';
+  defaultUnitTerm: string;
+  defaultNumberStyle: NonNullable<BookletRecord['config']['unitNumberStyle']>;
+  numeralMode: 'arabic_indic' | 'western';
+  appLangFallback: 'ar' | 'en';
+  recommendedFont: BookletRecord['config']['fontFamily'];
+}
+
+export const BOOKLET_CONTENT_LANGUAGE_PRESETS: BookletContentLanguagePreset[] = [
+  { id: 'ar', label: 'العربية', nativeLabel: 'العربية', dir: 'rtl', defaultUnitTerm: 'الفصل', defaultNumberStyle: 'arabic', numeralMode: 'arabic_indic', appLangFallback: 'ar', recommendedFont: 'ibm_plex' },
+  { id: 'en', label: 'English (إنجليزي)', nativeLabel: 'English', dir: 'ltr', defaultUnitTerm: 'Unit', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'it', label: 'Italiano (إيطالي)', nativeLabel: 'Italiano', dir: 'ltr', defaultUnitTerm: 'Unità', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'fr', label: 'Français (فرنسي)', nativeLabel: 'Français', dir: 'ltr', defaultUnitTerm: 'Unité', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'de', label: 'Deutsch (ألماني)', nativeLabel: 'Deutsch', dir: 'ltr', defaultUnitTerm: 'Kapitel', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'es', label: 'Español (إسباني)', nativeLabel: 'Español', dir: 'ltr', defaultUnitTerm: 'Unidad', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'tr', label: 'Türkçe (تركي)', nativeLabel: 'Türkçe', dir: 'ltr', defaultUnitTerm: 'Ünite', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'ru', label: 'Русский (روسي)', nativeLabel: 'Русский', dir: 'ltr', defaultUnitTerm: 'Глава', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+  { id: 'ur', label: 'اردو / فارسی (RTL)', nativeLabel: 'اردو / فارسی', dir: 'rtl', defaultUnitTerm: 'باب', defaultNumberStyle: 'arabic', numeralMode: 'arabic_indic', appLangFallback: 'ar', recommendedFont: 'amiri' },
+  { id: 'bilingual_ar_en', label: 'ثنائي (عربي + English)', nativeLabel: 'عربي + English', dir: 'rtl', defaultUnitTerm: 'الوحدة', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'ar', recommendedFont: 'ibm_plex' },
+  { id: 'bilingual_en_ar', label: 'Bilingual (EN + عربي)', nativeLabel: 'EN + عربي', dir: 'ltr', defaultUnitTerm: 'Unit', defaultNumberStyle: 'western', numeralMode: 'western', appLangFallback: 'en', recommendedFont: 'readex' },
+];
+
+export interface BookletUnitTermPreset {
+  value: string;
+  label: string;
+  group: 'ar' | 'en' | 'intl';
+}
+
+export const BOOKLET_UNIT_TERM_PRESETS: BookletUnitTermPreset[] = [
+  // Arabic curricula & books
+  { value: 'الفصل', label: 'الفصل', group: 'ar' },
+  { value: 'الوحدة', label: 'الوحدة', group: 'ar' },
+  { value: 'الباب', label: 'الباب', group: 'ar' },
+  { value: 'الدرس', label: 'الدرس', group: 'ar' },
+  { value: 'المحور', label: 'المحور', group: 'ar' },
+  { value: 'الموضوع', label: 'الموضوع', group: 'ar' },
+  { value: 'المحاضرة', label: 'المحاضرة', group: 'ar' },
+  { value: 'القسم', label: 'القسم', group: 'ar' },
+  { value: 'الجزء', label: 'الجزء', group: 'ar' },
+  { value: 'الحصة', label: 'الحصة', group: 'ar' },
+  { value: 'المراجعة', label: 'المراجعة', group: 'ar' },
+  { value: 'التدريبات', label: 'التدريبات', group: 'ar' },
+  { value: 'الملحق', label: 'الملحق', group: 'ar' },
+  // English / International
+  { value: 'Unit', label: 'Unit', group: 'en' },
+  { value: 'Chapter', label: 'Chapter', group: 'en' },
+  { value: 'Module', label: 'Module', group: 'en' },
+  { value: 'Lesson', label: 'Lesson', group: 'en' },
+  { value: 'Part', label: 'Part', group: 'en' },
+  { value: 'Section', label: 'Section', group: 'en' },
+  { value: 'Topic', label: 'Topic', group: 'en' },
+  { value: 'Lecture', label: 'Lecture', group: 'en' },
+  { value: 'Session', label: 'Session', group: 'en' },
+  { value: 'Review', label: 'Review', group: 'en' },
+  { value: 'Workbook', label: 'Workbook', group: 'en' },
+  { value: 'Appendix', label: 'Appendix', group: 'en' },
+  // European & World Languages
+  { value: 'Unità', label: 'Unità (IT)', group: 'intl' },
+  { value: 'Capitolo', label: 'Capitolo (IT)', group: 'intl' },
+  { value: 'Lezione', label: 'Lezione (IT)', group: 'intl' },
+  { value: 'Unité', label: 'Unité (FR)', group: 'intl' },
+  { value: 'Chapitre', label: 'Chapitre (FR)', group: 'intl' },
+  { value: 'Leçon', label: 'Leçon (FR)', group: 'intl' },
+  { value: 'Unidad', label: 'Unidad (ES)', group: 'intl' },
+  { value: 'Tema', label: 'Tema (ES)', group: 'intl' },
+  { value: 'Kapitel', label: 'Kapitel (DE)', group: 'intl' },
+  { value: 'Lektion', label: 'Lektion (DE)', group: 'intl' },
+  { value: 'Ünite', label: 'Ünite (TR)', group: 'intl' },
+  { value: 'Ders', label: 'Ders (TR)', group: 'intl' },
+];
+
+export const BOOKLET_UNIT_NUMBER_STYLES: Array<{
+  id: NonNullable<BookletRecord['config']['unitNumberStyle']>;
+  labelAr: string;
+  labelEn: string;
+  sample: string;
+}> = [
+  { id: 'western', labelAr: 'أرقام دولية (1, 2, 3)', labelEn: 'Western (1, 2, 3)', sample: '1' },
+  { id: 'arabic', labelAr: 'أرقام عربية (١، ٢، ٣)', labelEn: 'Arabic-Indic (١، ٢، ٣)', sample: '١' },
+  { id: 'roman', labelAr: 'رومانية (I, II, III)', labelEn: 'Roman (I, II, III)', sample: 'I' },
+  { id: 'words_ar', labelAr: 'ترتيب لفظي (الأول، الثاني)', labelEn: 'Arabic Ordinals', sample: 'الأول' },
+  { id: 'alpha_en', labelAr: 'حروف (A, B, C)', labelEn: 'Letters (A, B, C)', sample: 'A' },
+  { id: 'alpha_ar', labelAr: 'أبجدية (أ، ب، ج)', labelEn: 'Arabic Letters', sample: 'أ' },
+  { id: 'none', labelAr: 'بدون ترقيم', labelEn: 'No Number', sample: '—' },
+];
+
+const ARABIC_ORDINALS = [
+  'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس',
+  'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر',
+  'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر',
+];
+
+const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي', 'ك', 'ل', 'م', 'ن'];
+
+function toRomanNumeral(num: number): string {
+  const pairs: Array<[number, string]> = [
+    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+  ];
+  let n = Math.max(1, num);
+  let out = '';
+  for (const [val, sym] of pairs) {
+    while (n >= val) {
+      out += sym;
+      n -= val;
+    }
+  }
+  return out;
+}
+
+function toArabicIndicStr(num: number): string {
+  return String(num).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+}
+
+export function formatChapterNumberLabel(
+  oneBasedIndex: number,
+  config: BookletRecord['config'],
+  termOverride?: string
+): string {
+  const term =
+    termOverride !== undefined
+      ? termOverride.trim()
+      : config.unitTermLabel !== undefined
+      ? config.unitTermLabel.trim()
+      : config.contentDir === 'ltr' || config.language !== 'ar'
+      ? 'Unit'
+      : 'الفصل';
+  const style =
+    config.unitNumberStyle ||
+    (config.numeralMode === 'arabic_indic' && (config.contentDir ?? (config.language === 'ar' ? 'rtl' : 'ltr')) === 'rtl'
+      ? 'arabic'
+      : 'western');
+  if (style === 'none') return term;
+  let numPart = String(oneBasedIndex);
+  if (style === 'arabic') numPart = toArabicIndicStr(oneBasedIndex);
+  else if (style === 'roman') numPart = toRomanNumeral(oneBasedIndex);
+  else if (style === 'words_ar') numPart = ARABIC_ORDINALS[oneBasedIndex - 1] || toArabicIndicStr(oneBasedIndex);
+  else if (style === 'alpha_en') numPart = String.fromCharCode(65 + ((oneBasedIndex - 1) % 26));
+  else if (style === 'alpha_ar') numPart = ARABIC_LETTERS[oneBasedIndex - 1] || String(oneBasedIndex);
+  return term ? `${term} ${numPart}` : numPart;
+}
+

@@ -849,8 +849,8 @@ export const WHOLE_PAGE_TEMPLATES: WholePageTemplate[] = [
         title: '',
         bodyHtml:
           lang === 'ar'
-            ? '<p>اضغط هنا للكتابة مباشرة على الصفحة كأنك تكتب في ملف وورد... يمكنك إضافة الشرح والأمثلة والفقرات بحرية كاملة.</p>'
-            : '<p>Click here to write directly on the page like a word processor...</p>',
+            ? '<p></p>'
+            : '<p></p>',
       },
     ],
   },

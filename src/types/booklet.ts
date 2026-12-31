@@ -497,6 +497,9 @@ export interface BookletBlock {
   customShadow?: 'none' | 'soft' | 'crisp';
   teacherOnly?: boolean;
   hideDefaultBadge?: boolean; // Leave box cleanly without auto "Definition/Explanation" label
+  dir?: 'rtl' | 'ltr' | 'auto'; // Independent per-block writing direction for multilingual books
+  widthPct?: 100 | 66 | 50 | 33; // Flexible block width on the page
+  alignSelf?: 'start' | 'center' | 'end'; // Free horizontal alignment on the page
   keepWithNext?: boolean;
   pageBreakAfter?: boolean;
 }
@@ -513,10 +516,13 @@ export interface BookletChapter {
   layoutMode?: 'full' | 'cornell_split'; // 70/30 academic sidebar layout
   accentColor?: string;
   hidden?: boolean;
-  // Independent per-lesson running header (never leaks across lessons like Word!)
+  // Independent per-lesson running header (never leaks across lessons)
   runningHeaderText?: string;
   runningHeaderSubtext?: string;
   hideRunningHeader?: boolean;
+  // Per-chapter language direction & custom structural unit term (e.g. Unit / Lesson / الباب / Unità)
+  dir?: 'rtl' | 'ltr';
+  unitTermOverride?: string;
   blocks: BookletBlock[];
 }
 
@@ -605,6 +611,11 @@ export interface BookletDesignConfig {
   headerTextRight?: string;
   footerTextCenter?: string;
   numeralMode: 'arabic_indic' | 'western';
+  // Multilingual authoring & custom textbook terminology (independent of UI language)
+  contentDir?: 'rtl' | 'ltr';
+  contentLanguageLabel?: string; // e.g. العربية / English / Italiano / Français / Deutsch / Español / custom
+  unitTermLabel?: string; // e.g. الفصل / الوحدة / الباب / الدرس / Unit / Chapter / Module / Unità / ''
+  unitNumberStyle?: 'arabic' | 'western' | 'roman' | 'alpha_en' | 'alpha_ar' | 'words_ar' | 'none';
   // Dual-edition authoring & Pre-Press publishing controls (Stages 2 & 5)
   editionMode?: 'student' | 'teacher';
   inkSaverMode?: boolean;
