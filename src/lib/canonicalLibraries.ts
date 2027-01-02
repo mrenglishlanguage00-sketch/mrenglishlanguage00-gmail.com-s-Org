@@ -235,13 +235,13 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       nameAr: 'مكتبة المذكرات والملازم والعروض الاحترافية',
       nameEn: 'Booklets, Study Guides & Slides Studio',
       taglineAr:
-        'منصة نشر تعليمي متكاملة لتصميم الملازم والمذكرات (من ١٠ إلى ١٠٠+ صفحة) والشرائح 16:9 وورق التوزيع وكتيبات المراجعة لجميع المواد واللغات والمراحل.',
+        'منصة نشر تعليمي متكاملة لتصميم الملازم والمذكرات (من ١٠ إلى ١٠٠+ صفحة) والشرائح 16:9 وورق التوزيع لجميع المواد واللغات والمراحل.',
       taglineEn:
         'Complete educational publishing engine for printable A4/A5/B5 booklets (10–100+ pages), 16:9 presentation slides, and 2-up/4-up handouts across every subject.',
       usageGuideAr:
-        'مخصصة للمدرسين، أعضاء هيئة التدريس، مراكز التدريب، والتعليم الفني والمهني في جميع التخصصات واللغات. تتيح تصميم الملازم بـ ٦٤+ غلافاً احترافياً، ٣٦+ هوية تحريرية للمواد، ١٤ إطاراً للصفحات، ١٢ نمطاً لصناديق الشرح، فهرس تلقائي بأرقام الصفحات الفعلية، هامش تجليد متناوب، سحب الأسئلة من بنك الأسئلة، وحماية النسخ بعلامات مائية ورمز QR.',
+        'مخصصة للمدرسين، أعضاء هيئة التدريس، مراكز التدريب، والتعليم الفني والمهني في جميع التخصصات واللغات (RTL/LTR). تضم ٢٠٠ غلاف احترافي (وجه وظهر)، ٥٤ إطاراً للصفحات، ٤٦ نمطاً لصناديق الشرح، ٥٦ قالباً للأسئلة، ٤٠ شارة ترقيم، ٢٨ نمط عناوين، زوم حتى ٢٥٠٪، تحريك حر للصور (يمين/يسار/فوق/تحت/التفاف/جنب النص)، لصق ذكي لنص كامل، ودعم لغات عالمية ومسميات حرة (Unit / الفصل / الباب / Unità).',
       usageGuideEn:
-        'Built for teachers, professors, vocational instructors, and language centers across every discipline. Includes 64+ custom covers, 36+ subject editorial themes, 14 page frames, 12 callout box skins, auto-paginated Table of Contents, alternating binding gutter margins, live Question Bank embedding, and QR/watermark copy protection.',
+        'Built for teachers, professors, vocational instructors, and language centers across every discipline (RTL/LTR). Includes 200 front/back covers, 54 page frames, 46 explanation box skins, 56 question cards, 40 page number badges, 28 heading styles, 250% zoom, free image positioning & wrapping, smart bulk text paste, multilingual unit labels, Question Bank embedding, and QR/watermark protection.',
       category: 'publishing',
       targetAudienceAr: 'جميع المعلمين والدكاترة والتعليم الفني والمهني واللغات',
       targetAudienceEn: 'All Educators, Professors, Vocational & Language Centers',
@@ -249,18 +249,163 @@ export function getCanonicalAddonLibraries(): AddonLibrary[] {
       isAvailable: true,
       isFree: false,
       priceMonthly: 14,
-      version: '1.0.0',
+      version: '2.6.0',
       featuresAr: [
-        '+64 غلافاً احترافياً و36+ هوية كاملة لكل المواد واللغات والتعليم الأساسي والجامعي والمهني والفني مع إمكانية رفع غلاف خارجي',
-        '6 صيغ إخراج من نفس المحتوى: ملزمة A4 للطباعة، كتيب مراجعة A5، كتاب جامعي B5، عروض شرائح 16:9، وورق توزيع (2 أو 4 شرائح بالصفحة)',
-        '19 نوع بلوك تعليمي متطور (تعريف، قانون KaTeX، مثال محلول، تحذير، جدول مقارنة، مفردات لغات، كود وتجارب فنية، خريطة خطوات، أسئلة البنك، رسوم CAD)',
-        'فهرس تلقائي بأرقام الصفحات الفعلية + ترقيم متناوب + هامش تدبيس/سلك + حماية بالعلامة المائية المتغيرة ورمز QR + تصدير PDF وWord ونسخ احتياطي JSON',
+        '200 غلاف (وجه وظهر) + 54 إطار صفحة + 46 مربع شرح + 56 قالب سؤال + 40 شارة ترقيم + 28 نمط عنوان',
+        'تحريك حر للصور (يمين/يسار/فوق/تحت/التفاف/جنب النص) + زوم حتى 250% مع Ctrl+Scroll',
+        'لصق ذكي لنص كامل يحوّله لعناوين وفقرات وأسئلة تلقائياً + نسخ/قص/لصق وسحب وإفلات + Ctrl+V للصور',
+        '6 صيغ إخراج (A4/A5/B5/16:9/2-up/4-up) + دعم جميع اللغات (RTL/LTR) + حماية QR والعلامة المائية',
       ],
       featuresEn: [
-        '64+ custom cover designs & 36+ subject themes for K–12, university, languages, STEM & vocational courses — plus custom cover upload',
-        '6 output formats from one source: A4 Booklet, A5 Pocket Review, B5 Textbook, 16:9 Slides, 2-up & 4-up Handouts',
-        '19 modular blocks: Definitions, KaTeX Laws, Worked Examples, Warnings, Comparison Tables, Language Vocab, Code/Technical Labs, Mind-Steps, Exam Bank Qs & CAD Diagrams',
-        'Auto-numbered Table of Contents, alternating binding gutter margins, dynamic QR & watermark piracy protection, PDF/DOCX export & JSON backup',
+        '200 front/back covers, 54 page frames, 46 explanation boxes, 56 question cards, 40 page badges & 28 headings',
+        'Free image placement (above/below/side-by-side/wrap + X/Y nudge) & smooth zoom up to 250% with Ctrl+Scroll',
+        'Smart bulk text paste converting full lessons into blocks + copy/cut/paste, drag-drop & direct Ctrl+V images',
+        '6 output formats (A4/A5/B5/16:9/2-up/4-up), full multilingual RTL/LTR & QR/watermark protection',
+      ],
+    },
+    {
+      id: 'lib_languages_translation',
+      slug: 'languages_translation_lab',
+      nameAr: 'مختبر اللغات والترجمة والمفردات الصوتية',
+      nameEn: 'Languages, Vocabulary & Translation Lab',
+      taglineAr:
+        'جداول مفردات ثنائية اللغة، نصوص قراءة واستيعاب، حوارات صوتية بـ QR، وتدريبات القواعد للإنجليزية والإيطالية والفرنسية والألمانية والإسبانية.',
+      taglineEn:
+        'Bilingual glossary builders, reading comprehension templates, dialogue cards with audio QR, and grammar drills for English, Italian, French, German & Spanish.',
+      usageGuideAr:
+        'مخصص لمعلمي اللغات الأجنبية ومراكز الترجمة واللغات. يُفعّل من إدارة المنصة فور اكتمال حزمة التمارين الذكية.',
+      usageGuideEn: 'Designed for foreign language teachers and language academies. Releases once activated by platform admin.',
+      category: 'languages',
+      targetAudienceAr: 'معلمو اللغات الأجنبية (إنجليزي · إيطالي · فرنسي · ألماني · إسباني)',
+      targetAudienceEn: 'Foreign Language Educators (EN · IT · FR · DE · ES)',
+      iconName: 'Languages',
+      isAvailable: false,
+      isFree: true,
+      priceMonthly: 0,
+      version: '0.8.0-beta',
+      featuresAr: [
+        'قوالب مفردات وترجمة مع النطق الصوتي والأمثلة التطبيقية داخل الملازم والامتحانات',
+        'منشئ حوارات وقطع فهم متعددة المستويات (CEFR A1–C1) مع ربط ملفات الاستماع عبر رمز QR',
+      ],
+      featuresEn: [
+        'Bilingual vocabulary tables with phonetic transcription and contextual examples',
+        'CEFR A1–C1 reading passages and dialogue bubbles paired with QR audio links',
+      ],
+    },
+    {
+      id: 'lib_arabic_rhetoric',
+      slug: 'arabic_grammar_rhetoric',
+      nameAr: 'مختبر اللغة العربية والنحو والإعراب والبلاغة',
+      nameEn: 'Arabic Grammar, Syntax & Rhetoric Lab',
+      taglineAr:
+        'أشجار الإعراب التفاعلية، أوزان الصرف، تنسيق الأبيات الشعرية والمشجرات البلاغية، وإملاء النصوص بالتشكيل الكامل.',
+      taglineEn:
+        'Interactive Arabic syntax trees (I‘rab), morphology templates, dual-column classical poetry typesetting, and diacritics tools.',
+      usageGuideAr:
+        'مخصص لمعلمي اللغة العربية والأزهر والجامعات. يُفعّل من الإدارة عند جاهزيته للتشغيل الكامل.',
+      usageGuideEn: 'Built for Arabic literature, syntax, and Azhar educators. Unlocks independently when activated.',
+      category: 'languages',
+      targetAudienceAr: 'معلمو اللغة العربية والأدب والنحو والبلاغة',
+      targetAudienceEn: 'Arabic Language & Literature Educators',
+      iconName: 'BookOpen',
+      isAvailable: false,
+      isFree: true,
+      priceMonthly: 0,
+      version: '0.8.0-beta',
+      featuresAr: [
+        'جداول إعراب وأشجار نحوية جاهزة مع تنسيق أبيات الشعر العمودي والحر بدقة مطبعية',
+        'قوالب البلاغة (التشبيه، الاستعارة، الكناية) مع بنوك شواهد شعرية ونثرية مصنفة',
+      ],
+      featuresEn: [
+        'Ready-to-use syntax parsing tables and classical poetry column formatting',
+        'Rhetoric visual organizers paired with curated literary evidence',
+      ],
+    },
+    {
+      id: 'lib_history_geography',
+      slug: 'history_geography_atlas',
+      nameAr: 'مختبر الخرائط التاريخية والجغرافية والخطوط الزمنية',
+      nameEn: 'Atlas Maps & Historical Timelines Lab',
+      taglineAr:
+        'خرائط صماء قابلة للترقيم للتدريب والامتحان، خطوط زمنية للأحداث التاريخية، ومقارنات الحضارات والتضاريس والمناخ.',
+      taglineEn:
+        'Blank numbered outline maps for exam labeling, historical timelines, and geography relief/climate comparison sheets.',
+      usageGuideAr:
+        'مخصص لمعلمي الدراسات الاجتماعية والتاريخ والجغرافيا. يُفعّل عند جاهزية حزمة الخرائط المتجهة.',
+      usageGuideEn: 'Built for History, Geography, and Social Studies teachers. Releases upon vector atlas completion.',
+      category: 'humanities',
+      targetAudienceAr: 'معلمو التاريخ والجغرافيا والدراسات الاجتماعية',
+      targetAudienceEn: 'History & Geography Educators',
+      iconName: 'Globe2',
+      isAvailable: false,
+      isFree: false,
+      priceMonthly: 6,
+      version: '0.7.0-beta',
+      featuresAr: [
+        'خرائط صماء عالية الدقة للطباعة A4 مع دبابيس ترقيم تلقائية ومفتاح إجابة مرافق',
+        'خطوط زمنية أفقية ورأسية لتنظيم الأحداث التاريخية والمعاهدات والفترات',
+      ],
+      featuresEn: [
+        'Crisp printable outline maps with numbered pins and automatic answer keys',
+        'Horizontal and vertical historical timeline builders for chapters & exams',
+      ],
+    },
+    {
+      id: 'lib_omr_bubble_grader',
+      slug: 'omr_bubble_grader',
+      nameAr: 'مختبر أوراق الإجابة الفقاعية (OMR) والتصحيح الآلي',
+      nameEn: 'OMR Bubble Sheets & Automated Grading Lab',
+      taglineAr:
+        'توليد ورقة تظليل (Bubble Sheet) مخصصة لكل نموذج امتحان ومرتبطة برمز QR مع تصحيح آلي سريع وتحليل نسب النجاح.',
+      taglineEn:
+        'Generate version-linked printable bubble sheets with QR codes, fast automated grading workflows, and item-level analytics.',
+      usageGuideAr:
+        'مخصص لجميع المعلمين والمدارس والجامعات لتسريع تصحيح الاختبارات الموضوعية (اختيار من متعدد وصح/خطأ).',
+      usageGuideEn: 'Ideal for schools and universities running objective MCQ/True-False exams at scale.',
+      category: 'publishing',
+      targetAudienceAr: 'المدارس · الجامعات · المراكز التعليمية',
+      targetAudienceEn: 'Schools, Universities & Exam Centers',
+      iconName: 'FileSpreadsheet',
+      isAvailable: false,
+      isFree: false,
+      priceMonthly: 10,
+      version: '0.9.0-beta',
+      featuresAr: [
+        'توليد ورقة إجابة مظلّلة مطابقة تماماً لعدد أسئلة النموذج وربطها برمز QR الفريد',
+        'تقرير تحليل صعوبة الأسئلة وتوزيع درجات الطلاب وتصدير النتائج إلى Excel',
+      ],
+      featuresEn: [
+        'Auto-generated bubble sheets synchronized to each exam version QR seed',
+        'Item difficulty analysis, score histograms, and one-click Excel export',
+      ],
+    },
+    {
+      id: 'lib_computer_flowcharts',
+      slug: 'computer_flowcharts',
+      nameAr: 'مختبر الحاسب والبرمجة وخرائط التدفق',
+      nameEn: 'Computer Science & Flowcharts Lab',
+      taglineAr:
+        'رسم خرائط التدفق (Flowcharts)، جداول الحقيقة (Truth Tables)، البوابات المنطقية، وتمثيل هياكل البيانات والمقتطفات البرمجية.',
+      taglineEn:
+        'Build crisp flowcharts, truth tables, logic diagrams, data structure visuals, and syntax-highlighted code snippets.',
+      usageGuideAr:
+        'مخصص لمعلمي الحاسب الآلي وتكنولوجيا المعلومات وكليات الهندسة والحاسبات.',
+      usageGuideEn: 'Built for Computer Science, IT, and Software Engineering instructors.',
+      category: 'science',
+      targetAudienceAr: 'معلمو الحاسب الآلي والبرمجة والهندسة',
+      targetAudienceEn: 'CS, IT & Engineering Educators',
+      iconName: 'Sparkles',
+      isAvailable: false,
+      isFree: true,
+      priceMonthly: 0,
+      version: '0.8.0-beta',
+      featuresAr: [
+        'عناصر خرائط التدفق القياسية (بداية، قرار، إدخال/إخراج، حلقة) مع ربط الأسهم تلقائياً',
+        'تنسيق الأكواد البرمجية مع تتبع المخرجات وإدراجها كأمثلة أو أسئلة تتبع في الامتحان',
+      ],
+      featuresEn: [
+        'Standard flowchart symbols with clean auto-routed connectors',
+        'Formatted code blocks paired with output tracing exam exercises',
       ],
     },
   ];

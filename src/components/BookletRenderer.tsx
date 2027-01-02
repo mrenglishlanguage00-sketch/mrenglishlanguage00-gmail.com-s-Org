@@ -1415,6 +1415,121 @@ export function BookletFrameOverlay({
       </>
     );
   }
+  if (frameId === 'cobalt_double_ribbon') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `2px solid ${primary}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: `1px solid ${accent}` }} />
+        <div className="absolute pointer-events-none inset-x-0 top-0 h-2" style={{ background: `linear-gradient(90deg, ${primary}, #0B4CE6, ${accent})` }} />
+      </>
+    );
+  }
+  if (frameId === 'gold_filigree_royal') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.8px solid ${accent}` }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 3, border: `0.8px dashed ${primary}75` }} />
+        <div className="absolute pointer-events-none w-3.5 h-3.5 rotate-45 border" style={{ top: insetPx - 5, left: insetPx - 5, backgroundColor: '#fffdf7', borderColor: accent }} />
+        <div className="absolute pointer-events-none w-3.5 h-3.5 rotate-45 border" style={{ top: insetPx - 5, right: insetPx - 5, backgroundColor: '#fffdf7', borderColor: accent }} />
+        <div className="absolute pointer-events-none w-3.5 h-3.5 rotate-45 border" style={{ bottom: insetPx - 5, left: insetPx - 5, backgroundColor: '#fffdf7', borderColor: accent }} />
+        <div className="absolute pointer-events-none w-3.5 h-3.5 rotate-45 border" style={{ bottom: insetPx - 5, right: insetPx - 5, backgroundColor: '#fffdf7', borderColor: accent }} />
+      </>
+    );
+  }
+  if (frameId === 'emerald_crest_border') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: '2px solid #047857', borderRadius: 6 }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: '0.8px solid #d4a017', borderRadius: 4 }} />
+      </>
+    );
+  }
+  if (frameId === 'crimson_scholar_frame') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, borderTop: '3px solid #9f1239', borderBottom: '3px solid #9f1239', borderInlineStart: '1px solid #9f123945', borderInlineEnd: '1px solid #9f123945' }} />
+      </>
+    );
+  }
+  if (frameId === 'nordic_hairline_grid') {
+    return (
+      <div className="absolute pointer-events-none" style={{ inset: insetPx + 2, border: `0.75px solid ${primary}38`, borderRadius: 12 }} />
+    );
+  }
+  if (frameId === 'editorial_notch_frame') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}80`, clipPath: 'polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px)' }} />
+      </>
+    );
+  }
+  if (frameId === 'twin_spine_accent') {
+    return (
+      <>
+        <div className="absolute pointer-events-none inset-y-0 start-0 w-1.5" style={{ backgroundColor: primary }} />
+        <div className="absolute pointer-events-none inset-y-0 start-2.5 w-0.5" style={{ backgroundColor: accent }} />
+        <div className="absolute pointer-events-none inset-x-0 bottom-0 h-0.5" style={{ backgroundColor: `${primary}35` }} />
+      </>
+    );
+  }
+  if (frameId === 'academic_bracket_page') {
+    return (
+      <>
+        <div className="absolute pointer-events-none inset-x-6 top-3 h-3 border-t-2 border-x-2 rounded-t" style={{ borderColor: primary }} />
+        <div className="absolute pointer-events-none inset-x-6 bottom-3 h-3 border-b-2 border-x-2 rounded-b" style={{ borderColor: accent }} />
+      </>
+    );
+  }
+  if (frameId === 'parchment_vintage_edge') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: '1.5px solid #b4530960', backgroundColor: 'rgba(254,243,199,0.12)' }} />
+        <div className="absolute pointer-events-none" style={{ inset: insetPx + 4, border: '0.75px solid #78350f40' }} />
+      </>
+    );
+  }
+  if (frameId === 'diagonal_corner_tape') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1px solid ${primary}35` }} />
+        <div className="absolute pointer-events-none w-10 h-2.5 rotate-[-45deg]" style={{ top: insetPx + 4, left: insetPx - 8, backgroundColor: `${accent}85` }} />
+        <div className="absolute pointer-events-none w-10 h-2.5 rotate-[-45deg]" style={{ bottom: insetPx + 4, right: insetPx - 8, backgroundColor: `${primary}85` }} />
+      </>
+    );
+  }
+  if (frameId === 'subtle_dot_border') {
+    return (
+      <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `2px dotted ${primary}55`, borderRadius: 14 }} />
+    );
+  }
+  if (frameId === 'navy_top_footer_band') {
+    return (
+      <>
+        <div className="absolute pointer-events-none inset-x-0 top-0 h-2.5" style={{ backgroundColor: '#0A2558' }} />
+        <div className="absolute pointer-events-none inset-x-0 bottom-0 h-2" style={{ background: `linear-gradient(90deg, #0A2558, ${accent})` }} />
+      </>
+    );
+  }
+  if (frameId === 'arch_corner_medallion') {
+    return (
+      <>
+        <div className="absolute pointer-events-none" style={{ inset: insetPx, border: `1.5px solid ${primary}65`, borderRadius: 16 }} />
+        <div className="absolute pointer-events-none w-4 h-4 rounded-full border-2" style={{ top: insetPx - 4, left: insetPx - 4, backgroundColor: '#fff', borderColor: accent }} />
+        <div className="absolute pointer-events-none w-4 h-4 rounded-full border-2" style={{ top: insetPx - 4, right: insetPx - 4, backgroundColor: '#fff', borderColor: accent }} />
+        <div className="absolute pointer-events-none w-4 h-4 rounded-full border-2" style={{ bottom: insetPx - 4, left: insetPx - 4, backgroundColor: '#fff', borderColor: accent }} />
+        <div className="absolute pointer-events-none w-4 h-4 rounded-full border-2" style={{ bottom: insetPx - 4, right: insetPx - 4, backgroundColor: '#fff', borderColor: accent }} />
+      </>
+    );
+  }
+  if (frameId === 'swiss_column_rail') {
+    return (
+      <>
+        <div className="absolute pointer-events-none inset-y-4 start-3 w-[1.5px]" style={{ backgroundColor: primary }} />
+        <div className="absolute pointer-events-none inset-x-3 top-4 h-[1.5px]" style={{ backgroundColor: `${primary}35` }} />
+        <div className="absolute pointer-events-none inset-x-3 bottom-4 h-[1.5px]" style={{ backgroundColor: `${accent}60` }} />
+      </>
+    );
+  }
 
   // minimal_offset
   return (
@@ -1689,6 +1804,113 @@ export function BookletPageNumberBadge({
       </div>
     );
   }
+  if (badgeId === 'cobalt_pill_num') {
+    return (
+      <span className="inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-black text-white tabular-nums shrink-0 shadow-sm" style={{ background: `linear-gradient(90deg, #0A2558, ${primary})` }}>
+        {pageLabel}
+      </span>
+    );
+  }
+  if (badgeId === 'gold_diamond_num') {
+    return (
+      <div className="inline-flex items-center gap-1.5 shrink-0">
+        <span className="w-6 h-6 rotate-45 flex items-center justify-center rounded-[3px] border text-[10px] font-black" style={{ borderColor: accent, backgroundColor: '#fffdf5', color: primary }}>
+          <span className="-rotate-45 tabular-nums">{numOnly}</span>
+        </span>
+      </div>
+    );
+  }
+  if (badgeId === 'framed_square_folio') {
+    return (
+      <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 border-2 font-black text-[11px] tabular-nums shrink-0" style={{ borderColor: primary, outline: `1px solid ${accent}`, outlineOffset: 1, color: primary }}>
+        {numOnly}
+      </span>
+    );
+  }
+  if (badgeId === 'ribbon_fold_num') {
+    return (
+      <span className="inline-flex items-center px-3 py-0.5 text-[11px] font-extrabold text-white tabular-nums shrink-0 rounded-s-md" style={{ backgroundColor: primary, borderInlineEnd: `4px solid ${accent}` }}>
+        {pageLabel}
+      </span>
+    );
+  }
+  if (badgeId === 'circle_accent_ring') {
+    return (
+      <span className="inline-flex items-center justify-center w-7 h-7 rounded-full border-2 font-black text-[10.5px] tabular-nums shrink-0" style={{ borderColor: accent, backgroundColor: '#ffffff', color: primary }}>
+        {numOnly}
+      </span>
+    );
+  }
+  if (badgeId === 'brackets_modern_num') {
+    return (
+      <span className="inline-flex items-center gap-1 font-extrabold text-[11px] tabular-nums shrink-0" style={{ color: primary }}>
+        <span style={{ color: accent }}>[</span>
+        <span>{pageLabel}</span>
+        <span style={{ color: accent }}>]</span>
+      </span>
+    );
+  }
+  if (badgeId === 'chevron_badge_num') {
+    return (
+      <span className="inline-flex items-center px-3 py-0.5 text-[11px] font-black text-white tabular-nums shrink-0" style={{ backgroundColor: primary, clipPath: 'polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%)' }}>
+        {numOnly}
+      </span>
+    );
+  }
+  if (badgeId === 'double_rule_center_num') {
+    return (
+      <div className="inline-flex items-center gap-2 shrink-0">
+        <span className="w-6 h-[2px] border-y" style={{ borderColor: accent }} />
+        <span className="text-[11px] font-black tabular-nums" style={{ color: primary }}>{pageLabel}</span>
+        <span className="w-6 h-[2px] border-y" style={{ borderColor: accent }} />
+      </div>
+    );
+  }
+  if (badgeId === 'notch_corner_num') {
+    return (
+      <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black text-white tabular-nums shrink-0" style={{ backgroundColor: primary, clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)' }}>
+        {numOnly}
+      </span>
+    );
+  }
+  if (badgeId === 'split_slash_folio') {
+    return (
+      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-extrabold tabular-nums shrink-0" style={{ color: primary }}>
+        <span style={{ color: accent }}>/</span>
+        <span>{numOnly}</span>
+        <span style={{ color: accent }}>/</span>
+      </span>
+    );
+  }
+  if (badgeId === 'emerald_pill_folio') {
+    return (
+      <span className="inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-black text-white tabular-nums shrink-0" style={{ backgroundColor: '#047857' }}>
+        {pageLabel}
+      </span>
+    );
+  }
+  if (badgeId === 'royal_shield_num') {
+    return (
+      <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-t-md rounded-b-xl border text-[10.5px] font-black text-white tabular-nums shrink-0" style={{ backgroundColor: '#0A2558', borderColor: accent }}>
+        {numOnly}
+      </span>
+    );
+  }
+  if (badgeId === 'underline_bar_num') {
+    return (
+      <span className="inline-flex flex-col items-center font-black text-[11px] tabular-nums shrink-0" style={{ color: primary }}>
+        <span>{numOnly}</span>
+        <span className="w-5 h-1 rounded-full mt-0.5" style={{ backgroundColor: accent }} />
+      </span>
+    );
+  }
+  if (badgeId === 'dotted_circle_num') {
+    return (
+      <span className="inline-flex items-center justify-center w-7 h-7 rounded-full border-2 border-dotted font-black text-[10.5px] tabular-nums shrink-0" style={{ borderColor: primary, color: primary }}>
+        {numOnly}
+      </span>
+    );
+  }
   return (
     <span className="font-bold tabular-nums shrink-0" style={{ color: primary }}>
       {pageLabel}
@@ -1905,6 +2127,103 @@ export function BookletHeadingVisual({
       </div>
     );
   }
+  if (styleId === 'cobalt_side_block') {
+    return (
+      <div dir={dir} className="mb-3 flex items-stretch overflow-hidden rounded-xl border border-blue-200 bg-[#F4F9FF]">
+        <div className="w-3 shrink-0" style={{ background: `linear-gradient(180deg, #0A2558, ${primary})` }} />
+        <h3 className="px-3.5 py-2 font-black leading-snug" style={{ color: '#0A2558', fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'gold_underline_title') {
+    return (
+      <div dir={dir} className="mb-3 pb-1.5 border-b-2" style={{ borderColor: accent }}>
+        <h3 className="font-black leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <div className="mt-0.5 h-[1px] w-24" style={{ backgroundColor: primary }} />
+      </div>
+    );
+  }
+  if (styleId === 'editorial_number_bar') {
+    return (
+      <div dir={dir} className="mb-3 flex items-center gap-2.5">
+        <span className="inline-block w-2 h-6 rounded-sm" style={{ backgroundColor: accent }} />
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <span className="flex-1 h-[2px] rounded-full" style={{ background: `linear-gradient(90deg, ${primary}60, transparent)` }} />
+      </div>
+    );
+  }
+  if (styleId === 'rounded_soft_banner') {
+    return (
+      <div dir={dir} className="mb-3 rounded-full px-4 py-1.5 border" style={{ backgroundColor: `${primary}10`, borderColor: `${primary}35` }}>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'split_accent_title') {
+    return (
+      <div dir={dir} className="mb-3 flex items-center justify-between gap-3 border-b-2 pb-1.5" style={{ borderColor: primary }}>
+        <h3 className="font-black leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <span className="w-8 h-2 rounded-full shrink-0" style={{ backgroundColor: accent }} />
+      </div>
+    );
+  }
+  if (styleId === 'minimal_dot_prefix') {
+    return (
+      <div dir={dir} className="mb-2.5 flex items-center gap-2">
+        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accent }} />
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'double_frame_plaque') {
+    return (
+      <div dir={dir} className="mb-3 px-4 py-2 border-2 rounded-lg" style={{ borderColor: primary, outline: `1px solid ${accent}`, outlineOffset: 2, backgroundColor: '#ffffff' }}>
+        <h3 className="font-black leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'emerald_ribbon_head') {
+    return (
+      <div dir={dir} className="mb-3 px-3.5 py-1.5 rounded-lg text-white" style={{ background: 'linear-gradient(90deg, #065f46, #0d9488)' }}>
+        <h3 className="font-extrabold leading-snug" style={{ fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
+  if (styleId === 'tech_bracket_head') {
+    return (
+      <div dir={dir} className="mb-3 flex items-center gap-2">
+        <span className="font-mono font-black text-lg" style={{ color: accent }}>[</span>
+        <h3 className="font-extrabold leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <span className="font-mono font-black text-lg" style={{ color: accent }}>]</span>
+      </div>
+    );
+  }
+  if (styleId === 'gradient_underline_head') {
+    return (
+      <div dir={dir} className="mb-3">
+        <h3 className="font-black leading-snug pb-1" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <div className="h-1 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${primary}, ${accent}, transparent)` }} />
+      </div>
+    );
+  }
+  if (styleId === 'classic_centered_ornate') {
+    return (
+      <div dir={dir} className="mb-3 flex items-center gap-3 text-center">
+        <span className="h-[1px] flex-1" style={{ backgroundColor: `${primary}45` }} />
+        <span className="w-2 h-2 rotate-45" style={{ backgroundColor: accent }} />
+        <h3 className="font-black leading-snug" style={{ color: primary, fontSize: fs }}>{title}</h3>
+        <span className="w-2 h-2 rotate-45" style={{ backgroundColor: accent }} />
+        <span className="h-[1px] flex-1" style={{ backgroundColor: `${primary}45` }} />
+      </div>
+    );
+  }
+  if (styleId === 'magazine_left_stripe') {
+    return (
+      <div dir={dir} className="mb-3 border-inline-start ps-3 py-1" style={{ borderInlineStart: `6px solid ${primary}` }}>
+        <h3 className="font-black leading-snug" style={{ color: '#0A2558', fontSize: fs }}>{title}</h3>
+      </div>
+    );
+  }
   // editorial_ribbon (default)
   return (
     <div dir={dir} className="mb-2.5 flex items-center gap-2 pb-1.5 border-b" style={{ borderColor: `${primary}28` }}>
@@ -1984,6 +2303,38 @@ function getBoxSkinClasses(styleId: BookletBoxStyleId, primary: string, accent: 
       return { border: `1.5px solid ${primary}55`, backgroundColor: '#ffffff', borderRadius: 10, overflow: 'hidden' };
     case 'minimal_left_dot':
       return { borderBottom: `1px solid ${primary}25`, borderInlineStart: `3px solid ${primary}50`, backgroundColor: 'transparent', borderRadius: 0 };
+    case 'cobalt_glass_card':
+      return { border: '1px solid #bfdbfe', background: 'linear-gradient(135deg, #f4f9ff 0%, #ffffff 100%)', borderRadius: 14, boxShadow: '0 8px 20px -12px rgba(11,76,230,0.22)' };
+    case 'gold_crest_callout':
+      return { border: '1.5px solid #d9770680', borderTop: '4px solid #d97706', backgroundColor: '#fffdf5', borderRadius: 8 };
+    case 'editorial_stripe_box':
+      return { border: `1px solid ${primary}30`, borderInlineStart: `8px solid ${primary}`, background: `linear-gradient(90deg, ${tintBg}, #ffffff 45%)`, borderRadius: 8 };
+    case 'dashed_activity_box':
+      return { border: `1.8px dashed ${accent}`, backgroundColor: '#fafcff', borderRadius: 12 };
+    case 'twin_accent_corners':
+      return { borderTop: `2.5px solid ${primary}`, borderBottom: `2.5px solid ${primary}`, borderInlineStart: `2.5px solid ${accent}`, borderInlineEnd: `2.5px solid ${accent}`, backgroundColor: '#ffffff', borderRadius: 10 };
+    case 'deep_navy_header_box':
+      return { border: '1.5px solid #0A2558', backgroundColor: '#ffffff', borderRadius: 10, overflow: 'hidden', boxShadow: '0 4px 12px rgba(10,37,88,0.08)' };
+    case 'emerald_soft_ribbon':
+      return { border: '1px solid #a7f3d0', borderInlineStart: '5px solid #059669', backgroundColor: '#f0fdf4', borderRadius: 10 };
+    case 'parchment_heritage_box':
+      return { border: '1.5px solid #b4530965', backgroundColor: '#fffbf0', borderRadius: 4, outline: '1px solid #b4530925', outlineOffset: 2 };
+    case 'tech_bracket_card':
+      return { borderInlineStart: `3px solid ${primary}`, borderInlineEnd: `3px solid ${accent}`, backgroundColor: '#f8fafc', borderRadius: 6 };
+    case 'split_label_callout':
+      return { border: `1px solid ${primary}35`, borderTop: `2px solid ${accent}`, backgroundColor: '#ffffff', borderRadius: 6 };
+    case 'soft_shadow_sheet':
+      return { border: '1px solid #e2e8f0', backgroundColor: '#ffffff', borderRadius: 16, boxShadow: '0 10px 28px -12px rgba(15,23,42,0.14)' };
+    case 'prism_edge_box':
+      return { border: `1px solid ${primary}28`, borderTop: `4px solid ${primary}`, background: `linear-gradient(180deg, ${primary}09 0%, #ffffff 30%)`, borderRadius: 12 };
+    case 'underline_badge_box':
+      return { borderBottom: `2.5px solid ${primary}`, backgroundColor: `${tintBg}`, borderRadius: '8px 8px 0 0' };
+    case 'double_border_tint':
+      return { border: `3px double ${primary}80`, backgroundColor: `${tintBg}`, borderRadius: 8 };
+    case 'minimal_bracket_rule':
+      return { borderInlineStart: `2px solid ${accent}`, backgroundColor: 'transparent', borderRadius: 0 };
+    case 'notebook_margin_card':
+      return { border: '1px solid #cbd5e1', borderInlineStart: '4px double #e11d4880', backgroundColor: '#fffefe', borderRadius: 6 };
     default: // editorial_hairline
       return { border: `1px solid ${primary}35`, backgroundColor: '#ffffff', borderRadius: 8 };
   }
@@ -2281,23 +2632,45 @@ export function BookletBlockView({
     const layout = block.imageTextLayout || 'top';
     const hasVisual = isSafeImgUrl(block.imageUrl) || Boolean(block.diagram);
     if (hasVisual) {
-      const imgPct = Math.max(22, Math.min(60, block.imageScalePct || 38));
+      const imgPct = Math.max(15, Math.min(100, block.imageScalePct || 40));
+      const offX = block.imageOffsetX || 0;
+      const offY = block.imageOffsetY || 0;
+      const bStyle = block.imageBorderStyle || 'hairline';
+      const imgRadius = block.imageRadiusPx ?? 8;
+      const borderClass =
+        bStyle === 'none'
+          ? ''
+          : bStyle === 'framed'
+          ? 'border-2 border-slate-400 bg-white p-1.5'
+          : bStyle === 'shadow'
+          ? 'border border-slate-200 bg-white p-1.5 shadow-lg'
+          : bStyle === 'rounded_card'
+          ? 'border border-blue-200 bg-[#F5F9FF] p-2 shadow-sm'
+          : 'border border-slate-200 bg-white p-1 shadow-xs';
+      const alignStyle: React.CSSProperties =
+        block.imageAlign === 'start'
+          ? { marginInlineEnd: 'auto', marginInlineStart: 0 }
+          : block.imageAlign === 'end'
+          ? { marginInlineStart: 'auto', marginInlineEnd: 0 }
+          : { marginInline: 'auto' };
+      const isFloatRight = layout === 'wrap_right';
+      const isFloatLeft = layout === 'wrap_left';
+      const isInlineSide = layout === 'inline_start' || layout === 'inline_end';
       const visualEl = (
         <figure
           className={
-            layout === 'wrap_right'
-              ? 'float-right ml-4 mb-2 rounded-lg overflow-hidden border border-slate-200 bg-white p-1.5 shadow-xs'
-              : layout === 'wrap_left'
-              ? 'float-left mr-4 mb-2 rounded-lg overflow-hidden border border-slate-200 bg-white p-1.5 shadow-xs'
-              : 'rounded-lg overflow-hidden border border-slate-200 bg-white p-1.5'
+            isFloatRight
+              ? `float-right ml-4 mb-2 overflow-hidden ${borderClass}`
+              : isFloatLeft
+              ? `float-left mr-4 mb-2 overflow-hidden ${borderClass}`
+              : `overflow-hidden ${borderClass}`
           }
-          style={
-            layout === 'wrap_right' || layout === 'wrap_left'
-              ? { width: `${imgPct}%` }
-              : layout === 'top' || layout === 'bottom'
-              ? { width: `${Math.min(100, block.imageScalePct || 75)}%`, marginInline: 'auto' }
-              : undefined
-          }
+          style={{
+            borderRadius: imgRadius,
+            width: isFloatRight || isFloatLeft ? `${Math.min(65, imgPct)}%` : isInlineSide ? '100%' : `${imgPct}%`,
+            transform: offX || offY ? `translate(${offX}px, ${offY}px)` : undefined,
+            ...(!isFloatRight && !isFloatLeft && !isInlineSide ? alignStyle : {}),
+          }}
         >
           {block.diagram ? (
             renderDiagram(block)
@@ -2306,7 +2679,8 @@ export function BookletBlockView({
               src={block.imageUrl}
               alt={block.imageCaption || block.title || 'Figure'}
               referrerPolicy="no-referrer"
-              className="w-full h-auto object-contain rounded max-h-80"
+              style={{ borderRadius: Math.max(0, imgRadius - 3) }}
+              className="w-full h-auto object-contain max-h-96"
             />
           )}
           {block.imageCaption && (
@@ -2318,7 +2692,7 @@ export function BookletBlockView({
       );
       return (
         <div
-          className={`mb-3.5 overflow-hidden ${layout === 'magazine_card' ? 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/60' : ''}`}
+          className={`mb-3.5 ${layout === 'magazine_card' ? 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/60' : ''}`}
           dir={dir}
           style={{ fontSize: `${config.fontSizePt}pt`, lineHeight: config.lineHeight }}
         >
@@ -2334,13 +2708,29 @@ export function BookletBlockView({
                 <SafeRichContent html={block.bodyHtml} dir={dir} />
               </div>
             </div>
+          ) : isInlineSide ? (
+            <div className="flex flex-col sm:flex-row gap-3.5 items-start">
+              {layout === 'inline_start' && (
+                <div className="shrink-0" style={{ width: `${Math.max(18, Math.min(62, imgPct))}%` }}>
+                  {visualEl}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <SafeRichContent html={block.bodyHtml} dir={dir} />
+              </div>
+              {layout === 'inline_end' && (
+                <div className="shrink-0" style={{ width: `${Math.max(18, Math.min(62, imgPct))}%` }}>
+                  {visualEl}
+                </div>
+              )}
+            </div>
           ) : layout === 'bottom' ? (
             <div className="space-y-2.5">
               <SafeRichContent html={block.bodyHtml} dir={dir} />
               {visualEl}
             </div>
           ) : (
-            <div className="clearfix">
+            <div className="clearfix space-y-2">
               {visualEl}
               <div className={block.dropCap ? 'first-letter:text-3xl first-letter:font-extrabold first-letter:leading-none' : ''}>
                 <SafeRichContent html={block.bodyHtml} dir={dir} />
@@ -3034,6 +3424,38 @@ export function BookletBlockView({
         ? { border: `1px solid ${color}40`, borderInlineEnd: `5px solid ${color}`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' }
         : qSkin === 'q_soft_card_elevated'
         ? { border: `1px solid #e2e8f0`, borderRadius: 12, padding: 13, backgroundColor: '#ffffff', boxShadow: '0 6px 18px rgba(15,23,42,0.06)' }
+        : qSkin === 'q_cobalt_index_bar'
+        ? { border: '1px solid #bfdbfe', borderInlineStart: '6px solid #0B4CE6', borderRadius: 10, padding: 13, backgroundColor: '#f8fbff' }
+        : qSkin === 'q_gold_exam_crest'
+        ? { border: '1.5px solid #d97706', outline: '1px solid #f59e0b55', outlineOffset: 2, borderRadius: 8, padding: 13, backgroundColor: '#fffdf5' }
+        : qSkin === 'q_dashed_worksheet_pro'
+        ? { border: `1.8px dashed ${color}75`, borderRadius: 12, padding: 12, backgroundColor: '#fafcff' }
+        : qSkin === 'q_twin_corner_marks'
+        ? { borderTop: `2.5px solid ${color}`, borderBottom: `2.5px solid ${accent}`, padding: '12px 10px', backgroundColor: '#ffffff' }
+        : qSkin === 'q_floating_badge_top'
+        ? { border: `1.5px solid ${color}40`, borderTop: `4px solid ${color}`, borderRadius: 12, padding: 13, backgroundColor: '#ffffff' }
+        : qSkin === 'q_striped_side_rail'
+        ? { border: `1px solid ${color}30`, borderInlineStart: `7px solid ${accent}`, borderRadius: 8, padding: 12, background: `linear-gradient(90deg, ${config.tintBg}, #ffffff 35%)` }
+        : qSkin === 'q_parchment_classic'
+        ? { border: '1.5px solid #b4530965', borderRadius: 6, padding: 13, backgroundColor: '#fffbf0' }
+        : qSkin === 'q_university_clean_num'
+        ? { borderBottom: `1px solid ${color}30`, padding: '10px 4px', backgroundColor: 'transparent' }
+        : qSkin === 'q_emerald_banner_q'
+        ? { border: '1.5px solid #10b98165', borderTop: '4px solid #047857', borderRadius: 10, padding: 12, backgroundColor: '#f0fdf4' }
+        : qSkin === 'q_crimson_challenge_q'
+        ? { border: '1.5px solid #e11d4865', borderInlineStart: '6px solid #be123c', borderRadius: 10, padding: 12, backgroundColor: '#fff1f2' }
+        : qSkin === 'q_indigo_grid_box'
+        ? { border: '1px solid #818cf880', borderRadius: 10, padding: 12, backgroundColor: '#ffffff', backgroundImage: 'linear-gradient(#6366f112 1px, transparent 1px), linear-gradient(90deg, #6366f112 1px, transparent 1px)', backgroundSize: '14px 14px' }
+        : qSkin === 'q_soft_tint_rounded'
+        ? { border: `1px solid ${color}25`, borderRadius: 16, padding: 13, backgroundColor: config.tintBg }
+        : qSkin === 'q_double_bottom_rule'
+        ? { borderBottom: `3px double ${color}`, padding: '10px 4px', backgroundColor: 'transparent' }
+        : qSkin === 'q_tech_notch_card'
+        ? { border: `1.5px solid ${color}60`, borderRadius: 4, padding: 12, backgroundColor: '#f8fafc' }
+        : qSkin === 'q_open_left_index'
+        ? { borderInlineStart: `3px solid ${color}`, padding: '8px 12px', backgroundColor: 'transparent' }
+        : qSkin === 'q_shadow_stack_card'
+        ? { border: `1px solid ${color}35`, borderRadius: 12, padding: 13, backgroundColor: '#ffffff', boxShadow: `4px 4px 0 ${color}18` }
         : { border: `1px solid ${config.primaryColor}35`, borderRadius: 8, padding: 12, backgroundColor: '#ffffff' };
 
     const innerBody = (
@@ -3504,20 +3926,47 @@ export function BookletBlockView({
 
         {block.type === 'diagram_scene' && renderDiagram(block)}
 
-        {block.type === 'image_figure' && isSafeImgUrl(block.imageUrl) && (
-          <figure className="my-1.5 flex flex-col items-center gap-1.5">
-            <img
-              src={block.imageUrl}
-              alt={block.imageCaption || block.title || 'Booklet figure'}
-              referrerPolicy="no-referrer"
-              style={{ width: `${Math.max(25, Math.min(100, block.imageScalePct || 80))}%` }}
-              className="rounded border border-slate-200 object-contain max-h-96"
-            />
-            {block.imageCaption && (
-              <figcaption className="text-xs text-slate-500 text-center">{block.imageCaption}</figcaption>
-            )}
-          </figure>
-        )}
+        {block.type === 'image_figure' && isSafeImgUrl(block.imageUrl) && (() => {
+          const figAlign =
+            block.imageAlign === 'start'
+              ? 'items-start'
+              : block.imageAlign === 'end'
+              ? 'items-end'
+              : 'items-center';
+          const bStyle = block.imageBorderStyle || 'hairline';
+          const borderCls =
+            bStyle === 'none'
+              ? ''
+              : bStyle === 'framed'
+              ? 'border-2 border-slate-400 p-1.5 bg-white'
+              : bStyle === 'shadow'
+              ? 'border border-slate-200 p-1.5 bg-white shadow-lg'
+              : bStyle === 'rounded_card'
+              ? 'border border-blue-200 p-2 bg-[#F5F9FF] shadow-sm'
+              : 'border border-slate-200 p-1 bg-white';
+          const ox = block.imageOffsetX || 0;
+          const oy = block.imageOffsetY || 0;
+          return (
+            <figure
+              className={`my-1.5 flex flex-col ${figAlign} gap-1.5`}
+              style={ox || oy ? { transform: `translate(${ox}px, ${oy}px)` } : undefined}
+            >
+              <img
+                src={block.imageUrl}
+                alt={block.imageCaption || block.title || 'Booklet figure'}
+                referrerPolicy="no-referrer"
+                style={{
+                  width: `${Math.max(15, Math.min(100, block.imageScalePct || 80))}%`,
+                  borderRadius: block.imageRadiusPx ?? 8,
+                }}
+                className={`${borderCls} object-contain max-h-96`}
+              />
+              {block.imageCaption && (
+                <figcaption className="text-xs text-slate-500 text-center">{block.imageCaption}</figcaption>
+              )}
+            </figure>
+          );
+        })()}
 
         {(block.type === 'quick_exercise' || block.type === 'student_notes' || block.type === 'worked_example') &&
           renderWritingLines(block.writingLines || 0, block.drawingBoxHeightMm || 0, block.answerSpaceStyle || 'lined')}

@@ -34,11 +34,14 @@ import {
   BookletPageNumberBadge,
 } from '../components/BookletRenderer';
 import { DialectSwitcher } from '../components/DialectSwitcher';
-import { Floating3DOrnaments, Interactive3DBook } from '../components/Interactive3DBook';
+import { Floating3DOrnaments } from '../components/Interactive3DBook';
+import { LibraryPreviewArtwork } from '../components/LibraryPreviewArtwork';
+import { InteractiveManualBook } from '../components/guide/InteractiveManualBook';
 import { PlatformFooter } from '../components/PlatformFooter';
 import { GlassIconTile, ScrollReveal } from '../components/ScrollReveal';
 import { ThemeToggleSwitch } from '../components/ThemeToggleSwitch';
 import { useApp } from '../context/AppContext';
+import { getCanonicalAddonLibraries } from '../lib/canonicalLibraries';
 import { getUiCopy, pickDialect } from '../i18n/translations';
 import { ALGEBRA_PRESETS } from '../lib/algebraEngine';
 import {
@@ -88,6 +91,16 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
   const activePalette = SHOWCASE_PALETTES[showcasePaletteIdx] || SHOWCASE_PALETTES[0];
 
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+  const [catalogCat, setCatalogCat] = useState<'all' | 'active' | 'upcoming' | 'math' | 'science' | 'languages' | 'humanities' | 'publishing'>('all');
+  const allLibraries = useMemo(() => getCanonicalAddonLibraries(), []);
+  const liveLibCount = allLibraries.filter((l) => l.isAvailable).length;
+  const upcomingLibCount = allLibraries.length - liveLibCount;
+  const filteredCatalogLibs = useMemo(() => {
+    if (catalogCat === 'all') return allLibraries;
+    if (catalogCat === 'active') return allLibraries.filter((l) => l.isAvailable);
+    if (catalogCat === 'upcoming') return allLibraries.filter((l) => !l.isAvailable);
+    return allLibraries.filter((l) => l.category === catalogCat);
+  }, [allLibraries, catalogCat]);
 
   const specimenBundle = useMemo(
     () => getLandingSpecimenBundle(specimenArchetype),
@@ -394,9 +407,9 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             <div className="text-xs sm:text-sm font-extrabold tracking-wide text-[#0B4CE6] dark:text-sky-400">
               {pickDialect(
                 dialect,
-                'منظومة متعددة الخدمات · مكتبات متجددة باستمرار',
-                'منصة خدمات كتير · مكتبات جديدة بتنزل باستمرار',
-                'Multi-Service Ecosystem · Continuously Expanding Libraries'
+                `الأساس: الامتحانات الرسمية المتنوعة + ${liveLibCount} مكتبات نشطة تتوسع باستمرار`,
+                `الأساس: الامتحانات المختلفة + ${liveLibCount} مكتبات شغالة وبتزيد باستمرار`,
+                `Core: Official A4 Exams + ${liveLibCount} Live Expanding Libraries`
               )}
             </div>
             <h2
@@ -405,17 +418,17 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             >
               {pickDialect(
                 dialect,
-                'تصفّح عينة ثلاثية الأبعاد لمنصة تنمو معك في كل فصل دراسي',
-                'قلّب الكتاب التفاعلي وشوف منصة بتكبر وتزيد مكتباتها كل فترة',
-                'Flip Through a Living 3D Book Built to Grow With Every Term'
+                'منظومة امتحانات شاملة ومكتبات متجددة — ومعك دليلها الكامل (108 صفحة)',
+                'امتحانات مختلفة ومكتبات بتزيد كل فترة — ومعاك كتاب شرحها الكامل',
+                'Official Exams & Expanding Libraries — With a 108-Page Live Guide'
               )}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
               {pickDialect(
                 dialect,
-                'Exam Store ليست أداة واحدة، بل بيئة تعليمية متكاملة تُضاف إليها مكتبات تخصصية جديدة دورياً لتخدم كل مادة وكل مرحلة — من تأليف الملازم الفاخرة والامتحانات الرسمية إلى معامل الرسم العلمي وبنوك الأسئلة.',
-                'Exam Store مش ميزة واحدة وبس، دي بيئة شغل متكاملة كل فترة بتنزل جواها مكتبات وأدوات جديدة تخدم تخصصك — من الملازم والكتب للامتحانات وبنوك الأسئلة ومعامل الرسم.',
-                'Exam Store is not a single-purpose tool — it is a modular workspace where new subject-specific libraries roll out regularly across booklets, official exams, question banks, and STEM studios.'
+                `تركّز Exam Store أساساً على هندسة الامتحانات الرسمية المتنوعة (أكثر من ${ACADEMIC_PRESETS.length} فورمة A4، 26+ نوع سؤال، نماذج متكافئة ومفاتيح إجابة وOMR)، وتضم بجانبها كتالوجاً من المكتبات التخصصية المتوفرة حالياً (الملازم والكتب بـ ${BOOKLET_COVER_TEMPLATES.length} غلافاً، الهندسة، الفيزياء، الكيمياء، الجبر) مع مكتبات جديدة تُضاف دورياً كل فترة. قلّب الكتاب التفاعلي المقابل أو افتحه بملء الشاشة لمعرفة كل تفصيلة.`,
+                `الأساس عندنا في Exam Store هو الامتحانات المختلفة بأنواعها (${ACADEMIC_PRESETS.length}+ فورمة A4، 26+ نوع سؤال، نماذج متعددة ومفاتيح إجابة)، وجنبه كتالوج مكتبات متكامل (الملازم بـ ${BOOKLET_COVER_TEMPLATES.length} غلاف، الهندسة، الفيزياء، الكيمياء، الجبر) وكل فترة بتنزل مكتبات جديدة تخدم كل المواد. قلّب الكتاب التفاعلي أو كبّره عشان تعرف كل تفصيلة.`,
+                `Exam Store centers on official A4 examination engineering (${ACADEMIC_PRESETS.length}+ formats, 26+ question types, balanced multi-forms, answer keys & OMR), surrounded by a modular catalog of active libraries (Booklets with ${BOOKLET_COVER_TEMPLATES.length} covers, Geometry, Physics, Chemistry, Algebra) plus new subject labs rolling out regularly.`
               )}
             </p>
 
@@ -466,14 +479,13 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             </div>
           </ScrollReveal>
 
-          {/* Interactive 3D Flipping Book Column */}
+          {/* Interactive 108-Page Flipping Platform Manual Column */}
           <ScrollReveal direction="scale" delayMs={100} className="lg:col-span-7 flex justify-center">
-            <Interactive3DBook
-              language={language}
-              isRtl={isRtl}
-              onExplore={() =>
-                onNavigate(user ? (user.role === 'admin' ? 'admin' : 'dashboard') : 'register')
-              }
+            <InteractiveManualBook
+              variant="showcase"
+              isAr={isRtl}
+              allowFullscreen
+              onNavigate={onNavigate}
             />
           </ScrollReveal>
         </div>
@@ -1346,61 +1358,136 @@ export function LandingPage({ onNavigate }: { onNavigate: (route: AppRoute) => v
             </div>
           </ScrollReveal>
 
-          {/* Open Full-Width Hairline Lab Ledger with Frosted Glass Icons */}
-          <div className="divide-y divide-slate-200/90 dark:divide-slate-800 border-y border-slate-200/90 dark:border-slate-800">
-            {[
-              {
-                num: '01',
-                tone: 'blue' as const,
-                icon: <Compass className="w-5 h-5" />,
-                title: pickDialect(dialect, 'مختبر الهندسة المستوية CAD', 'معمل الهندسة المستوية', 'Plane Geometry CAD Lab'),
-                meta: `${GEOMETRY_PRESETS.length}+ ${pickDialect(dialect, 'قالباً جاهزاً', 'شكل جاهز', 'Presets')}`,
-                desc: pickDialect(dialect, 'مثلثات ودوائر ومماسات وتوازي وإحداثيات مع سحب حر للنصوص والأطوال وتسمية عربية وإنجليزية.', 'مثلثات ودوائر ومماسات وتوازي وإحداثيات وتحريك حر للحروف والأطوال.', 'Triangles, circles, tangents, parallels, and coordinate planes with live drag editing.'),
-              },
-              {
-                num: '02',
-                tone: 'amber' as const,
-                icon: <Cpu className="w-5 h-5" />,
-                title: pickDialect(dialect, 'مختبر الفيزياء والدوائر والبصريات', 'معمل الفيزياء والدوائر', 'Physics, Circuits & Optics Lab'),
-                meta: `${PHYSICS_PRESETS.length}+ ${pickDialect(dialect, 'مخططاً علمياً', 'مخطط جاهز', 'Schematics')}`,
-                desc: pickDialect(dialect, 'دوائر IEC/IEEE، محلل لحظي للتيار والمقاومة المكافئة، قوى وبكرات وميكانيكا، وعدسات ومرايا ومنشور.', 'دوائر كهربائية ومحلل فوري للمقاومة والتيار وقوى وبكرات وعدسات ومرايا.', 'IEC/IEEE circuits, live nodal solver, force vectors, pulleys, and optical ray tracing.'),
-              },
-              {
-                num: '03',
-                tone: 'emerald' as const,
-                icon: <FlaskConical className="w-5 h-5" />,
-                title: pickDialect(dialect, 'مختبر الكيمياء العضوية والمعادلات', 'معمل الكيمياء والتفاعلات', 'Organic Chemistry & Reactions Lab'),
-                meta: pickDialect(dialect, 'موازن معادلات + كتلة مولية', 'موازن معادلات وحساب مولات', 'Balancer + Molar Mass'),
-                desc: pickDialect(dialect, 'حلقات البنزين والروابط التساهمية والأدوات المخبرية والخلايا الجلفانية مع موازنة تلقائية للمعادلات.', 'حلقات بنزين وروابط وأدوات معمل وخلايا جلفانية وموازنة تلقائية للمعادلات.', 'Benzene rings, skeletal bonds, lab glassware, galvanic cells, and stoichiometric balancing.'),
-              },
-              {
-                num: '04',
-                tone: 'indigo' as const,
-                icon: <Calculator className="w-5 h-5" />,
-                title: pickDialect(dialect, 'مختبر الجبر الشامل', 'معمل الجبر الشامل', 'Complete Algebra Lab'),
-                meta: pickDialect(dialect, 'من الابتدائي للجامعي', 'كل المراحل الدراسية', 'Primary to University'),
-                desc: pickDialect(dialect, 'خط الأعداد، الدوال وكثيرات الحدود، المتباينات، الأعداد المركبة ومستوى أرجاند، والمصفوفات والمحددات.', 'خط الأعداد والدوال والمتباينات والأعداد المركبة ومستوى أرجاند والمصفوفات.', 'Number lines, polynomials, inequalities, Argand complex plane, and matrix solvers.'),
-              },
-            ].map((row, rIdx) => (
-              <ScrollReveal
-                key={row.num}
-                direction="start"
-                delayMs={rIdx * 75}
-                className="group py-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center hover:bg-white/75 dark:hover:bg-slate-900/40 px-2 transition-colors"
-              >
-                <div className="md:col-span-5 flex items-center gap-4">
-                  <span className="font-mono text-sm font-semibold text-slate-400 tabular-nums shrink-0">{row.num}</span>
-                  <GlassIconTile tone={row.tone} size="md">
-                    {row.icon}
-                  </GlassIconTile>
-                  <div className="space-y-0.5 min-w-0">
-                    <h3 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white leading-snug">{row.title}</h3>
-                    <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 tabular-nums">{row.meta}</div>
+          {/* Complete Live Libraries Catalog (All Active & Upcoming Libraries from Single Source of Truth) */}
+          <div className="space-y-6 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div className="space-y-1">
+                <div className="text-xs font-extrabold text-[#0B4CE6] dark:text-sky-400">
+                  {pickDialect(
+                    dialect,
+                    `كتالوج المكتبات المتوفرة حالياً (${liveLibCount} نشطة · ${upcomingLibCount} قيد الإضافة الدورية)`,
+                    `كتالوج كل المكتبات الموجودة دلوقتي (${liveLibCount} شغالة · ${upcomingLibCount} بتنزل قريباً)`,
+                    `Live Libraries Catalog (${liveLibCount} Active · ${upcomingLibCount} Rolling Out)`
+                  )}
+                </div>
+                <h3 className="font-display text-xl sm:text-2xl font-black text-[#0A2558] dark:text-white">
+                  {pickDialect(
+                    dialect,
+                    'تصفّح جميع المكتبات الحالية — وتُضاف مكتبات تخصصية جديدة كل فترة',
+                    'شوف كل المكتبات الحالية — وكل فترة بنزود مكتبات جديدة لكل التخصصات',
+                    'Browse Every Available Library — New Ones Added Periodically'
+                  )}
+                </h3>
+              </div>
+
+              {/* Catalog Filter Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', ar: `الكل (${allLibraries.length})`, en: `All (${allLibraries.length})` },
+                  { id: 'active', ar: `متاحة الآن (${liveLibCount})`, en: `Active (${liveLibCount})` },
+                  { id: 'upcoming', ar: `قادمة (${upcomingLibCount})`, en: `Upcoming (${upcomingLibCount})` },
+                  { id: 'publishing', ar: 'الملازم والامتحانات', en: 'Publishing' },
+                  { id: 'math', ar: 'الرياضيات', en: 'Math' },
+                  { id: 'science', ar: 'العلوم', en: 'Science' },
+                  { id: 'languages', ar: 'اللغات', en: 'Languages' },
+                  { id: 'humanities', ar: 'الإنسانيات', en: 'Humanities' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCatalogCat(f.id as typeof catalogCat)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                      catalogCat === f.id
+                        ? 'bg-[#0B4CE6] text-white shadow-sm'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[#0B4CE6]'
+                    }`}
+                  >
+                    {language === 'en' ? f.en : f.ar}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {filteredCatalogLibs.map((lib) => (
+                <div
+                  key={lib.id}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-blue-100/90 dark:border-blue-900/50 bg-white dark:bg-[#0B1528] shadow-[0_14px_34px_-22px_rgba(10,37,88,0.28)] hover:border-[#0B4CE6]/60 hover:-translate-y-0.5 transition-all"
+                >
+                  {/* Visual Preview Header */}
+                  <div className="relative border-b border-slate-100 dark:border-slate-800 bg-[#F5F9FF] dark:bg-[#091224] p-2">
+                    <LibraryPreviewArtwork slug={lib.slug} />
+                    <span
+                      className={`absolute top-3.5 end-3.5 rounded-lg px-2.5 py-0.5 text-[10.5px] font-black shadow-sm ${
+                        lib.isAvailable
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-amber-500 text-white'
+                      }`}
+                    >
+                      {lib.isAvailable
+                        ? language === 'en'
+                          ? 'Available Now'
+                          : 'متاحة الآن'
+                        : language === 'en'
+                        ? 'Coming Soon'
+                        : 'قريباً'}
+                    </span>
+                  </div>
+
+                  {/* Body */}
+                  <div className="flex flex-1 flex-col p-4 space-y-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#0B4CE6] dark:text-sky-400">
+                        <span className="truncate">
+                          {language === 'en' ? lib.targetAudienceEn : lib.targetAudienceAr}
+                        </span>
+                        <span className="font-mono text-slate-400 shrink-0">v{lib.version}</span>
+                      </div>
+                      <h4 className="font-display text-base font-black text-[#0A2558] dark:text-white leading-snug">
+                        {language === 'en' ? lib.nameEn : lib.nameAr}
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                        {language === 'en' ? lib.taglineEn : lib.taglineAr}
+                      </p>
+                    </div>
+
+                    <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 flex-1">
+                      {(language === 'en' ? lib.featuresEn : lib.featuresAr).slice(0, 2).map((feat, i) => (
+                        <li key={i} className="flex items-start gap-1.5 leading-snug">
+                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[#0B4CE6] shrink-0" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
+                        {lib.isAvailable
+                          ? language === 'en'
+                            ? 'Ready in Store'
+                            : 'جاهزة داخل المتجر'
+                          : language === 'en'
+                          ? 'Scheduled Rollout'
+                          : 'ضمن التحديثات القادمة'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(user ? 'dashboard' : 'register')}
+                        className="px-3 py-1.5 rounded-lg bg-[#F4F9FF] dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-[11px] font-black text-[#0B4CE6] dark:text-sky-200 hover:bg-[#0B4CE6] hover:text-white transition-colors cursor-pointer"
+                      >
+                        {lib.isAvailable
+                          ? language === 'en'
+                            ? 'Explore'
+                            : 'جرّبها الآن'
+                          : language === 'en'
+                          ? 'Join Waitlist'
+                          : 'ترقّب الإطلاق'}
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <p className="md:col-span-7 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">{row.desc}</p>
-              </ScrollReveal>
-            ))}
+              ))}
+            </div>
           </div>
 
           <ScrollReveal direction="up" delayMs={100} className="grid grid-cols-1 md:grid-cols-2 gap-10">

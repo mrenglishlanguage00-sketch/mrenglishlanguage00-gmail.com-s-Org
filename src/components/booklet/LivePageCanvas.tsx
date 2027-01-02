@@ -54,6 +54,7 @@ import {
   BOOKLET_BOX_STYLES,
   BOOKLET_CONTENT_LANGUAGE_PRESETS,
   BOOKLET_HEADING_STYLES,
+  BOOKLET_IMAGE_TEXT_LAYOUTS,
   BOOKLET_PAGE_FRAMES,
   BOOKLET_PAGE_NUMBER_BADGES,
   BOOKLET_QUESTION_BOX_STYLES,
@@ -76,6 +77,7 @@ import type {
   BookletChapter,
   BookletDesignConfig,
   BookletHeadingStyleId,
+  BookletImageTextLayout,
   BookletPageFrameId,
   BookletPageNumberBadgeId,
   BookletQuestionBoxStyleId,
@@ -391,8 +393,93 @@ export function LivePageCanvas({
   const [insertPopoverSlot, setInsertPopoverSlot] = useState<string | null>(null);
   const [pageInputVal, setPageInputVal] = useState<string>('');
   const [allTypesGroup, setAllTypesGroup] = useState<'content' | 'study' | 'practice' | 'media'>('content');
+  const [bulkPasteOpen, setBulkPasteOpen] = useState(false);
+  const [bulkPasteText, setBulkPasteText] = useState('');
+  const [bulkPasteFrameless, setBulkPasteFrameless] = useState(true);
+  const [showZoomMenu, setShowZoomMenu] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const imageUploadRef = useRef<HTMLInputElement>(null);
+
+  // Smooth Ctrl+Wheel zooming inside the live booklet stage (35% .. 250%)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      setZoom((z) => Math.max(0.35, Math.min(2.5, Number((z + delta).toFixed(2)))));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  const parseBulkTextToBlocks = (raw: string): BookletBlock[] => {
+    const normalized = raw.replace(/\r\n/g, '\n').trim();
+    if (!normalized) return [];
+    const chunks = normalized
+      .split(/\n{2,}/)
+      .map((c) => c.trim())
+      .filter(Boolean);
+    const results: BookletBlock[] = [];
+    for (const chunk of chunks) {
+      const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
+      const first = lines[0] || '';
+      const isHeading =
+        lines.length === 1 &&
+        (/^(#{1,3}\s+|الوحدة|الفصل|الدرس|Unit\s+\d+|Chapter\s+\d+|Lesson\s+\d+)/i.test(first) ||
+          (first.length <= 58 && first.endsWith(':')));
+      const isQuestion = /^(س\s*\d+|سؤال|Q\s*\d+|\d+[\)\.\-]\s+)/i.test(first);
+      if (isHeading) {
+        const blk = createEmptyBlock('heading', isAr ? 'ar' : 'en');
+        blk.title = first.replace(/^#{1,3}\s+/, '').replace(/:$/, '').trim();
+        blk.bodyHtml = '';
+        results.push(blk);
+      } else if (isQuestion) {
+        const blk = createEmptyBlock('question_item', isAr ? 'ar' : 'en');
+        blk.title = isAr ? 'سؤال' : 'Question';
+        blk.bodyHtml = lines.map((l) => `<p>${l.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`).join('');
+        results.push(blk);
+      } else {
+        const hasBullets = lines.every((l) => /^([-•*]\s+)/.test(l));
+        const blk = createEmptyBlock('text', isAr ? 'ar' : 'en');
+        blk.frameless = bulkPasteFrameless;
+        blk.hideDefaultBadge = true;
+        blk.title = '';
+        blk.bodyHtml = hasBullets
+          ? `<ul>${lines.map((l) => `<li>${l.replace(/^[-•*]\s+/, '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`).join('')}</ul>`
+          : lines.map((l) => `<p>${l.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`).join('');
+        results.push(blk);
+      }
+    }
+    return results;
+  };
+
+  const handleApplyBulkPaste = () => {
+    const targetChId =
+      selectedRef?.chapter.id ||
+      (activePage?.kind === 'content' ? activePage.chapter?.id : undefined) ||
+      booklet.chapters[0]?.id;
+    if (!targetChId) return;
+    const parsed = parseBulkTextToBlocks(bulkPasteText);
+    if (parsed.length === 0) {
+      notify(isAr ? 'اكتب أو الصق نصاً أولاً ليتم تحويله.' : 'Paste some text first.', 'info');
+      return;
+    }
+    let afterId: string | null = selectedRef?.block.id || null;
+    for (const blk of parsed) {
+      onInsertBlock(targetChId, afterId, blk);
+      afterId = blk.id;
+    }
+    setBulkPasteText('');
+    setBulkPasteOpen(false);
+    notify(
+      isAr
+        ? `تم إدراج ${parsed.length} عنصر من النص بنجاح في الصفحة!`
+        : `Inserted ${parsed.length} blocks onto page!`,
+      'success'
+    );
+  };
 
   // Restore saved page index when switching booklets
   useEffect(() => {
@@ -1487,30 +1574,74 @@ export function LivePageCanvas({
             </button>
           )}
 
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 py-1 tabular-nums">
+          <div className="relative flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-1.5 py-1 tabular-nums">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.36, Number((z - 0.08).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.35, Number((z - 0.1).toFixed(2))))}
               className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"
+              title={isAr ? 'تصغير' : 'Zoom out'}
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
-              onClick={handleFitWidth}
-              className="font-mono font-bold text-[11px] px-1.5 hover:text-blue-700"
-              title={isAr ? 'اضغط لملاءمة عرض الشاشة' : 'Fit width'}
+              onClick={() => setShowZoomMenu((v) => !v)}
+              className="font-mono font-bold text-[11px] px-1.5 hover:text-blue-700 cursor-pointer"
+              title={isAr ? 'اختر نسبة التكبير (حتى 250%) أو Ctrl+Scroll' : 'Choose zoom up to 250%'}
             >
               {Math.round(zoom * 100)}%
             </button>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.08).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.1).toFixed(2))))}
               className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"
+              title={isAr ? 'تكبير حتى 250%' : 'Zoom in up to 250%'}
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
+            {showZoomMenu && (
+              <div className="absolute top-10 end-0 z-50 w-36 rounded-xl border border-blue-100 dark:border-blue-800 bg-white dark:bg-slate-900 shadow-2xl p-1.5 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleFitWidth();
+                    setShowZoomMenu(false);
+                  }}
+                  className="w-full text-start px-2.5 py-1.5 rounded-lg text-[11px] font-bold hover:bg-blue-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  {isAr ? 'ملاءمة العرض' : 'Fit Width'}
+                </button>
+                {[0.75, 1, 1.25, 1.5, 1.75, 2, 2.5].map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => {
+                      setZoom(lvl);
+                      setShowZoomMenu(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold cursor-pointer ${
+                      Math.abs(zoom - lvl) < 0.04
+                        ? 'bg-[#0B4CE6] text-white'
+                        : 'hover:bg-blue-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span>{Math.round(lvl * 100)}%</span>
+                    {lvl === 2.5 && <span className="text-[9px]">{isAr ? 'أقصى' : 'MAX'}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setBulkPasteOpen(true)}
+            className="px-2.5 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 font-bold inline-flex items-center gap-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer"
+            title={isAr ? 'لصق ذكي لنص كامل وتحويله لعناوين وفقرات وأسئلة تلقائياً' : 'Smart bulk text paste'}
+          >
+            <ClipboardPaste className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">{isAr ? 'لصق ذكي' : 'Bulk Paste'}</span>
+          </button>
 
           <button
             type="button"
@@ -2841,17 +2972,221 @@ export function LivePageCanvas({
                     />
                   </div>
                   {selectedRef.block.imageUrl && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
-                          imageUrl: undefined,
-                        })
-                      }
-                      className="text-[10px] font-bold text-red-600 hover:underline"
-                    >
-                      {isAr ? 'إزالة الصورة' : 'Remove image'}
-                    </button>
+                    <div className="space-y-3 rounded-xl border border-blue-100 dark:border-blue-900/50 bg-[#F5F9FF]/70 dark:bg-slate-800/40 p-2.5">
+                      {/* Layout Placement (Top / Bottom / Side Right / Side Left / Wrap / Split) */}
+                      <div className="space-y-1">
+                        <span className="text-[10.5px] font-extrabold text-[#0A2558] dark:text-sky-200">
+                          {isAr ? 'مكان الصورة بالنسبة للنص' : 'Image position vs text'}
+                        </span>
+                        <div className="grid grid-cols-2 gap-1">
+                          {BOOKLET_IMAGE_TEXT_LAYOUTS.map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                  imageTextLayout: opt.id as BookletImageTextLayout,
+                                })
+                              }
+                              className={`px-2 py-1 rounded-lg border text-[10px] font-bold transition cursor-pointer ${
+                                (selectedRef.block.imageTextLayout || 'top') === opt.id
+                                  ? 'border-[#0B4CE6] bg-[#0B4CE6] text-white'
+                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-blue-400'
+                              }`}
+                            >
+                              {isAr ? opt.labelAr : opt.labelEn}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Width & Align */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="space-y-1">
+                          <span className="flex justify-between text-[10px] font-bold">
+                            <span>{isAr ? 'عرض الصورة' : 'Width'}</span>
+                            <span className="font-mono text-[#0B4CE6]">{selectedRef.block.imageScalePct || 40}%</span>
+                          </span>
+                          <input
+                            type="range"
+                            min={15}
+                            max={100}
+                            step={5}
+                            value={selectedRef.block.imageScalePct || 40}
+                            onChange={(e) =>
+                              onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                imageScalePct: Number(e.target.value),
+                              })
+                            }
+                            className="w-full accent-blue-700"
+                          />
+                        </label>
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-bold">{isAr ? 'المحاذاة' : 'Align'}</span>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(['start', 'center', 'end'] as const).map((al) => (
+                              <button
+                                key={al}
+                                type="button"
+                                onClick={() =>
+                                  onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                    imageAlign: al,
+                                  })
+                                }
+                                className={`py-1 rounded border text-[10px] font-bold cursor-pointer ${
+                                  (selectedRef.block.imageAlign || 'center') === al
+                                    ? 'border-[#0B4CE6] bg-blue-100 dark:bg-blue-950/60 text-[#0B4CE6] dark:text-sky-200'
+                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+                                }`}
+                              >
+                                {al === 'start'
+                                  ? isAr
+                                    ? 'يمين'
+                                    : 'L'
+                                  : al === 'end'
+                                  ? isAr
+                                    ? 'يسار'
+                                    : 'R'
+                                  : isAr
+                                  ? 'وسط'
+                                  : 'C'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Free X / Y Position Nudge Pad */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-bold">
+                          <span>{isAr ? 'تحريك حر للصورة (X / Y)' : 'Free position nudge'}</span>
+                          <span className="font-mono text-slate-500">
+                            {selectedRef.block.imageOffsetX || 0}px, {selectedRef.block.imageOffsetY || 0}px
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                imageOffsetX: Math.max(-120, (selectedRef.block.imageOffsetX || 0) - 10),
+                              })
+                            }
+                            className="py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold hover:border-blue-500 cursor-pointer"
+                            title={isAr ? 'يسار' : 'Left'}
+                          >
+                            ←
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                imageOffsetY: Math.max(-60, (selectedRef.block.imageOffsetY || 0) - 8),
+                              })
+                            }
+                            className="py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold hover:border-blue-500 cursor-pointer"
+                            title={isAr ? 'أعلى' : 'Up'}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                imageOffsetX: 0,
+                                imageOffsetY: 0,
+                              })
+                            }
+                            className="py-1 rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-[10px] font-bold cursor-pointer"
+                            title={isAr ? 'تصفير الموضع' : 'Reset'}
+                          >
+                            0
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                imageOffsetY: Math.min(60, (selectedRef.block.imageOffsetY || 0) + 8),
+                              })
+                            }
+                            className="py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold hover:border-blue-500 cursor-pointer"
+                            title={isAr ? 'أسفل' : 'Down'}
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                                imageOffsetX: Math.min(120, (selectedRef.block.imageOffsetX || 0) + 10),
+                              })
+                            }
+                            className="py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold hover:border-blue-500 cursor-pointer"
+                            title={isAr ? 'يمين' : 'Right'}
+                          >
+                            →
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Frame Style & Caption */}
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <select
+                          value={selectedRef.block.imageBorderStyle || 'hairline'}
+                          onChange={(e) =>
+                            onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                              imageBorderStyle: e.target.value as BookletBlock['imageBorderStyle'],
+                            })
+                          }
+                          className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold"
+                        >
+                          <option value="none">{isAr ? 'بدون إطار' : 'No border'}</option>
+                          <option value="hairline">{isAr ? 'إطار رفيع' : 'Hairline'}</option>
+                          <option value="framed">{isAr ? 'إطار سميك' : 'Thick frame'}</option>
+                          <option value="shadow">{isAr ? 'بظل ناعم' : 'Drop shadow'}</option>
+                          <option value="rounded_card">{isAr ? 'بطاقة ملونة' : 'Tinted card'}</option>
+                        </select>
+                        <input
+                          type="number"
+                          min={0}
+                          max={28}
+                          value={selectedRef.block.imageRadiusPx ?? 8}
+                          onChange={(e) =>
+                            onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                              imageRadiusPx: Math.max(0, Math.min(28, Number(e.target.value) || 0)),
+                            })
+                          }
+                          placeholder={isAr ? 'الاستدارة px' : 'Radius px'}
+                          className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-mono"
+                        />
+                      </div>
+
+                      <input
+                        type="text"
+                        value={selectedRef.block.imageCaption || ''}
+                        onChange={(e) =>
+                          onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                            imageCaption: e.target.value,
+                          })
+                        }
+                        placeholder={isAr ? 'تعليق أسفل الصورة (اختياري)...' : 'Caption under image...'}
+                        className="w-full h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10.5px]"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateBlock(selectedRef.chapter.id, selectedRef.block.id, {
+                            imageUrl: undefined,
+                            imageOffsetX: 0,
+                            imageOffsetY: 0,
+                          })
+                        }
+                        className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                      >
+                        {isAr ? 'إزالة الصورة' : 'Remove image'}
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -2961,6 +3296,82 @@ export function LivePageCanvas({
           );
         })}
       </div>
+      )}
+
+      {/* ── Smart Bulk Paste Modal (Convert pasted chapters/lessons/questions into blocks instantly) ── */}
+      {bulkPasteOpen && (
+        <div
+          className="fixed inset-0 z-[80] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setBulkPasteOpen(false)}
+          dir={isAr ? 'rtl' : 'ltr'}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 shadow-2xl p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-black text-[#0A2558] dark:text-white flex items-center gap-2">
+                  <ClipboardPaste className="w-5 h-5 text-emerald-600" />
+                  <span>{isAr ? 'اللصق الذكي لنص كامل' : 'Smart Bulk Document Paste'}</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  {isAr
+                    ? 'الصق أي درس أو فصل كامل (فصل سطر فارغ بين كل فقرة). سيكتشف المحرك العناوين والنقاط والأسئلة المرقّمة تلقائياً ويدرجها فوراً!'
+                    : 'Paste a full lesson separated by blank lines. Headings, bullets, and numbered questions are detected automatically.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkPasteOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <textarea
+              value={bulkPasteText}
+              onChange={(e) => setBulkPasteText(e.target.value)}
+              rows={9}
+              placeholder={
+                isAr
+                  ? 'مثال:\n\nالفصل الأول: قوانين الحركة\n\nيتحرك الجسم بسرعة منتظمة عندما تكون محصلة القوى صفراً.\n\n1. احسب التسارع إذا تغيرت السرعة من 0 إلى 20 خلال 4 ثوانٍ؟'
+                  : 'Example:\n\nUnit 1: Motion\n\nAn object moves at constant velocity when net force is zero.\n\n1. Calculate acceleration if velocity changes from 0 to 20 in 4s.'
+              }
+              className="w-full rounded-xl border border-blue-200 dark:border-slate-700 bg-[#F9FBFF] dark:bg-slate-950 p-3 text-xs sm:text-sm leading-relaxed outline-none focus:border-[#0B4CE6] focus:ring-2 focus:ring-[#0B4CE6]/15"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkPasteFrameless}
+                  onChange={(e) => setBulkPasteFrameless(e.target.checked)}
+                  className="accent-blue-700"
+                />
+                <span>
+                  {isAr
+                    ? 'كتابة الفقرات مباشرة على الصفحة بدون إطارات'
+                    : 'Place paragraphs directly on page without boxes'}
+                </span>
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                  {parseBulkTextToBlocks(bulkPasteText).length}{' '}
+                  {isAr ? 'عنصر مكتشف' : 'detected blocks'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleApplyBulkPaste}
+                  className="px-4 py-2 rounded-xl bg-[#0B4CE6] hover:bg-[#083AB3] text-white text-xs font-black shadow-sm cursor-pointer"
+                >
+                  {isAr ? 'إدراج الكل الآن' : 'Insert All Blocks'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

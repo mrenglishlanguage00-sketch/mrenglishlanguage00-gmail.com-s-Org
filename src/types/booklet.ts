@@ -131,7 +131,23 @@ export type BookletBoxStyleId =
   | 'magazine_highlight_box'
   | 'lined_study_card'
   | 'header_notch_card'
-  | 'minimal_left_dot';
+  | 'minimal_left_dot'
+  | 'cobalt_glass_card'
+  | 'gold_crest_callout'
+  | 'editorial_stripe_box'
+  | 'dashed_activity_box'
+  | 'twin_accent_corners'
+  | 'deep_navy_header_box'
+  | 'emerald_soft_ribbon'
+  | 'parchment_heritage_box'
+  | 'tech_bracket_card'
+  | 'split_label_callout'
+  | 'soft_shadow_sheet'
+  | 'prism_edge_box'
+  | 'underline_badge_box'
+  | 'double_border_tint'
+  | 'minimal_bracket_rule'
+  | 'notebook_margin_card';
 
 export type BookletQuestionBoxStyleId =
   | 'q_classic_numbered'
@@ -173,7 +189,23 @@ export type BookletQuestionBoxStyleId =
   | 'q_exam_grid_header'
   | 'q_minimal_arabic_paren'
   | 'q_split_marks_badge'
-  | 'q_soft_card_elevated';
+  | 'q_soft_card_elevated'
+  | 'q_cobalt_index_bar'
+  | 'q_gold_exam_crest'
+  | 'q_dashed_worksheet_pro'
+  | 'q_twin_corner_marks'
+  | 'q_floating_badge_top'
+  | 'q_striped_side_rail'
+  | 'q_parchment_classic'
+  | 'q_university_clean_num'
+  | 'q_emerald_banner_q'
+  | 'q_crimson_challenge_q'
+  | 'q_indigo_grid_box'
+  | 'q_soft_tint_rounded'
+  | 'q_double_bottom_rule'
+  | 'q_tech_notch_card'
+  | 'q_open_left_index'
+  | 'q_shadow_stack_card';
 
 export type BookletPageFrameId =
   | 'none'
@@ -215,7 +247,21 @@ export type BookletPageFrameId =
   | 'gilded_arch_corners'
   | 'quantum_wave_border'
   | 'library_classic_folio'
-  | 'prism_diagonal_frame';
+  | 'prism_diagonal_frame'
+  | 'cobalt_double_ribbon'
+  | 'gold_filigree_royal'
+  | 'emerald_crest_border'
+  | 'crimson_scholar_frame'
+  | 'nordic_hairline_grid'
+  | 'editorial_notch_frame'
+  | 'twin_spine_accent'
+  | 'academic_bracket_page'
+  | 'parchment_vintage_edge'
+  | 'diagonal_corner_tape'
+  | 'subtle_dot_border'
+  | 'navy_top_footer_band'
+  | 'arch_corner_medallion'
+  | 'swiss_column_rail';
 
 export type BookletPageNumberBadgeId =
   | 'classic_plain'
@@ -243,7 +289,21 @@ export type BookletPageNumberBadgeId =
   | 'ribbon_swallowtail'
   | 'double_hex_stamp'
   | 'classic_book_spine_num'
-  | 'minimal_dot_rule';
+  | 'minimal_dot_rule'
+  | 'cobalt_pill_num'
+  | 'gold_diamond_num'
+  | 'framed_square_folio'
+  | 'ribbon_fold_num'
+  | 'circle_accent_ring'
+  | 'brackets_modern_num'
+  | 'chevron_badge_num'
+  | 'double_rule_center_num'
+  | 'notch_corner_num'
+  | 'split_slash_folio'
+  | 'emerald_pill_folio'
+  | 'royal_shield_num'
+  | 'underline_bar_num'
+  | 'dotted_circle_num';
 
 export type BookletHeadingStyleId =
   | 'underline_accent'
@@ -261,13 +321,27 @@ export type BookletHeadingStyleId =
   | 'corner_tab_heading'
   | 'double_diamond_center'
   | 'pill_kicker_modern'
-  | 'vintage_book_banner';
+  | 'vintage_book_banner'
+  | 'cobalt_side_block'
+  | 'gold_underline_title'
+  | 'editorial_number_bar'
+  | 'rounded_soft_banner'
+  | 'split_accent_title'
+  | 'minimal_dot_prefix'
+  | 'double_frame_plaque'
+  | 'emerald_ribbon_head'
+  | 'tech_bracket_head'
+  | 'gradient_underline_head'
+  | 'classic_centered_ornate'
+  | 'magazine_left_stripe';
 
 export type BookletImageTextLayout =
   | 'top'
   | 'bottom'
   | 'wrap_right'
   | 'wrap_left'
+  | 'inline_start'
+  | 'inline_end'
   | 'split_50_50'
   | 'magazine_card';
 
@@ -440,6 +514,11 @@ export interface BookletBlock {
   imageUrl?: string;
   imageCaption?: string;
   imageScalePct?: number;
+  imageAlign?: 'start' | 'center' | 'end';
+  imageOffsetX?: number; // -120..120 px free horizontal nudge
+  imageOffsetY?: number; // -60..60 px free vertical nudge
+  imageBorderStyle?: 'none' | 'hairline' | 'framed' | 'shadow' | 'rounded_card';
+  imageRadiusPx?: number; // 0..28 px
   diagram?: BookletDiagramRef;
   // Spacing & student writing space
   writingLines?: number;

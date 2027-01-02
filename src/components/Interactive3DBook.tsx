@@ -19,6 +19,7 @@ interface Interactive3DBookProps {
   language: 'ar' | 'en' | 'ar_egyptian';
   isRtl: boolean;
   onExplore?: () => void;
+  onOpenGuide?: () => void;
 }
 
 interface BookSheet {
@@ -152,6 +153,7 @@ export const Interactive3DBook: React.FC<Interactive3DBookProps> = ({
   language,
   isRtl,
   onExplore,
+  onOpenGuide,
 }) => {
   const isEn = language === 'en';
   const isEgy = language === 'ar_egyptian';
@@ -518,6 +520,31 @@ export const Interactive3DBook: React.FC<Interactive3DBookProps> = ({
             className="pointer-events-none absolute inset-y-2 end-[-8px] w-2.5 rounded-e-sm bg-[repeating-linear-gradient(90deg,#e2e8f0_0px,#f8fafc_1px,#cbd5e1_2px)] shadow-md"
             style={{ transform: 'translateZ(-6px)' }}
           />
+          {/* 10 Color-Coded Chapter Index Tabs peeking out along the edge */}
+          <div
+            className="pointer-events-none absolute inset-y-3 end-[-18px] flex w-3 flex-col justify-between gap-[2px]"
+            style={{ transform: 'translateZ(-4px)' }}
+            aria-hidden="true"
+          >
+            {[
+              '#DC2626',
+              '#059669',
+              '#0B4CE6',
+              '#D97706',
+              '#7C3AED',
+              '#0D9488',
+              '#E11D48',
+              '#4F46E5',
+              '#EA580C',
+              '#0F172A',
+            ].map((tabColor, idx) => (
+              <div
+                key={idx}
+                className="flex-1 rounded-e-[3px] shadow-sm ring-1 ring-white/40"
+                style={{ backgroundColor: tabColor }}
+              />
+            ))}
+          </div>
           {/* Book spine */}
           <div
             className="pointer-events-none absolute inset-y-0 -start-3 w-4 rounded-s-md bg-gradient-to-r from-[#061533] via-[#0B3AA8] to-[#071A40] shadow-inner"
@@ -541,15 +568,26 @@ export const Interactive3DBook: React.FC<Interactive3DBookProps> = ({
                   ? '40+ ornate page frames, smart subject modes & evolving libraries.'
                   : 'أكثر من ٤٠ إطاراً رسمياً، وضع ذكي لكل مادة، ومكتبات متجددة باستمرار.'}
               </p>
-              {onExplore && (
-                <button
-                  type="button"
-                  onClick={onExplore}
-                  className="mt-4 rounded-full bg-[#0B4CE6] px-5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-[#083AB3] transition-colors cursor-pointer"
-                >
-                  {isEn ? 'Open Platform' : 'ابدأ الآن'}
-                </button>
-              )}
+              <div className="mt-4 flex flex-col gap-2 w-full max-w-[190px]">
+                {onOpenGuide && (
+                  <button
+                    type="button"
+                    onClick={onOpenGuide}
+                    className="rounded-full bg-[#0B4CE6] px-4 py-2 text-xs font-extrabold text-white shadow-md hover:bg-[#083AB3] transition-colors cursor-pointer"
+                  >
+                    {isEn ? 'Open 108-Page Guide' : 'افتح الدليل (108 صفحة)'}
+                  </button>
+                )}
+                {onExplore && (
+                  <button
+                    type="button"
+                    onClick={onExplore}
+                    className="rounded-full border border-[#0B4CE6]/30 bg-white px-4 py-1.5 text-xs font-extrabold text-[#0B4CE6] shadow-sm hover:bg-blue-50 transition-colors cursor-pointer"
+                  >
+                    {isEn ? 'Open Platform' : 'ابدأ الآن'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -636,6 +674,17 @@ export const Interactive3DBook: React.FC<Interactive3DBookProps> = ({
               ? 'Paused'
               : 'متوقف'}
         </button>
+
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="flex h-8 items-center gap-1.5 rounded-full bg-[#0B4CE6] px-3.5 text-[11px] font-extrabold text-white shadow-sm hover:bg-[#083AB3] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {isEn ? 'Full Guide (108 pp.)' : 'الدليل الكامل (108 صفحة)'}
+          </button>
+        )}
       </div>
     </div>
   );

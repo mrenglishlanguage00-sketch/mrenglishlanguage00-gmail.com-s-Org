@@ -906,7 +906,7 @@ export interface AddonLibrary {
   targetAudienceEn: string;
   iconName: string;
   version: string;
-  category: 'math' | 'science' | 'languages' | 'publishing';
+  category: 'math' | 'science' | 'languages' | 'humanities' | 'publishing';
   isAvailable: boolean;
   isFree: boolean;
   priceMonthly: number;

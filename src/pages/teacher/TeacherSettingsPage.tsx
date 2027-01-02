@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BookmarkCheck,
+  BookOpen,
   CheckCircle2,
   Eye,
   FileText,
@@ -29,6 +30,7 @@ import {
 } from '../../components/DisplayScaleGuard';
 import { LibraryIconBadge } from '../../components/LibraryIcon';
 import { PresetThumbnail } from '../../components/PresetThumbnail';
+import { InteractiveManualBook } from '../../components/guide/InteractiveManualBook';
 import { useApp } from '../../context/AppContext';
 import { IMAGE_SIZE_SPECS } from '../../lib/examEngine';
 import {
@@ -83,7 +85,7 @@ import type {
   TeacherPreferences,
 } from '../../types/exam';
 
-type SettingsTab = 'presets' | 'paper_defaults' | 'libraries' | 'account';
+type SettingsTab = 'presets' | 'paper_defaults' | 'libraries' | 'account' | 'guide';
 
 export function TeacherSettingsPage() {
   const { user, setUser, setAuthToken, language, dialect, apiFetch, uploadImage, notify } = useApp();
@@ -468,6 +470,14 @@ export function TeacherSettingsPage() {
       labelEn: 'Profile & Security',
       icon: <UserCog className="w-4 h-4" />,
     },
+    {
+      id: 'guide',
+      labelFusha: 'دليل المنصة المصوّر',
+      labelEg: 'كتاب شرح المنصة',
+      labelEn: 'Platform Manual',
+      icon: <BookOpen className="w-4 h-4" />,
+      badge: 108,
+    },
   ];
 
   return (
@@ -491,15 +501,17 @@ export function TeacherSettingsPage() {
               )}
             </p>
           </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => handleSaveSettings()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? '...' : pickDialect(dialect, 'حفظ الإعدادات', 'احفظ الإعدادات', 'Save Settings')}</span>
-          </button>
+          {activeTab !== 'guide' && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveSettings()}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? '...' : pickDialect(dialect, 'حفظ الإعدادات', 'احفظ الإعدادات', 'Save Settings')}</span>
+            </button>
+          )}
         </div>
 
         {/* Hairline Architectural Tabs */}
@@ -2555,6 +2567,45 @@ export function TeacherSettingsPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {activeTab === 'guide' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-blue-100 dark:border-blue-900/50 bg-gradient-to-l from-[#0A2558] via-[#0B4CE6] to-[#1268FB] p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-200 tabular-nums">
+                <BookOpen className="w-4 h-4" />
+                {pickDialect(
+                  dialect,
+                  'نسخة مدمجة داخل الإعدادات · 108 صفحة · 10 فصول ملونة',
+                  'نسخة جوه إعداداتك · 108 صفحة · 10 فصول ملونة',
+                  'Built-in Preferences Copy · 108 pages · 10 Color Chapters'
+                )}
+              </div>
+              <h2 className="text-lg sm:text-xl font-black">
+                {pickDialect(
+                  dialect,
+                  'الموسوعة المصوّرة لشرح المنصة من الصفر',
+                  'كتاب شرح المنصة خطوة بخطوة بالصور',
+                  'Complete Illustrated Platform Manual'
+                )}
+              </h2>
+              <p className="text-xs text-sky-100/90 max-w-2xl">
+                {pickDialect(
+                  dialect,
+                  'قلّب الصفحات إلكترونياً، استخدم الفواصل الملونة الجانبية، اضغط على أي صورة لتكبيرها بالكامل، أو افتح وضع ملء الشاشة دون مغادرة لوحة التحكم.',
+                  'قلّب الصفحات براحتك، نط لأي فصل من الشرايط الملونة، اضغط على أي صورة عشان تكبّرها بالكامل، أو افتح ملء الشاشة من غير ما تخرج برّه لوحتك.',
+                  'Flip pages electronically, jump via colored tabs, click any screenshot to zoom full-size, or expand fullscreen right inside your dashboard.'
+                )}
+              </p>
+            </div>
+          </div>
+          <InteractiveManualBook
+            variant="full"
+            isAr={language !== 'en'}
+            allowFullscreen
+          />
         </div>
       )}
 

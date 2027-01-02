@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   CreditCard,
   Download,
+  Eye,
   Info,
   Lock,
   Search,
@@ -11,23 +12,42 @@ import {
   Store,
   Trash2,
   Wallet,
+  X,
 } from 'lucide-react';
 import { LibraryIcon, LibraryIconBadge } from '../../components/LibraryIcon';
+import { LibraryPreviewArtwork } from '../../components/LibraryPreviewArtwork';
 import { getOrCreateDeviceFingerprint, useApp } from '../../context/AppContext';
 import { pickDialect } from '../../i18n/translations';
 import { ALGEBRA_PRESETS } from '../../lib/algebraEngine';
-import { BOOKLET_COVER_TEMPLATES, BOOKLET_THEMES } from '../../lib/bookletPresets';
+import {
+  BOOKLET_BOX_STYLES,
+  BOOKLET_COVER_TEMPLATES,
+  BOOKLET_HEADING_STYLES,
+  BOOKLET_PAGE_FRAMES,
+  BOOKLET_PAGE_NUMBER_BADGES,
+  BOOKLET_QUESTION_BOX_STYLES,
+  BOOKLET_THEMES,
+} from '../../lib/bookletPresets';
 import { CHEMISTRY_PRESETS } from '../../lib/chemistryEngine';
 import { GEOMETRY_PRESETS } from '../../lib/geometryEngine';
 import { PHYSICS_PRESETS } from '../../lib/physicsEngine';
 import type { AddonLibrary } from '../../types/exam';
+
+const BOOKLET_TOTAL_ASSETS =
+  BOOKLET_COVER_TEMPLATES.length +
+  BOOKLET_THEMES.length +
+  BOOKLET_PAGE_FRAMES.length +
+  BOOKLET_BOX_STYLES.length +
+  BOOKLET_QUESTION_BOX_STYLES.length +
+  BOOKLET_PAGE_NUMBER_BADGES.length +
+  BOOKLET_HEADING_STYLES.length;
 
 const LIVE_PRESET_COUNTS: Record<string, number> = {
   plane_geometry: GEOMETRY_PRESETS.length,
   physics_circuits: PHYSICS_PRESETS.length,
   chemistry_organic: CHEMISTRY_PRESETS.length,
   algebra_studio: ALGEBRA_PRESETS.length,
-  booklets_studio: BOOKLET_COVER_TEMPLATES.length + BOOKLET_THEMES.length,
+  booklets_studio: BOOKLET_TOTAL_ASSETS,
 };
 
 function sanitizeLabDisplayText(raw: string, dialect: string): string {
@@ -55,7 +75,8 @@ export function LibrariesStorePage({
   const [busySlug, setBusySlug] = useState<string | null>(null);
   const [confirmUninstallLib, setConfirmUninstallLib] = useState<AddonLibrary | null>(null);
   const [unlockChoiceLib, setUnlockChoiceLib] = useState<AddonLibrary | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'math' | 'science' | 'publishing'>('all');
+  const [previewLib, setPreviewLib] = useState<AddonLibrary | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'publishing' | 'math' | 'science' | 'languages' | 'humanities'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'installed' | 'available'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [diagramCounts, setDiagramCounts] = useState<{
@@ -251,73 +272,95 @@ export function LibrariesStorePage({
     return true;
   });
   const isEn = dialect === 'en';
+  const activeLibCount = libraries.filter((l) => l.isAvailable).length;
+  const upcomingLibCount = libraries.filter((l) => !l.isAvailable).length;
   const totalLivePresets =
     GEOMETRY_PRESETS.length +
     PHYSICS_PRESETS.length +
     CHEMISTRY_PRESETS.length +
     ALGEBRA_PRESETS.length +
-    BOOKLET_COVER_TEMPLATES.length +
-    BOOKLET_THEMES.length;
+    BOOKLET_TOTAL_ASSETS;
 
   return (
     <div className="space-y-8">
-      {/* Open Architectural Header Band (No Boxy Gradient Card) */}
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-5">
-        <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-5">
-          <div className="space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-blue-700 dark:text-blue-400">
+      {/* Elevated Sky-Blue Glass Architectural Storefront Header */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#F4F9FF] via-white to-sky-50/90 dark:from-[#0B1730] dark:via-[#0D1526] dark:to-[#0A1E3E] border border-blue-200/80 dark:border-blue-900/50 p-6 sm:p-8 shadow-[0_18px_45px_-25px_rgba(11,76,230,0.28)] space-y-6">
+        <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-6">
+          <div className="space-y-2.5 max-w-3xl">
+            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-[#0B4CE6] dark:text-sky-300">
               <Store className="w-4 h-4" />
               <span>
                 {pickDialect(
                   dialect,
-                  `متجر الإضافات والمكتبات التخصصية · ${totalLivePresets}+ قالباً جاهزاً`,
+                  `منظومة المكتبات التخصصية المتجددة · ${totalLivePresets}+ قالب جاهز`,
                   `متجر المكتبات التخصصية · ${totalLivePresets}+ قالب جاهز`,
-                  `SPECIALIZED ADD-ON LIBRARIES · ${totalLivePresets}+ PRESETS`
+                  `MODULAR LAB ECOSYSTEM · ${totalLivePresets}+ PRESETS`
                 )}
               </span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-black text-[#0A2558] dark:text-white tracking-tight">
               {pickDialect(
                 dialect,
-                'مكتبات مساعدة متخصصة حسب مادتك الدراسية',
-                'مكتبات رسم وهندسة وعلوم مخصصة لمادتك',
-                'Subject-Specific Lab Libraries'
+                'مكتبات احترافية تتوسع باستمرار لكل تخصص دراسي',
+                'مكتبات رسم وهندسة وعلوم ولغات مخصصة لمادتك',
+                'Evolving Specialized Lab Libraries'
               )}
             </h1>
-            <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
               {pickDialect(
                 dialect,
-                'أضف إلى مساحة عملك أدوات رسم وهندسة ودوائر ومخططات فيزيائية احترافية تندمج مباشرة مع محرر الأسئلة والورقة الرسمية A4.',
-                'ركّب الأدوات اللي محتاجها في مادتك عشان تدخل رسومات الهندسة والفيزياء والكيمياء والجبر مباشرة في ورق A4.',
-                'Extend your workspace with specialized diagram and lab libraries integrated directly into your A4 exams.'
+                'ثبّت فقط المكتبات المناسبة لتخصصك لتندمج مباشرة مع الملازم ومحرّر الأسئلة والورقة الرسمية A4 — مع إضافة مكتبات تخصصية جديدة دورياً.',
+                'ركّب الأدوات اللي محتاجها في مادتك عشان تدخل رسومات الهندسة والفيزياء والكيمياء والجبر والملازم مباشرة في ورق A4.',
+                'Install only the specialized modules you teach — seamlessly integrated with Booklets, the Question Editor, and A4 exams.'
               )}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
-            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
-              {(['all', 'publishing', 'math', 'science'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`px-3.5 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 ${
-                    categoryFilter === cat
-                      ? 'border-blue-700 dark:border-blue-400 text-blue-700 dark:text-blue-400'
-                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
-                  }`}
-                >
-                  {cat === 'all'
-                    ? pickDialect(dialect, 'جميع المكتبات', 'كل المكتبات', 'All Libraries')
-                    : cat === 'publishing'
-                    ? pickDialect(dialect, 'المذكرات والنشر التعليمي', 'المذكرات والملازم', 'Booklets & Publishing')
-                    : cat === 'math'
-                    ? pickDialect(dialect, 'الرياضيات والهندسة', 'الرياضيات والهندسة', 'Math & Geometry')
-                    : pickDialect(dialect, 'العلوم والكيمياء والفيزياء', 'الفيزياء والكيمياء', 'Science & Labs')}
-                </button>
-              ))}
-            </div>
+          {/* 4 Live Glass Metric Tiles */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+            {[
+              { val: `${activeLibCount}`, lbl: pickDialect(dialect, 'مكتبات نشطة', 'نشطة', 'Live Labs'), tone: 'text-emerald-700 dark:text-emerald-400' },
+              { val: `${installedSlugs.length}`, lbl: pickDialect(dialect, 'مثبتة لديك', 'راكبة عندك', 'Installed'), tone: 'text-[#0B4CE6] dark:text-sky-300' },
+              { val: `${totalLivePresets}+`, lbl: pickDialect(dialect, 'قالب جاهز', 'قالب جاهز', 'Presets'), tone: 'text-[#0A2558] dark:text-white' },
+              { val: `${upcomingLibCount}`, lbl: pickDialect(dialect, 'قريباً', 'قادمة', 'Upcoming'), tone: 'text-amber-700 dark:text-amber-400' },
+            ].map((m, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-blue-100/90 dark:border-blue-900/40 px-4 py-3 text-center shadow-xs"
+              >
+                <div className={`text-xl font-black tabular-nums ${m.tone}`}>{m.val}</div>
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">{m.lbl}</div>
+              </div>
+            ))}
           </div>
+        </div>
+
+        {/* Category Tabs */}
+        <div className="flex items-center gap-1.5 border-b border-blue-200/60 dark:border-blue-900/40 overflow-x-auto pb-0.5">
+          {(['all', 'publishing', 'math', 'science', 'languages', 'humanities'] as const).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3.5 py-2 text-sm font-bold border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 ${
+                categoryFilter === cat
+                  ? 'border-[#0B4CE6] dark:border-sky-400 text-[#0B4CE6] dark:text-sky-300'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-[#0A2558] dark:hover:text-white'
+              }`}
+            >
+              {cat === 'all'
+                ? pickDialect(dialect, 'جميع المكتبات', 'كل المكتبات', 'All Libraries')
+                : cat === 'publishing'
+                ? pickDialect(dialect, 'المذكرات والنشر والتصحيح', 'المذكرات والنشر', 'Publishing & OMR')
+                : cat === 'math'
+                ? pickDialect(dialect, 'الرياضيات والهندسة', 'الرياضيات', 'Math & Geometry')
+                : cat === 'science'
+                ? pickDialect(dialect, 'العلوم والحاسب', 'العلوم والحاسب', 'Science & CS')
+                : cat === 'languages'
+                ? pickDialect(dialect, 'اللغات والنحو', 'اللغات والنحو', 'Languages')
+                : pickDialect(dialect, 'التاريخ والجغرافيا', 'الدراسات والخرائط', 'Humanities & Atlas')}
+            </button>
+          ))}
         </div>
 
         {/* Search + Availability Filter Row */}
@@ -421,13 +464,27 @@ export function LibrariesStorePage({
             return (
               <div
                 key={lib.id}
-                className={`p-6 rounded-2xl border flex flex-col justify-between gap-6 transition-all bg-white dark:bg-[#0D1526] ${
+                className={`p-5 rounded-3xl border flex flex-col justify-between gap-5 transition-all bg-white/95 dark:bg-[#0B1528] shadow-[0_12px_30px_-20px_rgba(11,76,230,0.22)] hover:shadow-[0_20px_42px_-20px_rgba(11,76,230,0.3)] hover:-translate-y-0.5 ${
                   isInstalled
-                    ? 'border-blue-300 dark:border-blue-700/70 ring-1 ring-blue-100 dark:ring-blue-900/40'
-                    : 'border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    ? 'border-[#0B4CE6]/45 dark:border-blue-600/60 ring-1 ring-blue-100 dark:ring-blue-900/40'
+                    : 'border-blue-100/90 dark:border-slate-800 hover:border-blue-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="space-y-4">
+                  {/* Live Vector Preview Artwork */}
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLib(lib)}
+                    className="group relative block w-full text-start rounded-xl overflow-hidden focus:outline-none focus:ring-2 focus:ring-[#0B4CE6]"
+                    title={pickDialect(dialect, 'اضغط لمعاينة تفاصيل المكتبة', 'اضغط للمعاينة', 'Preview library details')}
+                  >
+                    <LibraryPreviewArtwork slug={lib.slug} />
+                    <span className="absolute bottom-2 end-2 inline-flex items-center gap-1 rounded-lg bg-slate-950/75 text-white px-2.5 py-1 text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+                      <Eye className="w-3 h-3" />
+                      {pickDialect(dialect, 'معاينة التفاصيل', 'معاينة', 'Preview')}
+                    </span>
+                  </button>
+
                   {/* Lab Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3.5">
@@ -702,6 +759,92 @@ export function LibrariesStorePage({
               >
                 {pickDialect(dialect, 'حذف المكتبة وكل الرسومات', 'احذف المكتبة والرسومات', 'Delete Library & Drawings')}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Interactive Library Quick-Preview Modal */}
+      {previewLib && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewLib(null)}
+        >
+          <div
+            className="w-full max-w-xl bg-white dark:bg-[#0B1528] rounded-3xl border border-blue-200/70 dark:border-blue-900/50 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <LibraryIconBadge lib={previewLib} size="md" />
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-[#0A2558] dark:text-white truncate">
+                    {sanitizeLabDisplayText(isEn ? previewLib.nameEn : previewLib.nameAr, dialect)}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {isEn ? previewLib.targetAudienceEn : previewLib.targetAudienceAr} · v{previewLib.version}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewLib(null)}
+                className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto text-sm">
+              <LibraryPreviewArtwork slug={previewLib.slug} />
+              <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+                {sanitizeLabDisplayText(isEn ? previewLib.usageGuideEn : previewLib.usageGuideAr, dialect)}
+              </p>
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="text-xs font-extrabold text-[#0B4CE6] dark:text-sky-300">
+                  {pickDialect(dialect, 'أهم المزايا والإمكانيات داخل المكتبة:', 'إيه اللي جوه المكتبة:', 'What is included:')}
+                </div>
+                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                  {(isEn ? previewLib.featuresEn : previewLib.featuresAr).map((feat, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{sanitizeLabDisplayText(feat, dialect)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-[#F5F9FF] dark:bg-slate-900/60 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewLib(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold"
+              >
+                {pickDialect(dialect, 'إغلاق', 'قفل', 'Close')}
+              </button>
+              {previewLib.isAvailable && installedSlugs.includes(previewLib.slug) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const slug = previewLib.slug;
+                    setPreviewLib(null);
+                    onOpenLibrary(slug);
+                  }}
+                  className="px-5 py-2 rounded-xl bg-[#0B4CE6] hover:bg-[#083AB3] text-white text-xs font-bold"
+                >
+                  {pickDialect(dialect, 'فتح المكتبة الآن', 'افتح المكتبة', 'Open Now')}
+                </button>
+              ) : previewLib.isAvailable ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lib = previewLib;
+                    setPreviewLib(null);
+                    void handleInstall(lib);
+                  }}
+                  className="px-5 py-2 rounded-xl bg-[#0B4CE6] hover:bg-[#083AB3] text-white text-xs font-bold"
+                >
+                  {pickDialect(dialect, 'تثبيت وتفعيل', 'تثبيت الآن', 'Install Library')}
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
